@@ -499,7 +499,7 @@
     ]
   },
   "as_expertbook_b9": {
-    "base_price": 410,
+    "base_price": 400,
     "battery_adj": {
       "good": 0,
       "poor": -100
@@ -527,7 +527,7 @@
         "sub": ""
       },
       {
-        "adj": 40,
+        "adj": 50,
         "id": "r32",
         "label": "32GB RAM",
         "multiplier": 1.0,
@@ -536,14 +536,14 @@
     ],
     "processors": [
       {
-        "adj": 410,
+        "adj": 400,
         "id": "intel_core_i7_13th_gen",
         "label": "Intel Core i7 13th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 390,
+        "adj": 360,
         "id": "intel_core_7",
         "label": "Intel Core 7",
         "multiplier": 1.0,
@@ -552,14 +552,14 @@
     ],
     "storage": [
       {
-        "adj": 40,
+        "adj": 50,
         "id": "1tb",
         "label": "1TB SSD",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 80,
+        "adj": 100,
         "id": "2tb",
         "label": "2TB SSD",
         "multiplier": 1.0,
@@ -652,7 +652,7 @@
     ]
   },
   "as_expertbook_p5": {
-    "base_price": 390,
+    "base_price": 365,
     "battery_adj": {
       "good": 0,
       "poor": -120
@@ -663,8 +663,8 @@
     },
     "condition_adj": {
       "broken": 0,
-      "fair": -175,
-      "good": -70,
+      "fair": -150,
+      "good": -60,
       "mint": 0,
       "sealed": 40,
       "verygood": -30
@@ -690,14 +690,14 @@
     ],
     "processors": [
       {
-        "adj": 390,
+        "adj": 365,
         "id": "intel_core_ultra_5_series_2",
         "label": "Intel Core Ultra 5 Series 2",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 500,
+        "adj": 480,
         "id": "intel_core_ultra_7_series_2",
         "label": "Intel Core Ultra 7 Series 2",
         "multiplier": 1.0,
@@ -5849,7 +5849,7 @@
     ]
   },
   "as_tuf_a15": {
-    "base_price": 180,
+    "base_price": 185,
     "battery_adj": {
       "good": 0,
       "poor": -70
@@ -6000,42 +6000,42 @@
     ],
     "processors": [
       {
-        "adj": 180,
+        "adj": 185,
         "id": "amd_ryzen_5_4600h",
         "label": "AMD Ryzen 5 4600H",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 240,
+        "adj": 230,
         "id": "amd_ryzen_5_5600h",
         "label": "AMD Ryzen 5 5600H",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 320,
+        "adj": 310,
         "id": "amd_ryzen_5_7535hs",
         "label": "AMD Ryzen 5 7535HS",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 285,
+        "adj": 275,
         "id": "amd_ryzen_7_4800h",
         "label": "AMD Ryzen 7 4800H",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 330,
+        "adj": 315,
         "id": "amd_ryzen_7_6800h",
         "label": "AMD Ryzen 7 6800H",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 375,
+        "adj": 370,
         "id": "amd_ryzen_7_7735hs",
         "label": "AMD Ryzen 7 7735HS",
         "multiplier": 1.0,
@@ -9984,7 +9984,7 @@
     ]
   },
   "awx14r1": {
-    "base_price": 410,
+    "base_price": 375,
     "battery_adj": {
       "good": 0,
       "poor": -100
@@ -10011,7 +10011,7 @@
         "sub": ""
       },
       {
-        "adj": 15,
+        "adj": 25,
         "id": "nvidia_geforce_rtx_3050_ti",
         "label": "NVIDIA GeForce RTX 3050 Ti",
         "multiplier": 1.0,
@@ -10044,14 +10044,14 @@
     ],
     "processors": [
       {
-        "adj": 410,
+        "adj": 375,
         "id": "intel_core_i5_12th_gen",
         "label": "Intel Core i5 12th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 475,
+        "adj": 425,
         "id": "intel_core_i7_12th_gen",
         "label": "Intel Core i7 12th Gen.",
         "multiplier": 1.0,
@@ -10157,7 +10157,7 @@
         "sub": ""
       },
       {
-        "adj": 675,
+        "adj": 685,
         "id": "intel_core_i7_13th_gen",
         "label": "Intel Core i7 13th Gen.",
         "multiplier": 1.0,
@@ -10699,7 +10699,7 @@
     ]
   },
   "awx17r1": {
-    "base_price": 600,
+    "base_price": 620,
     "battery_adj": {
       "good": 0,
       "poor": -100
@@ -10781,14 +10781,14 @@
     ],
     "processors": [
       {
-        "adj": 600,
+        "adj": 620,
         "id": "intel_core_i7_11th_gen",
         "label": "Intel Core i7 11th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 675,
+        "adj": 700,
         "id": "intel_core_i9_11th_gen",
         "label": "Intel Core i9 11th Gen.",
         "multiplier": 1.0,
@@ -10834,7 +10834,7 @@
     ]
   },
   "awx17r2": {
-    "base_price": 690,
+    "base_price": 675,
     "battery_adj": {
       "good": 0,
       "poor": -100
@@ -10846,7 +10846,7 @@
     "condition_adj": {
       "broken": 0,
       "fair": -350,
-      "good": -150,
+      "good": -155,
       "mint": 0,
       "sealed": 25,
       "verygood": -60
@@ -10907,14 +10907,14 @@
         "sub": ""
       },
       {
-        "adj": 50,
+        "adj": 75,
         "id": "r32",
         "label": "32GB RAM",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 100,
+        "adj": 150,
         "id": "r64",
         "label": "64GB RAM",
         "multiplier": 1.0,
@@ -10923,14 +10923,14 @@
     ],
     "processors": [
       {
-        "adj": 690,
+        "adj": 675,
         "id": "intel_core_i7_12th_gen",
         "label": "Intel Core i7 12th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 775,
+        "adj": 825,
         "id": "intel_core_i9_12th_gen",
         "label": "Intel Core i9 12th Gen.",
         "multiplier": 1.0,
@@ -10939,21 +10939,21 @@
     ],
     "storage": [
       {
-        "adj": 50,
+        "adj": 75,
         "id": "1tb",
         "label": "1TB SSD",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 100,
+        "adj": 150,
         "id": "2tb",
         "label": "2TB SSD",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 175,
+        "adj": 250,
         "id": "4tb",
         "label": "4TB SSD",
         "multiplier": 1.0,
@@ -12441,7 +12441,7 @@
     ]
   },
   "d_g3_3500": {
-    "base_price": 210,
+    "base_price": 175,
     "battery_adj": {
       "good": 0,
       "poor": -75
@@ -12481,7 +12481,7 @@
         "sub": ""
       },
       {
-        "adj": 60,
+        "adj": 65,
         "id": "nvidia_geforce_rtx_2060",
         "label": "NVIDIA GeForce RTX 2060",
         "multiplier": 1.0,
@@ -12514,14 +12514,14 @@
     ],
     "processors": [
       {
-        "adj": 210,
+        "adj": 175,
         "id": "intel_core_i5_10th_gen",
         "label": "Intel Core i5 10th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 250,
+        "adj": 225,
         "id": "intel_core_i7_10th_gen",
         "label": "Intel Core i7 10th Gen.",
         "multiplier": 1.0,
@@ -12567,7 +12567,7 @@
     ]
   },
   "d_g3_3579": {
-    "base_price": 95,
+    "base_price": 85,
     "battery_adj": {
       "good": 0,
       "poor": -60
@@ -12633,14 +12633,14 @@
     ],
     "processors": [
       {
-        "adj": 95,
+        "adj": 85,
         "id": "intel_core_i5_8th_gen",
         "label": "Intel Core i5 8th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 120,
+        "adj": 115,
         "id": "intel_core_i7_8th_gen",
         "label": "Intel Core i7 8th Gen.",
         "multiplier": 1.0,
@@ -12726,7 +12726,7 @@
         "sub": ""
       },
       {
-        "adj": 60,
+        "adj": 70,
         "id": "nvidia_geforce_rtx_2060",
         "label": "NVIDIA GeForce RTX 2060",
         "multiplier": 1.0,
@@ -12789,7 +12789,7 @@
         "sub": ""
       },
       {
-        "adj": 30,
+        "adj": 40,
         "id": "1tb",
         "label": "1TB SSD",
         "multiplier": 1.0,
@@ -12803,7 +12803,7 @@
         "sub": ""
       },
       {
-        "adj": 15,
+        "adj": 20,
         "id": "512",
         "label": "512GB SSD",
         "multiplier": 1.0,
@@ -12812,7 +12812,7 @@
     ]
   },
   "d_g3_3779": {
-    "base_price": 80,
+    "base_price": 90,
     "battery_adj": {
       "good": 0,
       "poor": -60
@@ -12838,14 +12838,14 @@
         "sub": ""
       },
       {
-        "adj": 5,
+        "adj": 10,
         "id": "nvidia_geforce_gtx_1050_ti",
         "label": "NVIDIA GeForce GTX 1050 Ti",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 15,
+        "adj": 25,
         "id": "nvidia_geforce_gtx_1060",
         "label": "NVIDIA GeForce GTX 1060",
         "multiplier": 1.0,
@@ -12862,14 +12862,14 @@
         "sub": ""
       },
       {
-        "adj": 15,
+        "adj": 20,
         "id": "r16",
         "label": "16GB RAM",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 30,
+        "adj": 40,
         "id": "r32",
         "label": "32GB RAM",
         "multiplier": 1.0,
@@ -12878,14 +12878,14 @@
     ],
     "processors": [
       {
-        "adj": 80,
+        "adj": 90,
         "id": "intel_core_i5_8th_gen",
         "label": "Intel Core i5 8th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 110,
+        "adj": 120,
         "id": "intel_core_i7_8th_gen",
         "label": "Intel Core i7 8th Gen.",
         "multiplier": 1.0,
@@ -12908,7 +12908,7 @@
         "sub": ""
       },
       {
-        "adj": 30,
+        "adj": 40,
         "id": "1tb",
         "label": "1TB SSD",
         "multiplier": 1.0,
@@ -12922,7 +12922,7 @@
         "sub": ""
       },
       {
-        "adj": 15,
+        "adj": 20,
         "id": "512",
         "label": "512GB SSD",
         "multiplier": 1.0,
@@ -12931,7 +12931,7 @@
     ]
   },
   "d_g5_5500": {
-    "base_price": 210,
+    "base_price": 200,
     "battery_adj": {
       "good": 0,
       "poor": -75
@@ -13025,49 +13025,42 @@
     ],
     "processors": [
       {
-        "adj": 210,
+        "adj": 200,
         "id": "intel_core_i5_10th_gen",
         "label": "Intel Core i5 10th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 120,
-        "id": "intel_core_i5_8th_gen",
-        "label": "Intel Core i5 8th Gen.",
-        "multiplier": 1.0,
-        "sub": ""
-      },
-      {
-        "adj": 230,
+        "adj": 170,
         "id": "intel_core_i5_9th_gen",
         "label": "Intel Core i5 9th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 220,
+        "adj": 160,
         "id": "intel_core_i7_8th_gen",
         "label": "Intel Core i7 8th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 245,
+        "adj": 190,
         "id": "intel_core_i7_9th_gen",
         "label": "Intel Core i7 9th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 280,
+        "adj": 240,
         "id": "intel_core_i9_9th_gen",
         "label": "Intel Core i9 9th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 275,
+        "adj": 250,
         "id": "intel_core_i7_10th_gen",
         "label": "Intel Core i7 10th Gen.",
         "multiplier": 1.0,
@@ -13113,7 +13106,7 @@
     ]
   },
   "d_g5_5505_se": {
-    "base_price": 200,
+    "base_price": 220,
     "battery_adj": {
       "good": 0,
       "poor": -75
@@ -13164,21 +13157,21 @@
     ],
     "processors": [
       {
-        "adj": 200,
+        "adj": 220,
         "id": "amd_ryzen_5_4600h",
         "label": "AMD Ryzen 5 4600H",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 240,
+        "adj": 250,
         "id": "amd_ryzen_7_4800h",
         "label": "AMD Ryzen 7 4800H",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 280,
+        "adj": 290,
         "id": "amd_ryzen_9_4900h",
         "label": "AMD Ryzen 9 4900H",
         "multiplier": 1.0,
@@ -13224,7 +13217,7 @@
     ]
   },
   "d_g5_5587": {
-    "base_price": 100,
+    "base_price": 110,
     "battery_adj": {
       "good": 0,
       "poor": -75
@@ -13325,35 +13318,35 @@
     ],
     "processors": [
       {
-        "adj": 100,
+        "adj": 110,
         "id": "intel_core_i5_8th_gen",
         "label": "Intel Core i5 8th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 230,
+        "adj": 170,
         "id": "intel_core_i5_9th_gen",
         "label": "Intel Core i5 9th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 220,
+        "adj": 160,
         "id": "intel_core_i7_8th_gen",
         "label": "Intel Core i7 8th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 245,
+        "adj": 190,
         "id": "intel_core_i7_9th_gen",
         "label": "Intel Core i7 9th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 280,
+        "adj": 240,
         "id": "intel_core_i9_9th_gen",
         "label": "Intel Core i9 9th Gen.",
         "multiplier": 1.0,
@@ -13367,7 +13360,7 @@
         "sub": ""
       },
       {
-        "adj": 165,
+        "adj": 160,
         "id": "intel_core_i9_8th_gen",
         "label": "Intel Core i9 8th Gen.",
         "multiplier": 1.0,
@@ -13413,7 +13406,7 @@
     ]
   },
   "d_g5_5590": {
-    "base_price": 120,
+    "base_price": 70,
     "battery_adj": {
       "good": 0,
       "poor": -75
@@ -13500,35 +13493,35 @@
     ],
     "processors": [
       {
-        "adj": 120,
+        "adj": 70,
         "id": "intel_core_i5_8th_gen",
         "label": "Intel Core i5 8th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 230,
+        "adj": 170,
         "id": "intel_core_i5_9th_gen",
         "label": "Intel Core i5 9th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 220,
+        "adj": 160,
         "id": "intel_core_i7_8th_gen",
         "label": "Intel Core i7 8th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 245,
+        "adj": 190,
         "id": "intel_core_i7_9th_gen",
         "label": "Intel Core i7 9th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 280,
+        "adj": 240,
         "id": "intel_core_i9_9th_gen",
         "label": "Intel Core i9 9th Gen.",
         "multiplier": 1.0,
@@ -14149,7 +14142,7 @@
     ]
   },
   "d_insp_3400": {
-    "base_price": 30,
+    "base_price": 25,
     "battery_adj": {
       "good": 0,
       "poor": -60
@@ -14200,21 +14193,21 @@
     ],
     "processors": [
       {
-        "adj": 30,
+        "adj": 25,
         "id": "intel_core_i3_10th_gen",
         "label": "Intel Core i3 10th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 45,
+        "adj": 40,
         "id": "intel_core_i5_10th_gen",
         "label": "Intel Core i5 10th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 65,
+        "adj": 60,
         "id": "intel_core_i7_10th_gen",
         "label": "Intel Core i7 10th Gen.",
         "multiplier": 1.0,
@@ -14253,7 +14246,7 @@
     ]
   },
   "d_insp_3500": {
-    "base_price": 150,
+    "base_price": 125,
     "battery_adj": {
       "good": 0,
       "poor": -75
@@ -14281,7 +14274,7 @@
         "sub": ""
       },
       {
-        "adj": 20,
+        "adj": 25,
         "id": "r16",
         "label": "16GB RAM",
         "multiplier": 1.0,
@@ -14290,14 +14283,14 @@
     ],
     "processors": [
       {
-        "adj": 150,
+        "adj": 125,
         "id": "intel_core_i5_13th_gen",
         "label": "Intel Core i5 13th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 225,
+        "adj": 200,
         "id": "intel_core_i7_13th_gen",
         "label": "Intel Core i7 13th Gen.",
         "multiplier": 1.0,
@@ -14329,7 +14322,7 @@
     ]
   },
   "d_insp_3700": {
-    "base_price": 50,
+    "base_price": 70,
     "battery_adj": {
       "good": 0,
       "poor": -50
@@ -14380,14 +14373,14 @@
     ],
     "processors": [
       {
-        "adj": 50,
+        "adj": 70,
         "id": "intel_core_i5_10th_gen",
         "label": "Intel Core i5 10th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 80,
+        "adj": 100,
         "id": "intel_core_i7_10th_gen",
         "label": "Intel Core i7 10th Gen.",
         "multiplier": 1.0,
@@ -14675,7 +14668,7 @@
     ]
   },
   "d_insp_5600": {
-    "base_price": 225,
+    "base_price": 195,
     "battery_adj": {
       "good": 0,
       "poor": -60
@@ -14685,9 +14678,9 @@
       "yes": 0
     },
     "condition_adj": {
-      "broken": 75,
-      "fair": -90,
-      "good": -40,
+      "broken": 25,
+      "fair": -100,
+      "good": -45,
       "mint": 0,
       "sealed": 25
     },
@@ -14703,14 +14696,14 @@
         "sub": ""
       },
       {
-        "adj": 25,
+        "adj": 40,
         "id": "r16",
         "label": "16GB RAM",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 50,
+        "adj": 80,
         "id": "r32",
         "label": "32GB RAM",
         "multiplier": 1.0,
@@ -14719,16 +14712,16 @@
     ],
     "processors": [
       {
-        "adj": 225,
-        "id": "amd_ryzen_5_8540u",
-        "label": "AMD Ryzen 5 8540U",
+        "adj": 195,
+        "id": "intel_core_i5_13th_gen",
+        "label": "Intel Core i5 13th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 270,
-        "id": "amd_ryzen_7_8840u",
-        "label": "AMD Ryzen 7 8840U",
+        "adj": 260,
+        "id": "intel_core_i7_13th_gen",
+        "label": "Intel Core i7 13th Gen.",
         "multiplier": 1.0,
         "sub": ""
       }
@@ -15008,7 +15001,7 @@
     ]
   },
   "d_insp_7500": {
-    "base_price": 120,
+    "base_price": 110,
     "battery_adj": {
       "good": 0,
       "poor": -60
@@ -15018,9 +15011,9 @@
       "yes": 0
     },
     "condition_adj": {
-      "broken": 50,
-      "fair": -60,
-      "good": -30,
+      "broken": 75,
+      "fair": -50,
+      "good": -25,
       "mint": 0,
       "sealed": 20
     },
@@ -15052,44 +15045,44 @@
     ],
     "processors": [
       {
-        "adj": 120,
-        "id": "intel_core_i5_11th_gen",
-        "label": "Intel Core i5 11th Gen.",
+        "adj": 110,
+        "id": "intel_core_i5_10th_gen",
+        "label": "Intel Core i5 10th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 160,
-        "id": "intel_core_i7_11th_gen",
-        "label": "Intel Core i7 11th Gen.",
+        "adj": 140,
+        "id": "intel_core_i7_10th_gen",
+        "label": "Intel Core i7 10th Gen.",
         "multiplier": 1.0,
         "sub": ""
       }
     ],
     "storage": [
       {
-        "adj": 30,
+        "adj": 0,
+        "id": "128",
+        "label": "128GB SSD",
+        "multiplier": 1.0,
+        "sub": ""
+      },
+      {
+        "adj": 40,
         "id": "1tb",
         "label": "1TB SSD",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 0,
+        "adj": 10,
         "id": "256",
         "label": "256GB SSD",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 50,
-        "id": "2tb",
-        "label": "2TB SSD",
-        "multiplier": 1.0,
-        "sub": ""
-      },
-      {
-        "adj": 15,
+        "adj": 25,
         "id": "512",
         "label": "512GB SSD",
         "multiplier": 1.0,
@@ -15098,7 +15091,7 @@
     ]
   },
   "d_insp_7600": {
-    "base_price": 325,
+    "base_price": 320,
     "battery_adj": {
       "good": 0,
       "poor": -70
@@ -15139,7 +15132,7 @@
         "sub": ""
       },
       {
-        "adj": 170,
+        "adj": 150,
         "id": "nvidia_geforce_rtx_4060",
         "label": "NVIDIA GeForce RTX 4060",
         "multiplier": 1.0,
@@ -15165,14 +15158,14 @@
     ],
     "processors": [
       {
-        "adj": 325,
+        "adj": 320,
         "id": "intel_core_i5_13th_gen",
         "label": "Intel Core i5 13th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 400,
+        "adj": 430,
         "id": "intel_core_i7_13th_gen",
         "label": "Intel Core i7 13th Gen.",
         "multiplier": 1.0,
@@ -15414,14 +15407,14 @@
         "sub": ""
       },
       {
-        "adj": 35,
+        "adj": 30,
         "id": "intel_core_i5_8th_gen",
         "label": "Intel Core i5 8th Gen",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 70,
+        "adj": 60,
         "id": "intel_core_i7_8th_gen",
         "label": "Intel Core i7 8th Gen",
         "multiplier": 1.0,
@@ -15446,7 +15439,7 @@
     ]
   },
   "d_lat_3500": {
-    "base_price": 45,
+    "base_price": 40,
     "battery_adj": {
       "good": 0,
       "poor": -75
@@ -15483,14 +15476,14 @@
     ],
     "processors": [
       {
-        "adj": 45,
+        "adj": 40,
         "id": "intel_core_i5_8th_gen",
         "label": "Intel Core i5 8th Gen",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 65,
+        "adj": 55,
         "id": "intel_core_i7_8th_gen",
         "label": "Intel Core i7 8th Gen",
         "multiplier": 1.0,
@@ -15598,7 +15591,7 @@
     ]
   },
   "d_lat_5300": {
-    "base_price": 50,
+    "base_price": 45,
     "battery_adj": {
       "good": 0,
       "poor": -55
@@ -15642,14 +15635,14 @@
     ],
     "processors": [
       {
-        "adj": 50,
+        "adj": 45,
         "id": "intel_core_i5_8th_gen",
         "label": "Intel Core i5 8th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 70,
+        "adj": 65,
         "id": "intel_core_i7_8th_gen",
         "label": "Intel Core i7 8th Gen.",
         "multiplier": 1.0,
@@ -17719,7 +17712,7 @@
     ]
   },
   "d_vostro_3420": {
-    "base_price": 55,
+    "base_price": 90,
     "battery_adj": {
       "good": 0,
       "poor": -50
@@ -17763,21 +17756,21 @@
     ],
     "processors": [
       {
-        "adj": 55,
+        "adj": 90,
         "id": "intel_core_i5_11th_gen",
         "label": "Intel Core i5 11th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 85,
+        "adj": 100,
         "id": "intel_core_i7_11th_gen",
         "label": "Intel Core i7 11th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 90,
+        "adj": 110,
         "id": "intel_core_i5_12th_gen",
         "label": "Intel Core i5 12th Gen.",
         "multiplier": 1.0,
@@ -17816,7 +17809,7 @@
     ]
   },
   "d_vostro_3430": {
-    "base_price": 130,
+    "base_price": 90,
     "battery_adj": {
       "good": 0,
       "poor": -75
@@ -17860,14 +17853,14 @@
     ],
     "processors": [
       {
-        "adj": 130,
+        "adj": 90,
         "id": "intel_core_i5_13th_gen",
         "label": "Intel Core i5 13th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 200,
+        "adj": 120,
         "id": "intel_core_i7_13th_gen",
         "label": "Intel Core i7 13th Gen.",
         "multiplier": 1.0,
@@ -17899,7 +17892,7 @@
     ]
   },
   "d_vostro_3500": {
-    "base_price": 100,
+    "base_price": 90,
     "battery_adj": {
       "good": 0,
       "poor": -70
@@ -17943,21 +17936,21 @@
     ],
     "processors": [
       {
-        "adj": 100,
+        "adj": 90,
         "id": "intel_core_i3_13th_gen",
         "label": "Intel Core i3 13th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 245,
+        "adj": 220,
         "id": "intel_core_i5_13th_gen",
         "label": "Intel Core i5 13th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 290,
+        "adj": 270,
         "id": "intel_core_i7_13th_gen",
         "label": "Intel Core i7 13th Gen.",
         "multiplier": 1.0,
@@ -17989,7 +17982,7 @@
     ]
   },
   "d_vostro_3510": {
-    "base_price": 70,
+    "base_price": 45,
     "battery_adj": {
       "good": 0,
       "poor": -50
@@ -18033,28 +18026,28 @@
     ],
     "processors": [
       {
-        "adj": 70,
+        "adj": 45,
         "id": "intel_core_i5_10th_gen",
         "label": "Intel Core i5 10th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 100,
+        "adj": 70,
         "id": "intel_core_i5_11th_gen",
         "label": "Intel Core i5 11th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 95,
+        "adj": 65,
         "id": "intel_core_i7_10th_gen",
         "label": "Intel Core i7 10th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 140,
+        "adj": 100,
         "id": "intel_core_i7_11th_gen",
         "label": "Intel Core i7 11th Gen.",
         "multiplier": 1.0,
@@ -18086,7 +18079,7 @@
     ]
   },
   "d_vostro_3520": {
-    "base_price": 90,
+    "base_price": 80,
     "battery_adj": {
       "good": 0,
       "poor": -50
@@ -18130,14 +18123,14 @@
     ],
     "processors": [
       {
-        "adj": 90,
+        "adj": 80,
         "id": "intel_core_i5_12th_gen",
         "label": "Intel Core i5 12th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 130,
+        "adj": 110,
         "id": "intel_core_i7_12th_gen",
         "label": "Intel Core i7 12th Gen.",
         "multiplier": 1.0,
@@ -18169,7 +18162,7 @@
     ]
   },
   "d_vostro_3530": {
-    "base_price": 180,
+    "base_price": 150,
     "battery_adj": {
       "good": 0,
       "poor": -75
@@ -18213,14 +18206,14 @@
     ],
     "processors": [
       {
-        "adj": 180,
+        "adj": 150,
         "id": "intel_core_i5_13th_gen",
         "label": "Intel Core i5 13th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 250,
+        "adj": 200,
         "id": "intel_core_i7_13th_gen",
         "label": "Intel Core i7 13th Gen.",
         "multiplier": 1.0,
@@ -18252,7 +18245,7 @@
     ]
   },
   "d_vostro_3535": {
-    "base_price": 100,
+    "base_price": 90,
     "battery_adj": {
       "good": 0,
       "poor": -75
@@ -18296,14 +18289,14 @@
     ],
     "processors": [
       {
-        "adj": 100,
+        "adj": 90,
         "id": "amd_ryzen_5_7530u",
         "label": "AMD Ryzen 5 7530U",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 140,
+        "adj": 130,
         "id": "amd_ryzen_7_7730u",
         "label": "AMD Ryzen 7 7730U",
         "multiplier": 1.0,
@@ -18375,7 +18368,7 @@
         "sub": ""
       },
       {
-        "adj": 60,
+        "adj": 70,
         "id": "nvidia_geforce_rtx_2060",
         "label": "NVIDIA GeForce RTX 2060",
         "multiplier": 1.0,
@@ -18438,7 +18431,7 @@
         "sub": ""
       },
       {
-        "adj": 30,
+        "adj": 40,
         "id": "1tb",
         "label": "1TB SSD",
         "multiplier": 1.0,
@@ -18452,7 +18445,7 @@
         "sub": ""
       },
       {
-        "adj": 15,
+        "adj": 20,
         "id": "512",
         "label": "512GB SSD",
         "multiplier": 1.0,
@@ -18461,7 +18454,7 @@
     ]
   },
   "d_vostro_3591": {
-    "base_price": 20,
+    "base_price": 15,
     "battery_adj": {
       "good": 0,
       "poor": -50
@@ -18505,14 +18498,14 @@
     ],
     "processors": [
       {
-        "adj": 20,
+        "adj": 15,
         "id": "intel_core_i5_10th_gen",
         "label": "Intel Core i5 10th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 45,
+        "adj": 30,
         "id": "intel_core_i7_10th_gen",
         "label": "Intel Core i7 10th Gen.",
         "multiplier": 1.0,
@@ -18544,7 +18537,7 @@
     ]
   },
   "d_vostro_5301": {
-    "base_price": 55,
+    "base_price": 45,
     "battery_adj": {
       "good": 0,
       "poor": -60
@@ -18588,14 +18581,14 @@
     ],
     "processors": [
       {
-        "adj": 55,
+        "adj": 45,
         "id": "intel_core_i5_11th_gen",
         "label": "Intel Core i5 11th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 80,
+        "adj": 65,
         "id": "intel_core_i7_11th_gen",
         "label": "Intel Core i7 11th Gen.",
         "multiplier": 1.0,
@@ -18627,7 +18620,7 @@
     ]
   },
   "d_vostro_5401": {
-    "base_price": 35,
+    "base_price": 30,
     "battery_adj": {
       "good": 0,
       "poor": -60
@@ -18671,14 +18664,14 @@
     ],
     "processors": [
       {
-        "adj": 35,
+        "adj": 30,
         "id": "intel_core_i5_10th_gen",
         "label": "Intel Core i5 10th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 65,
+        "adj": 50,
         "id": "intel_core_i7_10th_gen",
         "label": "Intel Core i7 10th Gen.",
         "multiplier": 1.0,
@@ -18710,7 +18703,7 @@
     ]
   },
   "d_vostro_5402": {
-    "base_price": 75,
+    "base_price": 60,
     "battery_adj": {
       "good": 0,
       "poor": -60
@@ -18754,14 +18747,14 @@
     ],
     "processors": [
       {
-        "adj": 75,
+        "adj": 60,
         "id": "intel_core_i5_11th_gen",
         "label": "Intel Core i5 11th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 110,
+        "adj": 95,
         "id": "intel_core_i7_11th_gen",
         "label": "Intel Core i7 11th Gen.",
         "multiplier": 1.0,
@@ -18793,7 +18786,7 @@
     ]
   },
   "d_vostro_5410": {
-    "base_price": 85,
+    "base_price": 80,
     "battery_adj": {
       "good": 0,
       "poor": -60
@@ -18837,14 +18830,14 @@
     ],
     "processors": [
       {
-        "adj": 85,
+        "adj": 80,
         "id": "intel_core_i5_11th_gen",
         "label": "Intel Core i5 11th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 125,
+        "adj": 105,
         "id": "intel_core_i7_11th_gen",
         "label": "Intel Core i7 11th Gen.",
         "multiplier": 1.0,
@@ -18876,7 +18869,7 @@
     ]
   },
   "d_vostro_5490": {
-    "base_price": 35,
+    "base_price": 40,
     "battery_adj": {
       "good": 0,
       "poor": -60
@@ -18920,14 +18913,14 @@
     ],
     "processors": [
       {
-        "adj": 35,
+        "adj": 40,
         "id": "intel_core_i5_10th_gen",
         "label": "Intel Core i5 10th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 80,
+        "adj": 75,
         "id": "intel_core_i7_10th_gen",
         "label": "Intel Core i7 10th Gen.",
         "multiplier": 1.0,
@@ -18959,7 +18952,7 @@
     ]
   },
   "d_vostro_5501": {
-    "base_price": 55,
+    "base_price": 50,
     "battery_adj": {
       "good": 0,
       "poor": -60
@@ -19003,7 +18996,7 @@
     ],
     "processors": [
       {
-        "adj": 55,
+        "adj": 50,
         "id": "intel_core_i5_10th_gen",
         "label": "Intel Core i5 10th Gen.",
         "multiplier": 1.0,
@@ -19042,7 +19035,7 @@
     ]
   },
   "d_vostro_5502": {
-    "base_price": 90,
+    "base_price": 80,
     "battery_adj": {
       "good": 0,
       "poor": -60
@@ -19086,14 +19079,14 @@
     ],
     "processors": [
       {
-        "adj": 90,
+        "adj": 80,
         "id": "intel_core_i5_11th_gen",
         "label": "Intel Core i5 11th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 115,
+        "adj": 105,
         "id": "intel_core_i7_11th_gen",
         "label": "Intel Core i7 11th Gen.",
         "multiplier": 1.0,
@@ -19369,7 +19362,7 @@
     ]
   },
   "d_vostro_5590": {
-    "base_price": 120,
+    "base_price": 70,
     "battery_adj": {
       "good": 0,
       "poor": -75
@@ -19456,35 +19449,35 @@
     ],
     "processors": [
       {
-        "adj": 120,
+        "adj": 70,
         "id": "intel_core_i5_8th_gen",
         "label": "Intel Core i5 8th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 230,
+        "adj": 170,
         "id": "intel_core_i5_9th_gen",
         "label": "Intel Core i5 9th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 220,
+        "adj": 160,
         "id": "intel_core_i7_8th_gen",
         "label": "Intel Core i7 8th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 245,
+        "adj": 190,
         "id": "intel_core_i7_9th_gen",
         "label": "Intel Core i7 9th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 280,
+        "adj": 240,
         "id": "intel_core_i9_9th_gen",
         "label": "Intel Core i9 9th Gen.",
         "multiplier": 1.0,
@@ -19530,7 +19523,7 @@
     ]
   },
   "d_vostro_5620": {
-    "base_price": 115,
+    "base_price": 110,
     "battery_adj": {
       "good": 0,
       "poor": -70
@@ -19567,14 +19560,14 @@
     ],
     "processors": [
       {
-        "adj": 115,
+        "adj": 110,
         "id": "intel_core_i5_12th_gen",
         "label": "Intel Core i5 12th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 165,
+        "adj": 140,
         "id": "intel_core_i7_12th_gen",
         "label": "Intel Core i7 12th Gen.",
         "multiplier": 1.0,
@@ -19599,7 +19592,7 @@
     ]
   },
   "d_vostro_5630": {
-    "base_price": 160,
+    "base_price": 150,
     "battery_adj": {
       "good": 0,
       "poor": -70
@@ -19643,28 +19636,28 @@
     ],
     "processors": [
       {
-        "adj": 160,
+        "adj": 150,
         "id": "intel_core_i5_13th_gen",
         "label": "Intel Core i5 13th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 210,
+        "adj": 200,
         "id": "intel_core_i7_13th_gen",
         "label": "Intel Core i7 13th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 115,
+        "adj": 110,
         "id": "intel_core_i5_12th_gen",
         "label": "Intel Core i5 12th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 165,
+        "adj": 140,
         "id": "intel_core_i7_12th_gen",
         "label": "Intel Core i7 12th Gen.",
         "multiplier": 1.0,
@@ -19779,7 +19772,7 @@
     ]
   },
   "d_vostro_7510": {
-    "base_price": 230,
+    "base_price": 200,
     "battery_adj": {
       "good": 0,
       "poor": -60
@@ -19823,14 +19816,14 @@
     ],
     "processors": [
       {
-        "adj": 230,
+        "adj": 200,
         "id": "intel_core_i5_11th_gen",
         "label": "Intel Core i5 11th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 275,
+        "adj": 240,
         "id": "intel_core_i7_11th_gen",
         "label": "Intel Core i7 11th Gen.",
         "multiplier": 1.0,
@@ -23094,7 +23087,7 @@
     ]
   },
   "d_xps_15_9520": {
-    "base_price": 360,
+    "base_price": 320,
     "battery_adj": {
       "good": 0,
       "poor": -60
@@ -23168,21 +23161,21 @@
     ],
     "processors": [
       {
-        "adj": 360,
+        "adj": 320,
         "id": "intel_core_i5_12th_gen",
         "label": "Intel Core i5 12th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 400,
+        "adj": 370,
         "id": "intel_core_i7_12th_gen",
         "label": "Intel Core i7 12th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 480,
+        "adj": 440,
         "id": "intel_core_i9_12th_gen",
         "label": "Intel Core i9 12th Gen.",
         "multiplier": 1.0,
@@ -25992,7 +25985,7 @@
     ]
   },
   "hp_eb_g1i": {
-    "base_price": 600,
+    "base_price": 550,
     "battery_adj": {
       "good": 0,
       "poor": -100
@@ -26059,7 +26052,7 @@
     ],
     "processors": [
       {
-        "adj": 600,
+        "adj": 550,
         "id": "intel_core_ultra_5_series_2",
         "label": "Intel Core Ultra 5 Series 2",
         "multiplier": 1.0,
@@ -26073,7 +26066,7 @@
         "sub": ""
       },
       {
-        "adj": 725,
+        "adj": 650,
         "id": "intel_core_ultra_7_series_2",
         "label": "Intel Core Ultra 7 Series 2",
         "multiplier": 1.0,
@@ -26301,7 +26294,7 @@
     ]
   },
   "hp_eb_g5": {
-    "base_price": 80,
+    "base_price": 75,
     "battery_adj": {
       "good": 0,
       "poor": -50
@@ -26345,21 +26338,21 @@
     ],
     "processors": [
       {
-        "adj": 80,
+        "adj": 75,
         "id": "intel_core_i5_8th_gen",
         "label": "Intel Core i5 8th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 75,
+        "adj": 70,
         "id": "intel_core_i7_8th_gen",
         "label": "Intel Core i7 8th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 100,
+        "adj": 95,
         "id": "intel_core_i7_8th_gen",
         "label": "Intel Core i7 8th Gen.",
         "multiplier": 1.0,
@@ -26417,7 +26410,7 @@
     "condition_adj": {
       "broken": 0,
       "fair": -40,
-      "good": -15,
+      "good": -20,
       "mint": 0,
       "sealed": 10
     },
@@ -26456,7 +26449,14 @@
         "sub": ""
       },
       {
-        "adj": 130,
+        "adj": 100,
+        "id": "intel_core_i7_8th_gen",
+        "label": "Intel Core i7 8th Gen.",
+        "multiplier": 1.0,
+        "sub": ""
+      },
+      {
+        "adj": 125,
         "id": "intel_core_i7_8th_gen",
         "label": "Intel Core i7 8th Gen.",
         "multiplier": 1.0,
@@ -26468,13 +26468,6 @@
         "adj": 30,
         "id": "1tb",
         "label": "1TB SSD",
-        "multiplier": 1.0,
-        "sub": ""
-      },
-      {
-        "adj": 50,
-        "id": "2tb",
-        "label": "2 TB SSD",
         "multiplier": 1.0,
         "sub": ""
       },
@@ -26502,7 +26495,7 @@
     ]
   },
   "hp_eb_g7": {
-    "base_price": 160,
+    "base_price": 120,
     "battery_adj": {
       "good": 0,
       "poor": -60
@@ -26546,14 +26539,14 @@
     ],
     "processors": [
       {
-        "adj": 160,
+        "adj": 120,
         "id": "intel_core_i5_10th_gen",
         "label": "Intel Core i5 10th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 190,
+        "adj": 150,
         "id": "intel_core_i7_10th_gen",
         "label": "Intel Core i7 10th Gen.",
         "multiplier": 1.0,
@@ -27514,7 +27507,7 @@
     ]
   },
   "hp_nb_15": {
-    "base_price": 25,
+    "base_price": 20,
     "battery_adj": {
       "good": 0,
       "poor": -50
@@ -27565,70 +27558,70 @@
     ],
     "processors": [
       {
-        "adj": 25,
+        "adj": 20,
         "id": "intel_core_i5_7th_gen",
         "label": "Intel Core i5 7th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 45,
+        "adj": 40,
         "id": "intel_core_i5_8th_gen",
         "label": "Intel Core i5 8th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 80,
+        "adj": 60,
         "id": "intel_core_i5_10th_gen",
         "label": "Intel Core i5 10th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 100,
+        "adj": 80,
         "id": "intel_core_i5_11th_gen",
         "label": "Intel Core i5 11th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 145,
+        "adj": 130,
         "id": "intel_core_i5_12th_gen",
         "label": "Intel Core i5 12th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 40,
+        "adj": 35,
         "id": "intel_core_i7_7th_gen",
         "label": "Intel Core i7 7th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 75,
+        "adj": 65,
         "id": "intel_core_i7_8th_gen",
         "label": "Intel Core i7 8th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 100,
+        "adj": 80,
         "id": "intel_core_i7_10th_gen",
         "label": "Intel Core i7 10th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 145,
+        "adj": 100,
         "id": "intel_core_i7_11th_gen",
         "label": "Intel Core i7 11th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 180,
+        "adj": 165,
         "id": "intel_core_i7_12th_gen",
         "label": "Intel Core i7 12th Gen.",
         "multiplier": 1.0,
@@ -27674,7 +27667,7 @@
     ]
   },
   "hp_nb_17": {
-    "base_price": 40,
+    "base_price": 30,
     "battery_adj": {
       "good": 0,
       "poor": -50
@@ -27725,56 +27718,56 @@
     ],
     "processors": [
       {
-        "adj": 40,
+        "adj": 30,
         "id": "intel_core_i5_8th_gen",
         "label": "Intel Core i5 8th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 95,
+        "adj": 85,
         "id": "intel_core_i5_10th_gen",
         "label": "Intel Core i5 10th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 120,
+        "adj": 110,
         "id": "intel_core_i5_11th_gen",
         "label": "Intel Core i5 11th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 145,
+        "adj": 135,
         "id": "intel_core_i5_12th_gen",
         "label": "Intel Core i5 12th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 55,
+        "adj": 45,
         "id": "intel_core_i7_8th_gen",
         "label": "Intel Core i7 8th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 115,
+        "adj": 105,
         "id": "intel_core_i7_10th_gen",
         "label": "Intel Core i7 10th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 140,
+        "adj": 130,
         "id": "intel_core_i7_11th_gen",
         "label": "Intel Core i7 11th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 175,
+        "adj": 165,
         "id": "intel_core_i7_12th_gen",
         "label": "Intel Core i7 12th Gen.",
         "multiplier": 1.0,
@@ -29216,7 +29209,7 @@
         "sub": ""
       },
       {
-        "adj": 525,
+        "adj": 520,
         "id": "amd_ryzen_ai_7_445",
         "label": "AMD Ryzen AI 7 445",
         "multiplier": 1.0,
@@ -29559,7 +29552,7 @@
     ]
   },
   "hp_pav_x360": {
-    "base_price": 25,
+    "base_price": 20,
     "battery_adj": {
       "good": 0,
       "poor": -50
@@ -29632,98 +29625,98 @@
     ],
     "processors": [
       {
-        "adj": 25,
+        "adj": 20,
         "id": "intel_core_i5_7th_gen",
         "label": "Intel Core i5 7th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 45,
+        "adj": 35,
         "id": "intel_core_i5_8th_gen",
         "label": "Intel Core i5 8th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 90,
+        "adj": 85,
         "id": "intel_core_i5_10th_gen",
         "label": "Intel Core i5 10th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 115,
+        "adj": 110,
         "id": "intel_core_i5_11th_gen",
         "label": "Intel Core i5 11th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 145,
+        "adj": 140,
         "id": "intel_core_i5_12th_gen",
         "label": "Intel Core i5 12th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 40,
+        "adj": 35,
         "id": "intel_core_i7_7th_gen",
         "label": "Intel Core i7 7th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 70,
+        "adj": 65,
         "id": "intel_core_i7_8th_gen",
         "label": "Intel Core i7 8th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 110,
+        "adj": 100,
         "id": "intel_core_i7_10th_gen",
         "label": "Intel Core i7 10th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 140,
+        "adj": 135,
         "id": "intel_core_i7_11th_gen",
         "label": "Intel Core i7 11th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 185,
+        "adj": 175,
         "id": "intel_core_i7_12th_gen",
         "label": "Intel Core i7 12th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 220,
+        "adj": 215,
         "id": "intel_core_i5_13th_gen",
         "label": "Intel Core i5 13th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 240,
+        "adj": 235,
         "id": "intel_core_5",
         "label": "Intel Core 5",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 265,
+        "adj": 255,
         "id": "intel_core_i7_13th_gen",
         "label": "Intel Core i7 13th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 280,
+        "adj": 270,
         "id": "intel_core_7",
         "label": "Intel Core 7",
         "multiplier": 1.0,
@@ -29965,7 +29958,7 @@
     ]
   },
   "hp_pb_g5": {
-    "base_price": 70,
+    "base_price": 55,
     "battery_adj": {
       "good": 0,
       "poor": -50
@@ -29976,8 +29969,8 @@
     },
     "condition_adj": {
       "broken": 0,
-      "fair": -30,
-      "good": -15,
+      "fair": -20,
+      "good": -10,
       "mint": 0,
       "sealed": 10
     },
@@ -30007,7 +30000,7 @@
         "sub": ""
       },
       {
-        "adj": 20,
+        "adj": 25,
         "id": "r16",
         "label": "16GB RAM",
         "multiplier": 1.0,
@@ -30016,14 +30009,14 @@
     ],
     "processors": [
       {
-        "adj": 70,
+        "adj": 55,
         "id": "intel_core_i5_8th_gen",
         "label": "Intel Core i5 8th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 95,
+        "adj": 80,
         "id": "intel_core_i7_8th_gen",
         "label": "Intel Core i7 8th Gen.",
         "multiplier": 1.0,
@@ -30060,7 +30053,7 @@
         "sub": ""
       },
       {
-        "adj": 25,
+        "adj": 30,
         "id": "512",
         "label": "512GB SSD",
         "multiplier": 1.0,
@@ -30256,7 +30249,7 @@
     ]
   },
   "hp_pb_g8": {
-    "base_price": 160,
+    "base_price": 135,
     "battery_adj": {
       "good": 0,
       "poor": -60
@@ -30307,14 +30300,14 @@
     ],
     "processors": [
       {
-        "adj": 160,
+        "adj": 135,
         "id": "intel_core_i5_11th_gen",
         "label": "Intel Core i5 11th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 190,
+        "adj": 165,
         "id": "intel_core_i7_11th_gen",
         "label": "Intel Core i7 11th Gen.",
         "multiplier": 1.0,
@@ -31138,7 +31131,7 @@
     ]
   },
   "hp_zb_g11": {
-    "base_price": 950,
+    "base_price": 900,
     "battery_adj": {
       "good": 0,
       "poor": -150
@@ -31149,11 +31142,11 @@
     },
     "condition_adj": {
       "broken": 0,
-      "fair": -325,
-      "good": -135,
+      "fair": -355,
+      "good": -175,
       "mint": 0,
       "sealed": 75,
-      "verygood": -60
+      "verygood": -75
     },
     "display": [],
     "graphics": [
@@ -31179,14 +31172,14 @@
         "sub": ""
       },
       {
-        "adj": 300,
+        "adj": 325,
         "id": "nvidia_rtx_3500_ada",
         "label": "NVIDIA RTX 3500 Ada",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 450,
+        "adj": 500,
         "id": "nvidia_rtx_4000_ada",
         "label": "NVIDIA RTX 4000 Ada",
         "multiplier": 1.0,
@@ -31240,35 +31233,35 @@
     ],
     "processors": [
       {
-        "adj": 950,
+        "adj": 900,
         "id": "intel_core_i5_13th_gen",
         "label": "Intel Core i5 13th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 1050,
+        "adj": 1000,
         "id": "intel_core_i7_13th_gen",
         "label": "Intel Core i7 13th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 1175,
+        "adj": 1075,
         "id": "intel_core_i7_14th_gen",
         "label": "Intel Core i7 14th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 1150,
+        "adj": 1050,
         "id": "intel_core_i9_13th_gen",
         "label": "Intel Core i9 13th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 1275,
+        "adj": 1150,
         "id": "intel_core_i9_14th_gen",
         "label": "Intel Core i9 14th Gen.",
         "multiplier": 1.0,
@@ -31432,7 +31425,7 @@
     ]
   },
   "hp_zb_g5": {
-    "base_price": 135,
+    "base_price": 120,
     "battery_adj": {
       "good": 0,
       "poor": -70
@@ -31497,35 +31490,35 @@
     ],
     "processors": [
       {
-        "adj": 135,
+        "adj": 120,
         "id": "intel_core_i5_8th_gen",
         "label": "Intel Core i5 8th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 185,
+        "adj": 170,
         "id": "intel_core_i7_8th_gen",
         "label": "Intel Core i7 8th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 230,
+        "adj": 215,
         "id": "intel_core_i7_9th_gen",
         "label": "Intel Core i7 9th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 255,
+        "adj": 240,
         "id": "intel_core_i9_9th_gen",
         "label": "Intel Core i9 9th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 225,
+        "adj": 210,
         "id": "intel_xeon_e",
         "label": "Intel Xeon E",
         "multiplier": 1.0,
@@ -35501,7 +35494,7 @@
     ]
   },
   "ln_ideapad_3i": {
-    "base_price": 30,
+    "base_price": 25,
     "battery_adj": {
       "good": 0,
       "poor": -70
@@ -35574,63 +35567,63 @@
     ],
     "processors": [
       {
-        "adj": 30,
+        "adj": 25,
         "id": "intel_core_i3_10th_gen",
         "label": "Intel Core i3 10th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 90,
+        "adj": 85,
         "id": "intel_core_i3_11th_gen",
         "label": "Intel Core i3 11th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 125,
+        "adj": 120,
         "id": "intel_core_i3_12th_gen",
         "label": "Intel Core i3 12th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 100,
+        "adj": 90,
         "id": "intel_core_i5_10th_gen",
         "label": "Intel Core i5 10th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 135,
+        "adj": 125,
         "id": "intel_core_i5_11th_gen",
         "label": "Intel Core i5 11th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 165,
+        "adj": 155,
         "id": "intel_core_i5_12th_gen",
         "label": "Intel Core i5 12th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 120,
+        "adj": 110,
         "id": "intel_core_i7_10th_gen",
         "label": "Intel Core i7 10th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 155,
+        "adj": 145,
         "id": "intel_core_i7_11th_gen",
         "label": "Intel Core i7 11th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 190,
+        "adj": 170,
         "id": "intel_core_i7_12th_gen",
         "label": "Intel Core i7 12th Gen.",
         "multiplier": 1.0,
@@ -35683,7 +35676,7 @@
     ]
   },
   "ln_ideapad_5": {
-    "base_price": 80,
+    "base_price": 65,
     "battery_adj": {
       "good": 0,
       "poor": -65
@@ -35756,77 +35749,77 @@
     ],
     "processors": [
       {
-        "adj": 80,
+        "adj": 65,
         "id": "amd_ryzen_5_4500u",
         "label": "AMD Ryzen 5 4500U",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 110,
+        "adj": 95,
         "id": "amd_ryzen_7_4700u",
         "label": "AMD Ryzen 7 4700U",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 135,
+        "adj": 115,
         "id": "amd_ryzen_5_5500u",
         "label": "AMD Ryzen 5 5500U",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 175,
+        "adj": 145,
         "id": "amd_ryzen_7_5700u",
         "label": "AMD Ryzen 7 5700U",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 230,
+        "adj": 200,
         "id": "amd_ryzen_7_7730u",
         "label": "AMD Ryzen 7 7730U",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 95,
+        "adj": 75,
         "id": "intel_core_i5_10th_gen",
         "label": "Intel Core i5 10th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 130,
+        "adj": 110,
         "id": "intel_core_i5_11th_gen",
         "label": "Intel Core i5 11th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 155,
+        "adj": 135,
         "id": "intel_core_i5_12th_gen",
         "label": "Intel Core i5 12th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 125,
+        "adj": 100,
         "id": "intel_core_i7_10th_gen",
         "label": "Intel Core i7 10th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 150,
+        "adj": 130,
         "id": "intel_core_i7_11th_gen",
         "label": "Intel Core i7 11th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 185,
+        "adj": 165,
         "id": "intel_core_i7_12th_gen",
         "label": "Intel Core i7 12th Gen.",
         "multiplier": 1.0,
@@ -36173,7 +36166,7 @@
     ]
   },
   "ln_ideapad_flex_5i": {
-    "base_price": 75,
+    "base_price": 70,
     "battery_adj": {
       "good": 0,
       "poor": -60
@@ -36246,49 +36239,49 @@
     ],
     "processors": [
       {
-        "adj": 75,
+        "adj": 70,
         "id": "intel_core_i5_8th_gen",
         "label": "Intel Core i5 8th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 130,
+        "adj": 115,
         "id": "intel_core_i5_10th_gen",
         "label": "Intel Core i5 10th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 170,
+        "adj": 150,
         "id": "intel_core_i5_11th_gen",
         "label": "Intel Core i5 11th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 215,
+        "adj": 190,
         "id": "intel_core_i5_12th_gen",
         "label": "Intel Core i5 12th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 100,
+        "adj": 90,
         "id": "intel_core_i7_8th_gen",
         "label": "Intel Core i7 8th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 175,
+        "adj": 150,
         "id": "intel_core_i7_10th_gen",
         "label": "Intel Core i7 10th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 215,
+        "adj": 200,
         "id": "intel_core_i7_11th_gen",
         "label": "Intel Core i7 11th Gen.",
         "multiplier": 1.0,
@@ -36302,28 +36295,28 @@
         "sub": ""
       },
       {
-        "adj": 210,
+        "adj": 200,
         "id": "intel_core_i5_12th_gen",
         "label": "Intel Core i5 12th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 250,
+        "adj": 240,
         "id": "intel_core_i5_13th_gen",
         "label": "Intel Core i5 13th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 240,
+        "adj": 230,
         "id": "intel_core_i7_12th_gen",
         "label": "Intel Core i7 12th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 300,
+        "adj": 290,
         "id": "intel_core_i7_13th_gen",
         "label": "Intel Core i7 13th Gen.",
         "multiplier": 1.0,
@@ -36362,7 +36355,7 @@
     ]
   },
   "ln_ideapad_gaming_3": {
-    "base_price": 350,
+    "base_price": 300,
     "battery_adj": {
       "good": 0,
       "poor": -90
@@ -36464,56 +36457,56 @@
     ],
     "processors": [
       {
-        "adj": 350,
+        "adj": 300,
         "id": "amd_ryzen_5_5600h",
         "label": "AMD Ryzen 5 5600H",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 375,
+        "adj": 330,
         "id": "amd_ryzen_5_6600h",
         "label": "AMD Ryzen 5 6600H",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 410,
+        "adj": 390,
         "id": "amd_ryzen_5_7535hs",
         "label": "AMD Ryzen 5 7535HS",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 355,
+        "adj": 340,
         "id": "amd_ryzen_7_5800h",
         "label": "AMD Ryzen 7 5800H",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 400,
+        "adj": 380,
         "id": "amd_ryzen_7_6800h",
         "label": "AMD Ryzen 7 6800H",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 425,
+        "adj": 420,
         "id": "amd_ryzen_7_7735hs",
         "label": "AMD Ryzen 7 7735HS",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 380,
+        "adj": 365,
         "id": "amd_ryzen_5_6600h",
         "label": "AMD Ryzen 5 6600H",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 425,
+        "adj": 415,
         "id": "amd_ryzen_7_6800h",
         "label": "AMD Ryzen 7 6800H",
         "multiplier": 1.0,
@@ -36686,7 +36679,7 @@
     ]
   },
   "ln_ideapad_l340": {
-    "base_price": 55,
+    "base_price": 35,
     "battery_adj": {
       "good": 0,
       "poor": -60
@@ -36745,28 +36738,28 @@
     ],
     "processors": [
       {
-        "adj": 55,
+        "adj": 35,
         "id": "intel_core_i5_8th_gen",
         "label": "Intel Core i5 8th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 90,
+        "adj": 50,
         "id": "intel_core_i5_9th_gen",
         "label": "Intel Core i5 9th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 90,
+        "adj": 60,
         "id": "intel_core_i7_8th_gen",
         "label": "Intel Core i7 8th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 120,
+        "adj": 80,
         "id": "intel_core_i7_9th_gen",
         "label": "Intel Core i7 9th Gen.",
         "multiplier": 1.0,
@@ -37042,7 +37035,7 @@
     ]
   },
   "ln_ideapad_slim_7": {
-    "base_price": 100,
+    "base_price": 80,
     "battery_adj": {
       "good": 0,
       "poor": -65
@@ -37094,42 +37087,42 @@
     ],
     "processors": [
       {
-        "adj": 100,
+        "adj": 80,
         "id": "intel_core_i5_10th_gen",
         "label": "Intel Core i5 10th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 145,
+        "adj": 120,
         "id": "intel_core_i5_11th_gen",
         "label": "Intel Core i5 11th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 185,
+        "adj": 160,
         "id": "intel_core_i5_12th_gen",
         "label": "Intel Core i5 12th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 140,
+        "adj": 115,
         "id": "intel_core_i7_10th_gen",
         "label": "Intel Core i7 10th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 180,
+        "adj": 165,
         "id": "intel_core_i7_11th_gen",
         "label": "Intel Core i7 11th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 225,
+        "adj": 215,
         "id": "intel_core_i7_12th_gen",
         "label": "Intel Core i7 12th Gen.",
         "multiplier": 1.0,
@@ -39260,7 +39253,7 @@
     ]
   },
   "ln_legion_slim_7": {
-    "base_price": 430,
+    "base_price": 435,
     "battery_adj": {
       "good": 0,
       "poor": -80
@@ -39274,7 +39267,8 @@
       "fair": -150,
       "good": -65,
       "mint": 0,
-      "sealed": 25
+      "sealed": 25,
+      "verygood": -35
     },
     "display": [],
     "graphics": [
@@ -39340,35 +39334,35 @@
     ],
     "processors": [
       {
-        "adj": 430,
+        "adj": 435,
         "id": "amd_ryzen_7_5800h",
         "label": "AMD Ryzen 7 5800H",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 485,
+        "adj": 470,
         "id": "amd_ryzen_7_6800hs",
         "label": "AMD Ryzen 7 6800HS",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 560,
+        "adj": 550,
         "id": "amd_ryzen_7_7840hs",
         "label": "AMD Ryzen 7 7840HS",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 460,
+        "adj": 470,
         "id": "amd_ryzen_9_5900hx",
         "label": "AMD Ryzen 9 5900HX",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 520,
+        "adj": 500,
         "id": "amd_ryzen_9_6900hx",
         "label": "AMD Ryzen 9 6900HX",
         "multiplier": 1.0,
@@ -39751,7 +39745,7 @@
     ]
   },
   "ln_legion_y530": {
-    "base_price": 110,
+    "base_price": 105,
     "battery_adj": {
       "good": 0,
       "poor": -70
@@ -39795,14 +39789,14 @@
     ],
     "processors": [
       {
-        "adj": 110,
+        "adj": 105,
         "id": "intel_core_i5_8th_gen",
         "label": "Intel Core i5 8th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 145,
+        "adj": 140,
         "id": "intel_core_i7_8th_gen",
         "label": "Intel Core i7 8th Gen.",
         "multiplier": 1.0,
@@ -39841,7 +39835,7 @@
     ]
   },
   "ln_legion_y540": {
-    "base_price": 260,
+    "base_price": 220,
     "battery_adj": {
       "good": 0,
       "poor": -60
@@ -39929,14 +39923,14 @@
     ],
     "processors": [
       {
-        "adj": 260,
+        "adj": 220,
         "id": "intel_core_i5_9th_gen",
         "label": "Intel Core i5 9th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 300,
+        "adj": 270,
         "id": "intel_core_i7_9th_gen",
         "label": "Intel Core i7 9th Gen.",
         "multiplier": 1.0,
@@ -40532,7 +40526,7 @@
     ]
   },
   "ln_loq_17": {
-    "base_price": 420,
+    "base_price": 440,
     "battery_adj": {
       "good": 0,
       "poor": -100
@@ -40583,14 +40577,14 @@
         "sub": ""
       },
       {
-        "adj": 50,
+        "adj": 75,
         "id": "r32",
         "label": "32GB RAM",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 100,
+        "adj": 150,
         "id": "r64",
         "label": "64GB RAM",
         "multiplier": 1.0,
@@ -40599,21 +40593,21 @@
     ],
     "processors": [
       {
-        "adj": 420,
+        "adj": 440,
         "id": "intel_core_i5_13th_gen",
         "label": "Intel Core i5 13th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 475,
+        "adj": 525,
         "id": "intel_core_i7_13th_gen",
         "label": "Intel Core i7 13th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 565,
+        "adj": 600,
         "id": "intel_core_i7_14th_gen",
         "label": "Intel Core i7 14th Gen.",
         "multiplier": 1.0,
@@ -40645,7 +40639,7 @@
     ]
   },
   "ln_slim_7": {
-    "base_price": 330,
+    "base_price": 250,
     "battery_adj": {
       "good": 0,
       "poor": -80
@@ -40656,10 +40650,10 @@
     },
     "condition_adj": {
       "broken": 0,
-      "fair": -120,
-      "good": -50,
+      "fair": -85,
+      "good": -35,
       "mint": 0,
-      "sealed": 25
+      "sealed": 20
     },
     "display": [
       {
@@ -40697,7 +40691,7 @@
     ],
     "processors": [
       {
-        "adj": 330,
+        "adj": 250,
         "id": "amd_ryzen_7_6800hs",
         "label": "AMD Ryzen 7 6800HS",
         "multiplier": 1.0,
@@ -41595,7 +41589,7 @@
     ]
   },
   "ln_tp_e15": {
-    "base_price": 175,
+    "base_price": 155,
     "battery_adj": {
       "good": 0,
       "poor": -60
@@ -41639,28 +41633,28 @@
     ],
     "processors": [
       {
-        "adj": 175,
+        "adj": 155,
         "id": "amd_ryzen_5_5625u",
         "label": "AMD Ryzen 5 5625U",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 240,
+        "adj": 215,
         "id": "amd_ryzen_7_5825u",
         "label": "AMD Ryzen 7 5825U",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 185,
+        "adj": 160,
         "id": "intel_core_i5_12th_gen",
         "label": "Intel Core i5 12th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 250,
+        "adj": 230,
         "id": "intel_core_i7_12th_gen",
         "label": "Intel Core i7 12th Gen.",
         "multiplier": 1.0,
@@ -41743,28 +41737,28 @@
         "sub": ""
       },
       {
-        "adj": 195,
+        "adj": 180,
         "id": "amd_ryzen_5_7530u",
         "label": "AMD Ryzen 5 7530U",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 240,
+        "adj": 250,
         "id": "amd_ryzen_7_7730u",
         "label": "AMD Ryzen 7 7730U",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 200,
+        "adj": 185,
         "id": "intel_core_i5_13th_gen",
         "label": "Intel Core i5 13th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 255,
+        "adj": 275,
         "id": "intel_core_i7_13th_gen",
         "label": "Intel Core i7 13th Gen.",
         "multiplier": 1.0,
@@ -41773,7 +41767,7 @@
     ],
     "storage": [
       {
-        "adj": 40,
+        "adj": 50,
         "id": "1tb",
         "label": "1TB SSD",
         "multiplier": 1.0,
@@ -41787,7 +41781,7 @@
         "sub": ""
       },
       {
-        "adj": 20,
+        "adj": 25,
         "id": "512",
         "label": "512GB SSD",
         "multiplier": 1.0,
@@ -43150,7 +43144,7 @@
     ]
   },
   "ln_tp_l15_g1": {
-    "base_price": 75,
+    "base_price": 80,
     "battery_adj": {
       "good": 0,
       "poor": -60
@@ -43194,28 +43188,28 @@
     ],
     "processors": [
       {
-        "adj": 75,
+        "adj": 80,
         "id": "amd_ryzen_5_pro_4650u",
         "label": "AMD Ryzen 5 Pro 4650U",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 115,
+        "adj": 110,
         "id": "amd_ryzen_7_pro_4750u",
         "label": "AMD Ryzen 7 Pro 4750U",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 90,
+        "adj": 75,
         "id": "intel_core_i5_10th_gen",
         "label": "Intel Core i5 10th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 130,
+        "adj": 100,
         "id": "intel_core_i7_10th_gen",
         "label": "Intel Core i7 10th Gen.",
         "multiplier": 1.0,
@@ -43298,21 +43292,21 @@
         "sub": ""
       },
       {
-        "adj": 190,
+        "adj": 180,
         "id": "amd_ryzen_7_pro_5850u",
         "label": "AMD Ryzen 7 Pro 5850U",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 155,
+        "adj": 110,
         "id": "intel_core_i5_11th_gen",
         "label": "Intel Core i5 11th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 180,
+        "adj": 165,
         "id": "intel_core_i7_11th_gen",
         "label": "Intel Core i7 11th Gen.",
         "multiplier": 1.0,
@@ -43344,7 +43338,7 @@
     ]
   },
   "ln_tp_l15_g3": {
-    "base_price": 180,
+    "base_price": 145,
     "battery_adj": {
       "good": 0,
       "poor": -70
@@ -43388,49 +43382,56 @@
     ],
     "processors": [
       {
-        "adj": 180,
+        "adj": 145,
         "id": "amd_ryzen_5_pro_5675u",
         "label": "AMD Ryzen 5 Pro 5675U",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 115,
+        "adj": 80,
+        "id": "amd_ryzen_5_pro_4650u",
+        "label": "AMD Ryzen 5 Pro 4650U",
+        "multiplier": 1.0,
+        "sub": ""
+      },
+      {
+        "adj": 110,
         "id": "amd_ryzen_7_pro_4750u",
         "label": "AMD Ryzen 7 Pro 4750U",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 90,
+        "adj": 75,
         "id": "intel_core_i5_10th_gen",
         "label": "Intel Core i5 10th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 130,
+        "adj": 100,
         "id": "intel_core_i7_10th_gen",
         "label": "Intel Core i7 10th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 210,
+        "adj": 185,
         "id": "amd_ryzen_7_pro_5875u",
         "label": "AMD Ryzen 7 Pro 5875U",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 175,
+        "adj": 135,
         "id": "intel_core_i5_12th_gen",
         "label": "Intel Core i5 12th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 220,
+        "adj": 195,
         "id": "intel_core_i7_12th_gen",
         "label": "Intel Core i7 12th Gen.",
         "multiplier": 1.0,
@@ -43462,7 +43463,7 @@
     ]
   },
   "ln_tp_l15_g4": {
-    "base_price": 230,
+    "base_price": 175,
     "battery_adj": {
       "good": 0,
       "poor": -70
@@ -43513,42 +43514,42 @@
     ],
     "processors": [
       {
-        "adj": 230,
+        "adj": 175,
         "id": "amd_ryzen_5_pro_7530u",
         "label": "AMD Ryzen 5 Pro 7530U",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 115,
+        "adj": 110,
         "id": "amd_ryzen_7_pro_4750u",
         "label": "AMD Ryzen 7 Pro 4750U",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 130,
+        "adj": 100,
         "id": "intel_core_i7_10th_gen",
         "label": "Intel Core i7 10th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 260,
-        "id": "amd_ryzen_7_pro_7730u",
-        "label": "AMD Ryzen 7 Pro 7730U",
+        "adj": 250,
+        "id": "amd_ryzen_7_pro_5875u",
+        "label": "AMD Ryzen 7 Pro 5875U",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 210,
+        "adj": 235,
         "id": "intel_core_i5_13th_gen",
         "label": "Intel Core i5 13th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 270,
+        "adj": 265,
         "id": "intel_core_i7_13th_gen",
         "label": "Intel Core i7 13th Gen.",
         "multiplier": 1.0,
@@ -43557,7 +43558,7 @@
     ],
     "storage": [
       {
-        "adj": 40,
+        "adj": 60,
         "id": "1tb",
         "label": "1TB SSD",
         "multiplier": 1.0,
@@ -43571,14 +43572,14 @@
         "sub": ""
       },
       {
-        "adj": 75,
+        "adj": 120,
         "id": "2tb",
         "label": "2TB SSD",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 20,
+        "adj": 30,
         "id": "512",
         "label": "512GB SSD",
         "multiplier": 1.0,
@@ -44475,7 +44476,7 @@
         "sub": ""
       },
       {
-        "adj": 300,
+        "adj": 380,
         "id": "intel_xeon_e",
         "label": "Intel Xeon E",
         "multiplier": 1.0,
@@ -44484,7 +44485,7 @@
     ],
     "storage": [
       {
-        "adj": 40,
+        "adj": 60,
         "id": "1tb",
         "label": "1TB SSD",
         "multiplier": 1.0,
@@ -44498,7 +44499,7 @@
         "sub": ""
       },
       {
-        "adj": 20,
+        "adj": 30,
         "id": "512",
         "label": "512GB SSD",
         "multiplier": 1.0,
@@ -46004,7 +46005,7 @@
     ]
   },
   "ln_tp_x1_carbon_g10": {
-    "base_price": 310,
+    "base_price": 270,
     "battery_adj": {
       "good": 0,
       "poor": -75
@@ -46049,14 +46050,14 @@
     ],
     "processors": [
       {
-        "adj": 310,
+        "adj": 270,
         "id": "intel_core_i5_12th_gen",
         "label": "Intel Core i5 12th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 365,
+        "adj": 320,
         "id": "intel_core_i7_12th_gen",
         "label": "Intel Core i7 12th Gen.",
         "multiplier": 1.0,
@@ -46095,7 +46096,7 @@
     ]
   },
   "ln_tp_x1_carbon_g11": {
-    "base_price": 450,
+    "base_price": 400,
     "battery_adj": {
       "good": 0,
       "poor": -75
@@ -46147,14 +46148,14 @@
     ],
     "processors": [
       {
-        "adj": 450,
+        "adj": 400,
         "id": "intel_core_i5_13th_gen",
         "label": "Intel Core i5 13th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 550,
+        "adj": 490,
         "id": "intel_core_i7_13th_gen",
         "label": "Intel Core i7 13th Gen.",
         "multiplier": 1.0,
@@ -46193,7 +46194,7 @@
     ]
   },
   "ln_tp_x1_carbon_g12": {
-    "base_price": 500,
+    "base_price": 510,
     "battery_adj": {
       "good": 0,
       "poor": -100
@@ -46260,14 +46261,14 @@
     ],
     "processors": [
       {
-        "adj": 500,
+        "adj": 510,
         "id": "intel_core_ultra_5",
         "label": "Intel Core Ultra 5",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 600,
+        "adj": 625,
         "id": "intel_core_ultra_7",
         "label": "Intel Core Ultra 7",
         "multiplier": 1.0,
@@ -46306,7 +46307,7 @@
     ]
   },
   "ln_tp_x1_carbon_g13": {
-    "base_price": 725,
+    "base_price": 700,
     "battery_adj": {
       "good": 0,
       "poor": -100
@@ -46366,14 +46367,14 @@
     ],
     "processors": [
       {
-        "adj": 725,
+        "adj": 700,
         "id": "intel_core_ultra_5_series_2",
         "label": "Intel Core Ultra 5 Series 2",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 875,
+        "adj": 850,
         "id": "intel_core_ultra_7_series_2",
         "label": "Intel Core Ultra 7 Series 2",
         "multiplier": 1.0,
@@ -46456,7 +46457,7 @@
         "sub": ""
       },
       {
-        "adj": 90,
+        "adj": 100,
         "id": "intel_core_i7_8th_gen",
         "label": "Intel Core i7 8th Gen.",
         "multiplier": 1.0,
@@ -46495,7 +46496,7 @@
     ]
   },
   "ln_tp_x1_carbon_g7": {
-    "base_price": 110,
+    "base_price": 85,
     "battery_adj": {
       "good": 0,
       "poor": -70
@@ -46506,10 +46507,10 @@
     },
     "condition_adj": {
       "broken": 0,
-      "fair": -60,
-      "good": -30,
+      "fair": -50,
+      "good": -20,
       "mint": 0,
-      "sealed": 15
+      "sealed": 10
     },
     "display": [
       {
@@ -46554,28 +46555,28 @@
     ],
     "processors": [
       {
-        "adj": 110,
+        "adj": 85,
         "id": "intel_core_i5_8th_gen",
         "label": "Intel Core i5 8th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 140,
+        "adj": 120,
         "id": "intel_core_i5_10th_gen",
         "label": "Intel Core i5 10th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 130,
+        "adj": 110,
         "id": "intel_core_i7_8th_gen",
         "label": "Intel Core i7 8th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 165,
+        "adj": 160,
         "id": "intel_core_i7_10th_gen",
         "label": "Intel Core i7 10th Gen.",
         "multiplier": 1.0,
@@ -46605,7 +46606,7 @@
         "sub": ""
       },
       {
-        "adj": 30,
+        "adj": 25,
         "id": "512",
         "label": "512GB SSD",
         "multiplier": 1.0,
@@ -46614,7 +46615,7 @@
     ]
   },
   "ln_tp_x1_carbon_g8": {
-    "base_price": 145,
+    "base_price": 115,
     "battery_adj": {
       "good": 0,
       "poor": -75
@@ -46651,14 +46652,14 @@
     ],
     "processors": [
       {
-        "adj": 145,
+        "adj": 115,
         "id": "intel_core_i5_10th_gen",
         "label": "Intel Core i5 10th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 175,
+        "adj": 160,
         "id": "intel_core_i7_10th_gen",
         "label": "Intel Core i7 10th Gen.",
         "multiplier": 1.0,
@@ -46690,7 +46691,7 @@
     ]
   },
   "ln_tp_x1_carbon_g9": {
-    "base_price": 225,
+    "base_price": 175,
     "battery_adj": {
       "good": 0,
       "poor": -80
@@ -46701,11 +46702,10 @@
     },
     "condition_adj": {
       "broken": 0,
-      "fair": -90,
-      "good": -40,
+      "fair": -80,
+      "good": -30,
       "mint": 0,
-      "sealed": 20,
-      "verygood": -15
+      "sealed": 20
     },
     "display": [],
     "graphics": [],
@@ -46735,14 +46735,14 @@
     ],
     "processors": [
       {
-        "adj": 225,
+        "adj": 175,
         "id": "intel_core_i5_11th_gen",
         "label": "Intel Core i5 11th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 285,
+        "adj": 225,
         "id": "intel_core_i7_11th_gen",
         "label": "Intel Core i7 11th Gen.",
         "multiplier": 1.0,
@@ -47770,7 +47770,7 @@
     ]
   },
   "ln_tp_x1_titanium_yoga": {
-    "base_price": 170,
+    "base_price": 110,
     "battery_adj": {
       "good": 0,
       "poor": -75
@@ -47781,10 +47781,10 @@
     },
     "condition_adj": {
       "broken": 0,
-      "fair": -75,
-      "good": -30,
+      "fair": -60,
+      "good": -25,
       "mint": 0,
-      "sealed": 20
+      "sealed": 15
     },
     "display": [],
     "graphics": [],
@@ -47814,14 +47814,14 @@
     ],
     "processors": [
       {
-        "adj": 170,
+        "adj": 110,
         "id": "intel_core_i5_11th_gen",
         "label": "Intel Core i5 11th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 200,
+        "adj": 165,
         "id": "intel_core_i7_11th_gen",
         "label": "Intel Core i7 11th Gen.",
         "multiplier": 1.0,
@@ -48382,7 +48382,7 @@
     ]
   },
   "ln_tp_x390": {
-    "base_price": 70,
+    "base_price": 65,
     "battery_adj": {
       "good": 0,
       "poor": -60
@@ -48426,14 +48426,14 @@
     ],
     "processors": [
       {
-        "adj": 70,
+        "adj": 65,
         "id": "intel_core_i5_8th_gen",
         "label": "Intel Core i5 8th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 95,
+        "adj": 85,
         "id": "intel_core_i7_8th_gen",
         "label": "Intel Core i7 8th Gen.",
         "multiplier": 1.0,
@@ -49651,7 +49651,7 @@
     ]
   },
   "ln_yoga_920": {
-    "base_price": 80,
+    "base_price": 70,
     "battery_adj": {
       "good": 0,
       "poor": -55
@@ -49695,14 +49695,14 @@
     ],
     "processors": [
       {
-        "adj": 80,
+        "adj": 70,
         "id": "intel_core_i5_8th_gen",
         "label": "Intel Core i5 8th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 100,
+        "adj": 90,
         "id": "intel_core_i7_8th_gen",
         "label": "Intel Core i7 8th Gen.",
         "multiplier": 1.0,
@@ -49732,7 +49732,7 @@
         "sub": ""
       },
       {
-        "adj": 65,
+        "adj": 75,
         "id": "2tb",
         "label": "2TB SSD",
         "multiplier": 1.0,
@@ -49945,7 +49945,7 @@
     ]
   },
   "ln_yoga_book_9i": {
-    "base_price": 600,
+    "base_price": 550,
     "battery_adj": {
       "good": 0,
       "poor": -80
@@ -49956,11 +49956,11 @@
     },
     "condition_adj": {
       "broken": 0,
-      "fair": -285,
-      "good": -125,
+      "fair": -225,
+      "good": -100,
       "mint": 0,
       "sealed": 40,
-      "verygood": -50
+      "verygood": -45
     },
     "display": [],
     "graphics": [],
@@ -49990,21 +49990,21 @@
     ],
     "processors": [
       {
-        "adj": 600,
+        "adj": 550,
         "id": "intel_core_i5_13th_gen",
         "label": "Intel Core i5 13th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 700,
+        "adj": 650,
         "id": "intel_core_i7_13th_gen",
         "label": "Intel Core i7 13th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 825,
+        "adj": 700,
         "id": "intel_core_ultra_7",
         "label": "Intel Core Ultra 7",
         "multiplier": 1.0,
@@ -50245,7 +50245,7 @@
     ]
   },
   "ln_yoga_c740": {
-    "base_price": 90,
+    "base_price": 80,
     "battery_adj": {
       "good": 0,
       "poor": -70
@@ -50311,14 +50311,14 @@
     ],
     "processors": [
       {
-        "adj": 90,
+        "adj": 80,
         "id": "intel_core_i5_10th_gen",
         "label": "Intel Core i5 10th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 125,
+        "adj": 105,
         "id": "intel_core_i7_10th_gen",
         "label": "Intel Core i7 10th Gen.",
         "multiplier": 1.0,
@@ -50357,7 +50357,7 @@
     ]
   },
   "ln_yoga_c930": {
-    "base_price": 45,
+    "base_price": 40,
     "battery_adj": {
       "good": 0,
       "poor": -50
@@ -50401,14 +50401,14 @@
     ],
     "processors": [
       {
-        "adj": 45,
+        "adj": 40,
         "id": "intel_core_i5_8th_gen",
         "label": "Intel Core i5 8th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 75,
+        "adj": 65,
         "id": "intel_core_i7_8th_gen",
         "label": "Intel Core i7 8th Gen.",
         "multiplier": 1.0,
@@ -53145,7 +53145,7 @@
     ]
   },
   "sgbk_1": {
-    "base_price": 140,
+    "base_price": 145,
     "battery_adj": {
       "good": 0,
       "poor": -60
@@ -53204,14 +53204,14 @@
     ],
     "processors": [
       {
-        "adj": 140,
+        "adj": 145,
         "id": "intel_core_i5_11th_gen",
         "label": "Intel Core i5 11th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 190,
+        "adj": 180,
         "id": "intel_core_i7_11th_gen",
         "label": "Intel Core i7 11th Gen.",
         "multiplier": 1.0,
@@ -53236,7 +53236,7 @@
     ]
   },
   "sgbk_1_flex": {
-    "base_price": 140,
+    "base_price": 145,
     "battery_adj": {
       "good": 0,
       "poor": -60
@@ -53295,14 +53295,14 @@
     ],
     "processors": [
       {
-        "adj": 140,
+        "adj": 145,
         "id": "intel_core_i5_11th_gen",
         "label": "Intel Core i5 11th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 190,
+        "adj": 180,
         "id": "intel_core_i7_11th_gen",
         "label": "Intel Core i7 11th Gen.",
         "multiplier": 1.0,
@@ -53327,7 +53327,7 @@
     ]
   },
   "sgbk_1_flex2_alpha": {
-    "base_price": 140,
+    "base_price": 145,
     "battery_adj": {
       "good": 0,
       "poor": -60
@@ -53386,14 +53386,14 @@
     ],
     "processors": [
       {
-        "adj": 140,
+        "adj": 145,
         "id": "intel_core_i5_11th_gen",
         "label": "Intel Core i5 11th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 190,
+        "adj": 180,
         "id": "intel_core_i7_11th_gen",
         "label": "Intel Core i7 11th Gen.",
         "multiplier": 1.0,
@@ -53418,7 +53418,7 @@
     ]
   },
   "sgbk_1_flex_alpha": {
-    "base_price": 140,
+    "base_price": 145,
     "battery_adj": {
       "good": 0,
       "poor": -60
@@ -53477,14 +53477,14 @@
     ],
     "processors": [
       {
-        "adj": 140,
+        "adj": 145,
         "id": "intel_core_i5_11th_gen",
         "label": "Intel Core i5 11th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 190,
+        "adj": 180,
         "id": "intel_core_i7_11th_gen",
         "label": "Intel Core i7 11th Gen.",
         "multiplier": 1.0,
@@ -53509,7 +53509,7 @@
     ]
   },
   "sgbk_1_ion": {
-    "base_price": 140,
+    "base_price": 145,
     "battery_adj": {
       "good": 0,
       "poor": -60
@@ -53568,14 +53568,14 @@
     ],
     "processors": [
       {
-        "adj": 140,
+        "adj": 145,
         "id": "intel_core_i5_11th_gen",
         "label": "Intel Core i5 11th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 190,
+        "adj": 180,
         "id": "intel_core_i7_11th_gen",
         "label": "Intel Core i7 11th Gen.",
         "multiplier": 1.0,
@@ -53600,7 +53600,7 @@
     ]
   },
   "sgbk_1_odyssey": {
-    "base_price": 140,
+    "base_price": 145,
     "battery_adj": {
       "good": 0,
       "poor": -60
@@ -53659,14 +53659,14 @@
     ],
     "processors": [
       {
-        "adj": 140,
+        "adj": 145,
         "id": "intel_core_i5_11th_gen",
         "label": "Intel Core i5 11th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 190,
+        "adj": 180,
         "id": "intel_core_i7_11th_gen",
         "label": "Intel Core i7 11th Gen.",
         "multiplier": 1.0,
@@ -53691,7 +53691,7 @@
     ]
   },
   "sgbk_1_pro": {
-    "base_price": 140,
+    "base_price": 145,
     "battery_adj": {
       "good": 0,
       "poor": -60
@@ -53750,14 +53750,14 @@
     ],
     "processors": [
       {
-        "adj": 140,
+        "adj": 145,
         "id": "intel_core_i5_11th_gen",
         "label": "Intel Core i5 11th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 190,
+        "adj": 180,
         "id": "intel_core_i7_11th_gen",
         "label": "Intel Core i7 11th Gen.",
         "multiplier": 1.0,
@@ -53782,7 +53782,7 @@
     ]
   },
   "sgbk_1_pro_360": {
-    "base_price": 140,
+    "base_price": 145,
     "battery_adj": {
       "good": 0,
       "poor": -60
@@ -53841,14 +53841,14 @@
     ],
     "processors": [
       {
-        "adj": 140,
+        "adj": 145,
         "id": "intel_core_i5_11th_gen",
         "label": "Intel Core i5 11th Gen.",
         "multiplier": 1.0,
         "sub": ""
       },
       {
-        "adj": 190,
+        "adj": 180,
         "id": "intel_core_i7_11th_gen",
         "label": "Intel Core i7 11th Gen.",
         "multiplier": 1.0,
