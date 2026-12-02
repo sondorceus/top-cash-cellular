@@ -60,7 +60,8 @@ export function resolveSku(modelLabel: string): string | null {
 // "256GB" / "1 TB" / "256" → "256" / "1tb". Returns null for unparseable.
 export function normalizeStorage(raw: string | undefined | null): string | null {
   if (!raw) return null;
-  const s = String(raw).toLowerCase().replace(/\s+/g, "");
+  // A sealed phone's label carries its color: "256 GB (Silver)".
+  const s = String(raw).toLowerCase().replace(/\(.*$/, "").replace(/\s+/g, "");
   if (/^\d+tb$/.test(s)) return s;
   const m = /^(\d+)gb?$/.exec(s);
   if (m) return m[1];

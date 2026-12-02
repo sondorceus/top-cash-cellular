@@ -20,6 +20,11 @@
 //      2026-11-25 sheet lists needs our offer $150-170 under it. Excellent
 //      must also clear the B grade and sealed the opened price (after that
 //      $50), so a phone one step worse than claimed never loses money.
+//      T-Mobile Duo / 18 Pro Max / 17 Pro Max may run 180 / 100 / 80 higher:
+//      he unlocks those.
+//   6. (2026-12-02) Sealed 18 / 17 Pro Max pay by color: the color's own sheet
+//      price, with the same room under it as the cheapest color. Asked only
+//      where the colors really differ, and only on sealed.
 //
 // Grade map: mint→A, good→B(+), fair→C, broken→D. Sheet prices use the
 // LOWEST color. Update SHEET when a new quotation lands.
@@ -45,11 +50,13 @@ registerHooks({
   },
 });
 
-const { PRICE_TABLE, CARRIER_DEDUCTIONS, carrierGapForCondition } = await import("../app/data/prices.ts");
+const { PRICE_TABLE, CARRIER_DEDUCTIONS, carrierGapForCondition, sealedColorOptions } = await import("../app/data/prices.ts");
 const { RESELL_ESTIMATES, MARGIN_FLOOR_MULT, EBAY_FEE_MULT } = await import("../app/lib/resell-estimates.ts");
 const { quoteDeviceSync, EMPTY_OVERRIDES } = await import("../app/lib/quote-engine.ts");
-const { SHEET, USED_1125, SEALED_UN_1125 } = await import("./buyer-sheet-data.mjs");
+const { SHEET, USED_1125, SEALED_UN_1125, SEALED_BY_COLOR } = await import("./buyer-sheet-data.mjs");
 
+// T-Mobile he can unlock, so it's worth this much more to him (2026-12-02).
+const TMO_UNLOCK = { ipduo: 180, ip18pm: 100, ip17pm: 80 };
 const BONUS = 25; // popular-phone bonus
 const CONDS = ["mint", "good", "fair", "broken"];
 const CMULT = { sealed: 1.0, mint: 1.0, good: 0.8, fair: 0.65, broken: 0.55 };
@@ -151,7 +158,7 @@ for (const [id, sh] of Object.entries(SHEET)) {
       for (const { carrier, gap, slack } of gaps) {
         const o = offer(id, st, cond, gap);
         if (o == null) continue;
-        if (o > grades[i] + slack) {
+        if (o > grades[i] + (carrier === "tmobile" ? TMO_UNLOCK[id] ?? slack : slack)) {
           if (isAccepted(id, st, "LOCKED", cond)) { accepted++; continue; }
           fail(`${id} ${st} LOCKED(${carrier}) ${cond}: $${o} over sheet locked $${grades[i]}${slack ? ` (+$${slack} tmo slack)` : ""}`);
         } else ok++;
@@ -177,7 +184,7 @@ for (const [id, sh] of Object.entries(SHEET)) {
     for (const { carrier, gap, slack } of gaps) {
       const o = offer(id, st, "sealed", gap);
       if (o == null) continue;
-      if (o > p + slack) {
+      if (o > p + (carrier === "tmobile" ? TMO_UNLOCK[id] ?? slack : slack)) {
         if (isAccepted(id, st, "LOCKED", "sealed")) { accepted++; continue; }
         fail(`${id} ${st} LOCKED(${carrier}) sealed: $${o} over sheet sealed-locked $${p}${slack ? ` (+$${slack} tmo slack)` : ""}`);
       } else ok++;
@@ -198,6 +205,13 @@ let band = 0;
 function checkBand(id, st, cond, carrier, sheet, nextGrade) {
   const r = quoteDeviceSync({ modelId: id, modelLabel: LABELS[id], storage: st, condition: cond, carrier, isPhone: true }, EMPTY_OVERRIDES);
   if (r.offer == null) return; // manual review
+  const extra = carrier === "tmobile" && cond !== "broken" ? TMO_UNLOCK[id] ?? 0 : 0;
+  sheet += extra;
+  if (nextGrade != null) nextGrade += extra;
+  if (extra) {
+    const un = quoteDeviceSync({ modelId: id, modelLabel: LABELS[id], storage: st, condition: cond, carrier: "unlocked", isPhone: true }, EMPTY_OVERRIDES);
+    if (un.offer != null && r.offer > un.offer) fail(`${id} ${st} ${cond} T-Mobile $${r.offer} beats unlocked $${un.offer}`);
+  }
   const under = sheet - r.offer;
   const open = cond === "sealed" && carrier === "unlocked" ? SHEET[id].openDeduct?.[st] ?? 0 : 0;
   // Lowest the buffers can push it; broken and the $1100 Duo cap go lower.
@@ -219,6 +233,31 @@ for (const [id, sh] of Object.entries(SHEET)) {
   for (const [st, p] of Object.entries(sh.sealedLk ?? {})) ["att", "tmobile"].forEach((k) => checkBand(id, st, "sealed", k, p));
 }
 console.log(`2026-11-25 sheet band: ${band} offers $150-170 under (or lower on purpose)`);
+
+// Rule 6: color, through the real engine (the color rides in the storage label).
+let colors = 0;
+const quoteAt = (id, storage, condition, carrier) => quoteDeviceSync({ modelId: id, modelLabel: LABELS[id], storage, condition, carrier, isPhone: true }, EMPTY_OVERRIDES).offer;
+for (const [id, kinds] of Object.entries(SEALED_BY_COLOR)) for (const [kind, sts] of Object.entries(kinds)) {
+  for (const carrier of kind === "unlocked" ? ["unlocked"] : ["tmobile", "att", "other"]) for (const [st, row] of Object.entries(sts)) {
+    const low = Math.min(...Object.values(row)), plain = quoteAt(id, st, "sealed", carrier);
+    const at = `${id} ${st} sealed ${carrier}`;
+    const sheetLow = (kind === "unlocked" ? SHEET[id].sealedUn : SHEET[id].sealedLk)[st];
+    if (low !== sheetLow) fail(`${at}: cheapest color $${low} is not the sheet price $${sheetLow}`);
+    const asked = sealedColorOptions({ modelId: id, storage: st, condition: "sealed", carrier }).map((c) => c.id).sort().join();
+    const want = Object.values(row).some((p) => p !== low) ? Object.keys(row).sort().join() : "";
+    if (asked !== want) fail(`${at}: asks colors [${asked}], sheet says [${want}]`);
+    if (sealedColorOptions({ modelId: id, storage: st, condition: "mint", carrier }).length) fail(`${at}: asks the color of an Excellent one`);
+    for (const [color, price] of Object.entries(row)) {
+      const label = `${/tb/.test(st) ? st.replace("tb", " TB") : `${st} GB`} (${color[0].toUpperCase()}${color.slice(1)})`;
+      const offer = quoteAt(id, label, "sealed", carrier);
+      if (offer !== plain + price - low) fail(`${id} ${label} sealed ${carrier}: $${offer}, expected $${plain + price - low}`);
+      else if (price + (carrier === "tmobile" ? TMO_UNLOCK[id] : 0) - offer < 150) fail(`${id} ${label} sealed ${carrier}: only $${price - offer} under sheet $${price} (need 150)`);
+      else colors++;
+      for (const c of CONDS) if (quoteAt(id, label, c, carrier) !== quoteAt(id, st, c, carrier)) fail(`${id} ${label} ${c} ${carrier}: color changes a used price`);
+    }
+  }
+}
+console.log(`sealed by color: ${colors} offers match the color's own sheet price`);
 
 // Rule 3: 17PM higher-bid window (sheet − 75..85) on used unlocked
 for (const [st, grades] of Object.entries(SHEET.ip17pm.un)) {

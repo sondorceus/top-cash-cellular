@@ -13,7 +13,7 @@ import { SlideOnScrollNav } from "./components/SlideOnScrollNav";
 import { HeaderSearch } from "./components/HeaderSearch";
 import Pic from "./components/Pic";
 import NextImage from "next/image";
-import { CARRIER_DEDUCTIONS, carrierGapForCondition, PRICE_TABLE, MIN_OFFER, MACBOOK_SPECS, type MacSpec, type MacSpecOption } from "./data/prices";
+import { CARRIER_DEDUCTIONS, carrierGapForCondition, sealedColorAdd, sealedColorOptions, type SealedColor, PRICE_TABLE, MIN_OFFER, MACBOOK_SPECS, type MacSpec, type MacSpecOption } from "./data/prices";
 import { deductionAmount } from "./data/deductions";
 import { CATALOG_PRICE_BY_MODEL_ID } from "./data/catalog-prices";
 
@@ -2926,7 +2926,7 @@ const PAYOUT_HANDLE_META: Record<string, { field: string; placeholder: string; h
 // were removed 2026-05-22 — the homepage keeps one short "Things people
 // ask us" FAQ that links to the full /faq page. No need for two.
 
-type Step = "device" | "category" | "brand" | "model" | "processor" | "memory" | "displayglass" | "storage" | "graphics" | "displayresolution" | "condition" | "broken-functional" | "broken-glass" | "broken-faceid" | "batteryhealth" | "charger" | "connectivity" | "carrier" | "carrier-lock" | "extras" | "quote" | "checkout" | "payout" | "contact" | "done" | "inquiry";
+type Step = "color" | "device" | "category" | "brand" | "model" | "processor" | "memory" | "displayglass" | "storage" | "graphics" | "displayresolution" | "condition" | "broken-functional" | "broken-glass" | "broken-faceid" | "batteryhealth" | "charger" | "connectivity" | "carrier" | "carrier-lock" | "extras" | "quote" | "checkout" | "payout" | "contact" | "done" | "inquiry";
 
 // Brand-specific extra questions. A device family can declare a list of
 // follow-up questions (disc drive / controllers / hours flown / band
@@ -4279,6 +4279,9 @@ export default function Home() {
   const [selectedSubSeries, setSelectedSubSeries] = useState<string | null>(null);
   const [carrier, setCarrier] = useState<typeof CARRIERS[0] | null>(null);
   const [carrierLock, setCarrierLock] = useState<typeof CARRIER_LOCKS[0] | null>(null);
+  const [storage, setStorage] = useState<typeof ALL_STORAGES[0] | null>(null);
+  const [condition, setCondition] = useState<typeof CONDITIONS[0] | null>(null);
+  const [color, setColor] = useState<SealedColor | null>(null);
   const [page, setPage] = useState<"home" | "about" | "privacy" | "terms" | "grading" | "shipping" | "affiliate" | "itad" | "blog" | "cookies" | "accessibility">("home");
   const [model, setModel] = useState<{ id: string; label: string; base?: number; image?: string } | null>(null);
   const [helpTopic, setHelpTopic] = useState<"storage" | "carrier" | null>(null);
@@ -4362,6 +4365,17 @@ export default function Home() {
   // most users.
   const isIpadCellular = isIpadFlow && connectivity?.id === "cellular";
   const carrierAsksLock = carrier?.id === "verizon";
+  // Color is asked last, only on the sealed phones the buyer pays by color
+  // (18 / 17 Pro Max — sealedColorOptions). An answer left over from a config
+  // that doesn't ask is ignored.
+  const colorsFor = (carrierId?: string, locked = false) => model
+    ? sealedColorOptions({ modelId: model.id, storage: storage?.id, condition: condition?.id, carrier: carrierId, carrierLocked: locked })
+    : [];
+  const colorOptions = colorsFor(carrier?.id, carrierLock?.id === "yes");
+  const asksColor = colorOptions.length > 0;
+  const activeColor = colorOptions.find((c) => c.id === color?.id) ?? null;
+  // "256 GB (Silver)" — how the color reaches the cart, lead and offer page.
+  const storageText = storage && activeColor ? `${storage.label} (${activeColor.label})` : storage?.label;
   // Phones (non-Verizon): condition -> storage -> carrier -> quote (4)
   // Phones (Verizon):     condition -> storage -> carrier -> carrier-lock -> quote (5)
   // iPad Wi-Fi:           condition -> connectivity -> storage -> quote (4)
@@ -4383,7 +4397,7 @@ export default function Home() {
       : isNoStorageDevice
         ? 2
         : isPhoneFlow
-          ? (carrierAsksLock ? 5 : 4)
+          ? (carrierAsksLock ? 5 : 4) + (asksColor ? 1 : 0)
           : isIpadFlow
             ? 4
             : 3;
@@ -4426,6 +4440,7 @@ export default function Home() {
     step === "storage" ? (isIpadFlow ? 3 : 2) :
     step === "carrier" ? (isIpadFlow ? 4 : 3) :
     step === "carrier-lock" ? (isIpadFlow ? 5 : 4) :
+    step === "color" ? (carrierAsksLock ? 5 : 4) :
     step === "quote" ? funnelTotal : 0
   );
   // Stabilized progress-bar ratio. Two bugs to fix here:
@@ -4503,8 +4518,6 @@ export default function Home() {
       </div>
     </div>
   );
-  const [storage, setStorage] = useState<typeof ALL_STORAGES[0] | null>(null);
-  const [condition, setCondition] = useState<typeof CONDITIONS[0] | null>(null);
   const [brokenFunctional, setBrokenFunctional] = useState<boolean | null>(null);
   // Tracks which desktop mega-menu is currently hovered open. Drives the
   // full-page backdrop blur that appears behind the menu so the page
@@ -5981,6 +5994,7 @@ export default function Home() {
           case "carrier":
             return !!s.model && !!s.condition;
           case "carrier-lock":
+          case "color":
             return !!s.model && !!s.condition && !!s.carrier;
 
           // Quote/checkout/payout/contact — cart items also qualify
@@ -6039,6 +6053,7 @@ export default function Home() {
       // resumed session re-prices identically to the live one. (bug fix)
       if (s.connectivity) setConnectivity(s.connectivity);
       if (s.carrierLock) setCarrierLock(s.carrierLock);
+      if (s.color) setColor(s.color);
       if (s.processor) setProcessor(s.processor);
       if (s.memory) setMemory(s.memory);
       if (s.graphics) setGraphics(s.graphics);
@@ -6095,13 +6110,13 @@ export default function Home() {
         // from null inputs: locked Verizon phones lose their carrier deduction
         // (overpay), cellular iPads lose the connectivity multiplier, and
         // additive MacBooks/PC laptops collapse to the base floor. (bug fix)
-        connectivity, carrierLock, processor, memory, graphics,
+        connectivity, carrierLock, color, processor, memory, graphics,
         displayResolution, displayGlass, batteryHealth, charger,
         brokenFunctional, brokenGlass, brokenFaceId, extras, extrasIndex,
         ts: Date.now(),
       }));
     } catch {}
-  }, [step, deviceType, selectedSeries, model, storage, condition, carrier, quantity, email, handoffMethod, shipStreet, shipUnit, shipCity, shipState, shipZip, shipHasBox, payout, payoutHandle, payoutHandleConfirm, name, phone, connectivity, carrierLock, processor, memory, graphics, displayResolution, displayGlass, batteryHealth, charger, brokenFunctional, brokenGlass, brokenFaceId, extras, extrasIndex]);
+  }, [step, deviceType, selectedSeries, model, storage, condition, carrier, quantity, email, handoffMethod, shipStreet, shipUnit, shipCity, shipState, shipZip, shipHasBox, payout, payoutHandle, payoutHandleConfirm, name, phone, connectivity, carrierLock, color, processor, memory, graphics, displayResolution, displayGlass, batteryHealth, charger, brokenFunctional, brokenGlass, brokenFaceId, extras, extrasIndex]);
 
   const storageMultiplier = storage?.multiplier ?? 1;
   const carrierMultiplier = carrierMultiplierFor(carrier?.id, carrierLock?.id);
@@ -6416,6 +6431,11 @@ export default function Home() {
   const needsMarginReview = marginCap != null && marginCap < MIN_OFFER;
   // THE RULE (IWM × 0.90) lands last — identical call to the server engine.
   const ruleCeiling = model ? iwmRuleCeiling({ modelId: model.id, storage: storage?.id, condition: condition?.id }) : null;
+  // Color of a sealed 18 / 17 Pro Max — added past the caps, which are set on
+  // the cheapest color. Same helper as the server engine.
+  const colorAdd = model
+    ? sealedColorAdd({ modelId: model.id, storage: storage?.id, condition: condition?.id, carrier: carrier?.id, carrierLocked: carrierLock?.id === "yes", color: activeColor?.id })
+    : 0;
   const priceWith = (x: QuoteExtras): number => {
     const rawQuote = rawQuoteWith(x);
     // Apply cap silently if base quote exceeds it.
@@ -6424,7 +6444,8 @@ export default function Home() {
     // the cap so it lands on the live offer. Monotone floor 2026-07-13: see
     // applyGalaxyDrop — a better config must never quote below a worse one.
     const quoteAfterDrop = applyGalaxyDrop(quoteAfterCap, model?.id);
-    return ruleCeiling != null ? Math.min(quoteAfterDrop, ruleCeiling) : quoteAfterDrop;
+    const ruled = ruleCeiling != null ? Math.min(quoteAfterDrop, ruleCeiling) : quoteAfterDrop;
+    return ruled > 0 ? ruled + colorAdd : ruled;
   };
   const noExtras: QuoteExtras = { promoMult: 1, promoFlat: 0, couponMult: 1, accessory: 0 };
   // The % code only lifts a quote up to a ceiling we already enforce — the
@@ -6513,7 +6534,7 @@ export default function Home() {
     try {
       const devices = [{
         model: model.label,
-        storage: storage?.label,
+        storage: storageText,
         condition: condition.label,
         // Per-line carrier so the append route caps THIS device against
         // its own carrier's ceiling, not the original lead's — adding an
@@ -6811,6 +6832,10 @@ export default function Home() {
     else if (step === "broken-faceid") { setStep("broken-glass"); setBrokenGlass(null); setBrokenFaceId(null); }
     else if (step === "carrier") { setStep("storage"); setStorage(null); }
     else if (step === "carrier-lock") { setStep("carrier"); setCarrier(null); }
+    else if (step === "color") {
+      if (carrierLock) { setStep("carrier-lock"); setCarrierLock(null); }
+      else { setStep("carrier"); setCarrier(null); }
+    }
     else if (step === "quote") {
       // If additive model came through extras (e.g. Dell GPU), go back there.
       const quoteExtras = getBrandExtras(deviceType, model?.id);
@@ -6820,6 +6845,7 @@ export default function Home() {
       }
       else if (charger) { setStep("charger"); setCharger(null); }
       else if (batteryHealth) { setStep("batteryhealth"); setBatteryHealth(null); }
+      else if (activeColor) { setStep("color"); setColor(null); }
       else if (carrierLock) { setStep("carrier-lock"); setCarrierLock(null); }
       else if (carrier) { setStep("carrier"); setCarrier(null); }
       else if (storage) { setStep("storage"); setStorage(null); }
@@ -6854,6 +6880,7 @@ export default function Home() {
     setCondition(null);
     setCarrier(null);
     setCarrierLock(null);
+    setColor(null);
     setConnectivity(null);
     setPayout(null);
     setPayoutHandle("");
@@ -6989,7 +7016,7 @@ export default function Home() {
   // with a pencil edit button that jumps back to that step so the user
   // can change a choice without resetting the whole flow. Heavy 3D outline:
   // outer border + inset top-left highlight + deep drop shadow.
-  const editRow = (target: "storage" | "condition" | "carrier" | "connectivity" | "carrier-lock" | "processor" | "memory" | "displayglass" | "batteryhealth" | "charger") => () => {
+  const editRow = (target: "storage" | "condition" | "carrier" | "connectivity" | "carrier-lock" | "color" | "processor" | "memory" | "displayglass" | "batteryhealth" | "charger") => () => {
     setStep(target);
     pushHistory(target);
   };
@@ -7132,6 +7159,15 @@ export default function Home() {
                 </button>
               </div>
             )}
+            {activeColor && (
+              <div className="flex items-center justify-between py-1.5">
+                <span className="text-[#b8b8b8] text-xs">Color</span>
+                <button onClick={editRow("color")} className="inline-flex items-center gap-1.5 text-white text-xs font-extrabold cursor-pointer hover:text-[#00c853] transition">
+                  {activeColor.label}
+                  <svg className="w-3 h-3 text-[#b8b8b8]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+                </button>
+              </div>
+            )}
           </div>
         )}
         {/* BOTTOM — price reveal once we're past the carrier step */}
@@ -7198,6 +7234,7 @@ export default function Home() {
             // into the orphaned step (the iPad Pro 13 M5 "force click" bug).
             { label: "Carrier",      value: isManualQuote ? "N/A" : carrier?.label,      active: step === "carrier",      helpId: "carrier" as const, onJump: editRow("carrier"),      show: isPhoneFlow && !isManualQuote },
             { label: "Carrier Lock", value: isManualQuote ? "N/A" : carrierLock?.label,  active: step === "carrier-lock", helpId: null as null,       onJump: editRow("carrier-lock"), show: isPhoneFlow && !isManualQuote },
+            { label: "Color",        value: isManualQuote ? undefined : activeColor?.label, active: step === "color", helpId: null as null,    onJump: editRow("color"),        show: isPhoneFlow },
           ].filter(row => row.show && (row.value || row.active)).map(row => {
             // Only rows that are filled in or currently being selected
             // show — not-yet-reached steps stay hidden so the panel
@@ -7253,7 +7290,7 @@ export default function Home() {
       : model
       ? [{
           label: model.label,
-          sub: [storage?.label, condition?.label].filter(Boolean).join(" · "),
+          sub: [storageText, condition?.label].filter(Boolean).join(" · "),
           price: quote,
           quantity,
           image: model.image,
@@ -11766,12 +11803,15 @@ export default function Home() {
                     onClick={() => {
                       setCarrier(c);
                       setCarrierLock(null);
+                      setColor(null);
                       popThenRun(`carr-${c.id}`, () => {
                         // Only Verizon has a real 60-day lock policy worth asking
                         // about; for any other carrier we skip the lock step and
                         // treat the device as unlocked (multiplier = 1.0).
                         if (c.id === "verizon") {
                           setStep("carrier-lock"); pushHistory("carrier-lock");
+                        } else if (colorsFor(c.id).length > 0) {
+                          setStep("color"); pushHistory("color");
                         } else {
                           setShowConfetti(true);
                           setTimeout(() => setShowConfetti(false), 3000);
@@ -11815,6 +11855,10 @@ export default function Home() {
                       onClick={() => {
                         setCarrierLock(lock);
                         popThenRun(`clock-${lock.id}`, () => {
+                          if (colorsFor(carrier.id, lock.id === "yes").length > 0) {
+                            setStep("color"); pushHistory("color");
+                            return;
+                          }
                           setShowConfetti(true);
                           setTimeout(() => setShowConfetti(false), 3000);
                           setStep("quote"); pushHistory("quote");
@@ -11829,6 +11873,48 @@ export default function Home() {
                       {lock.id === "no" && (
                         <span className="bg-[#00c853]/15 border border-[#00c853]/40 text-[#00c853] text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded-full shrink-0">Best value</span>
                       )}
+                      <svg className="w-4 h-4 text-[#e6e6e6] flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <TrustBadge />
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* STEP: COLOR — only on the sealed phones the buyer pays by color */}
+      {step === "color" && page === "home" && model && condition && carrier && (
+        <section className="tcc-step-in">
+          <div className="max-w-lg md:max-w-3xl lg:max-w-6xl mx-auto px-4 pt-6 pb-8 lg:flex lg:gap-8 lg:items-start">
+            {selectionPanel}
+            <div className="flex-1 min-w-0">
+              <button onClick={goBack} aria-label="Go back" className="inline-flex items-center gap-2 text-[#00c853] text-sm font-semibold mb-4 px-4 py-2 rounded-full bg-white/5 border border-white/10 hover:bg-white/10 cursor-pointer transition tap-press">
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
+                Back
+              </button>
+              {selectionPanelMobile}
+              <h2 className="text-2xl lg:text-3xl font-extrabold mb-1">What color is it?</h2>
+              <p className="text-[#b8b8b8] text-xs mb-3">A sealed one is priced by color. It&apos;s printed on the box.</p>
+              {stepProgress}
+              <div className="tcc-selection-frame">
+                <div className="space-y-2">
+                  {colorOptions.map((c) => (
+                    <button
+                      key={c.id}
+                      onClick={() => {
+                        setColor(c);
+                        popThenRun(`color-${c.id}`, () => {
+                          setShowConfetti(true);
+                          setTimeout(() => setShowConfetti(false), 3000);
+                          setStep("quote"); pushHistory("quote");
+                        });
+                      }}
+                      className={`tcc-card group w-full flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer text-left tap-press ${funnelPop === `color-${c.id}` ? "tap-confirm" : ""}`}
+                    >
+                      <span aria-hidden="true" className="w-6 h-6 rounded-full border border-white/40 shrink-0" style={{ background: c.hex }} />
+                      <p className="font-extrabold text-[15px] text-white flex-1 leading-tight">{c.label}</p>
                       <svg className="w-4 h-4 text-[#e6e6e6] flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
                     </button>
                   ))}
@@ -11991,7 +12077,7 @@ export default function Home() {
                                 email,
                                 device: deviceType,
                                 model: model?.label,
-                                storage: storage?.label,
+                                storage: storageText,
                                 condition: condition?.label,
                                 carrier: carrier?.label,
                               }),
@@ -12035,7 +12121,7 @@ export default function Home() {
                                 email: rEmail,
                                 device: deviceType,
                                 model: model?.label,
-                                storage: storage?.label,
+                                storage: storageText,
                                 condition: condition?.label,
                                 carrier: carrier?.label,
                               }),
@@ -12275,7 +12361,7 @@ export default function Home() {
                   {showRow && weBeatThem && (
                     <p className="text-[#00c853] text-xs font-extrabold mt-3">You make up to ${savings} more with us</p>
                   )}
-                  <a href={`mailto:offers@topcashcellular.com?subject=Price%20Match%20Request&body=Model%3A%20${encodeURIComponent(model?.label || '')}%0AStorage%3A%20${encodeURIComponent(storage?.label || '')}%0ACondition%3A%20${encodeURIComponent(condition?.label || '')}%0ACompetitor%20URL%3A%20%0ACompetitor%20offer%3A%20%24`} className="mt-3 inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-[#00c853]/10 border border-[#00c853]/30 hover:bg-[#00c853]/15 text-[#00c853] text-xs font-bold transition"><svg className="w-4 h-4 shrink-0 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>Got a higher offer? We&apos;ll beat it by $25</a>
+                  <a href={`mailto:offers@topcashcellular.com?subject=Price%20Match%20Request&body=Model%3A%20${encodeURIComponent(model?.label || '')}%0AStorage%3A%20${encodeURIComponent(storageText || '')}%0ACondition%3A%20${encodeURIComponent(condition?.label || '')}%0ACompetitor%20URL%3A%20%0ACompetitor%20offer%3A%20%24`} className="mt-3 inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-[#00c853]/10 border border-[#00c853]/30 hover:bg-[#00c853]/15 text-[#00c853] text-xs font-bold transition"><svg className="w-4 h-4 shrink-0 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>Got a higher offer? We&apos;ll beat it by $25</a>
                 </div>
               );
             })()}
@@ -12351,7 +12437,7 @@ export default function Home() {
                     const itemSnapshot: CartItem = {
                       model: model.label,
                       modelId: model.id,
-                      storage: storage?.label || "N/A",
+                      storage: storageText || "N/A",
                       condition: condition.label,
                       // Manual-review items carry no price so the cart and
                       // checkout don't lie about value. The backend lead
@@ -12408,7 +12494,7 @@ export default function Home() {
                       // else storage-less devices (consoles/watches/Wi-Fi
                       // tablets) never dedup → duplicate cart lines instead
                       // of a quantity bump. (bug fix)
-                      const key = `${model.id}-${storage?.label || "N/A"}-${condition.label}-${itemHandoff}`;
+                      const key = `${model.id}-${storageText || "N/A"}-${condition.label}-${itemHandoff}`;
                       const existing = prev.find(i => `${i.modelId}-${i.storage}-${i.condition}-${i.handoff ?? "local"}` === key);
                       // Re-adding the same config + same handoff bumps the
                       // quantity by 1 and refreshes the price + specs.
@@ -12570,7 +12656,7 @@ export default function Home() {
                     if (!quoteEmail) return;
                     const err = emailFieldError(quoteEmail);
                     if (err) { setEmailErr(err); return; }
-                    try { await fetch("/api/lead", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ previewSave: true, name: "", phone: "", email: quoteEmail, device: deviceType, model: model?.label, storage: storage?.label, condition: condition?.label, carrier: carrier?.label, quote, payout: "TBD" }) }); } catch {}
+                    try { await fetch("/api/lead", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ previewSave: true, name: "", phone: "", email: quoteEmail, device: deviceType, model: model?.label, storage: storageText, condition: condition?.label, carrier: carrier?.label, quote, payout: "TBD" }) }); } catch {}
                     setQuoteSaved(true);
                   }} className="bg-white/10 text-white px-4 py-2.5 rounded-xl text-sm font-semibold cursor-pointer hover:bg-white/15 transition tap-press">
                     Save
@@ -12654,7 +12740,7 @@ export default function Home() {
               <form onSubmit={(e) => {
                 e.preventDefault();
                 if (!email) return;
-                fetch("/api/lead", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ previewSave: true, name: "Guest", phone: "", email, device: deviceType, model: model?.label, storage: storage?.label, condition: condition?.label, carrier: carrier?.label, quote: quote * quantity, payout: "TBD", quantity, brokenGlass: (condition?.id === "broken" && isPhoneFlow) ? brokenGlass : undefined, brokenFunctional: condition?.id === "broken" ? brokenFunctional : undefined, brokenFaceId: (condition?.id === "broken" && deviceType === "iphone") ? brokenFaceId : undefined, photos: photoUrls.length ? photoUrls : undefined }) }).catch(() => {});
+                fetch("/api/lead", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ previewSave: true, name: "Guest", phone: "", email, device: deviceType, model: model?.label, storage: storageText, condition: condition?.label, carrier: carrier?.label, quote: quote * quantity, payout: "TBD", quantity, brokenGlass: (condition?.id === "broken" && isPhoneFlow) ? brokenGlass : undefined, brokenFunctional: condition?.id === "broken" ? brokenFunctional : undefined, brokenFaceId: (condition?.id === "broken" && deviceType === "iphone") ? brokenFaceId : undefined, photos: photoUrls.length ? photoUrls : undefined }) }).catch(() => {});
                 setStep("payout"); pushHistory("payout");
               }} className="space-y-3 mb-4">
                 <input type="email" autoComplete="email" value={email} onChange={(e) => { setEmail(e.target.value); if (emailErr) setEmailErr(null); }} onBlur={(e) => checkEmailField(e.target.value)} required placeholder="Email" className="w-full px-4 py-3.5 tcc-input text-sm" />
@@ -12686,7 +12772,7 @@ export default function Home() {
                   // the lead, the FedEx label and the payout record).
                   // No account cookie from here: a typed email isn't proof of
                   // ownership. /account signs customers in by emailed link.
-                  await fetch("/api/lead", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ previewSave: true, name: d.name || "Returning Customer", phone: "", email, device: deviceType, model: model?.label, storage: storage?.label, condition: condition?.label, carrier: carrier?.label, quote: quote * quantity, payout: "TBD", quantity, brokenGlass: (condition?.id === "broken" && isPhoneFlow) ? brokenGlass : undefined, brokenFunctional: condition?.id === "broken" ? brokenFunctional : undefined, brokenFaceId: (condition?.id === "broken" && deviceType === "iphone") ? brokenFaceId : undefined, photos: photoUrls.length ? photoUrls : undefined }) }).catch(() => {});
+                  await fetch("/api/lead", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ previewSave: true, name: d.name || "Returning Customer", phone: "", email, device: deviceType, model: model?.label, storage: storageText, condition: condition?.label, carrier: carrier?.label, quote: quote * quantity, payout: "TBD", quantity, brokenGlass: (condition?.id === "broken" && isPhoneFlow) ? brokenGlass : undefined, brokenFunctional: condition?.id === "broken" ? brokenFunctional : undefined, brokenFaceId: (condition?.id === "broken" && deviceType === "iphone") ? brokenFaceId : undefined, photos: photoUrls.length ? photoUrls : undefined }) }).catch(() => {});
                   setStep("payout"); pushHistory("payout");
                 } catch {
                   setLoginError("Couldn't verify — try again or use Guest Checkout above.");
@@ -12716,7 +12802,7 @@ export default function Home() {
                   const gName = (payload.name as string) || "Google User";
                   if (gEmail && !email) setEmail(gEmail);
                   if (gName) setName(gName);
-                  fetch("/api/lead", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ previewSave: true, name: gName, phone: "", email: gEmail, device: deviceType, model: model?.label, storage: storage?.label, condition: condition?.label, carrier: carrier?.label, quote: quote * quantity, payout: "TBD", quantity, brokenGlass: (condition?.id === "broken" && isPhoneFlow) ? brokenGlass : undefined, brokenFunctional: condition?.id === "broken" ? brokenFunctional : undefined, brokenFaceId: (condition?.id === "broken" && deviceType === "iphone") ? brokenFaceId : undefined, photos: photoUrls.length ? photoUrls : undefined }) }).catch(() => {});
+                  fetch("/api/lead", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ previewSave: true, name: gName, phone: "", email: gEmail, device: deviceType, model: model?.label, storage: storageText, condition: condition?.label, carrier: carrier?.label, quote: quote * quantity, payout: "TBD", quantity, brokenGlass: (condition?.id === "broken" && isPhoneFlow) ? brokenGlass : undefined, brokenFunctional: condition?.id === "broken" ? brokenFunctional : undefined, brokenFaceId: (condition?.id === "broken" && deviceType === "iphone") ? brokenFaceId : undefined, photos: photoUrls.length ? photoUrls : undefined }) }).catch(() => {});
                   setStep("payout"); pushHistory("payout");
                 }}
               />
@@ -13485,12 +13571,12 @@ export default function Home() {
                   if (d?.fedexError) setSubmittedLabelError(d.fedexError);
                   if (d?.leadId) { setSubmittedLeadId(d.leadId); setSubmittedOfferPath(typeof d.offerPath === "string" ? d.offerPath : null); leadIdLocal = d.leadId; }
                 } else {
-                  const singleKey = model && condition ? `${model.id}-${storage?.label || 'N/A'}-${condition.label}` : "";
+                  const singleKey = model && condition ? `${model.id}-${storageText || 'N/A'}-${condition.label}` : "";
                   const singlePhotos = (singleKey && liveMap[singleKey]) || photoUrls;
                   const res = await fetch("/api/lead", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ name, phone, email, device: deviceType, model: model?.label, storage: storage?.label, condition: condition?.label, carrier: carrier?.label, carrierLock: carrierLock?.label, accessoriesIncluded: (showAccessoryQuestion && accessoryBonusAmount > 0) ? accessoriesIncluded : undefined, accessoryBonus: (showAccessoryQuestion && accessoryBonusAmount > 0 && accessoriesIncluded) ? accessoryAdded : undefined, quote: quote * quantity, payout: payoutValue, quantity, photos: singlePhotos, imei: imeiInput.replace(/\D/g, "") || undefined, imeiWarnings: imeiState === "warn" ? imeiResult?.warnings : undefined, handoff: handoffPayload, brokenGlass: (condition?.id === "broken" && isPhoneFlow) ? brokenGlass : undefined, brokenFunctional: condition?.id === "broken" ? brokenFunctional : undefined, brokenFaceId: (condition?.id === "broken" && deviceType === "iphone") ? brokenFaceId : undefined, processor: processor?.label, memory: memory?.label, graphics: graphics?.label, displayResolution: displayResolution?.label, displayGlass: displayGlass?.label, batteryHealth: batteryHealth?.label, charger: charger?.label, connectivity: connectivity?.label, extras: Object.values(extras).map((x) => x.label).filter(Boolean), paidOff, bestContact, notes: customerNote.trim() || undefined, smsOptIn, attribution: readAttribution(), couponCode: couponValid?.code || (couponInput.trim() ? couponInput.trim().toUpperCase() : undefined), promoCode: couponAdded > 0 ? couponLabel : undefined, weeklyPromo: promoAdded > 0 ? true : undefined, referralCode: referralCode || undefined, attestation: complianceAttested, priceStamp: priceOverrides?.updatedAt ?? undefined }),
+                    body: JSON.stringify({ name, phone, email, device: deviceType, model: model?.label, storage: storageText, condition: condition?.label, carrier: carrier?.label, carrierLock: carrierLock?.label, accessoriesIncluded: (showAccessoryQuestion && accessoryBonusAmount > 0) ? accessoriesIncluded : undefined, accessoryBonus: (showAccessoryQuestion && accessoryBonusAmount > 0 && accessoriesIncluded) ? accessoryAdded : undefined, quote: quote * quantity, payout: payoutValue, quantity, photos: singlePhotos, imei: imeiInput.replace(/\D/g, "") || undefined, imeiWarnings: imeiState === "warn" ? imeiResult?.warnings : undefined, handoff: handoffPayload, brokenGlass: (condition?.id === "broken" && isPhoneFlow) ? brokenGlass : undefined, brokenFunctional: condition?.id === "broken" ? brokenFunctional : undefined, brokenFaceId: (condition?.id === "broken" && deviceType === "iphone") ? brokenFaceId : undefined, processor: processor?.label, memory: memory?.label, graphics: graphics?.label, displayResolution: displayResolution?.label, displayGlass: displayGlass?.label, batteryHealth: batteryHealth?.label, charger: charger?.label, connectivity: connectivity?.label, extras: Object.values(extras).map((x) => x.label).filter(Boolean), paidOff, bestContact, notes: customerNote.trim() || undefined, smsOptIn, attribution: readAttribution(), couponCode: couponValid?.code || (couponInput.trim() ? couponInput.trim().toUpperCase() : undefined), promoCode: couponAdded > 0 ? couponLabel : undefined, weeklyPromo: promoAdded > 0 ? true : undefined, referralCode: referralCode || undefined, attestation: complianceAttested, priceStamp: priceOverrides?.updatedAt ?? undefined }),
                   });
                   if (!res.ok) throw await leadFailure(res);
                   const d = await res.json().catch(() => ({}));
@@ -13601,7 +13687,7 @@ export default function Home() {
                   // line to the locked ceiling in the email.
                   const confirmBody = submitViaCart
                     ? { name, phone, email, carrier: cartItems.length === 1 ? cartItems[0].carrier : carrier?.label, payout: payoutValue, devices: cartItems.map((it) => ({ model: it.model, storage: it.storage, condition: it.condition, carrier: it.carrier, quote: it.price * it.quantity, quantity: it.quantity, handoff: it.handoff ?? "local", promoCode: it.promoCode, weeklyPromo: it.weeklyPromo })), handoffMethod: cartHandoffMode, fedexLabel: leadLabel, couponBonus: couponValid?.value, leadId: leadIdLocal ?? undefined, smsOptIn }
-                    : { name, phone, email, model: model?.label, storage: storage?.label, condition: condition?.label, carrier: carrier?.label, quote: quote * quantity, payout: payoutValue, quantity, promoCode: couponAdded > 0 ? couponLabel : undefined, weeklyPromo: promoAdded > 0 ? true : undefined, handoffMethod, fedexLabel: leadLabel, couponBonus: couponValid?.value, leadId: leadIdLocal ?? undefined, smsOptIn };
+                    : { name, phone, email, model: model?.label, storage: storageText, condition: condition?.label, carrier: carrier?.label, quote: quote * quantity, payout: payoutValue, quantity, promoCode: couponAdded > 0 ? couponLabel : undefined, weeklyPromo: promoAdded > 0 ? true : undefined, handoffMethod, fedexLabel: leadLabel, couponBonus: couponValid?.value, leadId: leadIdLocal ?? undefined, smsOptIn };
                   fetch("/api/confirm", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
@@ -13616,7 +13702,7 @@ export default function Home() {
                 } else if (model && condition) {
                   setSubmittedDevices([{
                     model: model.label,
-                    storage: storage?.label || "N/A",
+                    storage: storageText || "N/A",
                     condition: condition.label,
                     // Per-UNIT price — the done screen multiplies by
                     // quantity (a ×2 order was rendering quantity² $).
@@ -14751,7 +14837,7 @@ export default function Home() {
                     const lbl = sd?.model || model?.label || "";
                     const sub = sd
                       ? [sd.storage, sd.condition].filter(Boolean).join(" · ")
-                      : `${storage?.label} · ${condition ? getConditionLabel(condition, deviceType).label : ""}`;
+                      : `${storageText} · ${condition ? getConditionLabel(condition, deviceType).label : ""}`;
                     const qty = sd?.quantity ?? quantity;
                     const price = sd ? sd.price * sd.quantity : quote * quantity;
                     return (

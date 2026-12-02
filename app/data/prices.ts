@@ -256,10 +256,15 @@ export const CARRIER_GAPS_BY_COND: Record<string, CondCarrierGaps> = {
 // T-Mobile = sheet - 150, AT&T and locked Verizon = sheet - 170, other = AT&T -
 // 100. 0 = manual review. Always the sheet's CHEAPEST color.
 // carrierGapForCondition turns them into gaps, so every surface agrees.
+// T-Mobile only, owner 2026-12-02: "we can pay extra ... because i can unlock":
+// +180 on the Duo, +100 on the 18 Pro Max, +80 on the 17 Pro Max, every working
+// condition (already added below). Used 17 Pro Max comes from the gap table,
+// where T-Mobile already pays 75 over AT&T, so its 80 is on sealed only.
 // Lower than that on purpose:
 //  - Excellent never pays more than the sheet's B grade - 60, so a Good one
 //    sold to us as Excellent still doesn't lose money;
-//  - the Duo: "carrier locked sealed should be 1100 at most and down from there";
+//  - the Duo: "carrier locked sealed should be 1100 at most and down from there"
+//    (T-Mobile: that plus its 180);
 //  - broken never pays more than it did before this sheet;
 //  - locked never beats unlocked (16 Pro Max 1TB stops at the owner's $600 pin);
 //  - used rows on 11-17 models are only there to stay $10 under the new sealed
@@ -267,16 +272,16 @@ export const CARRIER_GAPS_BY_COND: Record<string, CondCarrierGaps> = {
 // Only listed cells are ruled here; the rest use the gap tables below.
 export const SHEET_LOCKED_OFFERS: Record<string, Record<string, Record<string, { tmobile: number; att: number; other: number }>>> = {
   ipduo: {
-    "256": { sealed: { tmobile: 1100, att: 1080, other: 980 }, mint: { tmobile: 870, att: 850, other: 750 }, good: { tmobile: 780, att: 760, other: 660 }, fair: { tmobile: 580, att: 560, other: 460 }, broken: { tmobile: 247, att: 162, other: 62 } },
-    "512": { sealed: { tmobile: 1100, att: 1080, other: 980 }, mint: { tmobile: 920, att: 900, other: 800 }, good: { tmobile: 830, att: 810, other: 710 }, fair: { tmobile: 630, att: 610, other: 510 }, broken: { tmobile: 315, att: 230, other: 130 } },
-    "1tb": { sealed: { tmobile: 1100, att: 1080, other: 980 }, mint: { tmobile: 970, att: 950, other: 850 }, good: { tmobile: 880, att: 860, other: 760 }, fair: { tmobile: 680, att: 660, other: 560 }, broken: { tmobile: 360, att: 275, other: 175 } },
-    "2tb": { sealed: { tmobile: 1100, att: 1080, other: 980 }, mint: { tmobile: 1020, att: 1000, other: 900 }, good: { tmobile: 930, att: 910, other: 810 }, fair: { tmobile: 730, att: 710, other: 610 }, broken: { tmobile: 427, att: 342, other: 242 } },
+    "256": { sealed: { tmobile: 1280, att: 1080, other: 980 }, mint: { tmobile: 1050, att: 850, other: 750 }, good: { tmobile: 960, att: 760, other: 660 }, fair: { tmobile: 760, att: 560, other: 460 }, broken: { tmobile: 247, att: 162, other: 62 } },
+    "512": { sealed: { tmobile: 1280, att: 1080, other: 980 }, mint: { tmobile: 1100, att: 900, other: 800 }, good: { tmobile: 1010, att: 810, other: 710 }, fair: { tmobile: 810, att: 610, other: 510 }, broken: { tmobile: 315, att: 230, other: 130 } },
+    "1tb": { sealed: { tmobile: 1280, att: 1080, other: 980 }, mint: { tmobile: 1150, att: 950, other: 850 }, good: { tmobile: 1060, att: 860, other: 760 }, fair: { tmobile: 860, att: 660, other: 560 }, broken: { tmobile: 360, att: 275, other: 175 } },
+    "2tb": { sealed: { tmobile: 1280, att: 1080, other: 980 }, mint: { tmobile: 1200, att: 1000, other: 900 }, good: { tmobile: 1110, att: 910, other: 810 }, fair: { tmobile: 910, att: 710, other: 610 }, broken: { tmobile: 427, att: 342, other: 242 } },
   },
   ip18pm: {
-    "256": { sealed: { tmobile: 740, att: 720, other: 620 }, mint: { tmobile: 660, att: 640, other: 540 }, good: { tmobile: 570, att: 550, other: 450 }, fair: { tmobile: 370, att: 350, other: 250 }, broken: { tmobile: 270, att: 250, other: 150 } },
-    "512": { sealed: { tmobile: 815, att: 795, other: 695 }, mint: { tmobile: 740, att: 720, other: 620 }, good: { tmobile: 650, att: 630, other: 530 }, fair: { tmobile: 450, att: 430, other: 330 }, broken: { tmobile: 350, att: 315, other: 215 } },
-    "1tb": { sealed: { tmobile: 920, att: 900, other: 800 }, mint: { tmobile: 800, att: 780, other: 680 }, good: { tmobile: 710, att: 690, other: 590 }, fair: { tmobile: 510, att: 490, other: 390 }, broken: { tmobile: 410, att: 340, other: 240 } },
-    "2tb": { sealed: { tmobile: 1010, att: 990, other: 890 }, mint: { tmobile: 870, att: 850, other: 750 }, good: { tmobile: 780, att: 760, other: 660 }, fair: { tmobile: 580, att: 560, other: 460 }, broken: { tmobile: 480, att: 415, other: 315 } },
+    "256": { sealed: { tmobile: 840, att: 720, other: 620 }, mint: { tmobile: 760, att: 640, other: 540 }, good: { tmobile: 670, att: 550, other: 450 }, fair: { tmobile: 470, att: 350, other: 250 }, broken: { tmobile: 270, att: 250, other: 150 } },
+    "512": { sealed: { tmobile: 915, att: 795, other: 695 }, mint: { tmobile: 840, att: 720, other: 620 }, good: { tmobile: 750, att: 630, other: 530 }, fair: { tmobile: 550, att: 430, other: 330 }, broken: { tmobile: 350, att: 315, other: 215 } },
+    "1tb": { sealed: { tmobile: 1020, att: 900, other: 800 }, mint: { tmobile: 900, att: 780, other: 680 }, good: { tmobile: 810, att: 690, other: 590 }, fair: { tmobile: 610, att: 490, other: 390 }, broken: { tmobile: 410, att: 340, other: 240 } },
+    "2tb": { sealed: { tmobile: 1110, att: 990, other: 890 }, mint: { tmobile: 970, att: 850, other: 750 }, good: { tmobile: 880, att: 760, other: 660 }, fair: { tmobile: 680, att: 560, other: 460 }, broken: { tmobile: 480, att: 415, other: 315 } },
   },
   ip18p: {
     "256": { sealed: { tmobile: 570, att: 550, other: 450 }, mint: { tmobile: 460, att: 440, other: 340 }, good: { tmobile: 370, att: 350, other: 250 }, fair: { tmobile: 270, att: 250, other: 150 }, broken: { tmobile: 170, att: 150, other: 50 } },
@@ -285,10 +290,10 @@ export const SHEET_LOCKED_OFFERS: Record<string, Record<string, Record<string, {
     "2tb": { sealed: { tmobile: 840, att: 820, other: 720 }, mint: { tmobile: 720, att: 700, other: 600 }, good: { tmobile: 630, att: 610, other: 510 }, fair: { tmobile: 530, att: 510, other: 410 }, broken: { tmobile: 430, att: 410, other: 310 } },
   },
   ip17pm: {
-    "256": { sealed: { tmobile: 660, att: 640, other: 540 }, mint: { tmobile: 650, att: 625, other: 280 }, good: { tmobile: 650, att: 585, other: 240 } },
-    "512": { sealed: { tmobile: 875, att: 855, other: 755 } },
-    "1tb": { sealed: { tmobile: 935, att: 915, other: 815 }, mint: { tmobile: 925, att: 855, other: 510 } },
-    "2tb": { sealed: { tmobile: 1035, att: 1015, other: 915 }, mint: { tmobile: 1025, att: 955, other: 610 } },
+    "256": { sealed: { tmobile: 740, att: 640, other: 540 } },
+    "512": { sealed: { tmobile: 955, att: 855, other: 755 } },
+    "1tb": { sealed: { tmobile: 1015, att: 915, other: 815 } },
+    "2tb": { sealed: { tmobile: 1115, att: 1015, other: 915 } },
   },
   ip17p: {
     "256": { sealed: { tmobile: 575, att: 555, other: 455 }, mint: { tmobile: 565, att: 545, other: 290 }, good: { tmobile: 565, att: 515, other: 250 } },
@@ -379,6 +384,73 @@ export const SHEET_UNLOCKED_CONDS: Record<string, readonly string[]> = {
   ip18p: ["sealed", "mint", "good", "fair"],
   ip17p: ["sealed"], ip17air: ["sealed"], ip17: ["sealed"], ip17e: ["sealed"],
 };
+
+// COLOR, SEALED ONLY. Owner 2026-12-02: "some iphones get more by color we need
+// to ask for color on some seal models of 18pm and 17pm on sealed only and do
+// the price according to the color". Every sealed price above is the sheet's
+// CHEAPEST color; this is what each other color adds (its sheet price minus the
+// cheapest one's, H 11.25), so every color keeps the same room under the sheet.
+// No color given (chat, /go, the "up to" headline) = the cheapest one.
+// The answer travels inside the storage label, "256 GB (Silver)", so the cart,
+// lead, e-mails, offer page and staff view all show it and every server cap
+// prices it (quoteDeviceSync reads it back off that label).
+export type SealedColor = { id: string; label: string; hex: string };
+const SEALED_COLORS: Record<string, SealedColor[]> = {
+  ip18pm: [
+    { id: "black", label: "Black", hex: "#2b2b2d" },
+    { id: "silver", label: "Silver", hex: "#e4e4e2" },
+    { id: "glacier", label: "Glacier", hex: "#b9d3e3" },
+    { id: "burgundy", label: "Burgundy", hex: "#5e1f2d" },
+  ],
+  ip17pm: [
+    { id: "blue", label: "Blue", hex: "#32374a" },
+    { id: "orange", label: "Orange", hex: "#f77e2d" },
+    { id: "silver", label: "Silver", hex: "#e4e4e2" },
+  ],
+};
+export const SEALED_COLOR_ADDS: Record<string, Record<"locked" | "unlocked", Record<string, Record<string, number>>>> = {
+  ip18pm: {
+    locked: {
+      "256": { silver: 20, glacier: 75, burgundy: 100 },
+      "512": { silver: 45, glacier: 45, burgundy: 70 },
+      "1tb": { silver: 20, glacier: 20, burgundy: 40 },
+      "2tb": { silver: 20, glacier: 20, burgundy: 40 },
+    },
+    unlocked: { "512": { burgundy: 10 }, "1tb": { burgundy: 20 }, "2tb": { burgundy: 20 } },
+  },
+  ip17pm: {
+    locked: {
+      "256": { orange: 15, silver: 60 },
+      "512": { orange: 10, silver: 30 },
+      "1tb": { orange: 10, silver: 30 },
+      "2tb": { orange: 10, silver: 20 },
+    },
+    unlocked: { "256": { silver: 10 }, "512": { silver: 10 }, "1tb": { silver: 30 }, "2tb": { silver: 30 } },
+  },
+};
+type ColorSpec = { modelId: string; storage?: string; condition?: string; carrier?: string; carrierLocked?: boolean };
+function sealedColorRow(o: ColorSpec): Record<string, number> | undefined {
+  if (o.condition !== "sealed" || !o.storage) return undefined;
+  const locked = o.carrier === "verizon" ? !!o.carrierLocked : o.carrier !== "unlocked";
+  return SEALED_COLOR_ADDS[o.modelId]?.[locked ? "locked" : "unlocked"][o.storage];
+}
+/** The colors to ask about — empty unless this exact sealed phone pays by color. */
+export function sealedColorOptions(o: ColorSpec): SealedColor[] {
+  return sealedColorRow(o) ? SEALED_COLORS[o.modelId] : [];
+}
+/** Dollars this color adds to the sealed offer. */
+export function sealedColorAdd(o: ColorSpec & { color?: string | null }): number {
+  return (o.color && sealedColorRow(o)?.[o.color]) || 0;
+}
+const COLOR_TAG = /\s*\((black|silver|glacier|burgundy|blue|orange)\)\s*$/i;
+/** "256 GB (Silver)" → "silver"; null when the label names no color. */
+export function sealedColorFromText(s: unknown): string | null {
+  return (typeof s === "string" && s.match(COLOR_TAG)?.[1].toLowerCase()) || null;
+}
+/** "256 GB (Silver)" → " (Silver)" ("" without one) — to keep it on an edit. */
+export function sealedColorTag(s: unknown): string {
+  return (typeof s === "string" && s.match(COLOR_TAG)?.[0]) || "";
+}
 
 // Resolve the carrier gap for a (model, carrier, condition, storage).
 // Returns null when the model has no condition-dependent entry (callers

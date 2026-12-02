@@ -56,7 +56,8 @@ async function loadCompRefs(): Promise<{ atlas: AtlasReference; ebay: EbayRefere
 // ("256", "1tb"). Returns null when the value doesn't look like a size.
 function normalizeStorage(raw: string | undefined | null): string | null {
   if (!raw) return null;
-  const s = raw.toLowerCase().replace(/\s+/g, "");
+  // A sealed phone's label carries its color: "256 GB (Silver)".
+  const s = raw.toLowerCase().replace(/\(.*$/, "").replace(/\s+/g, "");
   if (/^(\d+)tb$/.test(s)) return s; // 1tb / 2tb
   const m = /^(\d+)gb?$/.exec(s);
   if (m) return m[1];

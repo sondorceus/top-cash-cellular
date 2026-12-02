@@ -11,6 +11,9 @@ import {
   PRICE_TABLE,
   CARRIER_DEDUCTIONS,
   carrierGapForCondition,
+  sealedColorAdd,
+  sealedColorFromText,
+  sealedColorTag,
   MIN_OFFER,
   SEALED_PREMIUM,
   BASE_PRICED_MODELS,
@@ -52,6 +55,7 @@ export type QuoteSpec = {
   // 25%-margin resell guardrail (matched by name in RESELL_ESTIMATES).
   modelLabel?: string;
   // Price-table storage key: "64" | "128" | "256" | "512" | "1tb" | "2tb".
+  // A label is fine, and may name a sealed phone's color: "256 GB (Silver)".
   storage?: string;
   // "sealed" | "mint" (UI: "Excellent") | "good" | "fair" | "broken".
   condition: string;
@@ -98,7 +102,8 @@ export function normalizeStorage(s: string | number | undefined): string | undef
   // Callers are typed string, but /api/quote bodies are LLM JSON and often
   // carry `storage: 256` — (256).toLowerCase() threw and 500'd the batch.
   if (s == null || s === "") return undefined;
-  const t = String(s).toLowerCase().replace(/\s|gb/g, "");
+  const raw = String(s);
+  const t = raw.slice(0, raw.length - sealedColorTag(raw).length).toLowerCase().replace(/\s|gb/g, "");
   if (t === "1tb" || t === "1024") return "1tb";
   if (t === "2tb" || t === "2048") return "2tb";
   return t; // "64" | "128" | "256" | "512"
@@ -262,7 +267,12 @@ export function quoteDeviceSync(spec: QuoteSpec, ov: PriceOverrides): QuoteResul
     // real offers (a $0 base stays $0, not a lone $45). When a sealed cell
     // exists, the funnel-identical cell path above already priced it.
     const sealedPremium = sealedFromMint && postGalaxy > 0 ? SEALED_PREMIUM : 0;
-    const finalQuote = postGalaxy + sealedPremium;
+    // Color of a sealed 18 / 17 Pro Max, past the caps too: they're set on the
+    // cheapest color, and the buyer pays this much more for it.
+    const colorAdd = postGalaxy > 0
+      ? sealedColorAdd({ modelId: id, storage, condition: cond, carrier, carrierLocked: spec.carrierLocked, color: sealedColorFromText(spec.storage) })
+      : 0;
+    const finalQuote = postGalaxy + sealedPremium + colorAdd;
 
     // Below MIN_OFFER (or cap forces it there) → manual review, no auto-offer.
     const needsReview = finalQuote < MIN_OFFER || (marginCap != null && marginCap < MIN_OFFER);

@@ -109,3 +109,36 @@ export const SHEET = {
 // 2026-11-25 sheet. All sealedLk columns do.
 export const USED_1125 = new Set(["ipduo", "ip18pm", "ip18p"]);
 export const SEALED_UN_1125 = new Set(["ipduo", "ip18pm", "ip18p", "ip17pm", "ip17p", "ip17air", "ip17", "ip17e"]);
+
+// Sealed prices by COLOR, 2026-11-25 sheet. TCC asks the color only for these
+// two (owner 2026-12-02); every other sealed price uses the cheapest color.
+export const SEALED_BY_COLOR = {
+  ip18pm: {
+    locked: {
+      "256": { black: 890, silver: 910, glacier: 965, burgundy: 990 },
+      "512": { black: 965, silver: 1010, glacier: 1010, burgundy: 1035 },
+      "1tb": { black: 1070, silver: 1090, glacier: 1090, burgundy: 1110 },
+      "2tb": { black: 1160, silver: 1180, glacier: 1180, burgundy: 1200 },
+    },
+    unlocked: {
+      "256": { black: 1225, silver: 1225, glacier: 1225, burgundy: 1225 },
+      "512": { black: 1425, silver: 1425, glacier: 1425, burgundy: 1435 },
+      "1tb": { black: 1785, silver: 1785, glacier: 1785, burgundy: 1805 },
+      "2tb": { black: 2085, silver: 2085, glacier: 2085, burgundy: 2105 },
+    },
+  },
+  ip17pm: {
+    locked: {
+      "256": { blue: 810, orange: 825, silver: 870 },
+      "512": { blue: 1025, orange: 1035, silver: 1055 },
+      "1tb": { blue: 1085, orange: 1095, silver: 1115 },
+      "2tb": { blue: 1185, orange: 1195, silver: 1205 },
+    },
+    unlocked: {
+      "256": { blue: 1020, orange: 1020, silver: 1030 },
+      "512": { blue: 1215, orange: 1215, silver: 1225 },
+      "1tb": { blue: 1295, orange: 1295, silver: 1325 },
+      "2tb": { blue: 1425, orange: 1425, silver: 1455 },
+    },
+  },
+};

@@ -11,7 +11,7 @@
 
 import { useState } from "react";
 import { REQUOTE_CONDITIONS, REQUOTE_STORAGE, matchTier, requote } from "../../lib/requote";
-import { PRICE_TABLE } from "../../data/prices";
+import { PRICE_TABLE, sealedColorTag } from "../../data/prices";
 import skuLabelsJson from "../../data/sku-labels.json";
 import { quoteDeviceSync, EMPTY_OVERRIDES, normalizeStorage, canonicalCondition, canonicalCarrier } from "../../lib/quote-engine";
 
@@ -62,7 +62,7 @@ function tableRequote(
     const r = quoteDeviceSync({
       modelId: sku,
       modelLabel: SKU_LABELS[sku],
-      storage,
+      storage: storage + sealedColorTag(storageLabel),
       condition: canonicalCondition(conditionLabel),
       carrier,
       carrierLocked: locked,
@@ -112,6 +112,9 @@ export default function EditItemPanel({ item: it, index, lead, saving, error, on
   // click used to do.
   const [draftCondition, setDraftCondition] = useState(() => matchTier(REQUOTE_CONDITIONS, it.condition)?.label || it.condition || REQUOTE_CONDITIONS[1].label);
   const [draftStorage, setDraftStorage] = useState(() => matchTier(REQUOTE_STORAGE, it.storage)?.label || it.storage || "");
+  // A sealed phone's color rides in the storage label and moves its price —
+  // keep it when the tier changes.
+  const storageOut = draftStorage && !sealedColorTag(draftStorage) ? draftStorage + sealedColorTag(it.storage) : draftStorage;
   const [draftQuantity, setDraftQuantity] = useState(it.quantity > 0 ? it.quantity : 1);
   // Functional state when a device is edited to "Broken": true =
   // still works (auto-priced), false = won't power on (manual review),
@@ -126,7 +129,7 @@ export default function EditItemPanel({ item: it, index, lead, saving, error, on
       it.model,
       lead,
       { storage: it.storage, condition: it.condition, perUnit: it.quote / (it.quantity > 0 ? it.quantity : 1) },
-      draftStorage,
+      storageOut,
       draftCondition,
     );
     if (perUnit != null) return Math.round(perUnit * draftQuantity);
@@ -247,7 +250,7 @@ export default function EditItemPanel({ item: it, index, lead, saving, error, on
         <button
           type="button"
           disabled={saving || (draftBroken && draftFunctional === null)}
-          onClick={() => onSave({ ...it, condition: draftCondition, storage: draftStorage, quantity: draftQuantity, quote: draftNeedsReview ? 0 : liveQuote, needsReview: draftNeedsReview })}
+          onClick={() => onSave({ ...it, condition: draftCondition, storage: storageOut, quantity: draftQuantity, quote: draftNeedsReview ? 0 : liveQuote, needsReview: draftNeedsReview })}
           className="flex-1 px-3 py-2 bg-[#00c853] hover:bg-[#00e676] text-[#0a0a0a] rounded-lg text-xs font-extrabold cursor-pointer disabled:opacity-50 transition"
         >
           {saving ? "Saving…" : draftNeedsReview ? "Request manual review" : "Save changes"}
