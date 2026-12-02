@@ -8,16 +8,13 @@ import { PRICE_TABLE } from "../../data/prices";
 import { quoteDeviceSync, EMPTY_OVERRIDES } from "../../lib/quote-engine";
 
 // The least the quote engine pays for a GOOD-condition unit of this phone:
-// every storage row and carrier (locked Verizon included). Apple/Samsung/
-// Google pay their one number for any good unit of any storage, so a
-// "$X+ more" claim is only true at our lowest cell. null = no claim.
-// Phones only: MacBook rows are partial (256/512 GB price via the additive
-// path), watches have no rows, and Apple's per-model iPad/Mac values are
-// 2026-06-22 snapshots (its estimator wants a serial) that Apple has raised
-// twice since (MacRumors 2026-08-06, 2026-09-15).
+// every storage row and carrier (locked Verizon included). Samsung/Google pay
+// their one number for any good unit of any storage, so a "$X+ more" claim is
+// only true at our lowest cell. null = no claim. Galaxy and Pixel phones only:
+// we don't compare with Apple Trade-In (owner 2026-12-02).
 const FLOOR_CARRIERS: [string, boolean][] = [["unlocked", false], ["att", false], ["tmobile", false], ["verizon", true], ["other", false]];
 function goodConditionFloor(device: Device): number | null {
-  if (device.category !== "iPhone" && device.category !== "Samsung" && device.category !== "Pixel") return null;
+  if (device.category !== "Samsung" && device.category !== "Pixel") return null;
   const modelId = OEM_SLUG_TO_MODEL[device.slug]?.modelId;
   const row = modelId ? PRICE_TABLE[modelId] : undefined;
   if (!modelId || !row) return null;
@@ -60,10 +57,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     };
   }
   // Only make the comparison claim in the meta description when it's
-  // actually true. iPhone 17 Pro Max
-  // sat at ~$767 with Apple Trade-In showing $700 in the JSON — but
-  // when Apple removed it from their site, our old static text still
-  // promised "more than Apple". Now it's checked per-slug, against our
+  // actually true: it's checked per-slug, against our
   // lowest good-condition offer (not the best-config headline) — a floor,
   // so "$X+" holds for every good unit.
   const cmp = getOemComparison(slug, goodConditionFloor(device));

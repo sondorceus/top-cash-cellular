@@ -562,6 +562,11 @@ export default function OfferPage({ params }: { params: Promise<{ leadId: string
   // ships. Editing only changes a customer-facing estimate (final price is
   // set at inspection), so no sign-in gate beyond the link itself.
   const canEditItems = offer.status === "quote_requested" && !isCancelled && !redacted;
+  // We don't price-match MacBooks (owner 2026-12-02; /best-price-guarantee says
+  // so too). An order of only MacBooks keeps just the counter offer; a mixed one
+  // keeps the form with a note.
+  const hasMacBook = items.some((i) => /macbook/i.test(i.model));
+  const onlyMacBooks = hasMacBook && items.every((i) => /macbook/i.test(i.model));
 
   return (
     <main className="min-h-screen bg-[#0a0a0a] text-white">
@@ -991,9 +996,9 @@ export default function OfferPage({ params }: { params: Promise<{ leadId: string
                 <p className="text-sm font-bold text-white mb-1">Got it — we&apos;ll review and get back to you.</p>
                 <p className="text-[#bdbdbd] text-xs leading-relaxed">A real person checks every request, usually same business day. We&apos;ll reach out by text or email with our response.</p>
               </div>
-            ) : !pmOpen ? (
+            ) : !pmOpen || onlyMacBooks ? (
               <>
-                <button
+                {!onlyMacBooks && <button
                   type="button"
                   onClick={() => setPmOpen(true)}
                   className="w-full flex items-start justify-between gap-3 text-left cursor-pointer group"
@@ -1001,14 +1006,14 @@ export default function OfferPage({ params }: { params: Promise<{ leadId: string
                   <div className="min-w-0">
                     <p className="text-[10px] uppercase tracking-[0.18em] text-[#00c853] font-bold mb-1">Best Price Guarantee</p>
                     <p className="text-sm font-bold text-white mb-1">Found a better quote elsewhere?</p>
-                    <p className="text-[#bdbdbd] text-xs leading-relaxed">Tell us where — we aim to match or beat any honest comparable quote.</p>
+                    <p className="text-[#bdbdbd] text-xs leading-relaxed">Tell us where — we aim to match or beat any honest comparable quote.{hasMacBook && " MacBooks aren't included."}</p>
                   </div>
                   <svg aria-hidden="true" className="w-5 h-5 shrink-0 text-[#00c853] mt-1 transition-transform group-hover:translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" /></svg>
-                </button>
+                </button>}
 
                 {/* Lighter "just not happy" path — no competitor needed,
                     the customer names their own number. */}
-                <div className="mt-4 pt-4 border-t border-white/8">
+                <div className={onlyMacBooks ? "" : "mt-4 pt-4 border-t border-white/8"}>
                   {coSubmitted ? (
                     <p className="text-xs text-[#bdbdbd] leading-relaxed">
                       <span className="text-white font-semibold">Counter sent.</span> We'll review your number and reach out by text or email — usually same business day.
@@ -1134,7 +1139,7 @@ export default function OfferPage({ params }: { params: Promise<{ leadId: string
                       Cancel
                     </button>
                   </div>
-                  <p className="text-[10px] text-[#666] leading-relaxed">A real person reviews every request — no auto-honored numbers. We&apos;ll match or beat any honest comparable quote we can verify.</p>
+                  <p className="text-[10px] text-[#666] leading-relaxed">A real person reviews every request — no auto-honored numbers. We&apos;ll match or beat any honest comparable quote we can verify.{hasMacBook && " MacBooks aren't included."}</p>
                 </div>
               </>
             )}

@@ -157,7 +157,7 @@ export const LANDING_PAGES: LandingConfig[] = [
     whyHeading: "Why sell your MacBook to Top Cash Cellular?",
     whyBullets: [
       "Priced on your real specs — chip, RAM, and storage — not a flat guess.",
-      "Real cash, not Apple Store credit toward your next purchase.",
+      "Real cash, not store credit toward your next purchase.",
       "Free prepaid shipping ($100 base coverage; add declared value for a high-value Mac), or a same-day local Austin meetup.",
       "We securely wipe every machine; ask for a data-destruction note if you need one.",
       "Cash, Cash App, Zelle, or Bitcoin.",

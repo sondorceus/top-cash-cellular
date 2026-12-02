@@ -1683,15 +1683,6 @@ const APPLEWATCH_MODELS = [
   { id: "awse1", label: "Apple Watch SE (1st Gen)", base: 0, inquiryOnly: true, image: "/devices/apple-watch-se-1.webp" },
 ];
 
-// Card id -> key in public/comps/apple-trade-in.json, which uses /sell's
-// watch ids (app/data/sell-catalog.ts). Without it the comparison panel
-// never found a watch value.
-const APPLE_WATCH_COMP_ID: Record<string, string> = {
-  awu3: "aw_ultra3", awu2: "aw_ultra2", awu1: "aw_ultra",
-  aws11: "aw_s11", aws10: "aw_s10", aws9: "aw_s9", aws8: "aw_s8", aws7: "aw_s7",
-  awse3: "aw_se3", awse2: "aw_se2022",
-};
-
 // Per-model Apple Watch adjustments — flat dollars, IWM Flawless × 0.85
 // (watches run at 85%). The base price (aluminum / GPS / smallest size)
 // lives in PRICE_TABLE; these are the ADDS for premium material, larger
@@ -3720,20 +3711,12 @@ const getBrandExtras = (dt: string | null | undefined, modelId?: string | null |
   return base;
 };
 
-// Brand-aware competitor reference. The 'How we compare' card on the
-// quote page used to hardcode 'Apple Trade-In' for every device, which
-// looks silly when you're selling an LG laptop or a PS5. Maps each
-// deviceType to the right competitor + the percentage of our quote
-// we estimate they'd pay. Values are conservative ballparks based on
-// public trade-in published rates; refresh monthly when piece 2 lands.
+// Brand-aware competitor reference for the 'How we compare' card on the
+// quote page. Maps each deviceType to the right competitor + the percentage
+// of our quote we estimate they'd pay. Values are conservative ballparks based
+// on public trade-in published rates; refresh monthly when piece 2 lands.
+// No Apple: the owner dropped the Apple Trade-In comparison (2026-12-02).
 const COMP_SOURCES: Record<string, { name: string; percent: number }> = {
-  // Apple ecosystem -> Apple Trade-In
-  iphone: { name: "Apple Trade-In", percent: 0.62 },
-  ipad: { name: "Apple Trade-In", percent: 0.62 },
-  macbook: { name: "Apple Trade-In", percent: 0.62 },
-  apple_desktop: { name: "Apple Trade-In", percent: 0.60 },
-  applewatch: { name: "Apple Trade-In", percent: 0.55 },
-  apple_vr: { name: "Apple Trade-In", percent: 0.55 },
   // Samsung -> Samsung Trade-In
   android: { name: "Samsung Trade-In", percent: 0.65 },
   samsung_tab: { name: "Samsung Trade-In", percent: 0.62 },
@@ -6135,7 +6118,6 @@ export default function Home() {
   // .github/workflows/refresh-comps.yml. Each JSON is keyed by our
   // internal model ids; frontend prefers these over the percentage
   // estimate in COMP_SOURCES.
-  const [appleComps, setAppleComps] = useState<Record<string, number> | null>(null);
   const [googleComps, setGoogleComps] = useState<Record<string, number> | null>(null);
   const [samsungComps, setSamsungComps] = useState<Record<string, number> | null>(null);
   const [decluttrComps, setDecluttrComps] = useState<Record<string, number> | null>(null);
@@ -6150,10 +6132,6 @@ export default function Home() {
       const ids = Array.isArray(d?.notAccepted) ? d.notAccepted.filter((x): x is string => typeof x === "string") : [];
       if (ids.length) setOemNotAccepted(prev => [...prev, ...ids]);
     };
-    fetch("/comps/apple-trade-in.json")
-      .then(r => r.ok ? r.json() : null)
-      .then((d: OemJson) => { setAppleComps(d?.values || null); addNotAccepted(d); })
-      .catch(() => setAppleComps(null));
     fetch("/comps/google-trade-in.json")
       .then(r => r.ok ? r.json() : null)
       .then((d: OemJson) => { setGoogleComps(d?.values || null); addNotAccepted(d); })
@@ -11993,15 +11971,15 @@ export default function Home() {
               ) : (
                 <div className="inline-flex items-center gap-2 mt-1">
                   <p className="text-5xl lg:text-6xl font-extrabold text-[#00c853]">${quote * quantity}</p>
-                  {/* "Why our price is higher" affordance — hover (desktop)
+                  {/* "How we set this price" affordance — hover (desktop)
                       or tap (mobile) reveals a small popover with our
-                      pricing rationale vs Apple/Samsung trade-ins. Counters
-                      the "is this real?" hesitation that drops conversions.
+                      pricing rationale. Counters the "is this real?"
+                      hesitation that drops conversions.
                       Skywalker 2026-05-23. */}
                   <button
                     type="button"
                     onClick={() => setPriceWhyOpen((v) => !v)}
-                    aria-label="Why is our price higher?"
+                    aria-label="How is this price set?"
                     className="w-6 h-6 rounded-full bg-white/10 hover:bg-[#00c853] hover:text-[#0a0a0a] text-[#00c853] text-xs font-bold flex items-center justify-center cursor-pointer transition shrink-0"
                   >?</button>
                 </div>
@@ -12009,9 +11987,9 @@ export default function Home() {
             </div>
             {priceWhyOpen && !isManualQuote && !isPendingQuote && (
               <div className="max-w-md mx-auto lg:mx-0 -mt-3 mb-3 px-3.5 py-2.5 rounded-xl bg-[#00c853]/[0.08] border border-[#00c853]/35 text-left animate-[fadeIn_0.135s_ease-out]">
-                <p className="text-[12px] font-bold text-white leading-snug mb-1">Why our offer is higher</p>
+                <p className="text-[12px] font-bold text-white leading-snug mb-1">How we set this price</p>
                 <p className="text-[11px] text-[#bdbdbd] leading-snug">
-                  Apple / Samsung trade-in routes you into a new device, not cash. We pay based on the actual resale value of your device after refurb — typically 30–60% more than store credit. No middleman, no "trade upgrade required."
+                  It&apos;s based on what your device actually resells for after refurb, and it&apos;s paid in cash. No middleman, and no new device to buy.
                 </p>
               </div>
             )}
@@ -12289,24 +12267,23 @@ export default function Home() {
               // one decision up front and feed it to every row + the
               // savings line so they can't disagree (the old code had the
               // row render unconditionally while the savings line was
-              // guarded — leading to "Apple Trade-In $700 / Top Cash $434"
+              // guarded — leading to "Samsung Trade-In $700 / Top Cash $434"
               // with no explanation when our condition tier was lower than
-              // Apple's max).
+              // Samsung's max). Apple devices get no comparison at all (see
+              // COMP_SOURCES).
               const isApple = deviceType === "iphone" || deviceType === "ipad" || deviceType === "macbook" || deviceType === "apple_desktop" || deviceType === "applewatch" || deviceType === "apple_vr";
               const isGoogle = deviceType === "pixel" || deviceType === "pixelwatch" || deviceType === "google_tab";
               const isSamsung = deviceType === "android" || deviceType === "samsung_tab" || deviceType === "samsung_pc" || deviceType === "samsungwatch";
               const isDecluttr = deviceType === "lg_pc";
               const isOemBrand = isApple || isGoogle || isSamsung;
-              const oemName = isApple ? "Apple" : isGoogle ? "Google" : isSamsung ? "Samsung" : "";
-              // Apple Watch comps are keyed by /sell's ids (aw_ultra3 …).
-              const compId = model ? (APPLE_WATCH_COMP_ID[model.id] ?? model.id) : "";
+              const oemName = isGoogle ? "Google" : isSamsung ? "Samsung" : "";
+              const compId = model?.id ?? "";
               const real =
-                (isApple && model && appleComps ? appleComps[compId] : undefined) ??
                 (isGoogle && model && googleComps ? googleComps[compId] : undefined) ??
                 (isSamsung && model && samsungComps ? samsungComps[compId] : undefined) ??
                 (isDecluttr && model && decluttrComps ? decluttrComps[compId] : undefined);
               const comp = getCompSource(deviceType);
-              // For OEM-brand devices (Apple/Samsung/Google) we ONLY trust
+              // For OEM-brand devices (Samsung/Google) we ONLY trust
               // a real scraped value. No percentage fallback — if the OEM
               // doesn't list the model on their own trade-in calculator,
               // it's because they don't accept it (typical for current-gen
@@ -12330,9 +12307,11 @@ export default function Home() {
               const showRow = hasComp && weBeatThem;
               // No "beat it by $25" on MacBooks (owner 2026-12-02): they sit
               // $300-450 under the buyer's sheet, so others often pay more.
-              // With no pill and no row to compare, drop the whole panel.
-              const showBeatPill = deviceType !== "macbook";
-              if (!showBeatPill && !showRow && !showOemNoTradeBadge) return null;
+              const beatPill = deviceType !== "macbook" && (
+                <a href={`mailto:offers@topcashcellular.com?subject=Price%20Match%20Request&body=Model%3A%20${encodeURIComponent(model?.label || '')}%0AStorage%3A%20${encodeURIComponent(storageText || '')}%0ACondition%3A%20${encodeURIComponent(condition?.label || '')}%0ACompetitor%20URL%3A%20%0ACompetitor%20offer%3A%20%24`} className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-[#00c853]/10 border border-[#00c853]/30 hover:bg-[#00c853]/15 text-[#00c853] text-xs font-bold transition"><svg className="w-4 h-4 shrink-0 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>Got a higher offer? We&apos;ll beat it by $25</a>
+              );
+              // Nothing to compare with: just the pill, no box around our own price.
+              if (!showRow && !showOemNoTradeBadge) return beatPill && <div className="mb-6 text-left">{beatPill}</div>;
               return (
                 <div className="bg-[rgba(15,15,15,0.5)] backdrop-blur-[12px] border border-white/12 rounded-2xl p-5 mb-6 text-left shadow-[inset_1px_1px_0_rgba(255,255,255,0.06),0_10px_30px_rgba(0,0,0,0.5)]">
                   <p className="text-[10px] font-extrabold text-[#00c853] uppercase tracking-[0.18em] mb-3">How we compare</p>
@@ -12370,7 +12349,7 @@ export default function Home() {
                   {showRow && weBeatThem && (
                     <p className="text-[#00c853] text-xs font-extrabold mt-3">You make up to ${savings} more with us</p>
                   )}
-                  {showBeatPill && <a href={`mailto:offers@topcashcellular.com?subject=Price%20Match%20Request&body=Model%3A%20${encodeURIComponent(model?.label || '')}%0AStorage%3A%20${encodeURIComponent(storageText || '')}%0ACondition%3A%20${encodeURIComponent(condition?.label || '')}%0ACompetitor%20URL%3A%20%0ACompetitor%20offer%3A%20%24`} className="mt-3 inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-[#00c853]/10 border border-[#00c853]/30 hover:bg-[#00c853]/15 text-[#00c853] text-xs font-bold transition"><svg className="w-4 h-4 shrink-0 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>Got a higher offer? We&apos;ll beat it by $25</a>}
+                  {beatPill && <div className="mt-3">{beatPill}</div>}
                 </div>
               );
             })()}
@@ -15082,8 +15061,8 @@ export default function Home() {
         <>
           {/* WHY CASH IS BETTER — Skywalker 2026-05-23: "we can make
               way smaller to condense into a menu." Was a 3-column grid
-              (Apple Trade-In / Carrier Trade-In / Top Cash) with 3-4
-              bullets each — ~3 viewport heights stacked on mobile.
+              (Apple / carrier / Top Cash; the Apple column went
+              2026-12-02) with 3-4 bullets each — ~3 viewport heights stacked on mobile.
               Condensed to a single collapsible <details> menu: the
               summary row is the one-line headline + chevron, tapping
               expands the compact comparison rows below. Closed state
@@ -15094,18 +15073,10 @@ export default function Home() {
               <details className="group bg-white/5 border border-white/10 rounded-2xl overflow-hidden hover:border-[#00c853]/30 transition reveal">
                 <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden px-4 py-3 flex items-center gap-3">
                   <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#00c853] shrink-0">The math</span>
-                  <span className="flex-1 text-white text-[13px] sm:text-sm font-bold leading-tight">Why cash beats Apple + carrier trade-in</span>
+                  <span className="flex-1 text-white text-[13px] sm:text-sm font-bold leading-tight">Why cash beats carrier trade-in</span>
                   <svg className="w-4 h-4 text-[#00c853] flex-shrink-0 group-open:rotate-180 transition-transform duration-[270ms]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M19 9l-7 7-7-7" /></svg>
                 </summary>
-                <div className="px-4 pb-4 pt-1 border-t border-white/[0.06] grid grid-cols-1 md:grid-cols-3 gap-2.5">
-                  <div className="bg-[#ff5566]/[0.06] border border-[#ff5566]/20 rounded-xl p-3">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#ff8088] mb-0.5">Apple Trade-In</p>
-                    <p className="text-white text-base font-bold mb-1.5">Lowball</p>
-                    <ul className="text-[#e6e6e6] text-[12px] leading-snug space-y-0.5 list-disc list-inside">
-                      <li>Bottom-of-market quotes</li>
-                      <li>Store credit only</li>
-                    </ul>
-                  </div>
+                <div className="px-4 pb-4 pt-1 border-t border-white/[0.06] grid grid-cols-1 md:grid-cols-2 gap-2.5">
                   <div className="bg-[#ff5566]/[0.06] border border-[#ff5566]/20 rounded-xl p-3">
                     <p className="text-[10px] font-bold uppercase tracking-wider text-[#ff8088] mb-0.5">Carrier Trade-In</p>
                     <p className="text-white text-base font-bold mb-1.5">36-Month Drip</p>
@@ -15123,7 +15094,7 @@ export default function Home() {
                     </ul>
                   </div>
                 </div>
-                <p className="text-[#e6e6e6] text-[11px] text-center px-4 pb-3">Compare anywhere · we&apos;ll match or beat.</p>
+                <p className="text-[#e6e6e6] text-[11px] text-center px-4 pb-3">Compare anywhere · we&apos;ll match or beat (MacBooks not included).</p>
               </details>
             </div>
           </section>

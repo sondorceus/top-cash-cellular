@@ -10,7 +10,6 @@
 // app/data/catalog-prices.ts). A model with no instant number (inquiry-only)
 // becomes `customQuote` and its page never prints a dollar figure.
 // =========================================================================
-import appleTradeIn from "../../public/comps/apple-trade-in.json";
 import samsungTradeIn from "../../public/comps/samsung-trade-in.json";
 import googleTradeIn from "../../public/comps/google-trade-in.json";
 import { CATALOG_PRICE_BY_MODEL_ID } from "./catalog-prices";
@@ -47,45 +46,12 @@ function toDevice(row: DeviceRow): Device {
 // "we pay more than {OEM}" claim — keeps the marketing honest when the
 // OEM either doesn't accept the device or pays more than us. The "won't
 // take it" claim needs the id in the JSON's notAccepted list.
-export const OEM_SLUG_TO_MODEL: Record<string, { oem: "apple" | "samsung" | "google"; modelId: string }> = {
-  // iPhones — Apple Trade-In
-  // Apple's estimator doesn't list ip18* / ipduo / ip17e (checked
-  // 2026-09-16), so they sit in the JSON's notAccepted -> "wont-trade".
-  "iphone-18-pro-max": { oem: "apple", modelId: "ip18pm" },
-  "iphone-duo": { oem: "apple", modelId: "ipduo" },
+// No Apple devices: the owner dropped the Apple Trade-In comparison 2026-12-02.
+export const OEM_SLUG_TO_MODEL: Record<string, { oem: "samsung" | "google"; modelId: string }> = {
   "galaxy-z-fold-8-ultra": { oem: "samsung", modelId: "gzfold8u" },
   "galaxy-z-fold-8": { oem: "samsung", modelId: "gzfold8" },
   "galaxy-z-flip-8": { oem: "samsung", modelId: "gzflip8" },
   "galaxy-z-flip-7-fe": { oem: "samsung", modelId: "gzflip7fe" },
-  "iphone-18-pro": { oem: "apple", modelId: "ip18p" },
-  "iphone-17-pro-max": { oem: "apple", modelId: "ip17pm" },
-  "iphone-17-pro": { oem: "apple", modelId: "ip17p" },
-  "iphone-17-air": { oem: "apple", modelId: "ip17air" },
-  "iphone-17": { oem: "apple", modelId: "ip17" },
-  "iphone-17e": { oem: "apple", modelId: "ip17e" },
-  "iphone-16-pro-max": { oem: "apple", modelId: "ip16pm" },
-  "iphone-16-pro": { oem: "apple", modelId: "ip16p" },
-  "iphone-16-plus": { oem: "apple", modelId: "ip16plus" },
-  "iphone-16": { oem: "apple", modelId: "ip16" },
-  "iphone-16e": { oem: "apple", modelId: "ip16e" },
-  "iphone-15-pro-max": { oem: "apple", modelId: "ip15pm" },
-  "iphone-15-pro": { oem: "apple", modelId: "ip15p" },
-  "iphone-15-plus": { oem: "apple", modelId: "ip15plus" },
-  "iphone-15": { oem: "apple", modelId: "ip15" },
-  "iphone-14-pro-max": { oem: "apple", modelId: "ip14pm" },
-  "iphone-14-pro": { oem: "apple", modelId: "ip14p" },
-  "iphone-14-plus": { oem: "apple", modelId: "ip14plus" },
-  "iphone-14": { oem: "apple", modelId: "ip14" },
-  "iphone-13-pro-max": { oem: "apple", modelId: "ip13pm" },
-  "iphone-13-pro": { oem: "apple", modelId: "ip13p" },
-  "iphone-13": { oem: "apple", modelId: "ip13" },
-  "iphone-12-pro-max": { oem: "apple", modelId: "ip12pm" },
-  "iphone-12-pro": { oem: "apple", modelId: "ip12p" },
-  "iphone-12": { oem: "apple", modelId: "ip12" },
-  "iphone-12-mini": { oem: "apple", modelId: "ip12mini" },
-  "iphone-11-pro-max": { oem: "apple", modelId: "ip11pm" },
-  "iphone-11-pro": { oem: "apple", modelId: "ip11p" },
-  "iphone-11": { oem: "apple", modelId: "ip11" },
 
   // Samsung Galaxy S — Samsung Trade-In
   "galaxy-s26-ultra": { oem: "samsung", modelId: "gs26u" },
@@ -156,52 +122,11 @@ export const OEM_SLUG_TO_MODEL: Record<string, { oem: "apple" | "samsung" | "goo
   "pixel-6":           { oem: "google", modelId: "px6" },
   "pixel-5":           { oem: "google", modelId: "px5" },
   "pixel-5a-5g":       { oem: "google", modelId: "px5a" },
-
-  // MacBook — Apple Trade-In
-  "macbook-pro-16-m5-pro-max-2026": { oem: "apple", modelId: "mbp16_m5pmax_2026" },
-  "macbook-pro-14-m5-pro-max-2026": { oem: "apple", modelId: "mbp14_m5pmax_2026" },
-  "macbook-pro-14-m5-2025":         { oem: "apple", modelId: "mbp14_m5_2025" },
-  "macbook-pro-16-m4-2024":         { oem: "apple", modelId: "mbp16m4" },
-  "macbook-pro-14-m4-2024":         { oem: "apple", modelId: "mbp14m4" },
-  "macbook-pro-16-m3-2023":         { oem: "apple", modelId: "mbp16m3" },
-  "macbook-pro-14-m3-2023":         { oem: "apple", modelId: "mbp14m3" },
-  "macbook-pro-16-m2-2023":         { oem: "apple", modelId: "mbp16m2" },
-  "macbook-pro-14-m2-2023":         { oem: "apple", modelId: "mbp14m2" },
-  "macbook-pro-13-m1-2020":         { oem: "apple", modelId: "mbp13m1" },
-  "macbook-air-m5-2026":            { oem: "apple", modelId: "mba_m5_2026" },
-  "macbook-air-15-m3-2024":         { oem: "apple", modelId: "mba15m3" },
-  "macbook-air-13-m3-2024":         { oem: "apple", modelId: "mba13m3" },
-  "macbook-air-15-m2-2023":         { oem: "apple", modelId: "mba15m2" },
-  "macbook-air-13-m2-2022":         { oem: "apple", modelId: "mba13m2" },
-  "macbook-air-13-m1-2020":         { oem: "apple", modelId: "mba13m1" },
-
-  // iPad — Apple Trade-In
-  "ipad-pro-13-m5":  { oem: "apple", modelId: "ipadpro13m5" },
-  "ipad-pro-11-m5":  { oem: "apple", modelId: "ipadpro11m5" },
-  "ipad-pro-13-m4":  { oem: "apple", modelId: "ipadpro13m4" },
-  "ipad-pro-11-m4":  { oem: "apple", modelId: "ipadpro11m4" },
-  "ipad-air-13-m4":  { oem: "apple", modelId: "ipadair13m4" },
-  "ipad-air-11-m4":  { oem: "apple", modelId: "ipadair11m4" },
-  "ipad-air-13-m3":  { oem: "apple", modelId: "ipadair13m3" },
-  "ipad-air-11-m3":  { oem: "apple", modelId: "ipadair11m3" },
-  "ipad-air-13-m2":  { oem: "apple", modelId: "ipadair13m2" },
-  "ipad-air-11-m2":  { oem: "apple", modelId: "ipadair11m2" },
-  "ipad-mini-7th-gen": { oem: "apple", modelId: "ipadmini7" },
-
-  // Apple Watch — Apple Trade-In
-  "apple-watch-ultra-3":  { oem: "apple", modelId: "aw_ultra3" },
-  "apple-watch-ultra-2":  { oem: "apple", modelId: "aw_ultra2" },
-  "apple-watch-ultra":    { oem: "apple", modelId: "aw_ultra" },
-  "apple-watch-series-10": { oem: "apple", modelId: "aw_s10" },
-  "apple-watch-series-9":  { oem: "apple", modelId: "aw_s9" },
-  "apple-watch-series-8":  { oem: "apple", modelId: "aw_s8" },
-  "apple-watch-series-7":  { oem: "apple", modelId: "aw_s7" },
-  "apple-watch-se-2nd-gen": { oem: "apple", modelId: "aw_se2022" },
 };
 
 export type OemComparison =
-  | { kind: "we-beat"; oem: "Apple" | "Samsung" | "Google"; diff: number }
-  | { kind: "wont-trade"; oem: "Apple" | "Samsung" | "Google" }
+  | { kind: "we-beat"; oem: "Samsung" | "Google"; diff: number }
+  | { kind: "wont-trade"; oem: "Samsung" | "Google" }
   | { kind: "none" };
 
 // ourFloor = the LEAST we pay for a good-condition unit of this model (every
@@ -213,10 +138,9 @@ export type OemComparison =
 export function getOemComparison(slug: string, ourFloor: number | null): OemComparison {
   const entry = OEM_SLUG_TO_MODEL[slug];
   if (!entry) return { kind: "none" };
-  const oemPretty = (entry.oem.charAt(0).toUpperCase() + entry.oem.slice(1)) as "Apple" | "Samsung" | "Google";
+  const oemPretty = (entry.oem.charAt(0).toUpperCase() + entry.oem.slice(1)) as "Samsung" | "Google";
   type OemComps = { values: Record<string, number>; notAccepted?: string[] };
   const comps =
-    entry.oem === "apple" ? (appleTradeIn as OemComps) :
     entry.oem === "samsung" ? (samsungTradeIn as OemComps) :
     (googleTradeIn as OemComps);
   const oemValue = comps.values[entry.modelId];
