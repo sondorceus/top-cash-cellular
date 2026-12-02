@@ -513,6 +513,13 @@ body:has(.tcc-edge-main) { padding-left: 0; padding-right: 0; }
    typing in it (the Android keyboard opening is what made the screen squat). */
 @media (min-width: 640px) and (max-width: 1023px) and (max-height: 750px) {
   .tcc-tablet-search:not(:focus-within) { display: none; }
+  /* ...and then not the icon's dropdown as well: one search box at a time. */
+  .tcc-tablet-search:focus-within + .tcc-search-drop { display: none; }
+}
+
+/* The chat button would sit on the last header-search result on phones. */
+@media (max-width: 1023px) {
+  html:has([data-nav-results]) .tcc-chat-fab { display: none; }
 }
 
 @keyframes spinRing {

@@ -3751,6 +3751,7 @@ const SKIP_ON_SEALED_EXTRAS_IDS = new Set([
 // hasAdditiveSpecs() and getMacSpec() pick up both Apple and non-Apple
 // laptops without changing every call site.
 let PC_LAPTOP_SPECS_CACHE: Record<string, MacSpec> = {};
+const PC_LAPTOP_TYPES = ["lenovo", "hp", "dell", "alienware", "acer", "surface"];
 const getMacSpec = (modelId: string | undefined | null): MacSpec | undefined =>
   !modelId ? undefined : (MACBOOK_SPECS[modelId] || PC_LAPTOP_SPECS_CACHE[modelId]);
 const hasAdditiveSpecs = (modelId: string | undefined | null): boolean => !!getMacSpec(modelId);
@@ -4597,16 +4598,35 @@ export default function Home() {
   const [addToOrderVia, setAddToOrderVia] = useState<"ship" | "local" | null>(null);
   const [addingToOrder, setAddingToOrder] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
+  // Header search. Its own text, not the inline box's: the inline box only
+  // exists on the home / category / brand / model steps, and below the first
+  // screen on phones. The header is there on every step.
+  const [navQuery, setNavQuery] = useState("");
+  const [navResultsOpen, setNavResultsOpen] = useState(false);
+  const closeNavSearch = () => {
+    setSearchOpen(false); setNavResultsOpen(false); setNavQuery("");
+    (document.activeElement as HTMLElement | null)?.blur?.(); // the tablet row stays, so put its keyboard away
+  };
+  useEffect(() => {
+    if (!navResultsOpen) return;
+    const onDown = (e: PointerEvent) => {
+      if (!(e.target as Element | null)?.closest?.("[data-nav-search]")) setNavResultsOpen(false);
+    };
+    document.addEventListener("pointerdown", onDown);
+    return () => document.removeEventListener("pointerdown", onDown);
+  }, [navResultsOpen]);
   // Lets the global <HeaderSearch> on /faq, /bulk, /reviews, etc. land
-  // a user on the funnel with their query already typed in. Reads ?q=
-  // from the URL once on mount, then scrubs it so a refresh doesn't
-  // re-trigger the search dropdown unexpectedly.
+  // a user here with their results showing. Reads ?q= from the URL once on
+  // mount, then scrubs it so a refresh doesn't re-trigger the search
+  // dropdown unexpectedly.
   useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
     const q = params.get("q");
     if (q && q.trim()) {
-      setSearchQuery(q.trim());
+      setNavQuery(q.trim());
+      setSearchOpen(true);
+      setNavResultsOpen(true);
       params.delete("q");
       const newSearch = params.toString();
       const newUrl = `${window.location.pathname}${newSearch ? `?${newSearch}` : ""}${window.location.hash}`;
@@ -5602,12 +5622,26 @@ export default function Home() {
   // and the inquiry interceptor so both navigate identically. `toModel` jumps
   // straight to the chosen variant's first step (exact match); otherwise we
   // drop the seller on the brand's model picker to choose a storage variant.
-  const goToCatalogModel = (h: CatalogHit, popId: string) => {
-    setCategory(h.category);
-    setDeviceType(h.deviceType);
-    if (h.seriesId) setSelectedSeries(h.seriesId);
-    setModel({ id: h.modelId, label: h.label, base: h.base, image: h.image });
-    popThenRun(popId, () => {
+  // `fromHeader`: the header search can be used in the middle of another
+  // device's quote, so every answer given for that one goes first.
+  const goToCatalogModel = (h: CatalogHit, popId: string, fromHeader = false) => {
+    const pick = () => {
+      setCategory(h.category);
+      setDeviceType(h.deviceType);
+      if (h.seriesId) setSelectedSeries(h.seriesId);
+      setModel({ id: h.modelId, label: h.label, base: h.base, image: h.image });
+    };
+    if (!fromHeader) pick();
+    popThenRun(popId, async () => {
+      // A PC laptop's specs decide its first step and they load on demand.
+      // Not waiting sent it straight to "condition" at the base floor.
+      if (h.deviceType && PC_LAPTOP_TYPES.includes(h.deviceType)) await loadPcSpecs();
+      if (fromHeader) {
+        if (step === "done") reset();
+        clearDeviceAnswers();
+        pick();
+        closeNavSearch();
+      }
       setSearchQuery("");
       // Additive devices (MacBook / PC laptop) must enter at their first spec
       // step — jumping to "condition" skips processor/memory/storage and
@@ -5616,6 +5650,20 @@ export default function Home() {
       setStep(ns);
       pushHistory(ns);
     });
+  };
+  // Everything the funnel asks about ONE device. Contact, payout, handoff,
+  // coupon and the cart stay.
+  const clearDeviceAnswers = () => {
+    setPage("home");
+    setSelectedSeries(null); setSelectedSubSeries(null);
+    setStorage(null); setCondition(null); setConnectivity(null);
+    setCarrier(null); setCarrierLock(null); setColor(null);
+    setProcessor(null); setMemory(null); setGraphics(null); setDisplayResolution(null); setDisplayGlass(null);
+    setBatteryHealth(null); setCharger(null);
+    setExtras({}); setExtrasIndex(0);
+    setBrokenFunctional(null); setBrokenGlass(null); setBrokenFaceId(null);
+    setAccessoriesIncluded(false); setPaidOff(null); setQuantity(1);
+    setImeiInput(""); setImeiState("idle"); setImeiResult(null);
   };
   const goToCatalogBrand = (h: CatalogHit, popId: string) => {
     setCategory(h.category);
@@ -6096,12 +6144,9 @@ export default function Home() {
   // data is in. Loaded the moment a PC laptop brand is picked (the specs
   // decide that flow's next step, so they must be in before a model is
   // chosen) — every phone seller used to download and parse it on page load.
-  const pcSpecsRequestedRef = useRef(false);
-  useEffect(() => {
-    const PC_LAPTOP_TYPES = ["lenovo", "hp", "dell", "alienware", "acer", "surface"];
-    if (!deviceType || !PC_LAPTOP_TYPES.includes(deviceType) || pcSpecsRequestedRef.current) return;
-    pcSpecsRequestedRef.current = true;
-    fetch("/comps/pc-laptop-specs.json")
+  const pcSpecsLoadRef = useRef<Promise<void> | null>(null);
+  const loadPcSpecs = useCallback((): Promise<void> => {
+    pcSpecsLoadRef.current ??= fetch("/comps/pc-laptop-specs.json")
       .then(r => r.ok ? r.json() : null)
       .then((d: Record<string, MacSpec> | null) => {
         if (d) {
@@ -6109,8 +6154,12 @@ export default function Home() {
           setPcSpecsVersion(v => v + 1);
         }
       })
-      .catch(() => { pcSpecsRequestedRef.current = false; }); // a failed load may retry on the next brand pick
-  }, [deviceType]);
+      .catch(() => { pcSpecsLoadRef.current = null; }); // a failed load may retry on the next brand pick
+    return pcSpecsLoadRef.current;
+  }, []);
+  useEffect(() => {
+    if (deviceType && PC_LAPTOP_TYPES.includes(deviceType)) void loadPcSpecs();
+  }, [deviceType, loadPcSpecs]);
   const promoApplies = !!(promoClaimed && promo?.active && deviceType && (promo.appliesTo === "all" || promo.appliesTo === deviceType) && (!promo.minQuantity || quantity >= promo.minQuantity));
   const promoMultiplier = promoApplies && promo && promo.percent ? 1 + (promo.percent / 100) : 1;
   const promoFlatBonus = promoApplies && promo?.flatBonus ? promo.flatBonus : 0;
@@ -7307,9 +7356,59 @@ export default function Home() {
     </div>
   );
 
-  // SEARCH BAR — rendered globally inside the sticky <nav> as a second
-  // row so it's accessible from every page/step on both desktop and
-  // mobile. No mb-6 here; the nav wrapper handles spacing.
+  // Results dropdown, shared by the inline search box and the header search.
+  // The header one is solid, not bg-[#111]: the glass theme turns that see-through
+  // and its blur does nothing inside the nav (which has a blur of its own).
+  const searchResults = (query: string, popPrefix: string, fromHeader: boolean) => {
+        if (query.trim().length < 2) return null;
+        const q = query.toLowerCase().trim();
+        const hits = collectCatalogHits((label) => label.toLowerCase().includes(q));
+        const catFallback = (cat: typeof category): React.ReactNode => ({
+          phones: <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3" />,
+          tablets: <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 18.75a.75.75 0 000 1.5h3a.75.75 0 000-1.5h-3zM8.625.75A3.375 3.375 0 005.25 4.125v15.75a3.375 3.375 0 003.375 3.375h6.75a3.375 3.375 0 003.375-3.375V4.125A3.375 3.375 0 0015.375.75h-6.75z" />,
+          computers: <path strokeLinecap="round" strokeLinejoin="round" d="M9 17.25v1.007a3 3 0 01-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0115 18.257V17.25m6-12V15a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 15V5.25m18 0A2.25 2.25 0 0018.75 3H5.25A2.25 2.25 0 003 5.25m18 0V12a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 12V5.25" />,
+          desktops: <path strokeLinecap="round" strokeLinejoin="round" d="M9 17.25v1.007a3 3 0 01-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0115 18.257V17.25m6-12V15a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 15V5.25m18 0A2.25 2.25 0 0018.75 3H5.25A2.25 2.25 0 003 5.25m18 0V12a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 12V5.25" />,
+          watches: <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />,
+          consoles: <path strokeLinecap="round" strokeLinejoin="round" d="M7.5 8.25h.008v.008H7.5V8.25zm0 3h.008v.008H7.5v-.008zm-2.25.75h.008v.008H5.25v-.008zm4.5 0h.008v.008H9.75v-.008zM16.5 9a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm3 3a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zM6.75 6h10.5a4.5 4.5 0 014.5 4.5v3a4.5 4.5 0 01-4.5 4.5c-1.86 0-3.41-1.28-3.86-3h-2.78c-.45 1.72-2 3-3.86 3a4.5 4.5 0 01-4.5-4.5v-3A4.5 4.5 0 016.75 6z" />,
+          drones: <path strokeLinecap="round" strokeLinejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5" />,
+          vr: <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 9.75A2.25 2.25 0 014.5 7.5h15a2.25 2.25 0 012.25 2.25v4.5A2.25 2.25 0 0119.5 16.5h-3.31a2.25 2.25 0 01-1.59-.659L13.06 14.3a1.5 1.5 0 00-2.12 0l-1.541 1.541a2.25 2.25 0 01-1.59.659H4.5A2.25 2.25 0 012.25 14.25v-4.5z" />,
+        } as Record<string, React.ReactNode>)[cat || ""] || <path strokeLinecap="round" strokeLinejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-14L4 7m8 4v10M4 7v10l8 4" />;
+        const top = hits.slice(0, 12);
+        return (
+          <div
+            data-nav-results={fromHeader || undefined}
+            // Keep the cursor in the header box while a result is tapped. Safari
+            // gives buttons no focus, so on a squat screen the row (shown only
+            // while typed in) vanished before the tap landed.
+            onMouseDown={fromHeader ? (e) => e.preventDefault() : undefined}
+            className={`absolute z-50 left-0 right-0 mt-2 ${fromHeader ? "max-sm:-right-10 bg-[#0f1118]" : "bg-[#111]"} border border-white/10 rounded-2xl shadow-2xl overflow-hidden`}
+          >
+            {top.length === 0 ? (
+              <div className="px-4 py-4 text-sm text-[#e6e6e6] text-center">No matches for &ldquo;{query}&rdquo;. Try a different name.</div>
+            ) : (
+              <div className={`overflow-y-auto overscroll-contain ${fromHeader ? "max-h-[min(60vh,calc(100dvh-11rem))]" : "max-h-[60vh]"}`}>
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#00c853] px-4 pt-3 pb-2">{hits.length} {hits.length === 1 ? "match" : "matches"}{hits.length > 12 ? " — showing top 12" : ""}</p>
+                {top.map((h, i) => (
+                  <button
+                    key={`${h.deviceType}-${h.seriesId}-${h.modelId}-${i}`}
+                    onClick={() => goToCatalogModel(h, `${popPrefix}-${h.modelId}-${i}`, fromHeader)}
+                    className={`w-full text-left px-4 py-2.5 hover:bg-white/5 transition flex items-center gap-3 border-b border-white/10 last:border-0 cursor-pointer ${funnelPop === `${popPrefix}-${h.modelId}-${i}` ? "tap-confirm" : ""}`}
+                  >
+                    {h.image ? (
+                      <Pic src={h.image} alt={h.label} loading="lazy" className="w-10 h-10 object-contain flex-shrink-0 rounded-md bg-white/5" />
+                    ) : (
+                      <div className="w-10 h-10 flex items-center justify-center flex-shrink-0 rounded-md bg-white/5"><svg className="w-5 h-5 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>{catFallback(h.category)}</svg></div>
+                    )}
+                    <span className="text-sm font-semibold text-white flex-1 truncate">{h.label}</span>
+                    <svg className="w-4 h-4 text-[#e6e6e6] flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+  };
+  // SEARCH BAR — the inline box on the home, category, brand and model steps.
   const searchBar = (
     <div className="relative">
       <input
@@ -7331,47 +7430,7 @@ export default function Home() {
           <svg className="w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
         </button>
       )}
-      {searchQuery.trim().length >= 2 && (() => {
-        const q = searchQuery.toLowerCase().trim();
-        const hits = collectCatalogHits((label) => label.toLowerCase().includes(q));
-        const catFallback = (cat: typeof category): React.ReactNode => ({
-          phones: <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3" />,
-          tablets: <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 18.75a.75.75 0 000 1.5h3a.75.75 0 000-1.5h-3zM8.625.75A3.375 3.375 0 005.25 4.125v15.75a3.375 3.375 0 003.375 3.375h6.75a3.375 3.375 0 003.375-3.375V4.125A3.375 3.375 0 0015.375.75h-6.75z" />,
-          computers: <path strokeLinecap="round" strokeLinejoin="round" d="M9 17.25v1.007a3 3 0 01-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0115 18.257V17.25m6-12V15a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 15V5.25m18 0A2.25 2.25 0 0018.75 3H5.25A2.25 2.25 0 003 5.25m18 0V12a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 12V5.25" />,
-          desktops: <path strokeLinecap="round" strokeLinejoin="round" d="M9 17.25v1.007a3 3 0 01-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0115 18.257V17.25m6-12V15a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 15V5.25m18 0A2.25 2.25 0 0018.75 3H5.25A2.25 2.25 0 003 5.25m18 0V12a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 12V5.25" />,
-          watches: <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />,
-          consoles: <path strokeLinecap="round" strokeLinejoin="round" d="M7.5 8.25h.008v.008H7.5V8.25zm0 3h.008v.008H7.5v-.008zm-2.25.75h.008v.008H5.25v-.008zm4.5 0h.008v.008H9.75v-.008zM16.5 9a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm3 3a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zM6.75 6h10.5a4.5 4.5 0 014.5 4.5v3a4.5 4.5 0 01-4.5 4.5c-1.86 0-3.41-1.28-3.86-3h-2.78c-.45 1.72-2 3-3.86 3a4.5 4.5 0 01-4.5-4.5v-3A4.5 4.5 0 016.75 6z" />,
-          drones: <path strokeLinecap="round" strokeLinejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5" />,
-          vr: <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 9.75A2.25 2.25 0 014.5 7.5h15a2.25 2.25 0 012.25 2.25v4.5A2.25 2.25 0 0119.5 16.5h-3.31a2.25 2.25 0 01-1.59-.659L13.06 14.3a1.5 1.5 0 00-2.12 0l-1.541 1.541a2.25 2.25 0 01-1.59.659H4.5A2.25 2.25 0 012.25 14.25v-4.5z" />,
-        } as Record<string, React.ReactNode>)[cat || ""] || <path strokeLinecap="round" strokeLinejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-14L4 7m8 4v10M4 7v10l8 4" />;
-        const top = hits.slice(0, 12);
-        return (
-          <div className="absolute z-50 left-0 right-0 mt-2 bg-[#111] border border-white/10 rounded-2xl shadow-2xl overflow-hidden">
-            {top.length === 0 ? (
-              <div className="px-4 py-4 text-sm text-[#e6e6e6] text-center">No matches for &ldquo;{searchQuery}&rdquo;. Try a different name.</div>
-            ) : (
-              <div className="overflow-y-auto max-h-[60vh]">
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#00c853] px-4 pt-3 pb-2">{hits.length} {hits.length === 1 ? "match" : "matches"}{hits.length > 12 ? " — showing top 12" : ""}</p>
-                {top.map((h, i) => (
-                  <button
-                    key={`${h.deviceType}-${h.seriesId}-${h.modelId}-${i}`}
-                    onClick={() => goToCatalogModel(h, `search-${h.modelId}-${i}`)}
-                    className={`w-full text-left px-4 py-2.5 hover:bg-white/5 transition flex items-center gap-3 border-b border-white/10 last:border-0 cursor-pointer ${funnelPop === `search-${h.modelId}-${i}` ? "tap-confirm" : ""}`}
-                  >
-                    {h.image ? (
-                      <Pic src={h.image} alt={h.label} loading="lazy" className="w-10 h-10 object-contain flex-shrink-0 rounded-md bg-white/5" />
-                    ) : (
-                      <div className="w-10 h-10 flex items-center justify-center flex-shrink-0 rounded-md bg-white/5"><svg className="w-5 h-5 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>{catFallback(h.category)}</svg></div>
-                    )}
-                    <span className="text-sm font-semibold text-white flex-1 truncate">{h.label}</span>
-                    <svg className="w-4 h-4 text-[#e6e6e6] flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        );
-      })()}
+      {searchResults(searchQuery, "search", false)}
     </div>
   );
   const models = deviceType === "iphone" ? iphoneVariants : deviceType === "android" ? samsungSelectedVariants : deviceType === "pixel" ? pixelVariants : deviceType === "macbook" ? macbookSelectedVariants : deviceType === "samsung_pc" ? samsungBookVariants : deviceType === "lenovo" ? lenovoPcVariants : deviceType === "dell" ? dellPcVariants : deviceType === "alienware" ? alienwareVariants : deviceType === "hp" ? hpPcVariants : deviceType === "acer" ? acerPcVariants : deviceType === "lg_pc" ? lgPcVariants : deviceType === "apple_desktop" ? appleDesktopVariants : deviceType === "dell_desktop" ? DELL_DESKTOP_MODELS : deviceType === "lenovo_desktop" ? LENOVO_DESKTOP_MODELS : deviceType === "hp_desktop" ? HP_DESKTOP_MODELS : deviceType === "asus_pc" ? asusPcVariants : deviceType === "asus_desktop" ? ASUS_DESKTOP_MODELS : deviceType === "alienware_desktop" ? ALIENWARE_DESKTOP_MODELS : deviceType === "msi_desktop" ? MSI_DESKTOP_MODELS : deviceType === "console" ? CONSOLE_MODELS : deviceType === "sony" ? sonyVariants : deviceType === "microsoft" ? MICROSOFT_MODELS : deviceType === "nintendo" ? NINTENDO_MODELS : deviceType === "applewatch" ? APPLEWATCH_MODELS : deviceType === "pixelwatch" ? PIXELWATCH_MODELS : deviceType === "garmin" ? GARMIN_MODELS : deviceType === "samsungwatch" ? SAMSUNGWATCH_MODELS :  deviceType === "ipad" ? ipadVariants : [];
@@ -7400,6 +7459,25 @@ export default function Home() {
       </div>
     );
   })();
+
+  // Header search box with its results. Rendered twice (the tablet row and the
+  // icon's dropdown); CSS shows one, and both share the text, so it survives
+  // turning or unfolding the phone.
+  const navSearch = (
+    <div data-nav-search className="relative w-full max-w-xl lg:w-[28rem] lg:max-w-none" onFocus={() => setNavResultsOpen(true)} onKeyDown={(e) => { if (e.key === "Escape") setNavResultsOpen(false); }}>
+      <HeaderSearch
+        className="w-full"
+        query={navQuery}
+        onQuery={(v) => { setNavQuery(v); setNavResultsOpen(true); setSearchOpen(true); }}
+        onSearch={() => {
+          // Enter: the results are already up, so just put the keyboard away.
+          setNavResultsOpen(true);
+          (document.activeElement as HTMLElement | null)?.blur();
+        }}
+      />
+      {navResultsOpen && searchResults(navQuery, "nav", true)}
+    </div>
+  );
 
   // Inquiry interceptor — only meaningful on the free-text custom step. If the
   // typed description names a device we already price, surface a one-tap route
@@ -7971,10 +8049,9 @@ export default function Home() {
           </div>
         </div>
         {/* HEADER SEARCH — sticky in the nav across the whole site,
-            including the home funnel. Pushes /?q=<query> which the home
-            page reads to prefill the full inline search. Wraps the
-            existing inline search the funnel already has — this is the
-            always-visible entry point Skywalker called out. */}
+            including the home funnel. Here on the home page the results
+            drop down under the box as the seller types (navSearch above);
+            other pages push /?q=<query>, which opens the same thing. */}
         {/* Mobile (<sm): hidden entirely.
             Tablet (sm–lg): full inline search bar.
             Desktop (lg+): collapsed to a 🔍 icon by default; click to
@@ -7986,7 +8063,7 @@ export default function Home() {
             its side is wide but barely 585px high: there the row folds back
             into the icon (squat: in globals.css). */}
         <div className="tcc-tablet-search hidden sm:flex lg:hidden px-4 pb-3 -mt-1 justify-center">
-          <HeaderSearch className="w-full max-w-xl" />
+          {navSearch}
         </div>
 
         {/* Mobile + desktop dropdown: when the cluster icon is clicked,
@@ -7994,14 +8071,14 @@ export default function Home() {
             never enters this branch since its bar is always visible. */}
         {searchOpen && (
           <div
-            className="sm:hidden lg:block squat:block border-t border-white/5 bg-[#0a0a0a]/95 backdrop-blur px-4 lg:px-8 py-3 animate-[fadeIn_0.135s_ease-out]"
-            onKeyDown={(e) => { if (e.key === "Escape") setSearchOpen(false); }}
+            className="tcc-search-drop sm:hidden lg:block squat:block border-t border-white/5 bg-[#0a0a0a]/95 backdrop-blur px-4 lg:px-8 py-3 animate-[fadeIn_0.135s_ease-out]"
+            onKeyDown={(e) => { if (e.key === "Escape") closeNavSearch(); }}
           >
             <div className="max-w-7xl mx-auto flex items-center gap-2 justify-end">
-              <HeaderSearch className="w-full max-w-xl lg:w-[28rem] lg:max-w-none" />
+              {navSearch}
               <button
                 type="button"
-                onClick={() => setSearchOpen(false)}
+                onClick={closeNavSearch}
                 aria-label="Close search"
                 className="shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-[#888] hover:text-white hover:bg-white/10 transition cursor-pointer"
               >
