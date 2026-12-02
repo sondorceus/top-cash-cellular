@@ -56,6 +56,7 @@ authorization.
     The offers are `MAC_OFFERS` in `app/lib/mac-offers.ts`; `macSheetDelta` moves
     the chip/RAM/storage math onto them in BOTH `macbook-quote.ts` and the
     homepage. Editing a `MACBOOK_SPECS` adj no longer moves a listed config.
+    MacBook quotes don't show "We'll beat it by $25" (`showBeatPill`, homepage).
   - iPad Pro M4/M5 and Air M3/M4: sealed $150+ under, at most $25 over
     ItsWorthMore. What cellular adds is `app/lib/ipad-cellular.ts`, not x1.15.
   - Z Fold 8 Ultra 256, Z Flip 8 and S26 Ultra 256, carrier-locked and sealed:
