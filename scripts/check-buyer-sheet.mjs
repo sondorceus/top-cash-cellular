@@ -16,8 +16,10 @@
 //      unlocked offers should land ~$75-85 under the sheet.
 //   4. Open-box: Excellent (mint) unlocked offers must stay under the
 //      sheet's open-activated prices (sealed − open deduction).
-//   5. (2026-12-02) Every price the 2026-11-25 sheet lists: our offer sits
-//      $100-120 under it. Broken may sit lower, never closer.
+//   5. (2026-12-02) The owner is paid $50 UNDER the sheet, so every price the
+//      2026-11-25 sheet lists needs our offer $150-170 under it. Excellent
+//      must also clear the B grade and sealed the opened price (after that
+//      $50), so a phone one step worse than claimed never loses money.
 //
 // Grade map: mint→A, good→B(+), fair→C, broken→D. Sheet prices use the
 // LOWEST color. Update SHEET when a new quotation lands.
@@ -183,31 +185,40 @@ for (const [id, sh] of Object.entries(SHEET)) {
   }
 }
 
-// Rule 5: the 2026-11-25 sheet minus $100-120, through the real quote engine.
+// Rule 5: the 2026-11-25 sheet minus $150-170, through the real quote engine.
+const NET = 50; // the owner is paid this much under the sheet
 // Lower on purpose, as `${id} ${st} ${cond} ${carrier}`:
 const UNDER_BAND = new Set([
   // Locked can't beat the owner's $600 unlocked 16 Pro Max pin.
-  "ip16pm 512 sealed att", "ip16pm 512 sealed tmobile", "ip16pm 1tb sealed att", "ip16pm 1tb sealed tmobile",
-  "ip14 128 sealed att", // $4 low, so it never beats the 256GB
+  "ip16pm 1tb sealed att", "ip16pm 1tb sealed tmobile",
 ]);
+// A 17 Air 1TB can't quote under the 512, so an opened one loses $20.
+const OPEN_OK = new Set(["ip17air 1tb"]);
 let band = 0;
-function checkBand(id, st, cond, carrier, sheet) {
+function checkBand(id, st, cond, carrier, sheet, nextGrade) {
   const r = quoteDeviceSync({ modelId: id, modelLabel: LABELS[id], storage: st, condition: cond, carrier, isPhone: true }, EMPTY_OVERRIDES);
   if (r.offer == null) return; // manual review
   const under = sheet - r.offer;
-  const low = cond === "broken" || UNDER_BAND.has(`${id} ${st} ${cond} ${carrier}`);
-  if (under < 100 || (under > 120 && !low)) fail(`${id} ${st} ${cond} ${carrier}: $${r.offer} is $${under} under sheet $${sheet} (target 100-120)`);
+  const open = cond === "sealed" && carrier === "unlocked" ? SHEET[id].openDeduct?.[st] ?? 0 : 0;
+  // Lowest the buffers can push it; broken and the $1100 Duo cap go lower.
+  const floor = Math.min(sheet - 170, sheet - open - 60, cond === "mint" ? nextGrade - 80 : Infinity);
+  const low = cond === "broken" || (id === "ipduo" && carrier !== "unlocked") || UNDER_BAND.has(`${id} ${st} ${cond} ${carrier}`);
+  const at = `${id} ${st} ${cond} ${carrier}: $${r.offer}`;
+  if (under < 150) fail(`${at} is only $${under} under sheet $${sheet} (need 150)`);
+  else if (cond === "mint" && r.offer > nextGrade - NET) fail(`${at} loses money if it comes in as B ($${nextGrade} - ${NET})`);
+  else if (open && r.offer > sheet - open - NET && !OPEN_OK.has(`${id} ${st}`)) fail(`${at} loses money if it was opened ($${sheet - open} - ${NET})`);
+  else if (r.offer < floor && !low) fail(`${at} is $${under} under sheet $${sheet}, lower than the rules ask ($${floor})`);
   else band++;
 }
 for (const [id, sh] of Object.entries(SHEET)) {
   if (USED_1125.has(id)) {
-    for (const [st, g] of Object.entries(sh.un)) CONDS.forEach((cond, i) => checkBand(id, st, cond, "unlocked", g[i]));
-    for (const [st, g] of Object.entries(sh.lk)) CONDS.forEach((cond, i) => ["att", "tmobile"].forEach((k) => checkBand(id, st, cond, k, g[i])));
+    for (const [st, g] of Object.entries(sh.un)) CONDS.forEach((cond, i) => checkBand(id, st, cond, "unlocked", g[i], g[i + 1]));
+    for (const [st, g] of Object.entries(sh.lk)) CONDS.forEach((cond, i) => ["att", "tmobile"].forEach((k) => checkBand(id, st, cond, k, g[i], g[i + 1])));
   }
   if (SEALED_UN_1125.has(id)) for (const [st, p] of Object.entries(sh.sealedUn)) checkBand(id, st, "sealed", "unlocked", p);
   for (const [st, p] of Object.entries(sh.sealedLk ?? {})) ["att", "tmobile"].forEach((k) => checkBand(id, st, "sealed", k, p));
 }
-console.log(`2026-11-25 sheet band: ${band} offers $100-120 under (or lower on purpose)`);
+console.log(`2026-11-25 sheet band: ${band} offers $150-170 under (or lower on purpose)`);
 
 // Rule 3: 17PM higher-bid window (sheet − 75..85) on used unlocked
 for (const [st, grades] of Object.entries(SHEET.ip17pm.un)) {

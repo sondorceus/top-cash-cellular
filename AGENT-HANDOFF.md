@@ -42,7 +42,8 @@ authorization.
 - Owner rules encoded in the sheet: unlocked may go slightly over, locked
   stays under, 17PM is sheet − 80, T-Mobile +25 / AT&T −35 on 14 and newer.
 - 2026-12-02: everything the 11/25 sheet lists (18s, Duo, sealed 17s, sealed
-  locked 11-17) sits $100-120 under it, above ItsWorthMore where needed. Locked
+  locked 11-17) sits $150-170 under it, because the owner is paid $50 UNDER the
+  sheet. Excellent also clears the B grade and sealed the opened price. Locked
   offers live in `SHEET_LOCKED_OFFERS`; used 17 and older still follow the
   July rules above (that sheet had no used prices for them).
 - A server-side quote cap (`server-quote-cap.ts`) is authoritative — the
