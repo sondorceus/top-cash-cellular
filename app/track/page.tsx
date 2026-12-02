@@ -283,7 +283,7 @@ function TrackInner() {
       </Suspense>
       <SlideOnScrollNav className="sticky top-0 z-40 bg-[#0a0a0a]/95 backdrop-blur-xl border-b border-white/10">
         <div className="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2">
+          <Link href="/" className="flex items-center gap-2 shrink-0 mr-3">
             <span className="w-9 h-9 rounded-xl bg-black border border-white/15 flex items-center justify-center">
               <span className="w-6 h-6 rounded-lg bg-[#00c853] flex items-center justify-center">
                 <svg viewBox="0 0 24 24" className="w-3.5 h-5" fill="none" stroke="#fff" strokeWidth="2">
@@ -297,14 +297,14 @@ function TrackInner() {
               <span className="text-[10px] font-bold tracking-[0.2em] text-[#00c853] uppercase">Cellular</span>
             </div>
           </Link>
-          <div className="flex items-center gap-3">
-            <HeaderSearch className="flex w-40 sm:w-56 md:w-64" />
+          <div className="flex items-center justify-end gap-3 min-w-0">
+            <HeaderSearch className="flex w-40 sm:w-56 md:w-64 min-w-0" />
             <Link href="/" className="text-xs text-[#dcdcdc] hover:text-white whitespace-nowrap">← Home</Link>
           </div>
         </div>
       </SlideOnScrollNav>
 
-      <div className="max-w-2xl mx-auto px-4 pt-10 pb-16">
+      <div className="w-full max-w-2xl mx-auto px-4 pt-10 pb-16">
         <h1 className="text-3xl md:text-4xl font-bold mb-2">Track your trade-in</h1>
         <p className="text-[#dcdcdc] mb-8 text-sm">Enter the phone or email you used when submitting. For your privacy, we&apos;ll send a secure link to that phone or email — only you can open it — showing every device you&apos;ve sold to us and where it stands.</p>
 
@@ -331,7 +331,7 @@ function TrackInner() {
                   onChange={(e) => setContact(e.target.value)}
                   placeholder="Phone or email"
                   aria-label="Phone or email"
-                  className="flex-1 px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-sm text-white placeholder:text-[#d4d4d4] focus:outline-none focus:border-[#00c853] transition"
+                  className="flex-1 min-w-0 px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-sm text-white placeholder:text-[#d4d4d4] focus:outline-none focus:border-[#00c853] transition"
                 />
                 <button type="submit" disabled={sending || !contact.trim()} className="px-5 py-3 bg-[#00c853] text-[#0a0a0a] rounded-xl text-sm font-semibold hover:bg-[#00e676] cursor-pointer transition disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap">
                   {sending ? "…" : "Send link"}

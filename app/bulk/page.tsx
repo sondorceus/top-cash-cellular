@@ -66,7 +66,7 @@ export default function BulkPage() {
     <main className="min-h-screen flex flex-col bg-[#0a0a0a] text-white">
       <SlideOnScrollNav className="sticky top-0 z-40 bg-[#0a0a0a]/95 backdrop-blur-xl border-b border-white/10">
         <div className="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2">
+          <Link href="/" className="flex items-center gap-2 shrink-0 mr-3">
             <span className="w-9 h-9 rounded-xl bg-black border border-white/15 flex items-center justify-center">
               <span className="w-6 h-6 rounded-lg bg-[#00c853] flex items-center justify-center">
                 <svg viewBox="0 0 24 24" className="w-3.5 h-5" fill="none" stroke="#fff" strokeWidth="2">
@@ -80,8 +80,8 @@ export default function BulkPage() {
               <span className="text-[10px] font-bold tracking-[0.2em] text-[#00c853] uppercase">Cellular</span>
             </div>
           </Link>
-          <div className="flex items-center gap-3">
-            <HeaderSearch className="flex w-40 sm:w-56 md:w-64" />
+          <div className="flex items-center justify-end gap-3 min-w-0">
+            <HeaderSearch className="flex w-40 sm:w-56 md:w-64 min-w-0" />
             <Link href="/" className="text-xs text-[#dcdcdc] hover:text-white whitespace-nowrap">← Single device?</Link>
           </div>
         </div>

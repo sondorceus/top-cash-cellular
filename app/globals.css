@@ -1,5 +1,21 @@
 @import "tailwindcss";
 
+/* FOLDABLES (2026-12-02, iPhone Duo + Galaxy / Pixel folds). Closed or on its
+   side a foldable gives the page very little height: Safari on the iPhone Duo
+   has 382x580 closed, 594x368 closed on its side and 951x585 open on its side
+   (webkit.org/blog/18486), up to 620 with the toolbar tucked away. Tall phones
+   and upright tablets never match these.
+     short: under 626px high. Slimmer bars, price before the details.
+     flat:  under 481px high. Also the price beside the device and a one-row
+            cart footer.
+     squat: tablet width but under 751px high. The header's search row and
+            category rail fold back into the search icon.
+   An Android keyboard also shrinks the height (interactiveWidget in
+   layout.tsx), so nothing here may hide a field someone is typing in. */
+@custom-variant squat (@media (min-width: 640px) and (max-width: 1023px) and (max-height: 750px));
+@custom-variant short (@media (max-width: 1023px) and (max-height: 625px));
+@custom-variant flat (@media (max-width: 1023px) and (max-height: 480px));
+
 /* Cabinet Grotesk is the brand-wide font, applied via CSS variable
    from next/font/local in layout.tsx. Set once on body so every
    component inherits — no per-element font overrides needed. */
@@ -34,6 +50,16 @@
   to { opacity: 1; transform: translateY(0); }
 }
 .tcc-modal-in { animation: gentleReveal 0.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
+/* Help popups taller than the screen scroll inside themselves, with the title
+   and the close button pinned. They used to run off the top of short screens,
+   close button included. 2rem = the overlay's p-4, top and bottom. */
+.tcc-help-modal {
+  max-height: calc(100vh - 2rem);
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.tcc-help-modal > :first-child { position: sticky; top: 0; z-index: 20; background: inherit; }
 
 /* Funnel step reveal — fade + gentle slide-up on a smooth ease, so moving
    between steps (and into checkout from the cart) reads as a deliberate
@@ -451,6 +477,43 @@ button, a, [role="button"] {
 .cta-bar-ios { padding-bottom: calc(1rem + env(safe-area-inset-bottom)); }
 @media (min-width: 1024px) { .cta-bar-ios { padding-bottom: 0; } }
 .consent-bar-ios { padding-bottom: calc(0.5rem + env(safe-area-inset-bottom)); }
+.safe-bottom { padding-bottom: calc(0.75rem + env(safe-area-inset-bottom)); }
+.tcc-cart-footer { padding-bottom: calc(0.75rem + env(safe-area-inset-bottom)); }
+
+/* Same for the sides: with the phone turned sideways the camera cutout eats
+   into the left or right edge, not always by the same amount. All 0 upright. */
+body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+/* The header's own background still runs to the edges. The homepage's <main>
+   clips at its sides, so there the inset sits on <main> instead of <body>. */
+body:has(.tcc-edge-main) { padding-left: 0; padding-right: 0; }
+.tcc-edge-main { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+.tcc-edge-nav {
+  margin-left: calc(-1 * env(safe-area-inset-left)); margin-right: calc(-1 * env(safe-area-inset-right));
+  padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right);
+}
+.go-overlay { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+.tcc-cart-drawer, .tcc-menu-drawer { padding-right: env(safe-area-inset-right); }
+.consent-bar-ios { padding-left: max(0.75rem, env(safe-area-inset-left)); padding-right: max(0.75rem, env(safe-area-inset-right)); }
+@media (max-width: 1023px) {
+  .cta-bar-ios, .safe-bottom { padding-left: max(1rem, env(safe-area-inset-left)); padding-right: max(1rem, env(safe-area-inset-right)); }
+}
+@media (max-width: 639px) { .tcc-cart-drawer { padding-left: env(safe-area-inset-left); } }
+@media (max-width: 1023px) and (max-height: 625px) {
+  .cta-bar-ios { padding-bottom: calc(0.625rem + env(safe-area-inset-bottom)); }
+  .safe-bottom { padding-bottom: calc(0.5rem + env(safe-area-inset-bottom)); }
+}
+
+/* A field being typed in scrolls to above the fixed bottom bar, not behind it
+   (with the keyboard up there is no room to spare). */
+@media (max-width: 1023px) {
+  html:has(.cta-bar-ios, .safe-bottom) { scroll-padding-bottom: calc(6.5rem + env(safe-area-inset-bottom)); }
+}
+
+/* Header search row on tablets: gone on a squat screen, unless someone is
+   typing in it (the Android keyboard opening is what made the screen squat). */
+@media (min-width: 640px) and (max-width: 1023px) and (max-height: 750px) {
+  .tcc-tablet-search:not(:focus-within) { display: none; }
+}
 
 @keyframes spinRing {
   0% { transform: rotate(0deg); }

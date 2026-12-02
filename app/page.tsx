@@ -6964,12 +6964,12 @@ export default function Home() {
           </div>
         </div>
       )}
-      <div className="lg:hidden mb-3 rounded-2xl bg-[rgba(15,15,15,0.78)] backdrop-blur-[12px] border border-white/15 p-3 shadow-[inset_1px_1px_0_rgba(255,255,255,0.1),0_18px_45px_rgba(0,0,0,0.75)]">
+      <div className="lg:hidden short:flex short:flex-col flat:flex-row flat:flex-wrap flat:items-center mb-3 rounded-2xl bg-[rgba(15,15,15,0.78)] backdrop-blur-[12px] border border-white/15 p-3 shadow-[inset_1px_1px_0_rgba(255,255,255,0.1),0_18px_45px_rgba(0,0,0,0.75)]">
         {/* TOP — compact device thumb + model name (no 'Sell Your' label
             on mobile — selections are already implied by the breadcrumbs
             and the current funnel step, so we keep this hero tight to
             leave room for the actual step content below) */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 flat:max-w-[60%]">
           <div className="w-12 h-12 rounded-lg bg-[rgba(15,15,15,0.5)] border border-white/12 flex items-center justify-center shrink-0 overflow-hidden shadow-[inset_1px_1px_0_rgba(255,255,255,0.08),0_4px_10px_rgba(0,0,0,0.45)]">
             {model.image ? (
               <Pic src={model.image} alt="" className="max-w-full max-h-full object-contain" style={{ filter: "drop-shadow(0 4px 8px rgba(0,0,0,0.5))" }} />
@@ -6986,7 +6986,7 @@ export default function Home() {
             jumps back to that step so the user can change a pick without
             resetting the flow. */}
         {(storage || condition || carrier || carrierLock || connectivity || processor || memory || displayGlass || batteryHealth || charger || Object.keys(extras).length > 0) && (
-          <div className="divide-y divide-white/10 border-t border-white/10 mt-3">
+          <div className="divide-y divide-white/10 border-t border-white/10 mt-3 short:order-2 flat:w-full">
             {processor && (
               <div className="flex items-center justify-between py-1.5">
                 <span className="text-[#b8b8b8] text-xs">Processor</span>
@@ -7097,9 +7097,11 @@ export default function Home() {
             )}
           </div>
         )}
-        {/* BOTTOM — price reveal once we're past the carrier step */}
+        {/* BOTTOM — price reveal once we're past the carrier step. On short
+            screens (foldables) it sits above the rows, so the number is on
+            the first screen instead of a scroll away. */}
         {(step === "quote" || step === "checkout" || step === "payout" || step === "contact") && (
-          <div className="border-t border-white/10 mt-2 pt-4 text-center">
+          <div className="border-t border-white/10 mt-2 pt-4 short:order-1 short:pt-2 flat:mt-0 flat:pt-0 flat:border-t-0 flat:pl-6 text-center">
             {isPendingQuote || isManualQuote ? (
               <>
                 <p className="text-[#b8b8b8] text-sm">{isManualQuote ? "We'll send you a" : "Your device will be"}</p>
@@ -7405,7 +7407,7 @@ export default function Home() {
   const inquirySuggestion = step === "inquiry" && !inquirySent ? suggestFromInquiry(inquiryDesc) : null;
 
   return (
-    <main className="min-h-screen bg-[#0a0a0a] text-white overflow-x-clip">
+    <main className="tcc-edge-main min-h-screen bg-[#0a0a0a] text-white overflow-x-clip">
       {catalogWarmer}
       {/* Google Maps JS script removed 2026-05-18. We no longer load any
           client-side Google library — the shipping address autocomplete
@@ -7427,7 +7429,7 @@ export default function Home() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-[rgba(20,20,24,0.97)] backdrop-blur-[14px] border border-white/15 rounded-2xl shadow-[0_24px_60px_rgba(0,0,0,0.8)] w-full max-w-sm p-5"
+            className="bg-[rgba(20,20,24,0.97)] backdrop-blur-[14px] border border-white/15 rounded-2xl shadow-[0_24px_60px_rgba(0,0,0,0.8)] w-full max-w-sm p-5 max-h-[calc(100dvh-2rem)] overflow-y-auto"
             style={{ animation: "gentleReveal 0.4s cubic-bezier(0.22, 1, 0.36, 1) both" }}
           >
             <h3 className="text-white text-base font-extrabold mb-1">{confirmDialog.title}</h3>
@@ -7467,7 +7469,7 @@ export default function Home() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-[rgba(20,20,24,0.97)] backdrop-blur-[14px] border border-white/15 rounded-2xl shadow-[0_24px_60px_rgba(0,0,0,0.8)] w-full max-w-md p-5"
+            className="bg-[rgba(20,20,24,0.97)] backdrop-blur-[14px] border border-white/15 rounded-2xl shadow-[0_24px_60px_rgba(0,0,0,0.8)] w-full max-w-md p-5 max-h-[calc(100dvh-2rem)] overflow-y-auto"
             style={{ animation: "gentleReveal 0.4s cubic-bezier(0.22, 1, 0.36, 1) both" }}
           >
             <div className="flex items-start justify-between gap-3 mb-3">
@@ -7548,7 +7550,7 @@ export default function Home() {
           dispatches a click — we don't have to mirror every step's
           submit logic; the existing buttons do the work themselves. */}
       {(["checkout", "payout", "contact"] as const).includes(step as never) && page === "home" && (
-        <div className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[rgba(10,10,10,0.95)] backdrop-blur-[12px] border-t border-white/10 px-4 py-3 shadow-[0_-12px_30px_rgba(0,0,0,0.5)] safe-bottom">
+        <div className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[rgba(10,10,10,0.95)] backdrop-blur-[12px] border-t border-white/10 px-4 py-3 short:pt-2 shadow-[0_-12px_30px_rgba(0,0,0,0.5)] safe-bottom">
           <button
             type="button"
             onClick={() => {
@@ -7561,7 +7563,7 @@ export default function Home() {
                 setTimeout(() => target.click(), 320);
               }
             }}
-            className="w-full bg-[#00c853] hover:bg-[#00e676] text-[#0a0a0a] py-3.5 rounded-xl text-[15px] font-extrabold cursor-pointer transition tap-press flex items-center justify-center gap-2"
+            className="w-full bg-[#00c853] hover:bg-[#00e676] text-[#0a0a0a] py-3.5 short:py-2.5 rounded-xl text-[15px] font-extrabold cursor-pointer transition tap-press flex items-center justify-center gap-2"
           >
             <span>
               {step === "checkout" ? "Continue" :
@@ -7596,7 +7598,7 @@ export default function Home() {
           middle of the screen while reading; slides back in on scroll-up
           or when returning to the top. */}
       <SlideOnScrollNav className="sticky top-0 z-40 bg-[#0a0a0a]/95 backdrop-blur-xl border-b border-white/10">
-        <div className="max-w-lg md:max-w-3xl lg:max-w-none mx-auto px-4 lg:px-8 py-3 flex items-center justify-between relative">
+        <div className="max-w-lg md:max-w-3xl lg:max-w-none mx-auto px-4 lg:px-8 py-3 short:py-1.5 flex items-center justify-between relative">
           {/* LEFT: logo — Top Cash Cellular wordmark (Skywalker 2026-05-20) */}
           <button onClick={() => { reset(); window.scrollTo({ top: 0, behavior: "smooth" }); }} onMouseDown={(e) => e.preventDefault()} aria-label="Go to homepage" className="tcc-logo-pill cursor-pointer shrink-0 tap-press inline-flex items-center bg-white/[0.12] border border-white/10 rounded-full px-3 py-1 select-none">
             <NextImage src="/logo-wordmark.png" alt="Top Cash Cellular" width={1000} height={382} draggable={false} className="tcc-logo-dark h-9 lg:h-11 w-auto pointer-events-none select-none" loading="eager" />
@@ -7860,7 +7862,7 @@ export default function Home() {
               aria-label="Search devices"
               aria-expanded={searchOpen}
               title="Search devices"
-              className="sm:hidden lg:flex w-9 h-9 rounded-full hover:bg-white/10 hover:text-[#00c853] flex items-center justify-center cursor-pointer tap-press transition"
+              className="sm:hidden lg:flex squat:flex w-9 h-9 rounded-full hover:bg-white/10 hover:text-[#00c853] flex items-center justify-center cursor-pointer tap-press transition"
             >
               <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <circle cx="11" cy="11" r="7" />
@@ -7980,8 +7982,10 @@ export default function Home() {
             Skywalker 2026-05-19. */}
         {/* Tablet (sm-lg): full inline search bar lives in its own row
             beneath the nav. Hidden on <sm (mobile uses the cluster icon)
-            and ≥lg (desktop uses the cluster icon). */}
-        <div className="hidden sm:flex lg:hidden px-4 pb-3 -mt-1 justify-center">
+            and ≥lg (desktop uses the cluster icon). An open foldable on
+            its side is wide but barely 585px high: there the row folds back
+            into the icon (squat: in globals.css). */}
+        <div className="tcc-tablet-search hidden sm:flex lg:hidden px-4 pb-3 -mt-1 justify-center">
           <HeaderSearch className="w-full max-w-xl" />
         </div>
 
@@ -7990,7 +7994,7 @@ export default function Home() {
             never enters this branch since its bar is always visible. */}
         {searchOpen && (
           <div
-            className="sm:hidden lg:block border-t border-white/5 bg-[#0a0a0a]/95 backdrop-blur px-4 lg:px-8 py-3 animate-[fadeIn_0.135s_ease-out]"
+            className="sm:hidden lg:block squat:block border-t border-white/5 bg-[#0a0a0a]/95 backdrop-blur px-4 lg:px-8 py-3 animate-[fadeIn_0.135s_ease-out]"
             onKeyDown={(e) => { if (e.key === "Escape") setSearchOpen(false); }}
           >
             <div className="max-w-7xl mx-auto flex items-center gap-2 justify-end">
@@ -8023,7 +8027,7 @@ export default function Home() {
             the funnel start). lg+ has the centered mega-dropdown, so this
             now only shows in the tablet range (sm/md). */}
         {step === "device" && page === "home" && (
-          <div className="hidden sm:block lg:hidden relative border-t border-white/[0.06]">
+          <div className="hidden sm:block lg:hidden squat:hidden relative border-t border-white/[0.06]">
             <div className="overflow-x-auto no-scrollbar -mx-px">
               <div className="flex gap-2 px-3 py-2.5 min-w-max">
                 {([
@@ -8114,7 +8118,7 @@ export default function Home() {
         <div className={`fixed inset-0 z-[60] lg:hidden ${mobileMenuClosing ? "animate-[fadeOut_0.3s_ease-out_forwards]" : "animate-[fadeIn_0.3s_ease-out]"}`} onClick={() => closeMobileMenu()}>
           <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" />
           <div
-            className="absolute right-0 top-0 bottom-0 w-[88vw] max-w-md bg-[#0a0a0a] border-l border-white/10 shadow-2xl overflow-y-auto"
+            className="tcc-menu-drawer absolute right-0 top-0 bottom-0 w-[88vw] max-w-md bg-[#0a0a0a] border-l border-white/10 shadow-2xl overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
             style={{ animation: mobileMenuClosing ? "drawerOut 0.3s cubic-bezier(0.4, 0, 1, 1) forwards" : "drawerIn 0.5s cubic-bezier(0.32, 0.72, 0, 1) both" }}
           >
@@ -8309,7 +8313,7 @@ export default function Home() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-md bg-[#0f0f0f] sm:rounded-2xl rounded-t-2xl border border-white/10 p-5 max-h-[92vh] overflow-y-auto tcc-modal-in"
+            className="w-full sm:max-w-md bg-[#0f0f0f] sm:rounded-2xl rounded-t-2xl border border-white/10 p-5 max-h-[92dvh] overflow-y-auto tcc-modal-in"
           >
             {partsSubmitted ? (
               <div className="text-center py-3">
@@ -8515,7 +8519,7 @@ export default function Home() {
         if (!c) return null;
         return (
           <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/70 backdrop-blur-sm p-4" onClick={() => setConditionHelpId(null)}>
-            <div className="bg-[rgba(20,28,40,0.92)] backdrop-blur-[14px] border border-[#00c853]/30 rounded-2xl w-full max-w-md overflow-hidden shadow-[0_24px_50px_rgba(0,0,0,0.6)] tcc-modal-in" onClick={(e) => e.stopPropagation()}>
+            <div className="bg-[rgba(20,28,40,0.92)] backdrop-blur-[14px] border border-[#00c853]/30 rounded-2xl w-full max-w-md overflow-hidden shadow-[0_24px_50px_rgba(0,0,0,0.6)] tcc-modal-in tcc-help-modal" onClick={(e) => e.stopPropagation()}>
               <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between">
                 <div className="min-w-0">
                   <p className="text-[#00c853] text-[10px] font-extrabold uppercase tracking-[0.18em]">What qualifies as</p>
@@ -8591,7 +8595,7 @@ export default function Home() {
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/85 backdrop-blur-sm p-4 cursor-zoom-out" onClick={() => setConditionZoom(null)}>
           <div className="w-full max-w-2xl">
             <div className="bg-[#eef0f3] rounded-2xl overflow-hidden">
-              <NextImage src={conditionZoom.src} alt={conditionZoom.label} width={1280} height={1280} className="w-full h-auto max-h-[72vh] object-contain" />
+              <NextImage src={conditionZoom.src} alt={conditionZoom.label} width={1280} height={1280} className="w-full h-auto max-h-[72vh] short:max-h-[56dvh] object-contain" />
             </div>
             <div className="mt-3 text-center">
               <p className="text-[#00c853] text-[11px] font-extrabold uppercase tracking-[0.18em]">{conditionZoom.label}</p>
@@ -8610,7 +8614,7 @@ export default function Home() {
         if (!s) return null;
         return (
           <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/70 backdrop-blur-sm p-4" onClick={() => setStorageHelpId(null)}>
-            <div className="bg-[rgba(20,28,40,0.92)] backdrop-blur-[14px] border border-[#00c853]/30 rounded-2xl w-full max-w-md overflow-hidden shadow-[0_24px_50px_rgba(0,0,0,0.6)] tcc-modal-in" onClick={(e) => e.stopPropagation()}>
+            <div className="bg-[rgba(20,28,40,0.92)] backdrop-blur-[14px] border border-[#00c853]/30 rounded-2xl w-full max-w-md overflow-hidden shadow-[0_24px_50px_rgba(0,0,0,0.6)] tcc-modal-in tcc-help-modal" onClick={(e) => e.stopPropagation()}>
               <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between">
                 <div className="min-w-0">
                   <p className="text-[#00c853] text-[10px] font-extrabold uppercase tracking-[0.18em]">What you get with</p>
@@ -8636,7 +8640,7 @@ export default function Home() {
       {/* CONNECTIVITY HELP MODAL — 'Help me choose' for WiFi vs Cellular */}
       {connectivityHelpOpen && (
         <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/70 backdrop-blur-sm p-4" onClick={() => setConnectivityHelpOpen(false)}>
-          <div className="bg-[rgba(20,28,40,0.92)] backdrop-blur-[14px] border border-[#00c853]/30 rounded-2xl w-full max-w-md overflow-hidden shadow-[0_24px_50px_rgba(0,0,0,0.6)] tcc-modal-in" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-[rgba(20,28,40,0.92)] backdrop-blur-[14px] border border-[#00c853]/30 rounded-2xl w-full max-w-md overflow-hidden shadow-[0_24px_50px_rgba(0,0,0,0.6)] tcc-modal-in tcc-help-modal" onClick={(e) => e.stopPropagation()}>
             <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between">
               <div className="min-w-0">
                 <p className="text-[#00c853] text-[10px] font-extrabold uppercase tracking-[0.18em]">Help me choose</p>
@@ -8667,7 +8671,7 @@ export default function Home() {
       {/* HELP MODAL — where to find storage / carrier on each platform */}
       {helpTopic && (
         <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/70 backdrop-blur-sm p-4" onClick={() => setHelpTopic(null)}>
-          <div className="bg-[rgba(45,45,45,0.95)] backdrop-blur-[12px] border border-white/10 rounded-2xl w-full max-w-md overflow-hidden shadow-[0_10px_30px_rgba(0,0,0,0.5)] tcc-modal-in" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-[rgba(45,45,45,0.95)] backdrop-blur-[12px] border border-white/10 rounded-2xl w-full max-w-md overflow-hidden shadow-[0_10px_30px_rgba(0,0,0,0.5)] tcc-modal-in tcc-help-modal" onClick={(e) => e.stopPropagation()}>
             <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between">
               <div>
                 <p className="text-[#00c853] text-[10px] font-bold uppercase tracking-[0.18em]">How to find</p>
@@ -8726,7 +8730,7 @@ export default function Home() {
       {/* RETURNING-CUSTOMER LOOKUP MODAL */}
       {lookupOpen && (
         <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/70 backdrop-blur-sm p-4" onClick={() => setLookupOpen(false)}>
-          <div className="bg-[#111] border border-white/10 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl tcc-modal-in" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-[#111] border border-white/10 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl tcc-modal-in tcc-help-modal" onClick={(e) => e.stopPropagation()}>
             <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between">
               <div>
                 <p className="text-[#00c853] text-[10px] font-bold uppercase tracking-[0.18em]">Returning customer</p>
@@ -11883,7 +11887,7 @@ export default function Home() {
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden z-0">
             <div className="hidden lg:block absolute left-[12%] right-[12%] top-1/2 -translate-y-1/2 h-px bg-gradient-to-r from-transparent via-white/12 to-transparent" />
           </div>
-          <div className="relative z-10 max-w-lg md:max-w-3xl lg:max-w-7xl mx-auto px-4 pt-12 pb-8 lg:flex lg:gap-8 lg:items-start lg:text-left text-center">
+          <div className="relative z-10 max-w-lg md:max-w-3xl lg:max-w-7xl mx-auto px-4 pt-12 short:pt-4 pb-8 lg:flex lg:gap-8 lg:items-start lg:text-left text-center">
             {selectionPanel}
             <div className="flex-1 min-w-0">
             {/* Mobile: IWM-style 'Sell Your X' card (device thumb + editable
@@ -12322,15 +12326,15 @@ export default function Home() {
                 always visible while the user scrolls the rest of the
                 quote details. The Add to Cart button uses tcc-button-primary
                 for the brand-green gradient + glow. */}
-            <div className="lg:static fixed bottom-0 left-0 right-0 z-30 lg:z-auto lg:bg-transparent bg-[rgba(10,10,10,0.95)] lg:backdrop-blur-0 backdrop-blur-md lg:border-t-0 border-t border-white/10 lg:p-0 px-4 pt-4 cta-bar-ios lg:rounded-none flex gap-3">
-              <button onClick={goBack} className="flex-1 bg-white/10 text-white py-5 rounded-2xl text-base lg:text-lg font-extrabold cursor-pointer hover:bg-white/15 transition tap-press">
+            <div className="lg:static fixed bottom-0 left-0 right-0 z-30 lg:z-auto lg:bg-transparent bg-[rgba(10,10,10,0.95)] lg:backdrop-blur-0 backdrop-blur-md lg:border-t-0 border-t border-white/10 lg:p-0 px-4 pt-4 short:pt-2.5 cta-bar-ios lg:rounded-none flex gap-3">
+              <button onClick={goBack} className="flex-1 bg-white/10 text-white py-5 short:py-3 rounded-2xl text-base lg:text-lg font-extrabold cursor-pointer hover:bg-white/15 transition tap-press">
                 Back
               </button>
               {isAddToOrder ? (
                 <button
                   onClick={submitAddToOrder}
                   disabled={addingToOrder || !model || !condition}
-                  className="tcc-button-primary flex-[2] py-5 text-base lg:text-lg font-extrabold disabled:opacity-50"
+                  className="tcc-button-primary flex-[2] py-5 short:py-3 text-base lg:text-lg font-extrabold disabled:opacity-50"
                 >
                   {addingToOrder ? "Adding…" : `Add to offer ($${(quote * quantity).toLocaleString()})`}
                 </button>
@@ -12419,7 +12423,7 @@ export default function Home() {
                   // of being forced straight into the login form.
                   setCartOpen(true);
                 }}
-                className="tcc-button-primary flex-[2] py-5 text-base lg:text-lg font-extrabold"
+                className="tcc-button-primary flex-[2] py-5 short:py-3 text-base lg:text-lg font-extrabold"
               >
                 Lock In My Offer →
               </button>
@@ -14178,7 +14182,7 @@ export default function Home() {
                     onChange={(e) => { setImeiInput(e.target.value); if (imeiState !== "idle") { setImeiState("idle"); setImeiResult(null); } }}
                     placeholder="15-digit IMEI"
                     maxLength={20}
-                    className="flex-1 px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-base lg:text-sm text-white placeholder:text-[#d4d4d4] focus:outline-none focus:border-[#00c853] transition tracking-wider"
+                    className="flex-1 min-w-0 px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-base lg:text-sm text-white placeholder:text-[#d4d4d4] focus:outline-none focus:border-[#00c853] transition tracking-wider"
                   />
                   <button
                     type="button"
@@ -14965,10 +14969,10 @@ export default function Home() {
               already shows the offer hero card inline above, so this is
               hidden on lg+. */}
           {submittedLeadId && (
-            <div className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-[rgba(10,10,10,0.95)] backdrop-blur-md border-t border-white/10 px-4 pt-4 cta-bar-ios">
+            <div className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-[rgba(10,10,10,0.95)] backdrop-blur-md border-t border-white/10 px-4 pt-4 short:pt-2.5 cta-bar-ios">
               <a
                 href={submittedOfferPath || `/offer/${encodeURIComponent(submittedLeadId)}`}
-                className="tcc-button-primary no-underline flex items-center justify-center gap-2 w-full py-5 text-base font-extrabold"
+                className="tcc-button-primary no-underline flex items-center justify-center gap-2 w-full py-5 short:py-3 text-base font-extrabold"
               >
                 {handoffMethod === "ship" ? "Open offer + print label →" : "Open my offer page →"}
               </a>
@@ -15913,7 +15917,7 @@ export default function Home() {
               style={{ animation: cartClosing ? "drawerOut 0.3s cubic-bezier(0.4, 0, 1, 1) forwards" : "drawerIn 0.5s cubic-bezier(0.32, 0.72, 0, 1) both" }}
             >
               {/* HEADER */}
-              <div className="px-6 py-5 border-b border-white/10 flex items-start justify-between gap-4">
+              <div className="px-6 py-5 short:py-3 flat:py-2 border-b border-white/10 flex items-start justify-between gap-4">
                 <div className="min-w-0">
                   <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#00c853]">Your Offer</p>
                   <h2 className="text-white text-2xl font-extrabold leading-tight mt-0.5">{itemCount === 0 ? "Empty" : `${itemCount} ${itemCount === 1 ? "device" : "devices"}`}</h2>
@@ -16138,15 +16142,15 @@ export default function Home() {
 
               {/* STICKY FOOTER */}
               {cartItems.length > 0 && (
-                <div className="tcc-cart-footer border-t border-white/10 px-6 py-3 bg-[rgba(40,40,46,0.98)]">
-                  <div className="flex items-center justify-between mb-2.5">
+                <div className="tcc-cart-footer border-t border-white/10 px-6 py-3 flat:pt-2 flat:flex flat:items-center flat:gap-5 bg-[rgba(40,40,46,0.98)]">
+                  <div className="flex items-center justify-between mb-2.5 flat:mb-0 flat:shrink-0">
                     <div>
                       <p className="text-[#b8b8b8] text-[10px] font-bold uppercase tracking-wider">Total payout</p>
                       <p className="text-[#00c853] font-extrabold text-[28px] leading-none mt-0.5">${total}</p>
                     </div>
                     {/* Trailing perk matches the chosen handoff — "Free shipping"
                         was showing on local-meetup carts where it's meaningless. */}
-                    <p className="text-[#c8c8c8] text-xs text-right">{itemCount} {itemCount === 1 ? "device" : "devices"} · {handoffMethod === "local" ? "Cash on the spot" : "Free shipping"}</p>
+                    <p className="text-[#c8c8c8] text-xs text-right flat:hidden">{itemCount} {itemCount === 1 ? "device" : "devices"} · {handoffMethod === "local" ? "Cash on the spot" : "Free shipping"}</p>
                   </div>
                   <button
                     onClick={() => {
@@ -16174,7 +16178,7 @@ export default function Home() {
                         window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
                       });
                     }}
-                    className="tcc-button-primary w-full py-3 text-base font-extrabold"
+                    className="tcc-button-primary w-full py-3 flat:py-2.5 text-base font-extrabold"
                   >
                     Continue — Get Paid →
                   </button>
@@ -16188,7 +16192,7 @@ export default function Home() {
                       mirror the chosen handoff method; the null/default
                       case keeps the local copy since that's what the
                       hero copy upstream promises by default. */}
-                  <div className="mt-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-[#9a9a9a] text-[10px] font-semibold leading-tight">
+                  <div className="mt-2 flex flat:hidden flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-[#9a9a9a] text-[10px] font-semibold leading-tight">
                     {handoffMethod === "ship" ? (
                       <><span>Same-day after inspect</span><span className="text-white/20">·</span><span>Insured + tracked</span></>
                     ) : (

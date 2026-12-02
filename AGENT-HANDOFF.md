@@ -88,6 +88,10 @@ Read the `tcc-pricing` skill before touching any of this.
 - **No PII storage.** Do not ask for or store government IDs, SSNs or full
   dates of birth. Vercel Blob is public-URL-only; any PII feature stays gated
   off until signed-URL or encrypted storage exists.
+- **Foldables (iPhone Duo, Galaxy / Pixel folds):** new fixed bars, popups and
+  header rows must work at 594x368 and 951x585 too. Use the `short:` / `flat:` /
+  `squat:` variants at the top of `app/globals.css`, `tcc-help-modal` for a
+  popup, and `safe-bottom` or `cta-bar-ios` for a bottom bar.
 - Rate limits and a quote-tamper guard are in place. Don't loosen them to fix
   a UX complaint.
 

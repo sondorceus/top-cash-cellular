@@ -12,6 +12,9 @@
 // screen the pill rides above it — taps on the right half of "Lock In My
 // Offer" used to open the chat instead; a pill the seller dragged somewhere
 // keeps its spot.
+// On a closed foldable, or an open one with a bottom bar up, the words go and
+// only the icon stays: the full pill sat on the quote price, the coupon's Apply
+// button and "I'm Shipping" (short: / flat: in globals.css).
 import { useEffect, useRef, useState } from "react";
 
 export default function ChatFab({ onOpen, onPrefetch, busy = false }: {
@@ -81,10 +84,10 @@ export default function ChatFab({ onOpen, onPrefetch, busy = false }: {
       type="button"
       aria-label="Chat with us — get a real number and a text from our team. Drag to move."
       aria-busy={busy || undefined}
-      className="fixed z-40 flex items-center gap-2 rounded-full bg-[#00c853] text-[#0a0a0a] font-bold text-[15px] pl-4 pr-5 py-3 shadow-[0_6px_24px_rgba(0,0,0,0.45)] select-none"
+      className={`fixed z-40 flex items-center gap-2 rounded-full bg-[#00c853] text-[#0a0a0a] font-bold text-[15px] pl-4 pr-5 py-3 ${fabLift ? "short:px-3 sm:max-md:px-3" : "max-sm:short:px-3 flat:px-3"} shadow-[0_6px_24px_rgba(0,0,0,0.45)] select-none`}
       style={fabPos
         ? { left: fabPos.x, top: fabPos.y, touchAction: "none", cursor: fabDrag.current?.moved ? "grabbing" : "grab" }
-        : { right: 16, bottom: fabLift ? `${fabLift + 12}px` : "max(16px, env(safe-area-inset-bottom))", touchAction: "none", cursor: "grab" }}
+        : { right: "max(16px, env(safe-area-inset-right))", bottom: fabLift ? `${fabLift + 12}px` : "max(16px, env(safe-area-inset-bottom))", touchAction: "none", cursor: "grab" }}
       // Keyboard / screen-reader activation (Enter, Space) arrives as a
       // click with detail 0 — the pointer handlers below never see it.
       // A real tap opens on pointerup and its click (detail ≥ 1) is ignored.
@@ -117,7 +120,7 @@ export default function ChatFab({ onOpen, onPrefetch, busy = false }: {
       onPointerCancel={() => { fabDrag.current = null; }}
     >
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden><path strokeLinecap="round" strokeLinejoin="round" d="M4 5h16v11H8l-4 4V5z" /></svg>
-      {busy ? "opening…" : "get my number"}
+      <span className={fabLift ? "short:hidden sm:max-md:hidden" : "max-sm:short:hidden flat:hidden"}>{busy ? "opening…" : "get my number"}</span>
     </button>
   );
 }
