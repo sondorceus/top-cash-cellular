@@ -3711,57 +3711,6 @@ const getBrandExtras = (dt: string | null | undefined, modelId?: string | null |
   return base;
 };
 
-// Brand-aware competitor reference for the 'How we compare' card on the
-// quote page. Maps each deviceType to the right competitor + the percentage
-// of our quote we estimate they'd pay. Values are conservative ballparks based
-// on public trade-in published rates; refresh monthly when piece 2 lands.
-// No Apple: the owner dropped the Apple Trade-In comparison (2026-12-02).
-const COMP_SOURCES: Record<string, { name: string; percent: number }> = {
-  // Samsung -> Samsung Trade-In
-  android: { name: "Samsung Trade-In", percent: 0.65 },
-  samsung_tab: { name: "Samsung Trade-In", percent: 0.62 },
-  samsung_pc: { name: "Samsung Trade-In", percent: 0.62 },
-  samsungwatch: { name: "Samsung Trade-In", percent: 0.55 },
-  // Google
-  pixel: { name: "Google Store Trade-In", percent: 0.60 },
-  pixelwatch: { name: "Google Store Trade-In", percent: 0.55 },
-  google_tab: { name: "Google Store Trade-In", percent: 0.55 },
-  // LG (no first-party trade-in left) -> Decluttr is the closest comp
-  lg_pc: { name: "Decluttr", percent: 0.70 },
-  // Console / gaming
-  sony: { name: "PlayStation Direct / GameStop", percent: 0.55 },
-  microsoft: { name: "Microsoft / GameStop", percent: 0.55 },
-  nintendo: { name: "Nintendo / GameStop", percent: 0.50 },
-  console: { name: "GameStop", percent: 0.55 },
-  // Drones / VR
-  dji: { name: "DJI Care Trade-In", percent: 0.60 },
-  meta_vr: { name: "Meta Trade-In", percent: 0.55 },
-  valve_vr: { name: "Backflip / eBay", percent: 0.65 },
-  psvr: { name: "PlayStation Direct", percent: 0.55 },
-  // Watches not covered above
-  garmin: { name: "Garmin Trade-In", percent: 0.50 },
-  // Windows laptops -> Backflip is the leading per-laptop reseller
-  lenovo: { name: "Backflip / Decluttr", percent: 0.65 },
-  dell: { name: "Backflip / Decluttr", percent: 0.65 },
-  hp: { name: "Backflip / Decluttr", percent: 0.65 },
-  acer: { name: "Backflip / Decluttr", percent: 0.65 },
-  asus_pc: { name: "Backflip / Decluttr", percent: 0.65 },
-  alienware: { name: "Backflip / Decluttr", percent: 0.65 },
-  // Surface / Lenovo / OnePlus tablets
-  surface: { name: "Microsoft Trade-In", percent: 0.55 },
-  lenovo_tab: { name: "Backflip / Decluttr", percent: 0.65 },
-  oneplus_tab: { name: "Backflip / Decluttr", percent: 0.65 },
-  // Windows desktops
-  dell_desktop: { name: "Backflip / Decluttr", percent: 0.60 },
-  lenovo_desktop: { name: "Backflip / Decluttr", percent: 0.60 },
-  hp_desktop: { name: "Backflip / Decluttr", percent: 0.60 },
-  asus_desktop: { name: "Backflip / Decluttr", percent: 0.60 },
-  alienware_desktop: { name: "Backflip / Decluttr", percent: 0.60 },
-  msi_desktop: { name: "Backflip / Decluttr", percent: 0.60 },
-};
-const COMP_FALLBACK = { name: "Backflip / eBay", percent: 0.65 };
-const getCompSource = (dt: string | null | undefined) => (dt && COMP_SOURCES[dt]) || COMP_FALLBACK;
-
 // MacBook-specific spec catalog. Per-model dictionary of processor /
 // memory / storage / display-glass options that the new MacBook flow
 // (Wave 1) asks for one at a time. Models WITHOUT an entry in this
@@ -6114,13 +6063,13 @@ export default function Home() {
     // free (304). `no-store` re-downloaded every one of them on every load.
     fetch("/promo.json").then(r => r.ok ? r.json() : null).then(setPromo).catch(() => setPromo(null));
   }, []);
-  // Real competitor trade-in values per model id, refreshed monthly via
-  // .github/workflows/refresh-comps.yml. Each JSON is keyed by our
-  // internal model ids; frontend prefers these over the percentage
-  // estimate in COMP_SOURCES.
+  // Published Samsung / Google trade-in values per model id (our internal
+  // ids), refreshed via .github/workflows/refresh-comps.yml. These are the
+  // only competitor prices the quote page shows. 2026-12-02 the owner dropped
+  // the rest: Apple Trade-In, and every price that was really a percentage of
+  // our own quote (GameStop, Backflip, carriers ...). Don't estimate one here.
   const [googleComps, setGoogleComps] = useState<Record<string, number> | null>(null);
   const [samsungComps, setSamsungComps] = useState<Record<string, number> | null>(null);
-  const [decluttrComps, setDecluttrComps] = useState<Record<string, number> | null>(null);
   // Each OEM JSON's notAccepted: ids a manual check confirmed the OEM does
   // NOT list — the only models the panel says "doesn't publish" for (the
   // JSONs' convention; a value we merely lack makes no claim).
@@ -6140,10 +6089,6 @@ export default function Home() {
       .then(r => r.ok ? r.json() : null)
       .then((d: OemJson) => { setSamsungComps(d?.values || null); addNotAccepted(d); })
       .catch(() => setSamsungComps(null));
-    fetch("/comps/decluttr.json")
-      .then(r => r.ok ? r.json() : null)
-      .then((d: { values?: Record<string, number> } | null) => setDecluttrComps(d?.values || null))
-      .catch(() => setDecluttrComps(null));
   }, []);
   // PC laptop additive specs (IWM scrape) — a 1.1 MB file. Populates the
   // module-level PC_LAPTOP_SPECS_CACHE so getMacSpec() / hasAdditiveSpecs()
@@ -12269,42 +12214,24 @@ export default function Home() {
               // row render unconditionally while the savings line was
               // guarded — leading to "Samsung Trade-In $700 / Top Cash $434"
               // with no explanation when our condition tier was lower than
-              // Samsung's max). Apple devices get no comparison at all (see
-              // COMP_SOURCES).
-              const isApple = deviceType === "iphone" || deviceType === "ipad" || deviceType === "macbook" || deviceType === "apple_desktop" || deviceType === "applewatch" || deviceType === "apple_vr";
+              // Samsung's max). Only published Samsung / Google values count;
+              // every other device has no comparison (see samsungComps).
               const isGoogle = deviceType === "pixel" || deviceType === "pixelwatch" || deviceType === "google_tab";
               const isSamsung = deviceType === "android" || deviceType === "samsung_tab" || deviceType === "samsung_pc" || deviceType === "samsungwatch";
-              const isDecluttr = deviceType === "lg_pc";
-              const isOemBrand = isApple || isGoogle || isSamsung;
-              const oemName = isGoogle ? "Google" : isSamsung ? "Samsung" : "";
+              const oemName = isGoogle ? "Google" : "Samsung";
               const compId = model?.id ?? "";
-              const real =
-                (isGoogle && model && googleComps ? googleComps[compId] : undefined) ??
-                (isSamsung && model && samsungComps ? samsungComps[compId] : undefined) ??
-                (isDecluttr && model && decluttrComps ? decluttrComps[compId] : undefined);
-              const comp = getCompSource(deviceType);
-              // For OEM-brand devices (Samsung/Google) we ONLY trust
-              // a real scraped value. No percentage fallback — if the OEM
-              // doesn't list the model on their own trade-in calculator,
-              // it's because they don't accept it (typical for current-gen
-              // flagships at launch). Don't fabricate a number.
-              // Non-OEM brands (LG, Lenovo, etc.) keep the % estimate
-              // because Backflip/Decluttr publish per-model values that
-              // are hard to scrape but reliably track quote percent.
-              const hasComp = isOemBrand ? typeof real === "number" : true;
-              const compPer = typeof real === "number" ? real : Math.round(quote * comp.percent);
-              const compValue = compPer * quantity;
-              const savings = (quote - compPer) * quantity;
-              const weBeatThem = savings > 0;
+              const real = (isGoogle ? googleComps : isSamsung ? samsungComps : null)?.[compId];
+              const hasComp = typeof real === "number";
+              const savings = hasComp ? (quote - real) * quantity : 0;
               // OEM device a manual check found missing from the OEM's own
               // list -> "doesn't publish" badge. No value otherwise = no OEM
               // claim: "missing = doesn't publish" told 13 mini sellers Apple
               // lists no price while Apple paid $145.
-              const showOemNoTradeBadge = isOemBrand && !hasComp && oemNotAccepted.includes(compId);
+              const showOemNoTradeBadge = (isGoogle || isSamsung) && !hasComp && oemNotAccepted.includes(compId);
               // We have a comp but THEY pay more -> hide rows entirely
               // (don't volunteer info that hurts us; the customer can
               // still price-match via the pill below).
-              const showRow = hasComp && weBeatThem;
+              const showRow = hasComp && savings > 0;
               // No "beat it by $25" on MacBooks (owner 2026-12-02): they sit
               // $300-450 under the buyer's sheet, so others often pay more.
               const beatPill = deviceType !== "macbook" && (
@@ -12332,21 +12259,15 @@ export default function Home() {
                     )}
                     {showRow && (
                       <div className="flex items-center justify-between py-3 px-2">
-                        <span className="text-sm font-bold text-[#e6e6e6]">{comp.name}</span>
-                        <span className="text-sm font-bold text-[#b8b8b8]">${compValue}</span>
-                      </div>
-                    )}
-                    {isPhoneFlow && showRow && (
-                      <div className="flex items-center justify-between py-3 px-2">
-                        <span className="text-sm font-bold text-[#e6e6e6]">Carrier Trade-In</span>
-                        <span className="text-sm font-bold text-[#b8b8b8]">${Math.round(quote * 0.7 * quantity)}</span>
+                        <span className="text-sm font-bold text-[#e6e6e6]">{isGoogle ? "Google Store" : "Samsung"} Trade-In</span>
+                        <span className="text-sm font-bold text-[#b8b8b8]">${real * quantity}</span>
                       </div>
                     )}
                   </div>
                   {showOemNoTradeBadge && (
                     <p className="text-[#00c853] text-xs font-extrabold mt-3">{oemName} doesn&apos;t publish a trade-in price for this model — ours is real, in cash, locked for 14 days.</p>
                   )}
-                  {showRow && weBeatThem && (
+                  {showRow && (
                     <p className="text-[#00c853] text-xs font-extrabold mt-3">You make up to ${savings} more with us</p>
                   )}
                   {beatPill && <div className="mt-3">{beatPill}</div>}

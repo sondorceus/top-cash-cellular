@@ -60,8 +60,10 @@ authorization.
     (`showBeatPill`, homepage), no form on an all-MacBook offer page
     (`onlyMacBooks`), and `/best-price-guarantee` says so.
 - 2026-12-02: no Apple Trade-In comparison anywhere on the site (owner: it
-  "hasn't helped our business"). `public/comps/apple-trade-in.json` and its
-  weekly refresh job are still there, but nothing reads them.
+  "hasn't helped our business"), and no estimated competitor prices on the
+  quote page (they were a percentage of our own quote). Only published Samsung
+  and Google values are left. `public/comps/apple-trade-in.json`,
+  `decluttr.json` and their refresh jobs are still there, but nothing reads them.
   - iPad Pro M4/M5 and Air M3/M4: sealed $150+ under, at most $25 over
     ItsWorthMore. What cellular adds is `app/lib/ipad-cellular.ts`, not x1.15.
   - Z Fold 8 Ultra 256, Z Flip 8 and S26 Ultra 256, carrier-locked and sealed:
