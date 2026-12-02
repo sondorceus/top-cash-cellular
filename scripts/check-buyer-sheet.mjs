@@ -16,6 +16,8 @@
 //      unlocked offers should land ~$75-85 under the sheet.
 //   4. Open-box: Excellent (mint) unlocked offers must stay under the
 //      sheet's open-activated prices (sealed − open deduction).
+//   5. (2026-12-02) Every price the 2026-11-25 sheet lists: our offer sits
+//      $100-120 under it. Broken may sit lower, never closer.
 //
 // Grade map: mint→A, good→B(+), fair→C, broken→D. Sheet prices use the
 // LOWEST color. Update SHEET when a new quotation lands.
@@ -41,14 +43,16 @@ registerHooks({
   },
 });
 
-const { PRICE_TABLE, CARRIER_DEDUCTIONS, CARRIER_GAPS_BY_COND } = await import("../app/data/prices.ts");
+const { PRICE_TABLE, CARRIER_DEDUCTIONS, carrierGapForCondition } = await import("../app/data/prices.ts");
 const { RESELL_ESTIMATES, MARGIN_FLOOR_MULT, EBAY_FEE_MULT } = await import("../app/lib/resell-estimates.ts");
-const { SHEET } = await import("./buyer-sheet-data.mjs");
+const { quoteDeviceSync, EMPTY_OVERRIDES } = await import("../app/lib/quote-engine.ts");
+const { SHEET, USED_1125, SEALED_UN_1125 } = await import("./buyer-sheet-data.mjs");
 
 const BONUS = 25; // popular-phone bonus
 const CONDS = ["mint", "good", "fair", "broken"];
 const CMULT = { sealed: 1.0, mint: 1.0, good: 0.8, fair: 0.65, broken: 0.55 };
 const LABELS = {
+  ipduo: "iPhone Duo", ip18pm: "iPhone 18 Pro Max", ip18p: "iPhone 18 Pro",
   ip17pm: "iPhone 17 Pro Max", ip17p: "iPhone 17 Pro", ip17air: "iPhone 17 Air", ip17: "iPhone 17", ip17e: "iPhone 17e",
   ip16pm: "iPhone 16 Pro Max", ip16p: "iPhone 16 Pro", ip16plus: "iPhone 16 Plus", ip16: "iPhone 16", ip16e: "iPhone 16e",
   ip15pm: "iPhone 15 Pro Max", ip15p: "iPhone 15 Pro", ip15plus: "iPhone 15 Plus", ip15: "iPhone 15",
@@ -102,7 +106,7 @@ function offer(id, st, cond, gap) {
   return raw;
 }
 // Models under the T-Mobile +25 / ATT −35 split (14-family and newer).
-const TMO_SPLIT = new Set(["ip17pm", "ip17p", "ip17air", "ip17", "ip17e",
+const TMO_SPLIT = new Set(["ipduo", "ip18pm", "ip18p", "ip17pm", "ip17p", "ip17air", "ip17", "ip17e",
   "ip16pm", "ip16p", "ip16plus", "ip16", "ip16e",
   "ip15pm", "ip15p", "ip15plus", "ip15",
   "ip14pm", "ip14p", "ip14plus", "ip14"]);
@@ -111,15 +115,12 @@ const TMO_SLACK = 25;
 // Returns [{ carrier, gap, slack }] — each carrier checked against
 // sheet_lock + its slack.
 function lockedGaps(id, cond, st) {
-  const cg = CARRIER_GAPS_BY_COND[id];
   const slackTmo = TMO_SPLIT.has(id) ? TMO_SLACK : 0;
-  if (cg) {
-    if (cond === "sealed") {
-      const g = cg.sealedLocked[st];
-      return g == null ? null : [{ carrier: "locked", gap: g, slack: 0 }]; // missing tier → manual review
-    }
-    const t = cond === "broken" ? cg.broken : cg.used;
-    return [{ carrier: "att", gap: t.att, slack: 0 }, { carrier: "tmobile", gap: t.tmobile, slack: slackTmo }];
+  const att = carrierGapForCondition(id, "att", cond, false, st);
+  if (att) {
+    if (att.manual) return null; // manual review
+    const tmo = carrierGapForCondition(id, "tmobile", cond, false, st);
+    return [{ carrier: "att", gap: att.gap, slack: 0 }, { carrier: "tmobile", gap: tmo.gap, slack: slackTmo }];
   }
   const d = CARRIER_DEDUCTIONS[id] || {};
   return [{ carrier: "att", gap: d.att ?? 0, slack: 0 }, { carrier: "tmobile", gap: d.tmobile ?? 0, slack: slackTmo }];
@@ -181,6 +182,32 @@ for (const [id, sh] of Object.entries(SHEET)) {
     }
   }
 }
+
+// Rule 5: the 2026-11-25 sheet minus $100-120, through the real quote engine.
+// Lower on purpose, as `${id} ${st} ${cond} ${carrier}`:
+const UNDER_BAND = new Set([
+  // Locked can't beat the owner's $600 unlocked 16 Pro Max pin.
+  "ip16pm 512 sealed att", "ip16pm 512 sealed tmobile", "ip16pm 1tb sealed att", "ip16pm 1tb sealed tmobile",
+  "ip14 128 sealed att", // $4 low, so it never beats the 256GB
+]);
+let band = 0;
+function checkBand(id, st, cond, carrier, sheet) {
+  const r = quoteDeviceSync({ modelId: id, modelLabel: LABELS[id], storage: st, condition: cond, carrier, isPhone: true }, EMPTY_OVERRIDES);
+  if (r.offer == null) return; // manual review
+  const under = sheet - r.offer;
+  const low = cond === "broken" || UNDER_BAND.has(`${id} ${st} ${cond} ${carrier}`);
+  if (under < 100 || (under > 120 && !low)) fail(`${id} ${st} ${cond} ${carrier}: $${r.offer} is $${under} under sheet $${sheet} (target 100-120)`);
+  else band++;
+}
+for (const [id, sh] of Object.entries(SHEET)) {
+  if (USED_1125.has(id)) {
+    for (const [st, g] of Object.entries(sh.un)) CONDS.forEach((cond, i) => checkBand(id, st, cond, "unlocked", g[i]));
+    for (const [st, g] of Object.entries(sh.lk)) CONDS.forEach((cond, i) => ["att", "tmobile"].forEach((k) => checkBand(id, st, cond, k, g[i])));
+  }
+  if (SEALED_UN_1125.has(id)) for (const [st, p] of Object.entries(sh.sealedUn)) checkBand(id, st, "sealed", "unlocked", p);
+  for (const [st, p] of Object.entries(sh.sealedLk ?? {})) ["att", "tmobile"].forEach((k) => checkBand(id, st, "sealed", k, p));
+}
+console.log(`2026-11-25 sheet band: ${band} offers $100-120 under (or lower on purpose)`);
 
 // Rule 3: 17PM higher-bid window (sheet − 75..85) on used unlocked
 for (const [st, grades] of Object.entries(SHEET.ip17pm.un)) {

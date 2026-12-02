@@ -8,7 +8,7 @@
 // damaged devices; brokenGlass adds extra deductions on broken phones.
 
 import { IWM_PAYOUTS, IWM_RULE_MULT, IWM_RULE_MULT_BY_MODEL } from "../data/iwm-payouts";
-import { MIN_OFFER, PRICE_TABLE } from "../data/prices";
+import { MIN_OFFER, PRICE_TABLE, SHEET_LOCKED_OFFERS, SHEET_UNLOCKED_CONDS } from "../data/prices";
 
 export const RESELL_ESTIMATES: Record<string, number> = {
   // iPhones — Swappa mid price (actual listings)
@@ -321,6 +321,14 @@ export function marginCapFor(opts: {
   const condMult = resellMultiplierForCondition(opts.condition ?? undefined, opts.brokenGlass);
   const locked = isLockedCarrier(opts.carrier, opts.carrierLocked);
   const caps: number[] = [];
+  // 0. Sealed + locked exits through the buyer sheet: the approved offer is the
+  // cap (a resell comp or a used-unit payout says nothing about it).
+  if (locked && opts.modelId && opts.storage && iwmCondKey(opts.condition) === "sealed") {
+    const sheet = SHEET_LOCKED_OFFERS[opts.modelId]?.[opts.storage]?.sealed;
+    const c = (opts.carrier || "").toLowerCase();
+    const offer = sheet && (c === "tmobile" ? sheet.tmobile : c === "other" ? sheet.other : sheet.att);
+    if (offer) return offer;
+  }
   // 1. The owner's real exit (NET_PAYOUTS) — beats every comp.
   const net = opts.modelId ? NET_PAYOUTS[opts.modelId] : undefined;
   if (net) {
@@ -376,6 +384,13 @@ export function iwmRuleCeiling(opts: {
   // lower by 15-20"). Ruling them against IWM cut them to the $25 floor,
   // which is not what he asked for.
   if (cond === "broken") return null;
+  // Priced off the buyer sheet (owner 2026-12-02): the approved cell is the
+  // ceiling, above or below IWM. No storage = the model's best cell.
+  if (SHEET_UNLOCKED_CONDS[opts.modelId]?.includes(cond)) {
+    const row = PRICE_TABLE[opts.modelId] ?? {};
+    const cell = opts.storage ? row[opts.storage]?.[cond] : Math.max(...Object.values(row).map((x) => x[cond] ?? 0));
+    if (cell) return cell + POPULAR_PHONE_BONUS;
+  }
   const r = iwmCeiling(opts.modelId, opts.storage, cond);
   // IWM's grid is UNLOCKED, and we have no locked grid from them — our own
   // carrier gap is a bigger cut than theirs, so subtracting it flattened
