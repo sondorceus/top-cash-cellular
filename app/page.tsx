@@ -6571,7 +6571,7 @@ export default function Home() {
         title: "We're double-checking the resale value",
         body: "Our system flagged this combination because we don't have a recent market reference for it yet. Staff will pull a real-time comp and text you a custom quote within the hour — you'll get a fair number before we ask you to ship.",
       }
-    : isBelowMinimum
+    : isBelowMinimum && !isSealedLockedPremium
     ? {
         title: "Below our standard offer threshold",
         body: "This config quotes under our $25 minimum payout. We can still take the device — staff will quote it manually so we don't waste your shipping. Tell us about any extras (box, accessories, recent repair) when we reach out — sometimes that pushes it over the line.",
