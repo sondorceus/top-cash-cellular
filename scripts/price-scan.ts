@@ -7,7 +7,8 @@
 import { PRICE_TABLE, MIN_OFFER, MANUAL_REVIEW_DEVICES } from "../app/data/prices";
 import { quoteDevice, readPriceOverrides, type PriceOverrides } from "../app/lib/quote";
 import { NET_PAYOUTS, RESELL_MODEL_IDS, RESELL_ESTIMATES } from "../app/lib/resell-estimates";
-import { BOARD_MODELS, storageKeysFor, CELLULAR_MULT, CELLULAR_BONUS } from "../app/go/board";
+import { BOARD_MODELS, storageKeysFor } from "../app/go/board";
+import { cellularTerms } from "../app/lib/ipad-cellular";
 import { resolveGoSpec, goQuote } from "../app/go/spec";
 import { macCeiling } from "../app/lib/macbook-quote";
 import { writeFileSync } from "node:fs";
@@ -122,11 +123,12 @@ const k = (id: string, st: string, c: string, car: string) => `${id}|${st}|${c}|
   for (const m of BOARD_MODELS) {
     if (m.cat === "macbook") { const u = macCeiling(m.id, ov); say(`| ${m.label} | $${u} | — | — |`); continue; }
     let upTo = 0, raw = 0;
+    const cell = cellularTerms(m.id, "sealed");
     for (const st of storageKeysFor(m.id)) {
       const r = await quoteDevice({ modelId: m.id, modelLabel: m.label, storage: st, condition: "sealed", carrier: m.cat === "phone" ? "unlocked" : undefined, isPhone: m.cat === "phone" }, ov);
-      const o = r.offer == null ? 0 : m.cat === "ipad" ? Math.round(r.offer * CELLULAR_MULT) + CELLULAR_BONUS : r.offer;
+      const o = r.offer == null ? 0 : m.cat === "ipad" ? Math.round(r.offer * cell.mult) + cell.bonus : r.offer;
       const rw = (r.breakdown?.rawQuote ?? 0) + (r.breakdown?.sealedPremium ?? 0);
-      upTo = Math.max(upTo, o); raw = Math.max(raw, m.cat === "ipad" ? Math.round(rw * CELLULAR_MULT) + CELLULAR_BONUS : rw);
+      upTo = Math.max(upTo, o); raw = Math.max(raw, m.cat === "ipad" ? Math.round(rw * cell.mult) + cell.bonus : rw);
     }
     ceil.push({ id: m.id, upTo, raw });
     say(`| ${m.label} | $${upTo} | $${raw} | ${upTo < raw ? `YES (−$${raw - upTo})` : ""} |`);

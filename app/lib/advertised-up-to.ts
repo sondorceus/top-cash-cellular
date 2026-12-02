@@ -7,8 +7,9 @@
 //
 // Best config = the options BOTH funnels (homepage and /go) let a seller pick:
 //   phones    every storage × condition, unlocked (+$25 popular bonus)
-//   iPads     Wi-Fi + Cellular: ×1.15 and +$25 on the raw cell, THEN the
-//             margin cap (goQuote's order in app/go/spec.ts = the homepage's)
+//   iPads     Wi-Fi or Wi-Fi + Cellular, whichever pays more: cellularTerms()
+//             on the raw cell, THEN the margin cap (goQuote's order in
+//             app/go/spec.ts = the homepage's)
 //   other     PRICE_TABLE rows (consoles = disc edition, watches/drones = the
 //             base config): the engine offer across every storage × condition
 //   MacBooks  additively priced models: top chip + top RAM + top storage,
@@ -39,12 +40,8 @@ import skuLabelsJson from "../data/sku-labels.json";
 import { quoteDeviceSync, EMPTY_OVERRIDES, type PriceOverrides } from "./quote-engine";
 import { marginCapFor, applyGalaxyDrop, iwmRuleCeiling } from "./resell-estimates";
 import { macCeiling, macIsAutoQuotable, macOptions } from "./macbook-quote";
+import { cellularTerms } from "./ipad-cellular";
 
-// Homepage-only iPad math the engine doesn't apply (app/page.tsx
-// connectivityMultiplier + popular-device bonus). app/go/board.ts re-exports
-// these for app/go/spec.ts.
-export const CELLULAR_MULT = 1.15;
-export const CELLULAR_BONUS = 25;
 
 const SKU_LABELS = skuLabelsJson as Record<string, string>;
 const PHONE_ID = /^(ip(?!ad)|gs|gz|px|gnote)/;
@@ -113,7 +110,8 @@ function cellOffer(modelId: string, storage: string, condition: string, opts: Op
   // then the margin cap, then the minimum check.
   const b = r.breakdown;
   if (!b) return null;
-  const pre = Math.round(b.rawQuote * CELLULAR_MULT) + CELLULAR_BONUS;
+  const cell = cellularTerms(modelId, condition);
+  const pre = Math.max(b.rawQuote, Math.round(b.rawQuote * cell.mult) + cell.bonus);
   const capped = b.marginCap != null ? Math.min(pre, b.marginCap) : pre;
   const final = capped + (b.sealedPremium || 0);
   return final < MIN_OFFER || (b.marginCap != null && b.marginCap < MIN_OFFER) ? null : final;

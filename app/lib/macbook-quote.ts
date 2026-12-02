@@ -6,8 +6,10 @@
 //
 // The formula, dollar for dollar:
 //   iwm   = chip.adj + memory.adj + storage.adj + condition + nano + battery + charger
-//   offer = max(0, round(iwm × 0.90))
-// with MCOND = { sealed:+50, mint:0, good:-110, fair:-220 } (no broken tier →
+//   offer = max(0, round(iwm × 0.90) + macSheetDelta)
+// where macSheetDelta (app/lib/mac-offers.ts) moves the configs on the buyer's
+// sheet, and their neighbors, to the offers set by hand;
+// MCOND = { sealed:+50, mint:0, good:-110, fair:-220 } (no broken tier →
 // manual), battery "poor" = -80, no charger = -50, nano-texture glass = +50
 // (not asked on /go; standard glass assumed), admin conditionAdj overrides
 // first, then a spec's own condition_adj, then MCOND. The homepage's promo /
@@ -18,6 +20,7 @@
 // is the same self-serve funnel, not the bot. Change both or neither.
 import { MACBOOK_SPECS, MIN_OFFER, type MacSpecOption } from "../data/prices";
 import type { PriceOverrides } from "./quote";
+import { macSheetDelta } from "./mac-offers";
 
 export type MacCondition = "sealed" | "mint" | "good" | "fair";
 export type MacBattery = "good" | "poor";
@@ -100,7 +103,7 @@ export function quoteMacBook(input: MacQuoteInput, overrides?: PriceOverrides | 
   const nano = input.nano && spec.hasNanoGlass ? 50 : 0;
 
   const iwm = proc.adj + (mem.adj ?? 0) + (stor.adj ?? 0) + condAdj + nano + batt + chrg;
-  const offer = Math.max(0, Math.round(iwm * ADDITIVE_MARGIN));
+  const offer = Math.max(0, Math.round(iwm * ADDITIVE_MARGIN) + macSheetDelta(input.modelId, proc.id, mem.id, stor.id, cond));
   if (offer < MIN_OFFER) return { ok: false, reason: "below the minimum offer" };
   return { ok: true, offer, iwm };
 }

@@ -25,6 +25,14 @@
 //   6. (2026-12-02) Sealed 18 / 17 Pro Max pay by color: the color's own sheet
 //      price, with the same room under it as the cheapest color. Asked only
 //      where the colors really differ, and only on sealed.
+//   7. (2026-12-02) Sealed iPad Pro M4/M5 and Air M3/M4: $150 or more under the
+//      sheet on Wi-Fi ($125 on the cheapest 11" Air M3). Cellular still clears
+//      $45, even a Verizon one, at the better of this buyer (after his $50) and
+//      ItsWorthMore.
+//   8. (2026-12-02) MacBooks: sealed $300 or more under the sheet, or under
+//      ItsWorthMore where that pays more. The M3 Airs and 14" M3s the sheet has
+//      under $1000 only follow ItsWorthMore ($100 or more under it). Excellent
+//      stays under sealed, and a better Mac never pays less than a lesser one.
 //
 // Grade map: mint→A, good→B(+), fair→C, broken→D. Sheet prices use the
 // LOWEST color. Update SHEET when a new quotation lands.
@@ -53,7 +61,11 @@ registerHooks({
 const { PRICE_TABLE, CARRIER_DEDUCTIONS, carrierGapForCondition, sealedColorOptions } = await import("../app/data/prices.ts");
 const { RESELL_ESTIMATES, MARGIN_FLOOR_MULT, EBAY_FEE_MULT } = await import("../app/lib/resell-estimates.ts");
 const { quoteDeviceSync, EMPTY_OVERRIDES } = await import("../app/lib/quote-engine.ts");
-const { SHEET, USED_1125, SEALED_UN_1125, SEALED_BY_COLOR } = await import("./buyer-sheet-data.mjs");
+const { quoteMacBook } = await import("../app/lib/macbook-quote.ts");
+const { MAC_OFFERS } = await import("../app/lib/mac-offers.ts");
+const { cellularTerms } = await import("../app/lib/ipad-cellular.ts");
+const { MACBOOK_SPECS } = await import("../app/data/prices.ts");
+const { SHEET, USED_1125, SEALED_UN_1125, SEALED_BY_COLOR, MAC_SEALED_1125, IPAD_SEALED_1125 } = await import("./buyer-sheet-data.mjs");
 
 // T-Mobile he can unlock, so it's worth this much more to him (2026-12-02).
 const TMO_UNLOCK = { ipduo: 180, ip18pm: 100, ip17pm: 80 };
@@ -268,6 +280,48 @@ for (const [st, grades] of Object.entries(SHEET.ip17pm.un)) {
     if (under < 75 || under > 85) warn(`ip17pm ${st} ${cond}: $${o} is $${under} under sheet $${grades[i]} (target 75-85)`);
   });
 }
+
+// Rule 7: sealed iPads
+let ipads = 0;
+for (const [id, sizes] of Object.entries(IPAD_SEALED_1125)) {
+  for (const [st, [wifi, fiveG, verizon, iwmWifi, iwmCell]] of Object.entries(sizes)) {
+    const cell = PRICE_TABLE[id][st].sealed;
+    const at = (condition) => { const t = cellularTerms(id, condition); return Math.round(PRICE_TABLE[id][st][condition] * t.mult) + t.bonus; };
+    const offer = at("sealed"), used = at("mint");
+    const bad = [];
+    if (cell > wifi - (id === "ipadair11m3" && st === "128" ? 125 : 150) || cell > iwmWifi + 25) bad.push(`Wi-Fi $${cell} vs sheet $${wifi}, ItsWorthMore $${iwmWifi}`);
+    const cheapest = Math.min(fiveG, verizon); // no funnel asks the carrier
+    if (offer > Math.max(cheapest - 50, iwmCell) - 45) bad.push(`cellular $${offer} vs sheet $${cheapest}, ItsWorthMore $${iwmCell}`);
+    if (offer <= used) bad.push(`cellular $${offer} is no better than Excellent $${used}`);
+    bad.forEach((b) => fail(`${id} ${st} sealed ${b}`));
+    if (!bad.length) ipads++;
+  }
+}
+
+// Rule 8: MacBooks
+let macs = 0;
+const MAC_FOLLOWS_IWM = new Set(["mba13m3", "mba15m3", "mbp14m3"]);
+for (const [id, configs] of Object.entries(MAC_SEALED_1125)) {
+  const spec = MACBOOK_SPECS[id];
+  const quote = (p, m, s) => ["sealed", "mint", "good", "fair"].map((condition) => {
+    const r = quoteMacBook({ modelId: id, processor: p, memory: m, storage: s, condition });
+    return r.ok ? r.offer : 0;
+  });
+  for (const [key, [sheet, iwm]] of Object.entries(configs)) {
+    const got = quote(...key.split("|"));
+    const limit = MAC_FOLLOWS_IWM.has(id) && sheet < 1000 ? iwm - 100 : Math.max(sheet, iwm) - 300;
+    if (String(got) !== String(MAC_OFFERS[id]?.[key])) fail(`${id} ${key} quotes ${got}, MAC_OFFERS says ${MAC_OFFERS[id]?.[key]}`);
+    else if (got[0] > limit) fail(`${id} ${key} sealed $${got[0]} is over $${limit} (sheet $${sheet}, ItsWorthMore $${iwm})`);
+    else macs++;
+  }
+  // Every config, listed or not, in order of parts and of condition.
+  const all = spec.processors.flatMap((p) => spec.memory.flatMap((m) => spec.storage.map((s) => ({ key: `${p.id} ${m.id} ${s.id}`, parts: [p.adj ?? 0, m.adj ?? 0, s.adj ?? 0], o: quote(p.id, m.id, s.id) }))));
+  for (const a of all) {
+    if (a.o[1] > a.o[0] - 40 || a.o[2] > a.o[1] || a.o[3] > a.o[2]) fail(`${id} ${a.key} conditions out of order: ${a.o}`);
+    for (const b of all) if (a.parts.every((x, i) => x >= b.parts[i]) && a.o.some((x, i) => x < b.o[i])) fail(`${id} ${a.key} (${a.o}) pays less than ${b.key} (${b.o})`);
+  }
+}
+console.log(`\nsealed iPads: ${ipads} sizes ok; MacBooks on the sheet: ${macs} ok`);
 
 console.log(`\nbuyer-sheet check: ${ok} ok, ${accepted} accepted exceptions, ${warns} warnings, ${fails} FAILURES`);
 process.exit(fails > 0 ? 1 : 0);

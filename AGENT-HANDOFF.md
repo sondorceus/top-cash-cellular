@@ -49,6 +49,17 @@ authorization.
   rides in the storage label, "256 GB (Silver)". Locked
   offers live in `SHEET_LOCKED_OFFERS`; used 17 and older still follow the
   July rules above (that sheet had no used prices for them).
+- 2026-12-02, the rest of that sheet. Only new items it has at about $500 and up
+  go to that buyer; used and cheap ones are held or follow ItsWorthMore - 10%.
+  - MacBooks: sealed $300-450 under the sheet (more risk), at most $25 over
+    ItsWorthMore. M3s it pays less for than ItsWorthMore follow ItsWorthMore.
+    The offers are `MAC_OFFERS` in `app/lib/mac-offers.ts`; `macSheetDelta` moves
+    the chip/RAM/storage math onto them in BOTH `macbook-quote.ts` and the
+    homepage. Editing a `MACBOOK_SPECS` adj no longer moves a listed config.
+  - iPad Pro M4/M5 and Air M3/M4: sealed $150+ under, at most $25 over
+    ItsWorthMore. What cellular adds is `app/lib/ipad-cellular.ts`, not x1.15.
+  - Z Fold 8 Ultra 256, Z Flip 8 and S26 Ultra 256, carrier-locked and sealed:
+    $160 under, in `SHEET_LOCKED_OFFERS`.
 - A server-side quote cap (`server-quote-cap.ts`) is authoritative — the
   client cannot talk the server into a higher number.
 

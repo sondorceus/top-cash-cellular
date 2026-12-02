@@ -14,6 +14,8 @@ import { HeaderSearch } from "./components/HeaderSearch";
 import Pic from "./components/Pic";
 import NextImage from "next/image";
 import { CARRIER_DEDUCTIONS, carrierGapForCondition, sealedColorAdd, sealedColorOptions, type SealedColor, PRICE_TABLE, MIN_OFFER, MACBOOK_SPECS, type MacSpec, type MacSpecOption } from "./data/prices";
+import { macSheetDelta } from "./lib/mac-offers";
+import { cellularTerms } from "./lib/ipad-cellular";
 import { deductionAmount } from "./data/deductions";
 import { CATALOG_PRICE_BY_MODEL_ID } from "./data/catalog-prices";
 
@@ -2701,11 +2703,11 @@ const carrierMultiplierFor = (carrierId: string | null | undefined, lockId: stri
 };
 
 // iPad connectivity tier — Wi-Fi + Cellular models retain more value
-// because they include the LTE/5G modem + GPS chip. Multiplier applies
-// only on the iPad flow.
+// because they include the LTE/5G modem + GPS chip. How much more is in
+// app/lib/ipad-cellular.ts; only the iPad flow asks.
 const CONNECTIVITY = [
-  { id: "wifi", label: "Wi-Fi Only", desc: "Internet only when you're on Wi-Fi", multiplier: 1.0 },
-  { id: "cellular", label: "Wi-Fi + Cellular", desc: "Adds 4G LTE / 5G + true GPS", multiplier: 1.15 },
+  { id: "wifi", label: "Wi-Fi Only", desc: "Internet only when you're on Wi-Fi" },
+  { id: "cellular", label: "Wi-Fi + Cellular", desc: "Adds 4G LTE / 5G + true GPS" },
 ];
 
 // Top multipliers — used by `getMaxPrice` to render the true ceiling
@@ -6120,7 +6122,7 @@ export default function Home() {
 
   const storageMultiplier = storage?.multiplier ?? 1;
   const carrierMultiplier = carrierMultiplierFor(carrier?.id, carrierLock?.id);
-  const connectivityMultiplier = connectivity?.multiplier ?? 1;
+  const ipadCellular = isIpadCellular ? cellularTerms(model?.id, condition?.id) : null;
 
   type Promo = { active: boolean; text: string; percent: number; appliesTo: string; minQuantity?: number; flatBonus?: number };
   const [promo, setPromo] = useState<Promo | null>(null);
@@ -6313,7 +6315,7 @@ export default function Home() {
   // with and without each and only claim what it really added.
   type QuoteExtras = { promoMult: number; promoFlat: number; couponMult: number; accessory: number };
   const rawQuoteWith = ({ promoMult, promoFlat, couponMult, accessory }: QuoteExtras): number => {
-    const nonCarrierMultiplier = connectivityMultiplier * promoMult
+    const nonCarrierMultiplier = (ipadCellular?.mult ?? 1) * promoMult
       * couponMult * processorMultiplier * memoryMultiplier * displayGlassMultiplier
       * batteryHealthMultiplier * chargerMultiplier * extrasMultOnly;
     const promoOnly = promoMult * couponMult * (useAdditive ? extrasMultOnly : extrasMultiplier);
@@ -6364,7 +6366,9 @@ export default function Home() {
             ? (specChrg[charger.id] ?? specChrg["no"] ?? 0)
             : (charger?.id === "no" ? -50 : 0);
           const iwm = chip + ram + stor + gpu + disp + cond + nano + batt + chrg + extrasAdjSum;
-          return withPromoFlat(Math.max(0, Math.round(iwm * 0.90 * promoOnly)));
+          // MacBooks on the buyer's sheet land on the offers set by hand.
+          const sheet = model ? macSheetDelta(model.id, processor?.id ?? "", (memory as MacSpecOption | null)?.id ?? "", storage?.id ?? "", condId) : 0;
+          return withPromoFlat(Math.max(0, Math.round(iwm * 0.90 * promoOnly) + sheet));
         })()
       : useDirectPricing
         ? withPromoFlat(Math.max(0, Math.round((lookupPrice - totalCarrierDeduction) * nonCarrierMultiplier + extrasAdjSum)))
@@ -6378,10 +6382,10 @@ export default function Home() {
               ? withPromoFlat(Math.max(0, Math.round(effBase * storageMultiplier * condition.multiplier * carrierMultiplier * nonCarrierMultiplier + extrasAdjSum)))
               : 0;
           })();
-    // Popular-device bonus: phones + cellular iPads get +$25 over IWM
-    // so we beat IWM on the categories with the most inbound volume.
-    // Skywalker directive 2026-05-16.
-    const popularDeviceBonus = (isPhoneFlow || isIpadCellular) && baseQuote > 0 ? 25 : 0;
+    // Popular-device bonus: phones get +$25 over IWM so we beat IWM on the
+    // categories with the most inbound volume (Skywalker directive
+    // 2026-05-16). Cellular iPads add their own amount (lib/ipad-cellular).
+    const popularDeviceBonus = baseQuote > 0 ? (isPhoneFlow ? 25 : ipadCellular?.bonus ?? 0) : 0;
     // Both-glass penalty: when a phone has BOTH front display + back
     // glass cracked, deduct an extra $30 on top of the broken-tier
     // price. Front-only or back-only damage stays at the regular
@@ -10882,7 +10886,7 @@ export default function Home() {
                         <p className="font-extrabold text-[15px] text-white leading-tight">{c.label}</p>
                         <p className="text-[#c8c8c8] text-[12px] leading-snug mt-0.5">{c.desc}</p>
                       </div>
-                      {c.id === "cellular" && (
+                      {c.id === "cellular" && cellularTerms(model.id, condition?.id).bonus > 0 && (
                         <span className="bg-[#00c853]/15 border border-[#00c853]/40 text-[#00c853] text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded-full shrink-0">Worth more</span>
                       )}
                       <svg className="w-4 h-4 text-[#e6e6e6] flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>

@@ -373,6 +373,21 @@ export const SHEET_LOCKED_OFFERS: Record<string, Record<string, Record<string, {
     "64": { sealed: { tmobile: 0, att: 0, other: 0 } },
     "128": { sealed: { tmobile: 0, att: 0, other: 0 } },
   },
+  // New Galaxys (2026-12-02): about 160 under the sheet, which pays the same for
+  // AT&T and T-Mobile. Excellent stays 20 under sealed; everything else is still
+  // the gap table. S26 Ultra rows are 75 high on purpose: applyGalaxyDrop takes
+  // 75 off after this (so 495 here pays 420).
+  gzfold8u: {
+    "256": { sealed: { tmobile: 820, att: 820, other: 745 } },
+  },
+  gzflip8: {
+    "256": { sealed: { tmobile: 390, att: 390, other: 340 }, mint: { tmobile: 370, att: 370, other: 320 } },
+    "512": { sealed: { tmobile: 450, att: 450, other: 400 } },
+  },
+  gs26u: {
+    "128": { sealed: { tmobile: 495, att: 495, other: 425 }, mint: { tmobile: 475, att: 475, other: 405 } },
+    "256": { sealed: { tmobile: 495, att: 495, other: 425 }, mint: { tmobile: 475, att: 475, other: 405 } },
+  },
 };
 
 // Conditions whose UNLOCKED cell is priced off that same sheet, and so may run
@@ -986,9 +1001,9 @@ export const PRICE_TABLE: Record<string, Record<string, Record<string, number>>>
     "512": { broken: 94, fair: 248, good: 292, mint: 324, sealed: 360 } },
   ipadair11m3: {
     "128": { broken: 76, fair: 158, good: 216, mint: 261, sealed: 288 },
-    "1tb": { broken: 90, fair: 274, good: 333, mint: 378, sealed: 423 },
-    "256": { broken: 81, fair: 166, good: 225, mint: 270, sealed: 310 },
-    "512": { broken: 86, fair: 212, good: 270, mint: 315, sealed: 356 } },
+    "1tb": { broken: 90, fair: 274, good: 333, mint: 378, sealed: 485 },
+    "256": { broken: 81, fair: 166, good: 225, mint: 270, sealed: 340 },
+    "512": { broken: 86, fair: 212, good: 270, mint: 315, sealed: 435 } },
   ipadair13m2: {
     "128": { broken: 94, fair: 230, good: 274, mint: 320, sealed: 356 },
     // 1tb sealed (446) sat below mint (454). 2026-07-14 monotonic sweep.
@@ -996,20 +1011,20 @@ export const PRICE_TABLE: Record<string, Record<string, Record<string, number>>>
     "256": { broken: 117, fair: 274, good: 320, mint: 364, sealed: 400 },
     "512": { broken: 126, fair: 320, good: 364, mint: 410, sealed: 423 } },
   ipadair13m3: {
-    "128": { broken: 135, fair: 252, good: 306, mint: 360, sealed: 387 },
-    "1tb": { broken: 158, fair: 364, good: 418, mint: 472, sealed: 612 },
-    "256": { broken: 144, fair: 270, good: 324, mint: 378, sealed: 432 },
-    "512": { broken: 148, fair: 302, good: 356, mint: 410, sealed: 522 } },
+    "128": { broken: 135, fair: 252, good: 306, mint: 360, sealed: 375 },
+    "1tb": { broken: 158, fair: 364, good: 418, mint: 472, sealed: 590 },
+    "256": { broken: 144, fair: 270, good: 324, mint: 378, sealed: 465 },
+    "512": { broken: 148, fair: 302, good: 356, mint: 410, sealed: 535 } },
   ipadair11m4: {
-    "128": { broken: 112, fair: 184, good: 252, mint: 297, sealed: 324 },
-    "1tb": { broken: 180, fair: 328, good: 396, mint: 441, sealed: 504 },
-    "256": { broken: 135, fair: 220, good: 288, mint: 333, sealed: 369 },
-    "512": { broken: 158, fair: 256, good: 324, mint: 369, sealed: 414 } },
+    "128": { broken: 112, fair: 184, good: 252, mint: 297, sealed: 405 },
+    "1tb": { broken: 180, fair: 328, good: 396, mint: 441, sealed: 605 },
+    "256": { broken: 135, fair: 220, good: 288, mint: 333, sealed: 455 },
+    "512": { broken: 158, fair: 256, good: 324, mint: 369, sealed: 505 } },
   ipadair13m4: {
-    "128": { broken: 135, fair: 306, good: 382, mint: 423, sealed: 450 },
-    "1tb": { broken: 189, fair: 450, good: 526, mint: 567, sealed: 675 },
-    "256": { broken: 153, fair: 342, good: 418, mint: 459, sealed: 495 },
-    "512": { broken: 171, fair: 378, good: 454, mint: 495, sealed: 585 } },
+    "128": { broken: 135, fair: 306, good: 382, mint: 423, sealed: 555 },
+    "1tb": { broken: 189, fair: 450, good: 526, mint: 567, sealed: 805 },
+    "256": { broken: 153, fair: 342, good: 418, mint: 459, sealed: 605 },
+    "512": { broken: 171, fair: 378, good: 454, mint: 495, sealed: 705 } },
   ipadmini6: {
     "256": { broken: 38, fair: 126, good: 162, mint: 180, sealed: 184 },
     "64": { broken: 36, fair: 90, good: 126, mint: 144, sealed: 162 } },
@@ -1024,15 +1039,15 @@ export const PRICE_TABLE: Record<string, Record<string, Record<string, number>>>
     "2tb": { broken: 108, fair: 418, good: 459, mint: 495, sealed: 724 },
     "512": { broken: 99, fair: 306, good: 346, mint: 382, sealed: 432 } },
   ipadpro11m4: {
-    "1tb": { broken: 148, fair: 486, good: 536, mint: 572, sealed: 698 },
-    "256": { broken: 135, fair: 351, good: 400, mint: 436, sealed: 472 },
-    "2tb": { broken: 158, fair: 554, good: 603, mint: 639, sealed: 788 },
-    "512": { broken: 144, fair: 418, good: 468, mint: 504, sealed: 518 } },
+    "1tb": { broken: 148, fair: 486, good: 536, mint: 572, sealed: 755 },
+    "256": { broken: 135, fair: 351, good: 400, mint: 436, sealed: 565 },
+    "2tb": { broken: 158, fair: 554, good: 603, mint: 639, sealed: 855 },
+    "512": { broken: 144, fair: 418, good: 468, mint: 504, sealed: 615 } },
   ipadpro11m5: {
-    "1tb": { broken: 248, fair: 549, good: 603, mint: 657, sealed: 747 },
-    "256": { broken: 158, fair: 414, good: 468, mint: 522, sealed: 567 },
-    "2tb": { broken: 292, fair: 639, good: 693, mint: 747, sealed: 837 },
-    "512": { broken: 202, fair: 459, good: 513, mint: 567, sealed: 612 } },
+    "1tb": { broken: 248, fair: 549, good: 603, mint: 657, sealed: 885 },
+    "256": { broken: 158, fair: 414, good: 468, mint: 522, sealed: 685 },
+    "2tb": { broken: 292, fair: 639, good: 693, mint: 747, sealed: 985 },
+    "512": { broken: 202, fair: 459, good: 513, mint: 567, sealed: 735 } },
   ipadpro129g6: {
     "128": { broken: 112, fair: 220, good: 270, mint: 351, sealed: 414 },
     "1tb": { broken: 144, fair: 324, good: 374, mint: 454, sealed: 549 },
@@ -1040,15 +1055,15 @@ export const PRICE_TABLE: Record<string, Record<string, Record<string, number>>>
     "2tb": { broken: 158, fair: 364, good: 414, mint: 495, sealed: 594 },
     "512": { broken: 126, fair: 274, good: 324, mint: 405, sealed: 504 } },
   ipadpro13m4: {
-    "1tb": { broken: 225, fair: 490, good: 540, mint: 585, sealed: 747 },
-    "256": { broken: 180, fair: 382, good: 432, mint: 477, sealed: 522 },
-    "2tb": { broken: 248, fair: 590, good: 639, mint: 684, sealed: 927 },
-    "512": { broken: 202, fair: 436, good: 486, mint: 531, sealed: 612 } },
+    "1tb": { broken: 225, fair: 490, good: 540, mint: 585, sealed: 855 },
+    "256": { broken: 180, fair: 382, good: 432, mint: 477, sealed: 605 },
+    "2tb": { broken: 248, fair: 590, good: 639, mint: 684, sealed: 1005 },
+    "512": { broken: 202, fair: 436, good: 486, mint: 531, sealed: 705 } },
   ipadpro13m5: {
-    "1tb": { broken: 315, fair: 729, good: 783, mint: 855, sealed: 900 },
-    "256": { broken: 248, fair: 513, good: 567, mint: 639, sealed: 675 },
-    "2tb": { broken: 338, fair: 783, good: 837, mint: 909, sealed: 1035 },
-    "512": { broken: 270, fair: 558, good: 612, mint: 684, sealed: 765 } },
+    "1tb": { broken: 315, fair: 729, good: 783, mint: 855, sealed: 1025 },
+    "256": { broken: 248, fair: 513, good: 567, mint: 639, sealed: 775 },
+    "2tb": { broken: 338, fair: 783, good: 837, mint: 909, sealed: 1175 },
+    "512": { broken: 270, fair: 558, good: 612, mint: 684, sealed: 875 } },
   px10a: {
     "128": { broken: 2, fair: 89, good: 143, mint: 188, sealed: 204 },
     "256": { broken: 11, fair: 107, good: 161, mint: 206, sealed: 226 } },
@@ -1593,6 +1608,8 @@ export type MacSpec = {
   battery_adj?: Record<string, number>;
   charger_adj?: Record<string, number>;
 };
+// M3, M4 and M5 MacBooks: MAC_OFFERS in app/lib/mac-offers.ts has the last word,
+// so changing an adj here does not change what a listed config pays.
 export const MACBOOK_SPECS: Record<string, MacSpec> = {
   // 2026 16-inch MacBook Pro M5 Pro/Max (Skywalker's example reference).
   mbp16_m5pmax_2026: {

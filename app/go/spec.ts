@@ -15,7 +15,8 @@
 import { quoteDevice, canonicalCarrier, type QuoteSpec } from "../lib/quote";
 import { cachedOverrides } from "../lib/overrides-cache";
 import { PRICE_TABLE, MIN_OFFER } from "../data/prices";
-import { BOARD_BY_ID, CELLULAR_BONUS, CELLULAR_MULT, DIGITAL_MULT, type BoardModel } from "./board";
+import { BOARD_BY_ID, DIGITAL_MULT, type BoardModel } from "./board";
+import { cellularTerms } from "../lib/ipad-cellular";
 import { quoteMacBook, macOptions, type MacBattery, type MacCharger } from "../lib/macbook-quote";
 
 export const GO_CONDITIONS = new Set(["sealed", "mint", "good", "fair", "broken"]);
@@ -158,11 +159,10 @@ export function resolveGoSpec(input: GoSpecInput): { ok: true; spec: GoSpec } | 
       ok: true,
       spec: {
         entry, storage, condition, secondary,
-        // isPhone false: the +$25 is added in goQuote AFTER the ×1.15, the
+        // isPhone false: the cellular dollars go on in goQuote, AFTER the mult, the
         // homepage's order (multiplier, then popular-device bonus, then cap).
         quote: { ...base, isPhone: false },
-        mult: cellular ? CELLULAR_MULT : 1,
-        bonus: cellular ? CELLULAR_BONUS : 0,
+        ...(cellular ? cellularTerms(model, condition) : { mult: 1, bonus: 0 }),
         specLine: `${entry.label} ${storage} ${condition} ${secondary}`,
         display: { storage: storageDisplay, condition: condDisplay, secondaryKey: "Connectivity", secondaryValue: cellular ? "Wi-Fi + Cellular" : "Wi-Fi only" },
         deviceType: "ipad",

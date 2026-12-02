@@ -21,7 +21,7 @@
 // the engine call for both /api/go/quote and /api/go/lock.
 import { cachedOverrides } from "../lib/overrides-cache";
 import { macOptions } from "../lib/macbook-quote";
-import { engineCeiling, tableStorages, CELLULAR_MULT, CELLULAR_BONUS } from "../lib/advertised-up-to";
+import { engineCeiling, tableStorages } from "../lib/advertised-up-to";
 import { CATALOG_PRICE_BY_MODEL_ID } from "../data/catalog-prices";
 
 export type GoCat = "phone" | "ipad" | "console" | "macbook";
@@ -219,11 +219,9 @@ export type BoardRow = BoardModel & {
   bestStorage: string;
 };
 
-// Homepage-only multipliers the engine doesn't apply (app/page.tsx
-// connectivityMultiplier / sony discdrive extras). Mirrored here so a /go
-// number matches the number the homepage would show for the same answers.
-// The cellular pair lives with the up-to function that also needs it.
-export { CELLULAR_MULT, CELLULAR_BONUS };
+// Homepage-only multiplier the engine doesn't apply (sony discdrive extras).
+// Mirrored here so a /go number matches the number the homepage would show for
+// the same answers. The iPad one is app/lib/ipad-cellular.ts.
 export const DIGITAL_MULT = 0.92;
 
 export function storageKeysFor(id: string): string[] {
