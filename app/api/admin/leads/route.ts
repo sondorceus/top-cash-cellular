@@ -5,6 +5,7 @@ import path from "path";
 import { lookupAtlasResell, type AtlasReference } from "../../../lib/atlas-lookup";
 import { ebayGrossToNet, atlasResellToNet } from "../../../lib/comp-economics";
 import { parseDollarAmount } from "../../../lib/lead-money";
+import { agreement, currentPrice, parseItemEdit, submittedPrice, type ItemEdit } from "../../../lib/trade-state";
 import { fetchCommsRead } from "../../../lib/mc-comms";
 import { parseOfferBonus, isCustomerLeadPost, ITEM_UPDATE_BONUS_EXCLUDED, latestContactUpdates } from "../../../lib/lead-devices";
 import { findDuplicates } from "../../../lib/lead-dupes";
@@ -561,6 +562,7 @@ export async function GET(req: NextRequest) {
   const labelErrorByLead = new Map<string, { kind: string; reason: string; timestamp: string }>();
   // Customer device edits — the latest [ITEM-UPDATE: leadId] marker per
   // lead (posted by the offer-page editor). Most recent wins.
+  const itemEditsByLead = new Map<string, ItemEdit[]>();
   const itemUpdateByLead = new Map<string, { devices: Array<{ model?: unknown; storage?: unknown; condition?: unknown; quote?: unknown; quantity?: unknown; needsReview?: unknown }>; total?: unknown; v: number; timestamp: string }>();
   const commsByLead = new Map<string, { sms: number; email: number; lastAt?: string }>();
   const idCapturedByLead = new Map<string, { type: string; last4: string; dobYear: string; photoUrl: string; timestamp: string }>();
@@ -781,6 +783,8 @@ export async function GET(req: NextRequest) {
     const iuMarker = m.body.match(/\[ITEM-UPDATE:\s*([\w-]+)\][^\n]*?(\{.*\})/i);
     if (iuMarker) {
       const lid = iuMarker[1];
+      const edit = parseItemEdit(iuMarker[2], m.timestamp);
+      if (edit) itemEditsByLead.set(lid, [...(itemEditsByLead.get(lid) ?? []), edit]);
       try {
         const parsed = JSON.parse(iuMarker[2]);
         if (parsed && Array.isArray(parsed.devices)) {
@@ -1046,6 +1050,7 @@ export async function GET(req: NextRequest) {
     let storageOverride: string | undefined;
     let conditionOverride: string | undefined;
     let quoteOverride: string | undefined;
+    let quantityOverride: number | undefined;
     let itemsEditedAt: string | undefined;
     let itemsNeedReview = false;
     const funnelNeedsReview = m.body.includes("⚠️ NEEDS REVIEW");
@@ -1077,11 +1082,14 @@ export async function GET(req: NextRequest) {
         // short of what the customer was shown. A $0 subtotal = every line
         // awaits a hand re-quote — leave it 0 rather than read "$25".
         totalPayout = editedTotal > 0 ? editedTotal + bonusOnTop : editedTotal;
+        // The body's Quote line still holds the total from before the edit.
+        quoteOverride = totalPayout > 0 ? `$${totalPayout}` : "TBD (custom)";
       } else if (editedDevices.length === 1) {
         const d0 = editedDevices[0];
         modelOverride = d0.model;
         storageOverride = d0.storage;
         conditionOverride = d0.condition;
+        quantityOverride = d0.quantity;
         // lead.quote on a single-device lead is the customer's TOTAL (its
         // body Quote line folds in the coupon/referral bonus); the marker
         // carries the DEVICE price only. Add the bonus back so mark-paid /
@@ -1136,6 +1144,24 @@ export async function GET(req: NextRequest) {
       : m.body.includes("Healthy margin") ? "healthy"
       : m.body.includes("Manual quote") ? "manual" : undefined;
 
+    // Once a price was agreed (accepted counter-offer or staff adjustment),
+    // it is this row's price everywhere below, moved by any edit made since
+    // (lib/trade-state): Mark Paid, the status texts and the dollar totals all
+    // read `quote` / `totalPayout`, and still named the old figure.
+    const co = counterOfferByLead.get(m.id);
+    const cr = counterResponseByLead.get(m.id);
+    const adj = adjustedQuoteByLead.get(m.id);
+    const deal = {
+      counter: co && { offer: co.offer, at: co.timestamp },
+      response: cr && { accepted: cr.response === "accept", at: cr.timestamp },
+      adjusted: adj && { amount: adj.amount, at: adj.timestamp },
+    };
+    if (agreement(deal)) {
+      const now = currentPrice({ submitted: submittedPrice(m.body), bonus: bonusOnTop, edits: itemEditsByLead.get(m.id) ?? [], deal });
+      quoteOverride = now != null ? `$${now}` : "TBD (custom)";
+      if (totalPayout != null) totalPayout = now ?? 0;
+    }
+
     leads.push({
       id: m.id,
       timestamp: m.timestamp,
@@ -1151,9 +1177,7 @@ export async function GET(req: NextRequest) {
       storage: storageOverride ?? parseField(m.body, "Storage"),
       condition: conditionOverride ?? parseField(m.body, "Condition"),
       carrier: parseField(m.body, "Carrier"),
-      // A staff adjustment at inspection is the number in force, over the
-      // funnel's total and the body's original Quote line.
-      quote: adjustedQuoteByLead.has(m.id) ? `$${adjustedQuoteByLead.get(m.id)!.amount}` : quoteOverride ?? (parseField(m.body, "Quote") || parseField(m.body, "Offer")),
+      quote: quoteOverride ?? (parseField(m.body, "Quote") || parseField(m.body, "Offer")),
       // Only when it sits ON TOP of the device prices — DeviceCorrection
       // subtracts it from `quote` to seed a device price.
       offerBonus: bonusOnTop || undefined,
@@ -1182,7 +1206,7 @@ export async function GET(req: NextRequest) {
         return undefined;
       })(),
       customerNote: parseField(m.body, "Note from customer"),
-      quantity: (() => {
+      quantity: quantityOverride ?? (() => {
         const raw = parseField(m.body, "Quantity");
         const n = raw ? parseInt(raw, 10) : NaN;
         return Number.isFinite(n) ? n : undefined;
@@ -1377,13 +1401,17 @@ export async function GET(req: NextRequest) {
       const storage = normalizeStorage(lead.storage || lead.devices?.[0]?.storage);
       const condition = normalizeCondition(lead.condition || lead.devices?.[0]?.condition);
       const carrier = normalizeCarrier(lead.carrier || lead.devices?.[0]?.carrier);
-      const quoteRaw = lead.quote || (lead.totalPayout != null ? `$${lead.totalPayout}` : undefined);
+      // The comps below are for ONE unit of that first device, so an order
+      // of several is judged on the first line's own price, per unit.
+      const first = (lead.devices?.length ?? 0) > 1 ? lead.devices![0] : undefined;
+      const quoteRaw = first?.quote != null ? `$${first.quote}` : lead.quote || (lead.totalPayout != null ? `$${lead.totalPayout}` : undefined);
+      const units = Math.max(1, (first ? first.quantity : lead.quantity) || 1);
       // parseDollarAmount returns 0 for missing input — normalize to
       // undefined here so the downstream comp.atlas / comp.ebay blocks
       // (which check `quote != null`) treat "no quote" the same as
       // before. The old /\d+/ regex returned $1 for "$1,250" which
       // made compMargin under-report margin for any 4-figure quote.
-      const parsed = parseDollarAmount(quoteRaw);
+      const parsed = Math.round(parseDollarAmount(quoteRaw) / units);
       const quote = parsed > 0 ? parsed : undefined;
       const comp: AdminLead["compMargin"] = { sku, quote };
       // Atlas — try the requested carrier variant first, fall back to

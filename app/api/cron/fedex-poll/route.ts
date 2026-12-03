@@ -3,6 +3,7 @@ import { getTracking } from "../../../lib/fedex";
 import { notifyOwnerSms } from "../../../lib/owner-sms";
 import { fetchCommsPaged } from "../../../lib/mc-comms";
 import { latestContactUpdates } from "../../../lib/lead-devices";
+import { readTradeState } from "../../../lib/trade-state";
 
 // Hourly FedEx tracking poll — Skywalker 2026-05-19. For every lead with
 // a [LABEL:] tracking number (ship, mixed-cart or /go) in quote_requested
@@ -166,6 +167,7 @@ export async function GET(req: NextRequest) {
   // Customer phone edits from the offer page — the movement texts must go to
   // the number the customer corrected to, not the body's. 2026-09-25.
   const contactUpdates = latestContactUpdates(messages);
+  const trades = readTradeState(messages);
   for (const m of messages) {
     if (!m.body || !m.id) continue;
     if (!/\[NEW BUYBACK LEAD(\b| — \d+ DEVICES\])/i.test(m.body)) continue;
@@ -194,9 +196,9 @@ export async function GET(req: NextRequest) {
         // inject this verbatim ("We got Phone — iPhone 15 Pro!"), so take the
         // clean model half like the offer GET + reminders already do.
         device: parseField(m.body, "Device")?.split(" — ").slice(-1)[0]?.trim() || parseField(m.body, "Device"),
-        // Strip the internal "(clamped from $X)" tamper note so it can't reach
-        // a customer-facing status SMS/email.
-        quote: parseField(m.body, "Quote")?.replace(/\s*\(clamped from[^)]*\)/i, "").trim(),
+        // The price as it stands now: the body's Quote line is the one from
+        // before any counter-offer, adjustment or edit.
+        quote: trades.priceOf(m.id, m.body),
         payout: parseField(m.body, "Payout"),
       },
     });

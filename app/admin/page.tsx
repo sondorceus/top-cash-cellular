@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import { DeviceCorrection } from "./DeviceCorrection";
 import { parseDollarAmount } from "../lib/lead-money";
+import { BONUS_LINE } from "../lib/counter-bonus";
 import { formatOfferNumber, offerNumberMatches } from "../lib/offer-number";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { deductionChipsForLabel } from "../data/deductions";
@@ -528,7 +529,7 @@ export default function AdminPage() {
         d = await r.json().catch(() => ({}));
       }
       if (!r.ok) throw new Error(typeof d?.error === "string" ? d.error : `HTTP ${r.status}`);
-      setLeads((cur) => cur.map((l) => (l.id === lead.id ? { ...l, quote: `$${newQuote}` } : l)));
+      setLeads((cur) => cur.map((l) => (l.id === lead.id ? { ...l, quote: `$${newQuote}`, ...(l.totalPayout != null ? { totalPayout: newQuote } : {}) } : l)));
       setAdjustingId(null);
       setAdjustQuote("");
       setAdjustReason("");
@@ -747,12 +748,18 @@ export default function AdminPage() {
     // own invoice line (no manual re-entry). Staff can then add deductions
     // per device or "+ Add device" for bulk extras.
     if ((lead.devices?.length ?? 0) > 1) {
-      setCounterOfferItems(lead.devices!.map((d) => ({
-        device: d.model || "",
-        storage: d.storage || "",
-        quote: d.quote != null ? String(d.quote) : "",
-        deductions: [],
-      })));
+      setCounterOfferItems([
+        ...lead.devices!.map((d) => ({
+          device: d.model || "",
+          storage: d.storage || "",
+          quote: d.quote != null ? String(d.quote) : "",
+          deductions: [],
+        })),
+        // The customer's total includes their coupon / referral credit and the
+        // device prices don't. Without its own line the invoice came in short
+        // by that amount.
+        ...(lead.offerBonus ? [{ device: BONUS_LINE, storage: "", quote: String(lead.offerBonus), deductions: [] }] : []),
+      ]);
     } else {
       setCounterOfferItems([]);
     }
@@ -1910,12 +1917,10 @@ export default function AdminPage() {
     // parseDollarAmount handles comma-grouped quotes ($1,250) that the old
     // /\d+/ regex collapsed to $1 — that was why Nick's $570 mark-paid ended
     // up logged as $1 cash.
-    // An accepted counter-offer is the agreed number (2026-09-26): seeding
-    // the original quote here meant paying the pre-negotiation figure.
+    // The feed already puts the agreed number (accepted counter-offer or the
+    // newer staff adjustment) in both fields.
     const seedAmount =
-      (lead.counterOffer?.status === "accepted" && lead.counterOffer.offer > 0)
-        ? String(lead.counterOffer.offer)
-        : (lead.totalPayout && lead.totalPayout > 0)
+      (lead.totalPayout && lead.totalPayout > 0)
         ? String(lead.totalPayout)
         : (() => {
             const n = parseDollarAmount(lead.quote);
@@ -3863,6 +3868,8 @@ export default function AdminPage() {
                                         // this row instead of adding a second
                                         // cost line (2026-09-26).
                                         id: `sale-lead-${lead.id}`,
+                                        // Never over a resale already logged on it.
+                                        buyOnly: true,
                                         device: `${dev}${storage}${carrier}`.trim(),
                                         platform: "eBay",  // most-common channel; editable later
                                         soldPrice: 0,      // staff fills in once resold
@@ -4293,6 +4300,7 @@ export default function AdminPage() {
         const itemFinal = (it: OfferItem) => Math.max(0, num(it.quote) - it.deductions.reduce((s, d) => s + num(d.amount), 0));
         const modalGrand = counterOfferItems.reduce((s, it) => s + itemFinal(it), 0);
         const modalGrandQuote = counterOfferItems.reduce((s, it) => s + num(it.quote), 0);
+        const modalDeviceCount = counterOfferItems.filter((it) => it.device !== BONUS_LINE).length;
         const modalReadyItems = counterOfferItems.filter((it) => it.device.trim() && it.quote.trim()).length;
         const setItem = (i: number, patch: Partial<OfferItem>) => setCounterOfferItems((cur) => cur.map((it, idx) => idx === i ? { ...it, ...patch } : it));
         const removeItem = (i: number) => setCounterOfferItems((cur) => cur.filter((_, idx) => idx !== i));
@@ -4307,7 +4315,7 @@ export default function AdminPage() {
           <div className={`w-full max-w-lg bg-[#0f0f0f] border ${(modalIsMulti || modalIsItemized) ? "border-amber-500/40" : modalIsFinal ? "border-emerald-500/30" : "border-purple-500/30"} rounded-2xl p-5 shadow-2xl max-h-[92vh] overflow-y-auto`}>
             <div className="flex items-start justify-between mb-3">
               <div>
-                <p className={`text-[10px] uppercase tracking-[0.18em] font-bold ${(modalIsMulti || modalIsItemized) ? "text-amber-300" : modalIsFinal ? "text-emerald-300" : "text-purple-300"}`}>{modalIsMulti ? `🧾 Itemized invoice · ${counterOfferItems.length} device${counterOfferItems.length === 1 ? "" : "s"}` : modalIsItemized ? "🧾 Itemized invoice" : modalIsFinal ? "🧾 Final invoice — confirm & pay" : "💬 Counter-offer"}</p>
+                <p className={`text-[10px] uppercase tracking-[0.18em] font-bold ${(modalIsMulti || modalIsItemized) ? "text-amber-300" : modalIsFinal ? "text-emerald-300" : "text-purple-300"}`}>{modalIsMulti ? `🧾 Itemized invoice · ${modalDeviceCount} device${modalDeviceCount === 1 ? "" : "s"}` : modalIsItemized ? "🧾 Itemized invoice" : modalIsFinal ? "🧾 Final invoice — confirm & pay" : "💬 Counter-offer"}</p>
                 <h2 className="text-lg font-bold text-white mt-0.5">{counterOfferLead.name || counterOfferLead.id}</h2>
                 <p className="text-[11px] text-[#888] mt-0.5">{counterOfferLead.model || counterOfferLead.device}{counterOfferLead.storage ? ` · ${counterOfferLead.storage}` : ""}{counterOfferLead.condition ? ` · ${counterOfferLead.condition}` : ""}</p>
               </div>
@@ -4384,7 +4392,7 @@ export default function AdminPage() {
                 </div>
                 <button type="button" onClick={addDeviceToOffer} disabled={counterOfferSending} className="w-full mt-3 py-2 rounded-lg border border-dashed border-amber-500/40 text-amber-300 text-xs font-bold hover:bg-amber-500/10 cursor-pointer disabled:opacity-40">+ Add device</button>
                 <div className="mt-3 rounded-lg p-3 flex items-baseline justify-between bg-emerald-500/10 border border-emerald-500/30">
-                  <span className="text-[10px] uppercase tracking-wider text-[#dcdcdc] font-bold">Order total<span className="text-[#888] font-normal normal-case tracking-normal"> · {counterOfferItems.length} devices</span></span>
+                  <span className="text-[10px] uppercase tracking-wider text-[#dcdcdc] font-bold">Order total<span className="text-[#888] font-normal normal-case tracking-normal"> · {modalDeviceCount} devices</span></span>
                   <span className="text-2xl font-bold text-[#00c853]">${modalGrand}</span>
                 </div>
               </div>

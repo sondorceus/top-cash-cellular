@@ -15,6 +15,7 @@ import { signCounterToken } from "../../../../lib/counter-token";
 import { reportError } from "../../../../lib/error-report";
 import { fetchCommsRead } from "../../../../lib/mc-comms";
 import { isCustomerLeadPost } from "../../../../lib/lead-devices";
+import { isBonusLine } from "../../../../lib/counter-bonus";
 
 const MC_API = "https://missioncontrolsdjg-production.up.railway.app";
 const MC_KEY = process.env.MC_API_KEY || "";
@@ -179,6 +180,7 @@ export async function POST(req: NextRequest) {
   });
 
   const offerUrl = `https://topcashcellular.com/counter/${token}`;
+  const deviceN = multiItems.filter((it) => !isBonusLine(it.device)).length;
 
   // Post a marker so the admin lead row knows there's a pending offer.
   // Security: do NOT include the signed token in this marker. MC comms
@@ -194,7 +196,7 @@ export async function POST(req: NextRequest) {
         from: "topcash-web",
         fromName: "Top Cash Cellular",
         role: "system",
-        body: `[COUNTER-OFFER: ${leadId}] type=${isMulti ? "multi-device" : isItemized ? "itemized" : isFinal ? "final-invoice" : "counter"} original=$${roundedQuote} offer=$${finalOffer}${isMulti ? ` items=${multiItems.length} (${multiItems.map((it) => `${it.device || "device"} $${Math.max(0, it.quote - it.deductions.reduce((a, d) => a + d.amount, 0))}`).join("; ").replace(/[[\]\n\r]/g, " ").slice(0, 300)})` : isItemized ? ` deductions=${deductions.map((d) => `${d.label} -$${d.amount}`).join("; ").replace(/[[\]\n\r]/g, " ").slice(0, 300)}` : ` reason=${reasonText.replace(/[[\]\n\r]/g, " ").slice(0, 300)}`}`,
+        body: `[COUNTER-OFFER: ${leadId}] type=${isMulti ? "multi-device" : isItemized ? "itemized" : isFinal ? "final-invoice" : "counter"} original=$${roundedQuote} offer=$${finalOffer}${isMulti ? ` items=${deviceN} (${multiItems.map((it) => `${it.device || "device"} $${Math.max(0, it.quote - it.deductions.reduce((a, d) => a + d.amount, 0))}`).join("; ").replace(/[[\]\n\r]/g, " ").slice(0, 300)})` : isItemized ? ` deductions=${deductions.map((d) => `${d.label} -$${d.amount}`).join("; ").replace(/[[\]\n\r]/g, " ").slice(0, 300)}` : ` reason=${reasonText.replace(/[[\]\n\r]/g, " ").slice(0, 300)}`}`,
         tags: ["counter-offer", "pending", isMulti ? "multi-device" : isItemized ? "itemized" : isFinal ? "final-invoice" : "counter"],
         priority: "normal",
       }),
@@ -212,7 +214,7 @@ export async function POST(req: NextRequest) {
 
   if (phone) {
     const smsBody = isMulti
-      ? `Top Cash: Hi ${first}, here's your itemized offer for all ${multiItems.length} devices. Order total $${finalOffer}. See the full breakdown & approve: ${offerUrl}`
+      ? `Top Cash: Hi ${first}, here's your itemized offer for all ${deviceN} devices. Order total $${finalOffer}. See the full breakdown & approve: ${offerUrl}`
       : isItemized
       ? `Top Cash: Hi ${first}, here's your itemized offer for ${dev}. Quote $${roundedQuote} − $${deductionTotal} in deductions = $${finalOffer}. See the breakdown & approve: ${offerUrl}`
       : isFinal
@@ -231,6 +233,7 @@ export async function POST(req: NextRequest) {
       const html = buildCounterOfferEmail({ name: first, device: dev, originalQuote: roundedQuote, offer: finalOffer, reason: reasonText, offerUrl, diff, isFinal, deductions, ...(isMulti ? { items: multiItems } : {}) });
       const itemizedText = deductions.map((d) => `  - ${d.label}: -$${d.amount}`).join("\n");
       const multiText = multiItems.map((it) => {
+        if (isBonusLine(it.device)) return `  ${it.device}: $${it.quote}`;
         const t = Math.max(0, it.quote - it.deductions.reduce((a, d) => a + d.amount, 0));
         const dl = it.deductions.map((d) => `      - ${d.label}: -$${d.amount}`).join("\n");
         return `  ${it.device || "Device"}${it.storage ? ` (${it.storage})` : ""}: quote $${it.quote}${dl ? `\n${dl}` : ""}\n      Device total: $${t}`;
@@ -240,7 +243,7 @@ export async function POST(req: NextRequest) {
         replyTo: "support@topcashcellular.com",
         to: [email],
         subject: isMulti
-          ? `Your itemized offer — ${multiItems.length} devices — Top Cash Cellular`
+          ? `Your itemized offer — ${deviceN} devices — Top Cash Cellular`
           : isItemized
           ? `Your itemized offer for ${dev} — Top Cash Cellular`
           : isFinal
@@ -248,7 +251,7 @@ export async function POST(req: NextRequest) {
           : `Revised offer for ${dev} — Top Cash Cellular`,
         html,
         text: isMulti
-          ? `Hi ${first}, here's your itemized offer for all ${multiItems.length} devices.\n\n${multiText}\n\nOrder total: $${finalOffer}\n\nReview & approve: ${offerUrl}\n\n— Top Cash Cellular`
+          ? `Hi ${first}, here's your itemized offer for all ${deviceN} devices.\n\n${multiText}\n\nOrder total: $${finalOffer}\n\nReview & approve: ${offerUrl}\n\n— Top Cash Cellular`
           : isItemized
           ? `Hi ${first}, here's your itemized offer for ${dev}.\n\nQuoted price: $${roundedQuote}\nDeductions:\n${itemizedText}\nFinal offer: $${finalOffer}\n\nReview & approve: ${offerUrl}\n\n— Top Cash Cellular`
           : isFinal
@@ -282,6 +285,7 @@ function buildCounterOfferEmail(args: { name: string; device: string; originalQu
   // MULTI-DEVICE INVOICE — one receipt listing every device in the order,
   // each with its own quoted price and deductions, down to a grand total.
   if (items.length > 1) {
+    const deviceN = items.filter((it) => !isBonusLine(it.device)).length;
     const blocks = items.map((it, idx) => {
       const dds = it.deductions ?? [];
       const itTotal = Math.max(0, Math.round(it.quote) - dds.reduce((s, d) => s + d.amount, 0));
@@ -297,19 +301,19 @@ ${img ? `<td width="46" style="width:46px;padding:14px 12px 6px 0;vertical-align
 <td style="padding:14px 0 6px;font-size:14px;color:#bdbdbd;text-align:right;vertical-align:top;white-space:nowrap">$${Math.round(it.quote)}</td>
 </tr>
 <tr><td colspan="${img ? 3 : 2}" style="padding:0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${dedRows}
-<tr><td style="padding:6px 0 12px 12px;font-size:13px;color:#8a8a8a">Device total</td><td style="padding:6px 0 12px;font-size:15px;color:#00c853;font-weight:800;text-align:right">$${itTotal}</td></tr>
+${isBonusLine(it.device) ? "" : `<tr><td style="padding:6px 0 12px 12px;font-size:13px;color:#8a8a8a">Device total</td><td style="padding:6px 0 12px;font-size:15px;color:#00c853;font-weight:800;text-align:right">$${itTotal}</td></tr>`}
 </table></td></tr>
 </table>`;
     }).join("");
     const grand = items.reduce((s, it) => s + Math.max(0, Math.round(it.quote) - (it.deductions ?? []).reduce((a, d) => a + d.amount, 0)), 0);
     const cardInner = `${blocks}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:2px solid rgba(255,255,255,0.14);margin-top:4px">
-<tr><td style="padding:14px 0 2px;font-size:15px;color:#fff;font-weight:800">Order total <span style="color:#8a8a8a;font-weight:400">· ${items.length} items</span></td><td style="padding:14px 0 2px;font-size:26px;color:#00c853;font-weight:800;text-align:right">$${grand}</td></tr>
+<tr><td style="padding:14px 0 2px;font-size:15px;color:#fff;font-weight:800">Order total <span style="color:#8a8a8a;font-weight:400">· ${deviceN} devices</span></td><td style="padding:14px 0 2px;font-size:26px;color:#00c853;font-weight:800;text-align:right">$${grand}</td></tr>
 </table>`;
     return emailShell({
-      headline: `Your itemized offer — ${items.length} devices`,
+      headline: `Your itemized offer — ${deviceN} devices`,
       nameHtml,
-      introHtml: `We inspected all ${items.length} devices in your order and put together one honest, itemized offer. Here&apos;s the price on each — every deduction spelled out.`,
+      introHtml: `We inspected all ${deviceN} devices in your order and put together one honest, itemized offer. Here&apos;s the price on each — every deduction spelled out.`,
       cardInner,
       extraBlock: `<tr><td style="padding:14px 28px 0;font-size:12px;color:#8a8a8a;line-height:1.6">One approval pays out the whole order. Questions on any line? Just reply — a real person reads it.</td></tr>`,
       offerUrl,

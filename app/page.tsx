@@ -3751,7 +3751,13 @@ const SKIP_ON_SEALED_EXTRAS_IDS = new Set([
 // hasAdditiveSpecs() and getMacSpec() pick up both Apple and non-Apple
 // laptops without changing every call site.
 let PC_LAPTOP_SPECS_CACHE: Record<string, MacSpec> = {};
-const PC_LAPTOP_TYPES = ["lenovo", "hp", "dell", "alienware", "acer", "surface"];
+// Every brand with rows in that file. ASUS, Samsung, LG and all the desktops
+// were missing from here when the file went on-demand (2026-09-25): their chip
+// questions never came up, and the laptops hit a blank battery step.
+const PC_SPEC_TYPES: readonly (string | null)[] = [
+  "lenovo", "hp", "dell", "alienware", "acer", "asus_pc", "samsung_pc", "lg_pc",
+  "dell_desktop", "lenovo_desktop", "hp_desktop", "asus_desktop", "alienware_desktop", "msi_desktop",
+];
 const getMacSpec = (modelId: string | undefined | null): MacSpec | undefined =>
   !modelId ? undefined : (MACBOOK_SPECS[modelId] || PC_LAPTOP_SPECS_CACHE[modelId]);
 const hasAdditiveSpecs = (modelId: string | undefined | null): boolean => !!getMacSpec(modelId);
@@ -3826,6 +3832,8 @@ function collectCatalogHits(match: (label: string) => boolean): CatalogHit[] {
     { list: HP_ELITEBOOK_ULTRA_VARIANTS, dt: "hp", cat: "computers" },
     { list: HP_OMEN_STD_VARIANTS, dt: "hp", cat: "computers" },
     { list: HP_OMEN_TRANSCEND_VARIANTS, dt: "hp", cat: "computers" },
+    { list: HP_OMEN_MAX_VARIANTS, dt: "hp", cat: "computers" },
+    { list: HP_OMEN_SLIM_VARIANTS, dt: "hp", cat: "computers" },
     { list: ACER_NITRO_VARIANTS, dt: "acer", cat: "computers" },
     { list: ACER_PREDATOR_VARIANTS, dt: "acer", cat: "computers" },
     { list: SAMSUNG_BOOK5_VARIANTS, dt: "samsung_pc", cat: "computers" },
@@ -5247,6 +5255,8 @@ export default function Home() {
   // specs Skywalker was making blind offers on bundled trades. Skywalker
   // 2026-05-17.
   type CartItem = {
+    // Stable id of this cart line (carts saved before 2026-12-02 get one on load).
+    lineId?: string;
     model: string;
     modelId: string;
     storage: string;
@@ -5301,6 +5311,25 @@ export default function Home() {
     // package-kind fallback when the model name alone is unknown.
     deviceType?: string;
   };
+  // Two adds are the same cart line only when every answer AND the price match.
+  // Model + storage + condition alone merged an AT&T phone into an unlocked one
+  // (and an M4 MacBook into an M4 Max) and paid the last price for both. Price
+  // is in here because chip labels repeat across core counts ("M4 Max").
+  const cartMergeKey = (i: CartItem) => JSON.stringify([
+    i.modelId, i.storage || "N/A", i.condition, i.handoff ?? "local", i.price,
+    i.carrier, i.carrierLock, i.connectivity, i.processor, i.memory, i.graphics, i.displayResolution, i.displayGlass,
+    i.batteryHealth, i.charger, i.extras ?? [], i.brokenGlass, i.brokenFunctional, i.brokenFaceId,
+    !!i.accessoriesIncluded, i.promoCode, !!i.weeklyPromo, i.imei,
+  ].map((v) => v ?? null));
+  // What makes a line different from another of the same model, for the
+  // customer: the cart and the photo tabs show it beside storage / condition.
+  const cartSpecText = (i: CartItem) => [
+    i.carrier && (/^yes/i.test(i.carrierLock ?? "") ? `${i.carrier} (locked)` : i.carrier),
+    i.connectivity, i.processor, i.memory, i.graphics,
+  ].filter(Boolean).join(" · ");
+  // Photos hang off the line itself, so nothing two lines share can mix them up.
+  const cartLineKey = (i: CartItem) => i.lineId ?? cartMergeKey(i);
+  const newLineId = () => `l${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
   const [cartClosing, setCartClosing] = useState(false);
@@ -5552,12 +5581,21 @@ export default function Home() {
   const [photoError, setPhotoError] = useState<string | null>(null);
   // Per-cart-item photo collections. Lets the customer add photos for
   // EACH device in a multi-device cart, not just the last one. Keyed by
-  // `${modelId}-${storage}-${condition}` (same key the cart de-dups on).
+  // cartLineKey.
   // Skywalker 2026-05-17: "when customers check out with multiple
   // devices it only shows 1 at a time at check out ... give them the
   // option to add pictures for each having a tab".
   const [photosByItemKey, setPhotosByItemKey] = useState<Record<string, string[]>>({});
   const [activePhotoKey, setActivePhotoKey] = useState<string>("");
+  // photoUrls always belongs to a line in the cart: the first one adopts photos
+  // added before there were tabs, and removing a line takes its photos with it.
+  useEffect(() => {
+    if (activePhotoKey ? cartItems.some((i) => cartLineKey(i) === activePhotoKey) : cartItems.length === 0) return;
+    const next = cartItems[0] ? cartLineKey(cartItems[0]) : "";
+    if (activePhotoKey) setPhotoUrls(photosByItemKey[next] ?? []);
+    setActivePhotoKey(next);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cartItems, activePhotoKey]);
   // Snapshot of the cart at submission time. We clear cartItems on
   // submit so the cart icon resets, but the "done" screen still needs
   // the device list to render the multi-device confirmation. Skywalker
@@ -5635,7 +5673,7 @@ export default function Home() {
     popThenRun(popId, async () => {
       // A PC laptop's specs decide its first step and they load on demand.
       // Not waiting sent it straight to "condition" at the base floor.
-      if (h.deviceType && PC_LAPTOP_TYPES.includes(h.deviceType)) await loadPcSpecs();
+      if (PC_SPEC_TYPES.includes(h.deviceType)) await loadPcSpecs();
       if (fromHeader) {
         if (step === "done") reset();
         clearDeviceAnswers();
@@ -5681,7 +5719,9 @@ export default function Home() {
   // their first spec step; everything else goes straight to condition.
   const selectModel = (m: { id: string; label: string; base?: number; image?: string }) => {
     setModel(m);
-    popThenRun(`model-${m.id}`, () => {
+    popThenRun(`model-${m.id}`, async () => {
+      // Same wait as goToCatalogModel: a quick tap can beat the spec file.
+      if (PC_SPEC_TYPES.includes(deviceType)) await loadPcSpecs();
       const _ns: Step = hasAdditiveSpecs(m.id) ? "processor" : stepAfterModel;
       setStep(_ns);
       pushHistory(_ns);
@@ -5815,6 +5855,7 @@ export default function Home() {
           const needsMigration = c.items.some((it: CartItem) => it.handoff !== target);
           const migrated = c.items.map((it: CartItem) => ({
             ...it,
+            lineId: it.lineId ?? newLineId(),
             handoff: target,
           }));
           setCartItems(migrated);
@@ -6158,7 +6199,7 @@ export default function Home() {
     return pcSpecsLoadRef.current;
   }, []);
   useEffect(() => {
-    if (deviceType && PC_LAPTOP_TYPES.includes(deviceType)) void loadPcSpecs();
+    if (PC_SPEC_TYPES.includes(deviceType)) void loadPcSpecs();
   }, [deviceType, loadPcSpecs]);
   const promoApplies = !!(promoClaimed && promo?.active && deviceType && (promo.appliesTo === "all" || promo.appliesTo === deviceType) && (!promo.minQuantity || quantity >= promo.minQuantity));
   const promoMultiplier = promoApplies && promo && promo.percent ? 1 + (promo.percent / 100) : 1;
@@ -6496,7 +6537,11 @@ export default function Home() {
   // sum quotes ~nothing and the customer walks. Route to manual review;
   // staff quote by hand. Real values need fresh comps, not guesses.
   const isReviewSpec = useAdditive && (processor as MacSpecOption | null)?.review === true;
-  const isManualQuote = isBelowMinimum || isBrokenNonFunctional || isUnpricedBroken || isUnpricedAdditiveBroken || isReviewSpec || needsMarginReview || isSealedLockedPremium;
+  // A used PC laptop with no spec row never asks chip / RAM / SSD, and its base
+  // is the TOP config's price. Those steps were blank until 2026-12-02, so no
+  // used one was ever auto-quoted; staff quote it once they know the config.
+  const isUnspecdPcLaptop = isPcLaptopFlow && !useAdditive && !!condition && condition.id !== "sealed";
+  const isManualQuote = isBelowMinimum || isBrokenNonFunctional || isUnpricedBroken || isUnpricedAdditiveBroken || isReviewSpec || needsMarginReview || isSealedLockedPremium || isUnspecdPcLaptop;
 
   // Add-to-order mode: append the currently-priced device to an existing offer.
   // NOTE: the append route wants `quote` as the LINE TOTAL (price × qty), and
@@ -6562,6 +6607,11 @@ export default function Home() {
         // locked or activation-failed devices; customers who know their
         // phone's locked recognize the language. Skywalker 2026-05-19.
         body: "We still buy phones for parts — cracked screen, dead display, water damage, won't boot, won't activate. Each one needs a quick photo + IMEI check so we can quote parts value accurately. Send it through chat (or add it to your box) and we'll text you a fair custom offer within the hour — typically $20–200 depending on the model and what's salvageable.",
+      }
+    : isUnspecdPcLaptop
+    ? {
+        title: "We'll price your exact configuration",
+        body: "This laptop comes in many versions, and the processor, memory and storage change what it's worth. Add it to your box and we'll text you to confirm the specs, then send your custom quote within the hour.",
       }
     : needsMarginReview
     ? {
@@ -7191,8 +7241,8 @@ export default function Home() {
             { label: "Condition",    value: condition ? getConditionLabel(condition, deviceType).label : undefined, active: step === "condition", helpId: null as null, onJump: editRow("condition"), show: true },
             // Battery + Charger rows hide on sealed — those steps are
             // skipped in the funnel so showing them as "—" is just noise.
-            { label: "Battery",      value: batteryHealth?.label, active: step === "batteryhealth", helpId: null as null,      onJump: editRow("batteryhealth"), show: macSpecFlow && condition?.id !== "sealed" },
-            { label: "Charger",      value: charger?.label,      active: step === "charger",      helpId: null as null,       onJump: editRow("charger"),      show: macSpecFlow && condition?.id !== "sealed" },
+            { label: "Battery",      value: batteryHealth?.label, active: step === "batteryhealth", helpId: null as null,      onJump: editRow("batteryhealth"), show: (macSpecFlow || isPcLaptopFlow) && condition?.id !== "sealed" },
+            { label: "Charger",      value: charger?.label,      active: step === "charger",      helpId: null as null,       onJump: editRow("charger"),      show: (macSpecFlow || isPcLaptopFlow) && condition?.id !== "sealed" },
             // Brand extras (PS5 disc / drone hours / watch band etc) get
             // one row per answered question, only shown for device types
             // that declare extras in BRAND_EXTRAS.
@@ -7259,7 +7309,7 @@ export default function Home() {
     cartItems.length > 0
       ? cartItems.map(it => ({
           label: it.model,
-          sub: [it.storage, it.condition].filter(Boolean).join(" · "),
+          sub: [it.storage, it.condition, cartSpecText(it)].filter(Boolean).join(" · "),
           price: it.price,
           quantity: it.quantity,
           image: it.image,
@@ -7362,7 +7412,11 @@ export default function Home() {
   const searchResults = (query: string, popPrefix: string, fromHeader: boolean) => {
         if (query.trim().length < 2) return null;
         const q = query.toLowerCase().trim();
-        const hits = collectCatalogHits((label) => label.toLowerCase().includes(q));
+        // The exact name first: only 12 show, and "Galaxy Book" sat behind a
+        // dozen longer names that contain it.
+        const found = collectCatalogHits((label) => label.toLowerCase().includes(q));
+        const isExact = (h: CatalogHit) => h.label.toLowerCase() === q;
+        const hits = [...found.filter(isExact), ...found.filter((h) => !isExact(h))];
         const catFallback = (cat: typeof category): React.ReactNode => ({
           phones: <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3" />,
           tablets: <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 18.75a.75.75 0 000 1.5h3a.75.75 0 000-1.5h-3zM8.625.75A3.375 3.375 0 005.25 4.125v15.75a3.375 3.375 0 003.375 3.375h6.75a3.375 3.375 0 003.375-3.375V4.125A3.375 3.375 0 0015.375.75h-6.75z" />,
@@ -11091,8 +11145,8 @@ export default function Home() {
         </section>
       )}
 
-      {/* STEP: BATTERY HEALTH — additive-spec models, between condition and charger */}
-      {step === "batteryhealth" && page === "home" && model && hasAdditiveSpecs(model.id) && (
+      {/* STEP: BATTERY HEALTH — every laptop (spec'd or not), between condition and charger */}
+      {step === "batteryhealth" && page === "home" && model && (hasAdditiveSpecs(model.id) || isPcLaptopFlow) && (
         <section className="tcc-step-in">
           <div className="max-w-lg md:max-w-3xl lg:max-w-6xl mx-auto px-4 pt-6 pb-8 lg:flex lg:gap-8 lg:items-start">
             {selectionPanel}
@@ -11103,7 +11157,7 @@ export default function Home() {
               </button>
               {selectionPanelMobile}
               <h2 className="text-2xl lg:text-3xl font-extrabold mb-1">Battery Health</h2>
-              <p className="text-[#b8b8b8] text-xs mb-3">{deviceType === "dell" ? <>Check it in <span className="text-[#e6e6e6] font-semibold">Dell Power Manager or Settings &gt; Power &amp; Battery</span></> : <>Check it in <span className="text-[#e6e6e6] font-semibold"> Menu &gt; System Settings &gt; Battery &gt; Battery Health</span></>}</p>
+              <p className="text-[#b8b8b8] text-xs mb-3">{deviceType === "dell" ? <>Check it in <span className="text-[#e6e6e6] font-semibold">Dell Power Manager or Settings &gt; Power &amp; Battery</span></> : isPcLaptopFlow ? <>Check it in <span className="text-[#e6e6e6] font-semibold">your laptop maker&apos;s app (MyASUS, Lenovo Vantage, HP Support Assistant) or Settings &gt; Power &amp; Battery</span></> : <>Check it in <span className="text-[#e6e6e6] font-semibold"> Menu &gt; System Settings &gt; Battery &gt; Battery Health</span></>}</p>
               <div className="tcc-selection-frame">
                 <div className="space-y-2">
                   {BATTERY_HEALTH_OPTIONS.map((b) => (
@@ -11122,8 +11176,8 @@ export default function Home() {
         </section>
       )}
 
-      {/* STEP: CHARGER — additive-spec models, before quote (or extras if present) */}
-      {step === "charger" && page === "home" && model && hasAdditiveSpecs(model.id) && (
+      {/* STEP: CHARGER — every laptop (spec'd or not), before quote (or extras if present) */}
+      {step === "charger" && page === "home" && model && (hasAdditiveSpecs(model.id) || isPcLaptopFlow) && (
         <section className="tcc-step-in">
           <div className="max-w-lg md:max-w-3xl lg:max-w-6xl mx-auto px-4 pt-6 pb-8 lg:flex lg:gap-8 lg:items-start">
             {selectionPanel}
@@ -12425,6 +12479,7 @@ export default function Home() {
                     // missing from the backend".
                     const extrasArr = Object.values(extras).map((x) => x.label).filter(Boolean);
                     const itemSnapshot: CartItem = {
+                      lineId: newLineId(),
                       model: model.label,
                       modelId: model.id,
                       storage: storageText || "N/A",
@@ -12475,20 +12530,12 @@ export default function Home() {
                       deviceType: deviceType ?? undefined,
                     };
                     setCartItems(prev => {
-                      // Dedup includes handoff — same config added as
-                      // local AND as ship stays as TWO cart lines, so a
-                      // continuously bouncing customer doesn't get their
-                      // first choice silently rewritten.
-                      const itemHandoff = itemSnapshot.handoff ?? "local";
-                      // storage fallback MUST match the snapshot's ("N/A"),
-                      // else storage-less devices (consoles/watches/Wi-Fi
-                      // tablets) never dedup → duplicate cart lines instead
-                      // of a quantity bump. (bug fix)
-                      const key = `${model.id}-${storageText || "N/A"}-${condition.label}-${itemHandoff}`;
-                      const existing = prev.find(i => `${i.modelId}-${i.storage}-${i.condition}-${i.handoff ?? "local"}` === key);
-                      // Re-adding the same config + same handoff bumps the
-                      // quantity by 1 and refreshes the price + specs.
-                      if (existing) return prev.map(i => `${i.modelId}-${i.storage}-${i.condition}-${i.handoff ?? "local"}` === key ? { ...itemSnapshot, quantity: i.quantity + 1, image: model.image ?? i.image } : i);
+                      // The very same device at the same price bumps the
+                      // quantity; anything different is its own line
+                      // (cartMergeKey).
+                      const key = cartMergeKey(itemSnapshot);
+                      const at = prev.findIndex(i => cartMergeKey(i) === key);
+                      if (at >= 0) return prev.map((i, n) => n === at ? { ...i, quantity: i.quantity + 1 } : i);
                       return [...prev, itemSnapshot];
                     });
                     setCartBump(b => b + 1);
@@ -12704,7 +12751,7 @@ export default function Home() {
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-bold text-[#00c853] leading-tight">Austin local meetup — paid on the spot</p>
                   <p className="text-[11px] text-[#bdbdbd] mt-1 leading-snug">
-                    <span className="text-white font-semibold">1. Your info</span> (you&apos;re here) → <span className="text-[#888]">2. Payout method</span> → <span className="text-[#888]">3. Pick a meetup window</span>. Typical handoff wraps in under 15 minutes — cash, Zelle, Cash App, or Venmo when you walk away.
+                    <span className="text-white font-semibold">1. Your info</span> (you&apos;re here) → <span className="text-[#888]">2. Payout method</span> → <span className="text-[#888]">3. Set up the meetup</span>. Typical handoff wraps in under 15 minutes — cash, Zelle, Cash App, or Venmo when you walk away.
                   </p>
                 </div>
               </div>
@@ -12736,7 +12783,7 @@ export default function Home() {
                 <input type="email" autoComplete="email" value={email} onChange={(e) => { setEmail(e.target.value); if (emailErr) setEmailErr(null); }} onBlur={(e) => checkEmailField(e.target.value)} required placeholder="Email" className="w-full px-4 py-3.5 tcc-input text-sm" />
                 {emailErr && <p className="text-[12px] mt-1 text-amber-300">{emailErr.message}{emailErr.suggestion && <> <button type="button" onClick={applyEmailSuggestion} className="underline font-semibold text-[#00c853] cursor-pointer">Use it</button></>}</p>}
                 <button type="submit" data-primary-cta className="tcc-button-primary w-full py-4 text-base font-extrabold">Continue As Guest →</button>
-                <p className="text-[11px] text-[#888] text-center mt-1">{!cartNeedsShip ? "Next: choose how you'd like to be paid, then book a meetup window" : <>Next: pick payment method, then enter shipping address for your free <FedExMark /> label</>}</p>
+                <p className="text-[11px] text-[#888] text-center mt-1">{!cartNeedsShip ? "Next: choose how you'd like to be paid, then set up the meetup" : <>Next: pick payment method, then enter shipping address for your free <FedExMark /> label</>}</p>
               </form>
 
               <div className="flex items-center gap-3 my-3"><div className="flex-1 h-px bg-white/10" /><span className="text-[#d4d4d4] text-xs">or</span><div className="flex-1 h-px bg-white/10" /></div>
@@ -12858,7 +12905,7 @@ export default function Home() {
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-bold text-[#00c853] leading-tight">Austin local meetup — choose how you&apos;d like to be paid</p>
                   <p className="text-[11px] text-[#bdbdbd] mt-1 leading-snug">
-                    <span className="text-[#888]">1. Your info ✓</span> → <span className="text-white font-semibold">2. Payout method</span> (you&apos;re here) → <span className="text-[#888]">3. Pick a meetup window</span>. Cash, Zelle, Cash App, Venmo, or BTC — same-day, every option lands in minutes.
+                    <span className="text-[#888]">1. Your info ✓</span> → <span className="text-white font-semibold">2. Payout method</span> (you&apos;re here) → <span className="text-[#888]">3. Set up the meetup</span>. Cash, Zelle, Cash App, Venmo, or BTC — same-day, every option lands in minutes.
                   </p>
                 </div>
               </div>
@@ -13130,9 +13177,9 @@ export default function Home() {
               <div className="mb-4 px-4 py-3 rounded-xl bg-[#00c853]/[0.08] border border-[#00c853]/30 flex items-start gap-3">
                 <svg className="w-5 h-5 shrink-0 text-[#00c853] leading-none mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-bold text-[#00c853] leading-tight">Final step — pick your meetup window</p>
+                  <p className="text-sm font-bold text-[#00c853] leading-tight">Final step — {slotChoices.length > 0 ? "pick your meetup window" : "we'll set up the meetup with you"}</p>
                   <p className="text-[11px] text-[#bdbdbd] mt-1 leading-snug">
-                    <span className="text-[#888]">1. Your info ✓</span> → <span className="text-[#888]">2. Payout method ✓</span> → <span className="text-white font-semibold">3. Pick a meetup window</span>. We&apos;ll text you within minutes to confirm a public spot in Austin — paid on the spot, same day.
+                    <span className="text-[#888]">1. Your info ✓</span> → <span className="text-[#888]">2. Payout method ✓</span> → <span className="text-white font-semibold">{slotChoices.length > 0 ? "3. Pick a meetup window" : "3. Your contact info"}</span>. {slotChoices.length > 0 ? "We'll text you within minutes to confirm a public spot in Austin — paid on the spot, same day." : "We'll text or email you to agree on a time and a public spot in Austin — paid on the spot."}
                   </p>
                 </div>
               </div>
@@ -13461,16 +13508,18 @@ export default function Home() {
                   const liveImei = imeiInput.replace(/\D/g, "") || undefined;
                   const liveImeiWarnings = imeiState === "warn" ? imeiResult?.warnings : undefined;
                   const devicesPayload = cartItems.map((it) => {
-                    // Must match the photo-tab __key (incl. handoff) so each
-                    // cart line's photos attach to the right device. (bug fix)
-                    const key = `${it.modelId}-${it.storage}-${it.condition}-${it.handoff ?? "local"}`;
+                    // Same key as the photo tabs, so each line's photos
+                    // attach to the right device.
+                    const key = cartLineKey(it);
                     return {
                       model: it.model,
                       storage: it.storage,
                       condition: it.condition,
                       quote: it.price * it.quantity,
                       quantity: it.quantity,
-                      photos: liveMap[key] ?? [],
+                      // A one-device order has no tabs: its photos are the
+                      // live ones (they were dropped until 2026-12-02).
+                      photos: liveMap[key] ?? (singleItem ? photoUrls : []),
                       // Pass every captured spec through. /api/lead writes
                       // these as indented lines under each device so the
                       // admin sees chip/RAM/GPU/battery/etc. per item.
@@ -14511,14 +14560,11 @@ export default function Home() {
                 const items = cartItems.map((it, idx) => ({
                   ...it,
                   __idx: idx,
-                  // Include handoff — the cart dedup key does, so two lines that
-                  // differ ONLY by handoff (same device shipped vs local) are
-                  // distinct rows and must NOT share one photo bucket. Must match
-                  // the submit-side key (see liveMap read) exactly. (bug fix)
-                  __key: `${it.modelId}-${it.storage}-${it.condition}-${it.handoff ?? "local"}`,
+                  // Must match the submit-side key (see liveMap read) exactly.
+                  __key: cartLineKey(it),
                   __isSealed: /^(sealed|brand[- ]?new|new in box|nib)$/i.test(it.condition),
                 }));
-                const effective = activePhotoKey || items[0].__key;
+                const effective = items.some((i) => i.__key === activePhotoKey) ? activePhotoKey : items[0].__key;
                 const active = items.find((i) => i.__key === effective) || items[0];
                 const switchTo = (key: string) => {
                   // Snapshot current photos into the leaving tab's slot,
@@ -14550,6 +14596,7 @@ export default function Home() {
                           >
                             <p className="text-[11px] font-bold leading-tight whitespace-nowrap">{it.model}</p>
                             <p className="text-[9px] uppercase tracking-wider opacity-70 mt-0.5">
+                              {cartSpecText(it) && <span className="normal-case">{cartSpecText(it)} · </span>}
                               {it.__isSealed ? "Sealed · no photos needed" : `${count}/3 photos`}
                             </p>
                           </button>
@@ -14568,7 +14615,7 @@ export default function Home() {
               <div>
                 <label className="block text-xs font-medium text-[#e6e6e6] mb-1.5 uppercase tracking-wider">
                   {cartItems.length > 1
-                    ? <>Photos for <span className="text-[#00c853]">{(cartItems.find((it) => `${it.modelId}-${it.storage}-${it.condition}-${it.handoff ?? "local"}` === activePhotoKey)?.model) || cartItems[0].model}</span></>
+                    ? <>Photos for <span className="text-[#00c853]">{(cartItems.find((it) => cartLineKey(it) === activePhotoKey)?.model) || cartItems[0].model}</span></>
                     : <>Device Photos {condition?.id === "broken" || condition?.id === "fair"
                         ? <span className="normal-case text-[12px] text-[#00c853]">— recommended for {condition?.id === "broken" ? "broken" : "worn"} devices to lock in your quote</span>
                         : <span className="normal-case text-[12px]">(optional — up to 3, speeds up payout)</span>}</>}
@@ -16151,6 +16198,7 @@ export default function Home() {
                               <div className="min-w-0 flex-1">
                                 <p className={`text-white font-extrabold ${titleSz} leading-tight`}>{item.model}</p>
                                 <p className={`text-[#c8c8c8] ${subSz} mt-1`}>{item.storage} · {item.condition}</p>
+                                {cartSpecText(item) && <p className={`text-[#c8c8c8] ${subSz}`}>{cartSpecText(item)}</p>}
                               </div>
                               <button onClick={(e) => { e.stopPropagation(); setCartItems(prev => prev.filter((_, idx) => idx !== i)); setCartToast({ model: item.model, price: item.price * item.quantity, kind: "remove" }); setTimeout(() => setCartToast(null), 2400); }} aria-label="Remove from cart" className="text-[#b8b8b8] hover:text-red-400 text-xs font-bold underline-offset-2 hover:underline transition cursor-pointer shrink-0 px-2 py-1.5 -mr-1 -mt-1">Remove</button>
                             </div>

@@ -9,13 +9,15 @@
 // the extraction so every site uses the same logic.
 
 // Comma-aware money parser. Handles "1,250", "$1,250.50", "  $1250  ".
+// The line must START with the figure: "TBD (custom) — submitted $900 for a
+// config we don't auto-quote" is not a $900 quote (2026-12-03).
 // Returns 0 for missing / unparseable input — matches the old contract
 // so call sites can keep treating 0 as "no value".
 export function parseDollarAmount(raw: string | undefined | null): number {
   if (!raw) return 0;
-  const m = String(raw).match(/[\d,]+(?:\.\d+)?/);
+  const m = String(raw).match(/^\s*\$?\s*(\d[\d,]*(?:\.\d+)?)/);
   if (!m) return 0;
-  const n = parseFloat(m[0].replace(/,/g, ""));
+  const n = parseFloat(m[1].replace(/,/g, ""));
   return Number.isFinite(n) ? Math.round(n) : 0;
 }
 

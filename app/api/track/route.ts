@@ -3,6 +3,7 @@ import { rateLimit, clientIp } from "../../lib/rate-limit";
 import { verifyTrackToken } from "../../lib/track-token";
 import { fetchCommsPaged } from "../../lib/mc-comms";
 import { isCustomerLeadPost } from "../../lib/lead-devices";
+import { readTradeState } from "../../lib/trade-state";
 
 const MC_KEY = process.env.MC_API_KEY || "";
 
@@ -173,6 +174,8 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  const trade = readTradeState(messages);
+
   // Pass 2: collect leads matching this contact.
   const leads: TrackedLead[] = [];
   for (const m of messages) {
@@ -207,6 +210,7 @@ export async function POST(req: NextRequest) {
       /---\s*Handoff:\s*SHIPPING/i.test(body) ? "ship" :
       /---\s*Handoff:\s*LOCAL MEETUP/i.test(body) ? "local" : undefined;
     const isShipHandoff = handoffMethod === "ship";
+    const cancelled = trade.isCancelled(m.id) && !["paid", "met", "rejected"].includes(status?.status || "");
     leads.push({
       id: m.id,
       timestamp: m.timestamp,
@@ -214,15 +218,18 @@ export async function POST(req: NextRequest) {
       model: deviceLine?.split(" — ")[1],
       storage: parseField(body, "Storage"),
       condition: parseField(body, "Condition"),
-      quote: parseField(body, "Quote") || parseField(body, "Offer"),
+      // The agreed price once there is one (see lib/trade-state).
+      quote: trade.priceOf(m.id, body),
       payout: parseField(body, "Payout"),
-      status: status?.status || "quote_requested",
+      // A cancelled trade kept its place in the pipeline here. Finished ones
+      // stay finished: staff tidy those away without undoing the sale.
+      status: cancelled ? "cancelled" : status?.status || "quote_requested",
       statusUpdatedAt: status?.timestamp,
       payoutProof: status?.payoutProof,
-      fedexTracking: label?.tracking,
-      fedexLabelUrl: label?.url,
+      fedexTracking: cancelled ? undefined : label?.tracking,
+      fedexLabelUrl: cancelled ? undefined : label?.url,
       fedexService: label?.service,
-      shipExpectingLabel: isShipHandoff && !label,
+      shipExpectingLabel: isShipHandoff && !label && !cancelled,
       handoffMethod,
       fedexState: fedexEvent?.state,
       fedexEventDesc: fedexEvent?.desc,

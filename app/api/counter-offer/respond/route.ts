@@ -160,9 +160,14 @@ export async function POST(req: NextRequest) {
   // admin parser would happily honor on this lead.
   const noteText = (note || "").replace(/[\[\]\n\r]/g, " ").slice(0, 300);
   const markerBody = `[COUNTER-RESPONSE: ${payload.leadId}] response=${response} offer=$${payload.offer} original=$${payload.originalQuote}${noteText ? ` note=${noteText}` : ""}`;
+  // Not saved = not answered. This used to swallow the failure and show
+  // "Accepted", with nothing on the lead for staff to act on. The page keeps
+  // both buttons live on an error, and a retry of an answer that did land is
+  // the idempotent case above.
+  let saved = false;
   if (MC_KEY) {
     try {
-      await fetch(`${MC_API}/api/comms`, {
+      const r = await fetch(`${MC_API}/api/comms`, {
         method: "POST",
         headers: { "x-api-key": MC_KEY, "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -173,10 +178,24 @@ export async function POST(req: NextRequest) {
           tags: ["counter-offer", `response-${response}`],
           priority: "high",
         }),
+        signal: AbortSignal.timeout(15_000),
       });
+      saved = r.ok;
+      if (!saved) reportError("counter-offer.response.marker", new Error(`MC ${r.status}`), { leadId: payload.leadId, critical: false });
     } catch (err) {
       reportError("counter-offer.response.marker", err, { leadId: payload.leadId, critical: false });
     }
+  }
+  const verb = response === "accept" ? "ACCEPTED ✅" : "DECLINED ❌";
+  if (!saved) {
+    // It may have landed after the timeout, and then the retry is a repeat
+    // that alerts nobody. Tell the owner now, as unconfirmed.
+    try {
+      await notifyOwnerSms(`TCC: A customer ${verb} a counter-offer but it may not have saved — Lead ${payload.leadId}, offer $${payload.offer}. Check the lead in admin.`);
+    } catch (err) {
+      reportError("counter-offer.response.owner-alert", err, { leadId: payload.leadId, critical: false });
+    }
+    return NextResponse.json({ error: "We couldn't save your answer just now. Please try again in a minute, or email support@topcashcellular.com." }, { status: 502 });
   }
 
   // Owner alert so staff acts immediately (accepted = move toward paid;
@@ -184,7 +203,6 @@ export async function POST(req: NextRequest) {
   // this route used to roll its own Twilio call, which meant NO alert at all
   // with Twilio dead; the helper emails via Resend (and still tries SMS).
   try {
-    const verb = response === "accept" ? "ACCEPTED ✅" : "DECLINED ❌";
     await notifyOwnerSms(
       `TCC: Counter-offer ${verb} — Lead ${payload.leadId}, offer $${payload.offer} (was $${payload.originalQuote}). ${response === "accept" ? "Move to paid prep." : "Return device free."}${noteText ? ` Their note: "${noteText.slice(0, 200)}"` : ""}`,
     );

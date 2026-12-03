@@ -8,10 +8,9 @@
 // keeps the MC key server-side and gives us a place to rate-limit and
 // validate inputs.
 //
-// localStorage backend: single-browser stub used ONLY when the TCC API
-// fails (e.g. running `next dev` offline). The admin browser sees
-// slots it created locally; customers on other browsers won't see
-// anything. Auto-engaged on fetch error so dev still works.
+// localStorage backend: single-browser stub for `next dev` offline ONLY
+// (DEV_STUB). It used to kick in on the live site too: a window that failed to
+// save went into the staff browser and looked added, and no customer saw it.
 //
 // Public signatures unchanged — callers in app/page.tsx and
 // app/admin/slots/page.tsx don't change.
@@ -58,6 +57,15 @@ export type SlotInput = {
 };
 
 const STORAGE_KEY = "tcc-slots-v1";
+const DEV_STUB = process.env.NODE_ENV !== "production";
+const SIGN_IN = "Not signed in — open /admin and sign in with Google (your session may have expired), then try again.";
+
+// The route's own reason for a failed save, for the staff page.
+async function saveError(r: Response): Promise<Error> {
+  if (r.status === 401) return new Error(SIGN_IN);
+  const d = await r.json().catch(() => null) as { error?: unknown } | null;
+  return new Error(`That didn't save: ${typeof d?.error === "string" ? d.error : `HTTP ${r.status}`}`);
+}
 
 // MC list/create endpoint returns a flat record (no per-booking detail);
 // shared normalizer keeps the Slot shape consistent for UI code.
@@ -123,9 +131,12 @@ export async function listSlots(opts?: { openOnly?: boolean; fromDate?: string }
     const r = await fetch(`/api/slots?${params}`, { cache: "no-store" });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const data = await r.json();
+    // The route answers 200 with an empty list when Mission Control is down.
+    if (data.error || data.mcStatus) throw new Error(`Couldn't load meetup windows (${data.error || `Mission Control ${data.mcStatus}`})`);
     const normalized = ((data.slots as McSlotRecord[]) || []).map(normalizeMcSlot);
     return normalized.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
-  } catch {
+  } catch (e) {
+    if (!DEV_STUB) throw e;
     // Offline fallback — let local dev keep working without MC.
     let slots = readLocal();
     if (opts?.fromDate) slots = slots.filter(s => s.date >= opts.fromDate!);
@@ -141,14 +152,11 @@ export async function addSlot(input: SlotInput): Promise<Slot> {
       headers: adminHeaders(),
       body: JSON.stringify(input),
     });
-    if (r.status === 401) throw new Error("Not signed in — open /admin and sign in with Google (your session may have expired).");
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    if (!r.ok) throw await saveError(r);
     const s = await r.json();
     return normalizeMcSlot(s as McSlotRecord);
   } catch (e) {
-    // If we got 401, surface it — don't silently fall through to the
-    // local stub, since that would mask the auth problem.
-    if (e instanceof Error && /Unauthorized/i.test(e.message)) throw e;
+    if (!DEV_STUB) throw e;
     const slot: Slot = {
       id: genId(),
       date: input.date,
@@ -171,11 +179,10 @@ export async function removeSlot(id: string): Promise<void> {
       method: "DELETE",
       headers: adminHeaders(),
     });
-    if (r.status === 401) throw new Error("Not signed in — open /admin and sign in with Google (your session may have expired).");
-    if (!r.ok && r.status !== 404) throw new Error(`HTTP ${r.status}`);
+    if (!r.ok && r.status !== 404) throw await saveError(r);
     return;
   } catch (e) {
-    if (e instanceof Error && /Unauthorized/i.test(e.message)) throw e;
+    if (!DEV_STUB) throw e;
     writeLocal(readLocal().filter(s => s.id !== id));
   }
 }
@@ -197,6 +204,7 @@ export async function bookSlot(id: string, booking: Omit<Booking, "id" | "booked
     if (!data.ok) return { ok: false, error: data.error || "Booking failed" };
     return { ok: true, booking: data.booking };
   } catch {
+    if (!DEV_STUB) return { ok: false, error: "the connection dropped — please try again." };
     // Offline / fetch-failed fallback — write to local stub so demo
     // and dev keep working.
     const slots = readLocal();
@@ -214,10 +222,7 @@ export async function bookSlot(id: string, booking: Omit<Booking, "id" | "booked
   }
 }
 
-// Backend label for the admin UI to surface which mode it's in. We
-// can't actually know whether the live API is up until we call it —
-// this is purely informational. The reality on every request is
-// "TCC API first, localStorage if the API errors".
+// Backend label for the admin UI (informational).
 export function backendLabel(): string {
-  return "TCC API (server-proxied to MC) — localStorage fallback on error";
+  return DEV_STUB ? "TCC API — localStorage fallback on error (dev only)" : "Mission Control";
 }

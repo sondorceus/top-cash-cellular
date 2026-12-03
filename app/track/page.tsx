@@ -96,6 +96,13 @@ function timeAgo(iso?: string): string {
 }
 
 function ProgressBar({ status, isShip }: { status: string; isShip: boolean }) {
+  if (status === "cancelled") {
+    return (
+      <div className="bg-white/5 border border-white/15 rounded-xl p-4 my-3">
+        <p className="text-[#dcdcdc] text-sm">This trade was cancelled. Changed your mind? <Link href="/" className="text-[#00c853] hover:underline">Get a new quote</Link>.</p>
+      </div>
+    );
+  }
   if (status === "rejected") {
     return (
       <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-4 my-3">
@@ -237,14 +244,14 @@ function TrackInner() {
         body: JSON.stringify({ token }),
       });
       const d = await r.json();
-      if (r.ok && d.found) {
-        setLeads(d.leads || []);
+      if (r.ok) {
+        setLeads(d.found ? d.leads || [] : []);
+        setResolved(true); // a real answer: an empty list means no trades
       } else if (r.status === 401) {
         setError("That tracking link has expired. Request a fresh one below.");
       } else {
-        setLeads([]);
+        setError(d.error && r.status === 429 ? d.error : "We couldn't load your trades just now. Please open the link again in a minute.");
       }
-      setResolved(true);
     } catch {
       setError("Couldn't load your trades — try the link again.");
     } finally {
@@ -263,11 +270,12 @@ function TrackInner() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ contact: input }),
       });
-      if (r.status === 429 || r.status === 400) {
-        const d = await r.json().catch(() => ({}));
-        setError(d.error || "Couldn't send the link — try again.");
-      } else {
+      if (r.ok) {
         setRequested(true);
+      } else {
+        // A server failure used to read as "check your phone or email".
+        const d = r.status < 500 ? await r.json().catch(() => ({})) : {};
+        setError(d.error || "We couldn't send the link just now. Please try again in a minute.");
       }
     } catch {
       setError("Couldn't send the link — try again.");
@@ -418,7 +426,9 @@ function TrackInner() {
                 <p className="text-[#c5c5c5] text-[11px] text-center">
                   {lead.statusUpdatedAt
                     ? `Last update ${timeAgo(lead.statusUpdatedAt)} · ${lead.payout || "TBD"}`
-                    : `Submitted · awaiting first update · ${lead.payout || "TBD"}`}
+                    : lead.status === "cancelled"
+                      ? `Submitted ${timeAgo(lead.timestamp)}`
+                      : `Submitted · awaiting first update · ${lead.payout || "TBD"}`}
                 </p>
               </div>
             ))}

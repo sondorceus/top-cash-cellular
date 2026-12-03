@@ -19,6 +19,8 @@ import { isCustomerLeadPost } from "../../../lib/lead-devices";
 import { fetchCommsRead } from "../../../lib/mc-comms";
 import { rateLimit, clientIp } from "../../../lib/rate-limit";
 import { offerPath } from "../../../lib/offer-link";
+import { readTradeState } from "../../../lib/trade-state";
+import { parseDollarAmount } from "../../../lib/lead-money";
 
 const MC_KEY = process.env.MC_API_KEY || "";
 
@@ -158,6 +160,7 @@ export async function GET(req: NextRequest) {
       labelByLead.set(lid, lblm[2]);
     }
   }
+  const trade = readTradeState(messages);
   for (const m of messages) {
     if (!m.body) continue;
     if (!m.body.includes("[NEW BUYBACK LEAD")) continue;
@@ -170,6 +173,7 @@ export async function GET(req: NextRequest) {
       handoffLine?.includes("ship") ? "ship" :
       handoffLine?.includes("local") ? "local" : undefined;
     const status = statusByLead.get(m.id);
+    const cancelled = trade.isCancelled(m.id) && !["paid", "met", "rejected"].includes(status?.status || "");
     const street = parseField(m.body, "Street");
     const city = parseField(m.body, "City");
     const state = parseField(m.body, "State");
@@ -182,13 +186,14 @@ export async function GET(req: NextRequest) {
       model: parseField(m.body, "Model"),
       storage: parseField(m.body, "Storage"),
       condition: parseField(m.body, "Condition"),
-      quote: parseField(m.body, "Quote"),
+      // The agreed price once there is one (see lib/trade-state).
+      quote: trade.priceOf(m.id, m.body),
       payout: parseField(m.body, "Payout"),
-      status: status?.status || "quote_requested",
+      status: cancelled ? "cancelled" : status?.status || "quote_requested",
       statusAt: status?.at,
       payoutProof: status?.payoutProof,
       handoffMethod,
-      fedexTracking: labelByLead.get(m.id),
+      fedexTracking: cancelled ? undefined : labelByLead.get(m.id),
       address: (street && city && state && zip)
         ? { street, unit: parseField(m.body, "Unit"), city, state, zip }
         : undefined,
@@ -197,10 +202,10 @@ export async function GET(req: NextRequest) {
   // Sort newest first
   trades.sort((a, b) => b.timestamp.localeCompare(a.timestamp));
 
-  const FINISHED = new Set(["paid", "met", "rejected"]);
+  const FINISHED = new Set(["paid", "met", "rejected", "cancelled"]);
   const openCount = trades.filter(t => !FINISHED.has(t.status)).length;
   const paid = trades.filter(t => t.status === "paid" || t.status === "met")
-    .reduce((sum, t) => sum + (parseInt(String(t.quote || "0").replace(/[^0-9]/g, ""), 10) || 0), 0);
+    .reduce((sum, t) => sum + (t.payoutProof?.amount ?? parseDollarAmount(t.quote)), 0);
 
   return NextResponse.json({
     authenticated: true,

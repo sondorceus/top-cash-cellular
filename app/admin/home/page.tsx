@@ -193,7 +193,7 @@ export default function AdminHomePage() {
             {sales ? fmtMoney(sales.profit) : "—"}
           </div>
           <div className="lbl">resale profit</div>
-          <div className="sub">{sales ? `${Math.round(sales.marginPct)}% margin · ${sales.count} sales` : ""}</div>
+          <div className="sub">{sales ? `${Math.round(sales.marginPct * 100)}% margin · ${sales.count} sales` : ""}</div>
         </Link>
       </div>
 

@@ -34,6 +34,8 @@ type Offer = {
   // answered the shared view — no phone / e-mail / address / payout handle /
   // label — and refuses every write, so the page hides its controls.
   redacted?: boolean;
+  // Weeks old (out of Mission Control's live feed): view only.
+  archived?: boolean;
   // The shared view's stand-in for `email` ("j***@gmail.com").
   emailMasked?: string;
   id: string;
@@ -558,10 +560,11 @@ export default function OfferPage({ params }: { params: Promise<{ leadId: string
   // A bare link (no `k`) is a shared quote: the API redacted the private
   // fields and refuses writes, so no control that writes is offered.
   const redacted = !!offer.redacted;
+  const readOnly = redacted || !!offer.archived;
   // Devices are editable on the customer's SIGNED link, up until the trade
   // ships. Editing only changes a customer-facing estimate (final price is
   // set at inspection), so no sign-in gate beyond the link itself.
-  const canEditItems = offer.status === "quote_requested" && !isCancelled && !redacted;
+  const canEditItems = offer.status === "quote_requested" && !isCancelled && !readOnly;
   // We don't price-match MacBooks (owner 2026-12-02; /best-price-guarantee says
   // so too). An order of only MacBooks keeps just the counter offer; a mixed one
   // keeps the form with a note.
@@ -630,6 +633,14 @@ export default function OfferPage({ params }: { params: Promise<{ leadId: string
             <svg aria-hidden="true" className="w-5 h-5 shrink-0 text-[#00c853] mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
             <p className="text-[#bdbdbd] text-xs leading-relaxed">
               <span className="text-white font-semibold">You&apos;re viewing a shared link.</span> Open the link from your confirmation e-mail — or <Link href="/account" className="text-[#00c853] font-semibold hover:underline">sign in</Link> to your account — to see your payout and shipping details or make changes.
+            </p>
+          </div>
+        )}
+
+        {offer.archived && !redacted && !isPaid && !isCancelled && (
+          <div className="bg-white/[0.04] border border-white/15 rounded-2xl p-4 mb-4">
+            <p className="text-[#bdbdbd] text-xs leading-relaxed">
+              <span className="text-white font-semibold">This is an older offer.</span> To change or cancel it, email <a href="mailto:support@topcashcellular.com" className="text-[#00c853] font-semibold hover:underline">support@topcashcellular.com</a>.
             </p>
           </div>
         )}
@@ -968,7 +979,7 @@ export default function OfferPage({ params }: { params: Promise<{ leadId: string
                 {offer.phone
                   ? <p className="text-[#bdbdbd] text-xs flex items-center gap-1.5"><svg aria-hidden="true" className="w-4 h-4 shrink-0 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" /></svg><span>{offer.phone}</span></p>
                   : !isCancelled && !redacted && <p className="text-[#888] text-xs flex items-center gap-1.5"><svg aria-hidden="true" className="w-4 h-4 shrink-0 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" /></svg><span>No phone on file</span></p>}
-                {!isCancelled && !redacted && (
+                {!isCancelled && !readOnly && (
                   <button
                     type="button"
                     onClick={() => { setPhoneDraft(offer.phone || ""); setEditingPhone(true); setPhoneError(""); }}
@@ -988,7 +999,7 @@ export default function OfferPage({ params }: { params: Promise<{ leadId: string
             Submitting posts a [PRICE-MATCH-REQUEST:] marker to MC and
             owner-SMSes staff; the honoring itself runs through the
             existing counter-offer flow. Skywalker 2026-05-22. */}
-        {!isPaid && !isCancelled && !redacted && (
+        {!isPaid && !isCancelled && !readOnly && (
           <div className="bg-white/[0.02] border border-white/8 rounded-2xl p-5 mb-5">
             {pmSubmitted ? (
               <div className="text-center">
@@ -1187,7 +1198,7 @@ export default function OfferPage({ params }: { params: Promise<{ leadId: string
             modals will come later; for now the modify path routes
             through email-staff. The cancel path is real (auth-gated)
             for signed-in owners. */}
-        {!isPaid && !isCancelled && !redacted && (
+        {!isPaid && !isCancelled && !readOnly && (
           <div className="bg-white/[0.02] border border-white/8 rounded-2xl p-5 mb-5">
             <div className="flex items-center justify-between gap-3 flex-wrap mb-3">
               <div className="min-w-0">

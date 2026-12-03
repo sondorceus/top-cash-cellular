@@ -4,6 +4,7 @@ import { notifyOwnerSms } from "../../../lib/owner-sms";
 import { safeEqual } from "../../../lib/admin-auth";
 import { fetchCommsPaged } from "../../../lib/mc-comms";
 import { latestContactUpdates } from "../../../lib/lead-devices";
+import { readTradeState } from "../../../lib/trade-state";
 
 // =========================================================================
 // REAL-TIME FedEx TRACKING WEBHOOK.
@@ -122,7 +123,7 @@ export async function POST(req: NextRequest) {
     phone: latestContactUpdates(messages).get(leadId)?.phone || parseField(leadBody, "Phone"),
     email: parseField(leadBody, "Email"),
     device: parseField(leadBody, "Device")?.split(" — ").slice(-1)[0]?.trim(),
-    quote: parseField(leadBody, "Quote")?.replace(/\s*\(clamped from[^)]*\)/i, "").trim(),
+    quote: readTradeState(messages).priceOf(leadId, leadBody),
     payout: parseField(leadBody, "Payout"),
   };
   const who = customer.name || "A customer";

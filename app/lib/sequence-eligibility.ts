@@ -200,6 +200,9 @@ export function sequenceEligibility(
     if (cs && !/^(sequence|reminder)$/i.test(cs[2])) contacted.add(cs[1]);
     const co = body.match(/\[COUNTER-(?:OFFER|RESPONSE):\s*([\w-]+)\]/i);
     if (co) countered.add(co[1]);
+    // A staff adjustment: same thing, the body's quote is no longer the price.
+    const qa = body.match(/\[QUOTE ADJUSTED:[^\]]*\]\s*\[LEAD:\s*([\w-]+)\]/i);
+    if (qa) countered.add(qa[1]);
     const iu = body.match(/\[ITEM-UPDATE:\s*([\w-]+)\]/i);
     if (iu) itemEdited.add(iu[1]);
     if (/^\[DELIVERY OPTION\]/i.test(body)) {

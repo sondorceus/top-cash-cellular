@@ -10,6 +10,7 @@ import { latestContactUpdates } from "../../../lib/lead-devices";
 import { isNewsletterUnsubbed } from "../../../lib/newsletter-unsub";
 import { newsletterUnsubUrl } from "../../../lib/newsletter-token";
 import { parseDollarQuote, formatDollars } from "../../../lib/sequence-eligibility";
+import { readTradeState } from "../../../lib/trade-state";
 
 // Hourly reminder cron — Skywalker 2026-05-18 "remind 24hr after they
 // get quote to meet/respond/ship, make custom depending on shipping
@@ -77,6 +78,14 @@ const REMIND_AFTER_MS = 24 * 60 * 60 * 1000;
 const REMIND_UNTIL_MS = 7 * 24 * 60 * 60 * 1000;
 // Expiry note goes out inside the last 36h of the lock.
 const EXPIRY_LEAD_MS = 36 * 60 * 60 * 1000;
+// Austin hours a seller may hear from us. The job is hourly and each kind opens
+// at a fixed age, so a 2pm lock's "ends soon" text (36h before) went out at 2am.
+// Every window is longer than the 13 quiet hours, so nothing is lost: the first
+// run after 9am picks it up.
+const SEND_FROM_HOUR = 9;
+const SEND_UNTIL_HOUR = 20;
+const austinHour = (d = new Date()) =>
+  Number(new Intl.DateTimeFormat("en-US", { hour: "2-digit", hourCycle: "h23", timeZone: "America/Chicago" }).format(d));
 // Per-run cap on chat-thread reads (each is a blob list + a few fetches).
 const MAX_CHAT_CHECKS = 20;
 
@@ -376,6 +385,10 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
   const dryRun = req.nextUrl.searchParams.get("dry") === "1";
+  const hour = austinHour();
+  if (!dryRun && (hour < SEND_FROM_HOUR || hour >= SEND_UNTIL_HOUR)) {
+    return NextResponse.json({ ok: true, quietHours: true, hour });
+  }
 
   // Pull a generous slice of MC comms — needs to cover both the lead
   // submission timestamps AND any [REMINDER-SENT]/[REVIEW-USED] markers
@@ -486,6 +499,7 @@ export async function GET(req: NextRequest) {
   // Customer phone edits from the offer page — a reminder must text the
   // number the customer corrected to, not the body's. 2026-09-25.
   const contactUpdates = latestContactUpdates(messages);
+  const trades = readTradeState(messages);
 
   const isDeleted = (id: string) => {
     const del = deletedAt.get(id);
@@ -543,7 +557,11 @@ export async function GET(req: NextRequest) {
     // (the go_unworked watchdog nudges him). Before the TBD/$0 rule the texts
     // read "your iPhone 17 Pro offer (TBD (custom)) is still locked", and a
     // recycle donor got "your quote is still good".
-    const quoteNum = parseDollarQuote(parseField(m.body, "Quote") || "");
+    // The figure itself is the price as it stands now: after an accepted
+    // counter-offer or an adjustment the body still names the old one.
+    const quoteNum = parseDollarQuote(parseField(m.body, "Quote") || "") > 0
+      ? parseDollarQuote(trades.priceOf(m.id || "", m.body))
+      : 0;
     const isGo = /source=go\b/i.test(source);
     // TCPA: text only numbers we have consent for. Main-funnel leads carry
     // "SMS opt-in: YES" when the seller ticked the consent box; ship/mixed

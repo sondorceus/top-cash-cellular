@@ -10,6 +10,16 @@ import { NextRequest, NextResponse } from "next/server";
 const MC_API = "https://missioncontrolsdjg-production.up.railway.app";
 const MC_KEY = process.env.MC_API_KEY || "";
 
+// Austin's clock right now as "YYYY-MM-DDTHH:MM" — compares as text with a
+// window's date + time.
+function austinNow(): string {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Chicago", hourCycle: "h23",
+    year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit",
+  }).formatToParts(new Date()).map((x) => [x.type, x.value]));
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+}
+
 export async function GET(req: NextRequest) {
   if (!MC_KEY) {
     return NextResponse.json(
@@ -47,7 +57,13 @@ export async function GET(req: NextRequest) {
         ? s.booked
         : (Array.isArray(s.bookings) ? s.bookings.length : 0),
     }));
-    return NextResponse.json({ slots });
+    if (open !== "true") return NextResponse.json({ slots });
+    // Customers: not a window that already started today. MC filters by date only.
+    const now = austinNow();
+    return NextResponse.json({
+      slots: slots.filter((s: { date?: unknown; time?: unknown; allDay: boolean }) =>
+        s.allDay || !s.time ? String(s.date) >= now.slice(0, 10) : `${s.date}T${s.time}` > now),
+    });
   } catch (e) {
     return NextResponse.json(
       { slots: [], error: e instanceof Error ? e.message : "MC unreachable" },

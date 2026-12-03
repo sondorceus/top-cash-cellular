@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { parseDollarAmount } from "../lib/lead-money";
 
 // Staff-side device correction panel. Used when the customer's
 // self-reported device doesn't match the unit on the bench (Rudy
@@ -50,9 +51,9 @@ interface ImeiResult {
 }
 
 function parseInitialQuote(raw?: string): string {
-  if (!raw) return "";
-  const n = Number(String(raw).replace(/[^0-9.]/g, ""));
-  return Number.isFinite(n) && n > 0 ? String(Math.round(n)) : "";
+  // First figure only: "$560 (clamped from $900)" seeded $560,900.
+  const n = parseDollarAmount(raw);
+  return n > 0 ? String(n) : "";
 }
 
 // The correction saves a DEVICE price. A single-device lead's `quote` is the

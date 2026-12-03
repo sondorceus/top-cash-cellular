@@ -58,13 +58,17 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
   const date = typeof body.date === "string" ? body.date : "";
-  const time = typeof body.time === "string" ? body.time : "";
+  // "All day" windows have no time; MC stores them with time "" (2026-05-25).
+  // This route used to demand one, so they never saved.
+  const allDay = body.allDay === true;
+  const time = !allDay && typeof body.time === "string" ? body.time : "";
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return NextResponse.json({ error: "date must be YYYY-MM-DD" }, { status: 400 });
-  if (!/^\d{2}:\d{2}$/.test(time)) return NextResponse.json({ error: "time must be HH:MM (24hr)" }, { status: 400 });
+  if (!allDay && !/^\d{2}:\d{2}$/.test(time)) return NextResponse.json({ error: "time must be HH:MM (24hr)" }, { status: 400 });
 
   const payload = {
     date,
     time,
+    allDay,
     label: typeof body.label === "string" ? body.label.replace(/[\[\]]/g, "").slice(0, 80).trim() : undefined,
     capacity: typeof body.capacity === "number" && body.capacity > 0 ? Math.min(20, Math.floor(body.capacity)) : 1,
   };

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { safeEqual } from "../../../lib/admin-auth";
-import { fetchCommsRead } from "../../../lib/mc-comms";
+import { fetchCommsRead, invalidateCommsMemo } from "../../../lib/mc-comms";
 
 // Profit / sales ledger. Mirrors the [NOTE: …] [LEAD: …] pattern other
 // admin endpoints use — every sale is one comms message on Mission
@@ -91,37 +91,8 @@ function parseSaleBody(body: string): Omit<SaleRecord, "id" | "createdAt" | "pro
   };
 }
 
-function rollup(sales: SaleRecord[]): SalesTotals {
-  const t = { count: sales.length, revenue: 0, cost: 0, fees: 0, shipping: 0, profit: 0, marginPct: 0 };
-  for (const s of sales) {
-    t.revenue += s.soldPrice;
-    t.cost += s.cost;
-    t.fees += s.fees;
-    t.shipping += s.shipping;
-    t.profit += s.profit;
-  }
-  t.marginPct = t.revenue > 0 ? t.profit / t.revenue : 0;
-  // Round to 2dp so the wire payload doesn't drag floating-point noise.
-  for (const k of ["revenue", "cost", "fees", "shipping", "profit"] as const) {
-    t[k] = Math.round(t[k] * 100) / 100;
-  }
-  t.marginPct = Math.round(t.marginPct * 10000) / 10000;
-  return t;
-}
-
-export async function GET(req: NextRequest) {
-  if (!checkAuth(req)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-  // Full history, archive included (2026-09-26): the ledger used to be one
-  // newest-5000 slice, so older [SALE] rows silently left the all-time
-  // totals as the feed grew. Incomplete read → 502, never a partial total.
-  const read = await fetchCommsRead({ apiKey: MC_KEY, pageSize: 5000, maxPages: 6, includeArchive: true, memoMs: 30_000 });
-  if (!read.complete || read.messages.length === 0) {
-    return NextResponse.json({ error: "MC unavailable — ledger not loaded (a partial read would show wrong totals)." }, { status: 502 });
-  }
-  const messages: { id: string; body?: string; timestamp: string }[] = read.messages;
-
+// Every live row, newest sale first.
+function ledgerRows(messages: { body?: string; timestamp: string }[]): SaleRecord[] {
   // First pass: tombstones — the newest [DELETED-SALE] per id. Time-aware
   // (2026-09-26): a tombstone hides only [SALE] rows written before it, so
   // the payout panel's deterministic `sale-lead-<leadId>` row can be deleted
@@ -152,12 +123,46 @@ export async function GET(req: NextRequest) {
     if (!prev || m.timestamp > prev.timestamp) byId.set(id, { sale, timestamp: m.timestamp });
   }
 
-  const sales = Array.from(byId.values())
+  return Array.from(byId.values())
     .map((v) => v.sale)
     // Newest sale-date first; ties broken by createdAt so the most
     // recently logged entry sits on top.
     .sort((a, b) => (b.saleDate.localeCompare(a.saleDate)) || (b.createdAt.localeCompare(a.createdAt)));
+}
 
+const readLedger = (memoMs: number) =>
+  fetchCommsRead({ apiKey: MC_KEY, pageSize: 5000, maxPages: 6, includeArchive: true, memoMs });
+
+function rollup(sales: SaleRecord[]): SalesTotals {
+  const t = { count: sales.length, revenue: 0, cost: 0, fees: 0, shipping: 0, profit: 0, marginPct: 0 };
+  for (const s of sales) {
+    t.revenue += s.soldPrice;
+    t.cost += s.cost;
+    t.fees += s.fees;
+    t.shipping += s.shipping;
+    t.profit += s.profit;
+  }
+  t.marginPct = t.revenue > 0 ? t.profit / t.revenue : 0;
+  // Round to 2dp so the wire payload doesn't drag floating-point noise.
+  for (const k of ["revenue", "cost", "fees", "shipping", "profit"] as const) {
+    t[k] = Math.round(t[k] * 100) / 100;
+  }
+  t.marginPct = Math.round(t.marginPct * 10000) / 10000;
+  return t;
+}
+
+export async function GET(req: NextRequest) {
+  if (!checkAuth(req)) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  // Full history, archive included (2026-09-26): the ledger used to be one
+  // newest-5000 slice, so older [SALE] rows silently left the all-time
+  // totals as the feed grew. Incomplete read → 502, never a partial total.
+  const read = await readLedger(30_000);
+  if (!read.complete || read.messages.length === 0) {
+    return NextResponse.json({ error: "MC unavailable — ledger not loaded (a partial read would show wrong totals)." }, { status: 502 });
+  }
+  const sales = ledgerRows(read.messages);
   return NextResponse.json({ sales, totals: rollup(sales) });
 }
 
@@ -171,7 +176,7 @@ export async function POST(req: NextRequest) {
   } catch {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
-  const device = clean(payload.device, 80);
+  let device = clean(payload.device, 80);
   if (!device) {
     return NextResponse.json({ error: "device required" }, { status: 400 });
   }
@@ -180,7 +185,7 @@ export async function POST(req: NextRequest) {
   // {4,96}: the payout panel's `sale-lead-<MC message id>` must fit, or it
   // would silently fall back to a random id and re-saves would duplicate.
   const id = typeof payload.id === "string" && /^[\w-]{4,96}$/.test(payload.id) ? payload.id : genId();
-  const platform = clean(payload.platform, 40) || "Other";
+  let platform = clean(payload.platform, 40) || "Other";
   // Money fields must be finite and ≥ 0 (2026-09-26): a stray "-" or "abc"
   // used to land as a negative or as 0 and flip the ledger totals.
   const money = (v: unknown, label: string): number | string => {
@@ -198,16 +203,25 @@ export async function POST(req: NextRequest) {
   if (typeof badAmount === "string") {
     return NextResponse.json({ error: badAmount }, { status: 400 });
   }
-  const soldPrice = amounts.soldPrice as number;
+  let soldPrice = amounts.soldPrice as number;
   const cost = amounts.cost as number;
-  const fees = amounts.fees as number;
-  const shipping = amounts.shipping as number;
-  const saleDate = (() => {
+  let fees = amounts.fees as number;
+  let shipping = amounts.shipping as number;
+  let saleDate = (() => {
     const s = clean(payload.saleDate, 10);
     return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : new Date().toISOString().slice(0, 10);
   })();
   const leadId = clean(payload.leadId, 60) || "";
-  const note = clean(payload.note, 240);
+  let note = clean(payload.note, 240);
+
+  // Mark Paid / Met logs the buy with sold price 0. If that row already has
+  // its resale (paid changed to met later, say), it only updates the cost:
+  // rewriting the row would wipe the sale.
+  if (payload.buyOnly === true) {
+    const read = await readLedger(0);
+    const sold = ledgerRows(read.messages).find((s) => s.id === id && s.soldPrice > 0);
+    if (sold) ({ device, platform, soldPrice, fees, shipping, saleDate, note } = { ...sold, note: sold.note || note });
+  }
 
   // Body shape: tag on its own line, then `Key: value` rows. The GET
   // parser keys off line-anchored `KEY:` so the order doesn't matter,
@@ -239,6 +253,7 @@ export async function POST(req: NextRequest) {
       }),
     });
     if (!r.ok) return NextResponse.json({ error: `MC HTTP ${r.status}` }, { status: 502 });
+    invalidateCommsMemo(); // the page re-reads the ledger right after this
     const profit = +(soldPrice - cost - fees - shipping).toFixed(2);
     return NextResponse.json({
       ok: true,

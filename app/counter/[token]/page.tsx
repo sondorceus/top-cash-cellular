@@ -13,6 +13,7 @@
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { imageForModel } from "../../lib/device-images";
+import { isBonusLine } from "../../lib/counter-bonus";
 
 type Decoded = {
   leadId: string;
@@ -161,6 +162,7 @@ export default function CounterOfferPage({ params }: { params: Promise<{ token: 
   // show. Present it as a clean confirm-and-get-paid, not a reduction.
   const items = decoded.items ?? [];
   const isMulti = items.length > 1;
+  const deviceN = items.filter((it) => !isBonusLine(it.device)).length;
   const deductions = decoded.deductions ?? [];
   const isItemized = !isMulti && deductions.length > 0;
   const dedTotal = deductions.reduce((s, d) => s + d.amount, 0);
@@ -174,7 +176,7 @@ export default function CounterOfferPage({ params }: { params: Promise<{ token: 
           <span>Top Cash Cellular</span>
         </Link>
 
-        <h1 className="text-3xl font-bold mb-2">{isMulti ? `Your itemized offer — ${items.length} devices` : isItemized ? "Your itemized offer" : isFinal ? "Your final offer" : "Your revised offer"}</h1>
+        <h1 className="text-3xl font-bold mb-2">{isMulti ? `Your itemized offer — ${deviceN} devices` : isItemized ? "Your itemized offer" : isFinal ? "Your final offer" : "Your revised offer"}</h1>
         <p className="text-[#bdbdbd] text-sm mb-6">{isMulti
           ? "We inspected all the devices in your order and put together one honest, itemized offer. Here's the price on each — every deduction spelled out. One approval pays out the whole order."
           : isItemized
@@ -203,14 +205,16 @@ export default function CounterOfferPage({ params }: { params: Promise<{ token: 
                     <span className="text-[13px] text-[#ff8a80] font-semibold whitespace-nowrap">− ${d.amount.toLocaleString()}</span>
                   </div>
                 ))}
-                <div className="flex items-center justify-between pl-14 mt-1.5">
-                  <span className="text-xs text-[#8a8a8a]">Device total</span>
-                  <span className="text-[15px] text-[#00c853] font-bold">${itemTotal(it).toLocaleString()}</span>
-                </div>
+                {!isBonusLine(it.device) && (
+                  <div className="flex items-center justify-between pl-14 mt-1.5">
+                    <span className="text-xs text-[#8a8a8a]">Device total</span>
+                    <span className="text-[15px] text-[#00c853] font-bold">${itemTotal(it).toLocaleString()}</span>
+                  </div>
+                )}
               </div>
             ))}
             <div className="flex items-center justify-between pt-4">
-              <span className="text-white font-extrabold">Order total <span className="text-[#8a8a8a] font-normal text-sm">· {items.length} items</span></span>
+              <span className="text-white font-extrabold">Order total <span className="text-[#8a8a8a] font-normal text-sm">· {deviceN} devices</span></span>
               <span className="text-3xl text-[#00c853] font-extrabold">${decoded.offer.toLocaleString()}</span>
             </div>
           </div>

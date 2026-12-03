@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { parseDollarAmount } from "../../lib/lead-money";
 
 // Profit / sales ledger. Each row is one resold device — we log what
 // we paid, what we sold it for, and the platform fees + shipping eaten
@@ -49,8 +50,9 @@ interface LeadLite {
   model?: string;
   storage?: string;
   carrier?: string;
-  payout?: string;
+  quote?: string;
   totalPayout?: number;
+  payoutConfirmation?: { amount?: number };
 }
 
 // Common platforms — operator can still type "Other" + free-text;
@@ -206,7 +208,8 @@ export default function ProfitPage() {
   const ensureLeadIndex = useCallback(async () => {
     if (leadIndex) return leadIndex;
     try {
-      const r = await fetch("/api/admin/leads", { headers: token ? { "x-admin-token": token } : {}, cache: "no-store" });
+      // view=all: a paid lead is usually out of the active list by resale time.
+      const r = await fetch("/api/admin/leads?view=all", { headers: token ? { "x-admin-token": token } : {}, cache: "no-store" });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       const j = await r.json();
       const idx = new Map<string, LeadLite>();
@@ -218,14 +221,23 @@ export default function ProfitPage() {
     }
   }, [leadIndex, token]);
 
+  // Mark Paid already logged this lead's cost as a row waiting for its sale.
+  // Logging the resale as a new row counted that cost twice, so fill in the
+  // waiting one instead. (filledId: the row just filled, until the re-read
+  // shows its sale.)
+  const [filledId, setFilledId] = useState("");
+  const leadRows = !editingId && leadId.trim() ? (data?.sales ?? []).filter((s) => s.leadId === leadId.trim()) : [];
+  const waitingRow = leadRows.find((s) => s.soldPrice === 0 && s.id !== filledId);
+  const costLogged = !waitingRow && leadRows.some((s) => s.cost > 0);
+
   // When leadId changes, look up the lead. Debounce 250ms so we don't
-  // thrash the index check on every keystroke. Only fires when the
-  // typed string matches the lead-… shape — random text leaves the
-  // form alone.
+  // thrash the index check on every keystroke. Only fires once the typed
+  // string is as long as a real lead id ("mpax1234-ab12cd"). This used to
+  // want a "lead-" prefix no id has, so it never matched anything.
   useEffect(() => {
     const id = leadId.trim();
     if (!id) { setLeadMatch({ status: "idle" }); return; }
-    if (!/^lead-[\w-]+$/i.test(id)) { setLeadMatch({ status: "miss" }); return; }
+    if (!/^[\w-]{8,60}$/.test(id)) { setLeadMatch({ status: "idle" }); return; }
     setLeadMatch({ status: "loading" });
     const t = setTimeout(async () => {
       const idx = await ensureLeadIndex();
@@ -237,10 +249,12 @@ export default function ProfitPage() {
       // already typed. If device or cost is set, the operator already
       // made a deliberate choice and overriding would feel rude.
       setDevice((prev) => prev || formatLeadDevice(lead));
-      setCost((prev) => prev || formatLeadCost(lead));
+      // One payout can cover several devices. Once a resale carries its cost,
+      // filling it in again would count the money twice.
+      if (!costLogged) setCost((prev) => prev || formatLeadCost(lead));
     }, 250);
     return () => clearTimeout(t);
-  }, [leadId, ensureLeadIndex]);
+  }, [leadId, ensureLeadIndex, costLogged]);
 
   const resetForm = () => {
     setDevice(""); setSoldPrice(""); setCost(""); setFees(""); setShipping("");
@@ -276,20 +290,23 @@ export default function ProfitPage() {
         body: JSON.stringify({
           // When editing, supplying the same id replaces the row —
           // server treats latest [SALE: id] as authoritative.
-          ...(editingId ? { id: editingId } : {}),
+          ...(editingId || waitingRow ? { id: editingId || waitingRow?.id } : {}),
           device: device.trim(),
           platform,
           soldPrice: Number(soldPrice),
-          cost: Number(cost) || 0,
+          // A blank cost keeps the one logged at payout.
+          cost: waitingRow && !cost.trim() ? waitingRow.cost : Number(cost) || 0,
           fees: Number(fees) || 0,
           shipping: Number(shipping) || 0,
           saleDate,
           leadId: leadId.trim() || undefined,
-          note: note.trim() || undefined,
+          // Blank keeps the payout note (IMEI / serial) on the waiting row.
+          note: note.trim() || waitingRow?.note || undefined,
         }),
       });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
+      if (waitingRow) setFilledId(waitingRow.id);
       resetForm();
       setError(null);
       await fetchSales();
@@ -816,18 +833,28 @@ export default function ProfitPage() {
               <input
                 value={leadId}
                 onChange={(e) => setLeadId(e.target.value)}
-                placeholder="lead-xxxx — auto-fills device + cost"
+                placeholder="Lead ID: fills in device + cost"
                 className="w-full bg-black/40 border border-white/15 rounded-lg px-3 py-2 text-sm font-mono"
               />
               {/* Match feedback — tells the operator we found the
                   lead and what we pre-filled. Stays silent until the
-                  user starts typing a lead-… id. */}
+                  user has typed something as long as an id. */}
               {leadMatch.status === "loading" && (
                 <div className="text-[10px] text-[#888] mt-1">looking up…</div>
               )}
               {leadMatch.status === "matched" && leadMatch.lead && (
                 <div className="text-[10px] text-[#00c853] mt-1">
                   ✓ {leadMatch.lead.name || "lead"} · {formatLeadDevice(leadMatch.lead) || "unspecified device"} · ${formatLeadCost(leadMatch.lead) || "0"}
+                </div>
+              )}
+              {waitingRow && (
+                <div className="text-[10px] text-cyan-200 mt-1">
+                  The buy is already logged (cost ${money(waitingRow.cost)}). This fills in its sale instead of adding a second cost.
+                </div>
+              )}
+              {costLogged && (
+                <div className="text-[10px] text-cyan-200 mt-1">
+                  What we paid on this lead is already on another sale. Leave cost blank unless this device cost extra.
                 </div>
               )}
               {leadMatch.status === "miss" && leadId.trim() && (
@@ -1200,18 +1227,15 @@ function startOfTodayMs(): number {
 // fall back from device → model so the badge isn't empty when one of
 // them is missing.
 function formatLeadDevice(l: LeadLite): string {
-  const parts = [l.device || l.model, l.storage, l.carrier].filter(Boolean);
+  // `device` is the category ("iphone"); the name is in `model`.
+  const parts = [l.model || l.device, l.storage, l.carrier].filter(Boolean);
   return parts.join(" ").trim();
 }
 
-// Pull a numeric payout from the lead. `totalPayout` is already a
-// number (multi-device sum); `payout` is a free-text "$155" string —
-// strip everything but digits + dot to handle either shape.
+// What the device cost us: the amount recorded at payout, else the price on
+// the lead. Never `payout`, the method line ("Zelle: 512…"): its digits are a
+// phone number.
 function formatLeadCost(l: LeadLite): string {
-  if (typeof l.totalPayout === "number" && l.totalPayout > 0) return l.totalPayout.toFixed(2);
-  if (l.payout) {
-    const n = Number(String(l.payout).replace(/[^0-9.]/g, ""));
-    if (Number.isFinite(n) && n > 0) return n.toFixed(2);
-  }
-  return "";
+  const n = l.payoutConfirmation?.amount || l.totalPayout || parseDollarAmount(l.quote);
+  return n > 0 ? n.toFixed(2) : "";
 }

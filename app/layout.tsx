@@ -65,7 +65,11 @@ export const metadata: Metadata = {
   // set its own — which pointed all 167 /sell/[slug] pages and /bulk at
   // the homepage, telling Google the whole programmatic surface was
   // duplicate content. Canonicals belong on the pages. 2026-08-20.
+  // "./" is not that: it resolves to the route being rendered, so a page with
+  // none of its own (the homepage is a client component and can't have one)
+  // points at itself, without the ad and ?q= variants.
   metadataBase: new URL("https://topcashcellular.com"),
+  alternates: { canonical: "./" },
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,

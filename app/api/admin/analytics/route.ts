@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { safeEqual } from "../../../lib/admin-auth";
 import { extractLeadValueFromBody } from "../../../lib/lead-money";
 import { fetchCommsRead } from "../../../lib/mc-comms";
+import { duplicatesFromComms } from "../../../lib/lead-dupes";
 
 const MC_API = "https://missioncontrolsdjg-production.up.railway.app";
 const MC_KEY = process.env.MC_API_KEY || "";
@@ -110,6 +111,9 @@ export async function GET(req: NextRequest) {
     }
   }
   const deletedLeads = new Set(Array.from(tombByLead.entries()).filter(([, t]) => t.deleted).map(([id]) => id));
+  // A seller re-submitting the same device is one trade. The leads page folds
+  // those posts; counting them here made the two pages disagree.
+  const dupes = duplicatesFromComms(messages);
 
   // Walk leads, bucket per-hour for the last 7 days
   const now = Date.now();
@@ -132,7 +136,7 @@ export async function GET(req: NextRequest) {
   let internalSkipped = 0;
   for (const m of messages) {
     if (!m.body || !m.body.includes("[NEW BUYBACK LEAD")) continue;
-    if (deletedLeads.has(m.id)) continue;
+    if (deletedLeads.has(m.id) || dupes.has(m.id)) continue;
     if (internalView !== "show" && isInternalLead(m.body)) {
       internalSkipped++;
       continue;

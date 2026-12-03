@@ -115,8 +115,14 @@ export async function POST(req: NextRequest) {
   if ((body.phone != null && typeof body.phone !== "string") || (body.email != null && typeof body.email !== "string")) {
     return NextResponse.json({ ok: false, error: "Phone number and email must be text." }, { status: 400 });
   }
-  const { name, email, phone, devices, handoffMethod, fedexLabel, leadId } = body;
-  let { payout } = body;
+  const { email, phone, devices, handoffMethod, fedexLabel, leadId } = body;
+  // Everything below lands in an email from our own domain, so text fields
+  // are text, one line and short. `quote` in particular was printed as sent:
+  // a string there was anyone's markup in our confirmation.
+  const line = (v: unknown, max: number): string | undefined =>
+    typeof v === "string" || typeof v === "number" ? String(v).replace(/\s+/g, " ").trim().slice(0, max) || undefined : undefined;
+  const name = line(body.name, 60);
+  let payout = line(body.payout, 160);
   // Coupon/referral bonus ($) applied at submission — surfaced as its own
   // line in the receipt breakdown. 0 means none and the line is hidden.
   // Skywalker 2026-05-19.
@@ -179,13 +185,21 @@ export async function POST(req: NextRequest) {
     payout = "Cash App";
   }
   // Single-device fields fall back when no `devices` array is present.
-  let { model, storage, condition, quote } = body;
+  let model = line(body.model, 120);
+  let storage = line(body.storage, 60);
+  let condition = line(body.condition, 80);
+  let quote = Math.max(0, Number(body.quote) || 0);
   // Multi-device confirmation — collapse to a single visible "device"
   // row (the headline) and override the offer total. Skywalker 2026-05-17:
   // "when I submit it only shows 1 device on both the page confirmation
   // and on email it should reflect multiple".
-  const deviceArr: Array<{ model?: string; storage?: string; condition?: string; carrier?: string; quote?: number; quantity?: number; promoCode?: unknown; weeklyPromo?: unknown }> =
-    Array.isArray(devices) ? devices : [];
+  const unitCount = (v: unknown) => Math.min(50, Math.max(1, Math.round(Number(v)) || 1));
+  const deviceArr: Array<{ model?: string; storage?: string; condition?: string; carrier?: string; quote: number; quantity: number; handoff?: unknown; promoCode?: unknown; weeklyPromo?: unknown }> =
+    (Array.isArray(devices) ? devices.slice(0, 50) : []).filter((d) => d && typeof d === "object").map((d) => ({
+      model: line(d.model, 120), storage: line(d.storage, 60), condition: line(d.condition, 80), carrier: line(d.carrier, 40),
+      quote: Math.max(0, Number(d.quote) || 0), quantity: unitCount(d.quantity),
+      handoff: d.handoff, promoCode: d.promoCode, weeklyPromo: d.weeklyPromo,
+    }));
   const isMulti = deviceArr.length > 1;
   // Never email a dollar figure above the device's authoritative ceiling.
   // This route trusts the client body and /api/lead's tamper clamp doesn't
@@ -219,17 +233,16 @@ export async function POST(req: NextRequest) {
     // server-quote-cap.ts): no promo widens it — the page never sweetens a $0
     // quote — so the emailed figure takes the "custom quote" path.
     const unit = cap === 0 ? 0 : widenUnitCap(cap, validPromoCode(promoCode), weekly, promoRoom({ model: m, storage: s, condition: c }));
-    const allowed = unit * Math.min(50, Math.max(1, Math.round(Number(qty)) || 1));
+    const allowed = unit * unitCount(qty);
     return lineQuote > allowed + 5 ? allowed : lineQuote;
   };
   const weeklyByLine = weeklyPromoTerms(deviceArr);
   for (const [i, d] of deviceArr.entries()) {
-    const q = Number(d.quote) || 0;
-    if (q > 0) d.quote = await clampLine(d.model, d.storage, d.condition, q, d.quantity ?? 1, d.carrier, d.promoCode, weeklyByLine[i]);
+    if (d.quote > 0) d.quote = await clampLine(d.model, d.storage, d.condition, d.quote, d.quantity, d.carrier, d.promoCode, weeklyByLine[i]);
   }
-  if (deviceArr.length === 0 && (Number(quote) || 0) > 0) {
+  if (deviceArr.length === 0 && quote > 0) {
     const weekly = weeklyPromoTerms([{ model, quantity: body.quantity, weeklyPromo: body.weeklyPromo }])[0];
-    quote = await clampLine(model, storage, condition, Number(quote), body.quantity ?? 1, undefined, body.promoCode, weekly);
+    quote = await clampLine(model, storage, condition, quote, body.quantity ?? 1, undefined, body.promoCode, weekly);
   }
   // The saved lead is the offer of record, and /api/lead capped it with the
   // chip/RAM the funnel sent. This body carries neither, so a MacBook line
@@ -242,11 +255,11 @@ export async function POST(req: NextRequest) {
   if (lead) {
     let leftCents = Math.max(0, Math.round((lead.quote - lead.bonus) * 100));
     for (const d of deviceArr) {
-      const qCents = Math.max(0, Math.round((Number(d.quote) || 0) * 100));
+      const qCents = Math.round(d.quote * 100);
       if (qCents > leftCents) d.quote = leftCents / 100;
       leftCents -= Math.min(qCents, leftCents);
     }
-    if (deviceArr.length === 0 && Math.round((Number(quote) || 0) * 100) > leftCents) quote = leftCents / 100;
+    if (deviceArr.length === 0 && Math.round(quote * 100) > leftCents) quote = leftCents / 100;
   } else if (unbounded) {
     // No verified lead to bound it (MC unreadable, lead not in the newest
     // 500, or no leadId): a figure nothing server-side bounds is no locked
@@ -263,7 +276,7 @@ export async function POST(req: NextRequest) {
     // undefined → $0 → a false "Custom quote — coming within the hour" on a
     // device we actually priced. Now any non-empty devices[] is summed.
     // d.quote is already the line total (price × qty); do NOT re-multiply.
-    quote = deviceArr.reduce((s, d) => s + (Number(d.quote) || 0), 0);
+    quote = deviceArr.reduce((s, d) => s + d.quote, 0);
     if (isMulti) {
       model = `${deviceArr.length} devices`;
       storage = "Multiple";
@@ -277,11 +290,19 @@ export async function POST(req: NextRequest) {
       condition = condition ?? d0.condition;
     }
   }
+  model = model || "your device";
   // Device offer + coupon bonus = offer total. The big headline number
   // shows the TOTAL the customer walks away with; the breakdown rows
   // itemize device subtotal / coupon / free shipping below it.
-  const deviceSubtotal = Number(quote) || 0;
+  const deviceSubtotal = quote;
   const offerTotal = deviceSubtotal + couponBonus;
+  // Units on a one-line order ("Device: iPhone 16 Pro ×2"). Lists show their own.
+  const unitsN = isMulti ? 1 : deviceArr.length ? deviceArr[0].quantity : unitCount(body.quantity);
+  // What goes in the box: only the shipped lines of a mixed order, and every
+  // unit of them. The packing tips told a seller with one phone to ship and
+  // one to hand over to pack both.
+  const shipLines = isMixed ? deviceArr.filter((d) => d.handoff === "ship") : deviceArr;
+  const boxCount = shipLines.length ? shipLines.reduce((s, d) => s + d.quantity, 0) : unitsN;
   // Pending / manual-quote leads (inquiry-only devices like Intel MacBooks,
   // below-minimum, broken) submit with a $0 total — there is no instant
   // number yet. Without this flag the email/SMS told the customer their
@@ -302,7 +323,7 @@ export async function POST(req: NextRequest) {
   const esc = (v: unknown) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   const hName = esc(name || "there");
   const hNameNA = esc(name || "N/A");
-  const hModel = esc(model);
+  const hModel = `${esc(model)}${unitsN > 1 ? ` ×${unitsN}` : ""}`;
   const hStorage = esc(storage || "N/A");
   const hCondition = esc(condition);
   const hPayout = esc(payout);
@@ -318,7 +339,7 @@ export async function POST(req: NextRequest) {
     // this contact's, so no unverified email carries a real offer number.
     // Otherwise (no leadId, MC unreadable, lead not found) a timestamp.
     const offerNum = formatOfferNumber(lead && typeof leadId === "string" ? leadId : "") || Date.now().toString(36).toUpperCase();
-    const offerDate = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+    const offerDate = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'America/Chicago' });
     // Digits-only phone for the /track URL query string. The button prefills
     // EMAIL (this message arrived by email, so the magic link /track sends
     // lands in the same inbox); phone only if there's somehow no email.
@@ -373,7 +394,7 @@ ${isPending ? `<div style="font-size:10px;color:#00c853;text-transform:uppercase
 ${!isMulti && mailDeviceImg(model, 104) ? `<tr><td style="padding:18px 24px 2px;text-align:center;border-bottom:1px solid rgba(255,255,255,0.08)"><div style="display:inline-block">${mailDeviceImg(model, 104)}</div></td></tr>` : ""}
 <tr><td style="padding:16px 24px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-${isMulti ? deviceArr.map((d) => { const thumb = mailDeviceImg(d.model, 44); return `<tr><td style="padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.06)"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>${thumb ? `<td width="56" valign="middle" style="padding:0 12px 0 0">${thumb}</td>` : ""}<td style="padding:0" valign="middle"><div style="color:#fff;font-size:13px;font-weight:700;line-height:1.3">${esc(d.model || "—")}</div><div style="color:#888;font-size:11px;margin-top:2px">${[esc(d.storage), esc(d.condition)].filter(Boolean).join(" · ")}${d.quantity && d.quantity > 1 ? ` · ×${d.quantity}` : ""}</div></td><td style="text-align:right;padding:0" valign="middle"><div style="color:#00c853;font-size:14px;font-weight:800">$${Number(d.quote) || 0}</div></td></tr></table></td></tr>`; }).join("") : `
+${isMulti ? deviceArr.map((d) => { const thumb = mailDeviceImg(d.model, 44); return `<tr><td style="padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.06)"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>${thumb ? `<td width="56" valign="middle" style="padding:0 12px 0 0">${thumb}</td>` : ""}<td style="padding:0" valign="middle"><div style="color:#fff;font-size:13px;font-weight:700;line-height:1.3">${esc(d.model || "—")}</div><div style="color:#888;font-size:11px;margin-top:2px">${[esc(d.storage), esc(d.condition)].filter(Boolean).join(" · ")}${d.quantity > 1 ? ` · ×${d.quantity}` : ""}${isMixed ? (d.handoff === "ship" ? " · ship" : " · local meetup") : ""}</div></td><td style="text-align:right;padding:0" valign="middle"><div style="color:#00c853;font-size:14px;font-weight:800">${d.quote > 0 ? `$${d.quote}` : "Custom quote"}</div></td></tr></table></td></tr>`; }).join("") : `
 <tr><td style="padding:8px 0;color:#888;font-size:13px;border-bottom:1px solid rgba(255,255,255,0.06)">Device</td><td style="padding:8px 0;color:#fff;font-size:13px;text-align:right;border-bottom:1px solid rgba(255,255,255,0.06);font-weight:600">${hModel}</td></tr>
 <tr><td style="padding:8px 0;color:#888;font-size:13px;border-bottom:1px solid rgba(255,255,255,0.06)">Storage</td><td style="padding:8px 0;color:#fff;font-size:13px;text-align:right;border-bottom:1px solid rgba(255,255,255,0.06)">${hStorage}</td></tr>
 <tr><td style="padding:8px 0;color:#888;font-size:13px;border-bottom:1px solid rgba(255,255,255,0.06)">Condition</td><td style="padding:8px 0;color:#fff;font-size:13px;text-align:right;border-bottom:1px solid rgba(255,255,255,0.06)">${hCondition}</td></tr>`}
@@ -468,14 +489,14 @@ ${mailButton(fedexLabel.url, "Download label PDF", "green")}
 </div>
 </td></tr>
 </table>
-${deviceArr.length > 1 ? `
+${boxCount > 1 ? `
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:rgba(255,180,40,0.08);border:1px solid rgba(255,180,40,0.40);border-radius:12px;margin-top:14px">
 <tr>
 <td valign="top" style="padding:14px 0 14px 16px;width:36px;font-size:22px;line-height:1">📦</td>
 <td style="padding:14px 16px 14px 8px">
-<div style="font-size:14px;color:#fff;font-weight:800;margin-bottom:4px;line-height:1.3">Pack ALL ${deviceArr.length} devices in ONE box</div>
+<div style="font-size:14px;color:#fff;font-weight:800;margin-bottom:4px;line-height:1.3">Pack ${isMixed ? `the ${boxCount} devices you&#39;re shipping` : `ALL ${boxCount} devices`} in ONE box</div>
 <div style="font-size:12px;color:#e6c89a;line-height:1.55">
-One label covers the entire package — you don&#39;t need ${deviceArr.length} separate boxes or labels. Wrap each device in bubble wrap or clothing, put them all in a single padded box, tape this label on top.
+One label covers the entire package — you don&#39;t need ${boxCount} separate boxes or labels. Wrap each device in bubble wrap or clothing, put them all in a single padded box, tape this label on top.
 <br/><br/>
 <strong style="color:#fff">Box capacity (one FedEx box):</strong> up to ~15 phones, ~5 tablets, or ~2 laptops. We&#39;ll text you the moment your single package arrives.
 </div>
@@ -505,7 +526,7 @@ One label covers the entire package — you don&#39;t need ${deviceArr.length} s
         <div style="font-size:32px;line-height:1;margin-bottom:8px">📦</div>
         <div style="font-size:10px;letter-spacing:0.16em;text-transform:uppercase;color:#00c853;font-weight:800;margin-bottom:4px">Step 2</div>
         <div style="font-size:13px;color:#fff;font-weight:700;line-height:1.3;margin-bottom:6px">Pack &amp; tape</div>
-        <div style="font-size:11px;color:#a8a8a8;line-height:1.5">${(deviceArr.length > 1) ? `All ${deviceArr.length} devices in ONE padded box.` : `Padded mailer or box, wrap in bubble or clothing.`} Tape label to top.</div>
+        <div style="font-size:11px;color:#a8a8a8;line-height:1.5">${(boxCount > 1) ? `All ${boxCount} devices in ONE padded box.` : `Padded mailer or box, wrap in bubble or clothing.`} Tape label to top.</div>
       </td></tr>
     </table>
   </td>
@@ -536,7 +557,7 @@ One label covers the entire package — you don&#39;t need ${deviceArr.length} s
   <tr><td style="padding:12px 18px;border-bottom:1px solid rgba(255,255,255,0.06)">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
       <td width="26" valign="top" style="padding-right:10px;padding-top:1px"><div style="width:16px;height:16px;border-radius:4px;background:#00c853;color:#0a0a0a;text-align:center;font-weight:800;font-size:11px;line-height:16px">✓</div></td>
-      <td valign="top" style="font-size:12px;color:#e6e6e6;line-height:1.55"><strong style="color:#fff">Use a plain box.</strong> Padded mailer or any 6×4×2-ish padded envelope works for phones. ${(deviceArr.length > 1) ? `All ${deviceArr.length} devices fit in ONE box together — saves you a trip and keeps everything together.` : ""}</td>
+      <td valign="top" style="font-size:12px;color:#e6e6e6;line-height:1.55"><strong style="color:#fff">Use a plain box.</strong> Padded mailer or any 6×4×2-ish padded envelope works for phones. ${(boxCount > 1) ? `All ${boxCount} devices fit in ONE box together — saves you a trip and keeps everything together.` : ""}</td>
     </tr></table>
   </td></tr>
   <tr><td style="padding:12px 18px;border-bottom:1px solid rgba(255,255,255,0.06);background:rgba(255,180,0,0.04)">
@@ -566,7 +587,7 @@ One label covers the entire package — you don&#39;t need ${deviceArr.length} s
   <tr><td style="padding:12px 18px">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
       <td width="26" valign="top" style="padding-right:10px;padding-top:1px"><div style="width:16px;height:16px;border-radius:4px;background:#00c853;color:#0a0a0a;text-align:center;font-weight:800;font-size:11px;line-height:16px">✓</div></td>
-      <td valign="top" style="font-size:12px;color:#e6e6e6;line-height:1.55"><strong style="color:#fff">Drop within 14 days</strong> to lock in your $${quote} offer. Past that we may need to re-quote based on current market rates.</td>
+      <td valign="top" style="font-size:12px;color:#e6e6e6;line-height:1.55"><strong style="color:#fff">Drop within 14 days</strong>${isPending ? " of getting your custom quote." : ` to lock in your $${offerTotal} offer. Past that we may need to re-quote based on current market rates.`}</td>
     </tr></table>
   </td></tr>
 </table>
@@ -720,7 +741,7 @@ ${isShipping
 <tr><td style="padding:4px 0;color:#888;font-size:12px">Device</td><td style="padding:4px 0;color:#fff;font-size:12px;text-align:right;font-weight:600">${hModel}</td></tr>
 <tr><td style="padding:4px 0;color:#888;font-size:12px">Storage</td><td style="padding:4px 0;color:#e6e6e6;font-size:12px;text-align:right">${hStorage}</td></tr>
 <tr><td style="padding:4px 0;color:#888;font-size:12px">Condition</td><td style="padding:4px 0;color:#e6e6e6;font-size:12px;text-align:right">${hCondition}</td></tr>
-<tr><td style="padding:4px 0;color:#888;font-size:12px">Quote</td><td style="padding:4px 0;color:#00c853;font-size:12px;text-align:right;font-weight:700">$${quote}</td></tr>
+<tr><td style="padding:4px 0;color:#888;font-size:12px">Quote</td><td style="padding:4px 0;color:#00c853;font-size:12px;text-align:right;font-weight:700">${isPending ? "Custom quote" : `$${offerTotal}`}</td></tr>
 <tr><td style="padding:4px 0;color:#888;font-size:12px">Payout</td><td style="padding:4px 0;color:#e6e6e6;font-size:12px;text-align:right">${hPayout}</td></tr>
 <tr><td colspan="2" style="padding:6px 0 0"><div style="height:1px;background:rgba(255,255,255,0.06)"></div></td></tr>
 <tr><td style="padding:6px 0 4px;color:#888;font-size:12px">Name</td><td style="padding:6px 0 4px;color:#e6e6e6;font-size:12px;text-align:right">${hNameNA}</td></tr>

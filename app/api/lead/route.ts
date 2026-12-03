@@ -1241,8 +1241,11 @@ async function handleLead(req: NextRequest, held: { dedupKey: string | null }) {
   // can contain newlines so we collapse to " · " to keep a single
   // line. Capped at 500 chars (client also caps, defense in depth).
   const customerMetaLines: string[] = [];
-  const qtyNum = typeof quantity === "number" ? quantity : parseInt(quantity as string);
-  if (Number.isFinite(qtyNum) && qtyNum > 1 && !Array.isArray(devices)) {
+  // A one-line cart is a single-device lead that still sends devices[1] (its
+  // quantity is hydrated to the top above). Skipping it on "is an array" saved
+  // two phones as one phone at the doubled price.
+  const qtyNum = sanitizeQty(quantity);
+  if (qtyNum > 1 && !isMultiDeviceCart) {
     customerMetaLines.push(`Quantity: ${qtyNum}`);
   }
   if (typeof bestContact === "string" && /^(text|call|email)$/i.test(bestContact)) {
@@ -1383,17 +1386,19 @@ async function handleLead(req: NextRequest, held: { dedupKey: string | null }) {
   // reflects the real outlay.
   const resellWorking = getResellEstimate(model as string);
   const condMult = resellMultiplierForCondition(condition as string, (brokenGlass ?? null) as "front" | "back" | "both" | null);
-  const resellEst = resellWorking != null ? Math.round(resellWorking * condMult) : null;
+  // The quote covers every unit on the line; the estimate is for one.
+  const lineUnits = isMultiDeviceCart ? 1 : sanitizeQty(quantity);
+  const resellEst = resellWorking != null ? Math.round(resellWorking * condMult) * lineUnits : null;
   const marginLines: string[] = [];
   if (resellEst && quoteNum > 0) {
     const margin = resellEst - quoteNum;
     const marginPct = Math.round((margin / resellEst) * 100);
-    const shipping = 10;
+    const shipping = 10 * lineUnits;
     const netProfit = margin - shipping;
     marginLines.push("--- MARGIN ANALYSIS ---");
     // condition is customer text ("Good\n[STATUS: paid] …" still maps to 0.80).
     const refNote = condMult < 1 ? ` (working: $${resellWorking}, ${Math.round(condMult*100)}% for ${cleanField(condition, 60)})` : "";
-    marginLines.push(`Sells for: ~$${resellEst}${refNote}`);
+    marginLines.push(`Sells for: ~$${resellEst}${lineUnits > 1 ? ` for ${lineUnits}` : ""}${refNote}`);
     marginLines.push(`You pay: $${quoteNum}`);
     marginLines.push(`You make: $${netProfit} after shipping (${marginPct}% margin)`);
     if (netProfit <= 0) marginLines.push("🚨 LOSS — DO NOT ACCEPT without manual review");

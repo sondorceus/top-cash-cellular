@@ -15,6 +15,7 @@ import { referralCodeForEmail, referralLinkForCode, referralCodeMarker, hasRefer
 import { field, DEVICE_LINE_RE, OFFER_STATUSES, parseOfferBonus, isCustomerLeadPost, isDeleted } from "../../../lib/lead-devices";
 import { canonicalCarrier, carrierLockedFromText } from "../../../lib/quote-engine";
 import { fetchCommsRead } from "../../../lib/mc-comms";
+import { agreement, currentPrice, parseItemEdit, submittedPrice, type ItemEdit } from "../../../lib/trade-state";
 import { rateLimit, rateLimitResponse, clientIp } from "../../../lib/rate-limit";
 import { offerKeyValid } from "../../../lib/offer-link";
 
@@ -52,9 +53,8 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ leadId: str
   }
   // limit=5000 (full live cap, was 1000): the offer is resolved by id from
   // this slice, so an older offer 404'd once the feed grew past the window.
-  // 5000 is MC's live cap — covers an offer's full life at current volume.
-  // (If offers ever need to resolve from the trimmed archive, add
-  // includeArchive — see app/lib/mc-comms.ts.) memoMs: every open of a
+  // 5000 is MC's live cap. An offer that has aged out of it is looked up in
+  // the archive below. memoMs: every open of a
   // receipt link paid this ~5000-message read; a seller re-tapping, or the
   // page's own reloads, now share it for 15 s. ?fresh=1 opts out: the page
   // sends it right after one of its own writes (and the funnel's add-to-
@@ -63,8 +63,19 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ leadId: str
   const fresh = req.nextUrl.searchParams.get("fresh") === "1";
   const read = await fetchCommsRead({ apiKey: MC_KEY, pageSize: 5000, maxPages: 1, includeArchive: false, memoMs: fresh ? 0 : 15_000 });
   if (!read.complete) return NextResponse.json({ error: "Offer service unavailable" }, { status: 502 });
-  const messages: { id: string; body?: string; timestamp: string }[] = read.messages;
-  const leadMsg = messages.find((m) => m.id === leadId);
+  let messages: { id: string; body?: string; timestamp: string }[] = read.messages;
+  let leadMsg = messages.find((m) => m.id === leadId);
+  // Older than the live feed (a few weeks): the receipt link in the seller's
+  // mail said "offer not found". Same one-year window /track reads. Signed
+  // links only, so made-up ids can't order six-page reads.
+  let archived = false;
+  if (!leadMsg && full) {
+    const deep = await fetchCommsRead({ apiKey: MC_KEY, includeArchive: true, sinceMs: 365 * 24 * 60 * 60 * 1000, pageSize: 5000, maxPages: 6, memoMs: fresh ? 0 : 30_000 });
+    leadMsg = deep.messages.find((m) => m.id === leadId);
+    if (!leadMsg && !deep.complete) return NextResponse.json({ error: "Offer service unavailable" }, { status: 502 });
+    messages = deep.messages;
+    archived = true;
+  }
   if (!leadMsg?.body) {
     return NextResponse.json({ found: false }, { status: 404 });
   }
@@ -87,6 +98,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ leadId: str
   // Customer-edited devices — the latest [ITEM-UPDATE] marker wins.
   let itemUpdate: { devices: Array<{ model?: unknown; storage?: unknown; condition?: unknown; quote?: unknown; quantity?: unknown; needsReview?: unknown }>; total?: unknown } | null = null;
   let itemUpdateAt = "";
+  const itemEdits: ItemEdit[] = [];
   // Inspection-time price revisions. Without resolving these here, a customer
   // who accepts a revised counter-offer — or whose quote staff adjusted at
   // inspection — keeps seeing the ORIGINAL payout on their offer page.
@@ -124,6 +136,8 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ leadId: str
       phoneOverrideAt = m.timestamp;
     }
     const iu = m.body.match(RE_ITEMS);
+    const edit = iu && parseItemEdit(iu[1], m.timestamp);
+    if (edit) itemEdits.push(edit);
     if (iu && (!itemUpdateAt || m.timestamp > itemUpdateAt)) {
       try {
         const parsed = JSON.parse(iu[1]);
@@ -273,21 +287,19 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ leadId: str
   }
 
   // Resolve the FINAL negotiated payout. An accepted counter-offer or a
-  // staff quote adjustment supersedes the original/edited total — whichever
-  // is most recent wins. This is the number the customer agreed to; without
-  // it the offer page keeps showing the pre-negotiation figure.
+  // staff quote adjustment supersedes the original/edited total, and an edit
+  // made after it moves it (lib/trade-state, the rule every page shares).
+  // Without it the offer page keeps showing the pre-negotiation figure.
   let offerRevised: { amount: number; kind: "counter" | "adjusted" } | undefined;
-  // An accept only counts for the LATEST counter-offer when it was posted at
-  // or after that mint (same pairing as the admin leads route). An accept of
-  // an earlier offer must not be shown as agreement to a re-issued one.
-  if (counterRespAccept === true && counterOfferAmt != null && counterRespAt >= counterOfferAt) {
-    offerRevised = { amount: counterOfferAmt, kind: "counter" };
-  }
-  if (quoteAdjustedAmt != null && (!offerRevised || quoteAdjustedAt > counterRespAt)) {
-    offerRevised = { amount: quoteAdjustedAmt, kind: "adjusted" };
-  }
-  if (offerRevised && offerRevised.amount >= 0) {
-    totalPayout = offerRevised.amount;
+  const deal = {
+    counter: counterOfferAmt != null ? { offer: counterOfferAmt, at: counterOfferAt } : undefined,
+    response: counterRespAccept != null ? { accepted: counterRespAccept, at: counterRespAt } : undefined,
+    adjusted: quoteAdjustedAmt != null ? { amount: quoteAdjustedAmt, at: quoteAdjustedAt } : undefined,
+  };
+  const agreed = agreement(deal);
+  if (agreed) {
+    totalPayout = currentPrice({ submitted: submittedPrice(body), bonus, edits: itemEdits, deal }) ?? 0;
+    offerRevised = { amount: totalPayout, kind: agreed.kind };
     // A negotiated counter-offer / staff adjustment is the final agreed
     // number — it already reflects everything, so don't add a separate
     // bonus line on top of it.
@@ -343,6 +355,9 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ leadId: str
   const shared = {
     found: true,
     redacted: !full,
+    // Found only in the archive: the write routes read the live feed, so the
+    // page shows this one without its edit / cancel controls.
+    archived: archived || undefined,
     id: leadId,
     timestamp: leadMsg.timestamp,
     name: full ? customerName : customerName?.trim().split(/\s+/)[0] || undefined,

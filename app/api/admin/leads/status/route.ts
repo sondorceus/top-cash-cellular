@@ -10,6 +10,7 @@ import { isCustomerLeadPost, field, latestContactUpdates, latestStatus, reEscape
 import { formatOfferNumber } from "../../../../lib/offer-number";
 import { fetchCommsRead, type McMessage } from "../../../../lib/mc-comms";
 import { offerUrl } from "../../../../lib/offer-link";
+import { parseDollarQuote, formatDollars } from "../../../../lib/sequence-eligibility";
 
 // One paged read of the archive per flip (2026-09-26): the lead's current
 // status, its body (contact, Referred-by), the review-token check and the
@@ -570,6 +571,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
   const { leadId, status, name, phone, email, device, deviceType, quote, payout, rejectionReason, shipAddress, payoutConfirmation } = body;
+  const quoteUsd = parseDollarQuote(String(quote ?? ""));
 
   if (!leadId || !status || !STATUSES.includes(status)) {
     return NextResponse.json({ error: "leadId and valid status required" }, { status: 400 });
@@ -771,14 +773,16 @@ export async function POST(req: NextRequest) {
       // bought per ad dollar). Matched on the seller's hashed phone/email +
       // name so Meta can tie it to the ad click behind the lead. Test and
       // owner contacts never go out.
-      const payoutUsd = Number((String(payout || "").match(/\$?\s*([\d,]+(?:\.\d{1,2})?)/)?.[1] || String(quote || "").match(/\$?\s*([\d,]+(?:\.\d{1,2})?)/)?.[1] || "").replace(/,/g, ""));
+      // What staff recorded as paid, else the quote. Never `payout`: that is
+      // the method line ("Zelle: 512…"), so a phone number went out as dollars.
+      const payoutUsd = conf?.amount || quoteUsd;
       const tradeContact = String(phone || email || "");
       if (tradeContact && !isTestConversion({ contact: tradeContact }) && !isTestConversion({ contact: String(email || "") })) {
         after(() => sendCapiEvent({
           eventName: "Purchase",
           eventId: `trade-${leadId}`,
           actionSource: status === "met" ? "physical_store" : "system_generated",
-          value: Number.isFinite(payoutUsd) && payoutUsd > 0 ? payoutUsd : null,
+          value: payoutUsd > 0 ? payoutUsd : null,
           contentName: String(device || "").slice(0, 90) || null,
           contentCategory: "trade-in",
           user: {
@@ -816,7 +820,9 @@ export async function POST(req: NextRequest) {
   // completion (paid→met, or a re-save with new payout details): that is a
   // bookkeeping write, and a second receipt / review invite confused sellers.
   const notify = !completing || firstCompletion;
-  const ctx: TemplateCtx = { name, device, quote, payout, rejectionReason, reviewToken, phone: toPhone || undefined, email: toEmail || undefined, receipt };
+  // The customer reads a figure or nothing: the raw line can be
+  // "$560 (clamped from $900)" or "TBD (custom) — submitted $900".
+  const ctx: TemplateCtx = { name, device, quote: quoteUsd > 0 ? formatDollars(quoteUsd) : undefined, payout, rejectionReason, reviewToken, phone: toPhone || undefined, email: toEmail || undefined, receipt };
   const smsBody = smsTemplate(status, ctx);
   const [smsSent, emailSent] = notify
     ? await Promise.all([
