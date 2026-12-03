@@ -323,5 +323,15 @@ for (const [id, configs] of Object.entries(MAC_SEALED_1125)) {
 }
 console.log(`\nsealed iPads: ${ipads} sizes ok; MacBooks on the sheet: ${macs} ok`);
 
+// Rule 9: a 16 Pro stays at least $10 under the same 16 Pro Max (owner 2026-12-03).
+let pros = 0;
+for (const st of ["256", "512", "1tb"]) for (const carrier of ["unlocked", "tmobile", "att", "verizon", "other"]) for (const condition of ["sealed", ...CONDS]) {
+  const [max, pro] = ["ip16pm", "ip16p"].map((modelId) => quoteDeviceSync({ modelId, modelLabel: LABELS[modelId], storage: st, condition, carrier, carrierLocked: carrier !== "unlocked", isPhone: true }, EMPTY_OVERRIDES).offer);
+  if (max == null || pro == null) continue;
+  if (pro > max - 10) fail(`16 Pro ${st} ${condition} ${carrier} $${pro} is not $10 under the Pro Max $${max}`);
+  else pros++;
+}
+console.log(`16 Pro under 16 Pro Max: ${pros} offers ok`);
+
 console.log(`\nbuyer-sheet check: ${ok} ok, ${accepted} accepted exceptions, ${warns} warnings, ${fails} FAILURES`);
 process.exit(fails > 0 ? 1 : 0);

@@ -195,7 +195,7 @@ const ENGINE_UP_TO: Record<string, number> = {
   ip15pm: 569,
   ip16: 527,
   ip16e: 360,
-  ip16p: 637,
+  ip16p: 590,
   ip16plus: 536,
   ip16pm: 600,
   ip17: 665,
