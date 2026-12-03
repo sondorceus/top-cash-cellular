@@ -48,7 +48,14 @@ authorization.
   them). Sealed 18 / 17 Pro Max ask the color (SEALED_COLOR_ADDS); the answer
   rides in the storage label, "256 GB (Silver)". Locked
   offers live in `SHEET_LOCKED_OFFERS`; used 17 and older still follow the
-  July rules above (that sheet had no used prices for them).
+  July rules above (that sheet had no used prices for them), except the 16s:
+- 2026-12-03, iPhone 16 / 16e / 16 Plus / 16 Pro / 16 Pro Max: new locked ones
+  follow the 11/25 sheet, used ones and new unlocked ones the Atlas Mobile sheet
+  (`ATLAS_16` in `scripts/buyer-sheet-data.mjs`). Atlas pays the owner about $10
+  under its sheet unlocked and $25 locked; offers sit $120 / $125 / $145 under it
+  (unlocked / T-Mobile / AT&T), broken $60-75 under Grade D. The better 16 always
+  pays more. The $600 16 Pro Max limit no longer holds sealed unlocked ones; the
+  25% margin cap does, at $628.
 - 2026-12-02, the rest of that sheet. Only new items it has at about $500 and up
   go to that buyer; used and cheap ones are held or follow ItsWorthMore - 10%.
   - MacBooks: sealed $300-450 under the sheet (more risk), at most $25 over

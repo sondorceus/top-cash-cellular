@@ -17,8 +17,8 @@
 // NOT counted — homepage-only or code-only sweeteners: promo and coupon codes,
 // the iPhone mint accessory +$10, nano-texture glass (+$50), Apple Watch
 // material/size/cellular adds, console controller/edition extras.
-// The engine's caps all apply, so a pinned model reads its pin: iPhone 16 Pro
-// Max is $600 (NET_PAYOUTS maxOffer), not its $801 1TB sealed cell. That is
+// The engine's caps all apply, so a capped model reads its cap (iPhone 16 Pro
+// Max: NET_PAYOUTS), not its top sealed cell. That is
 // why the old "headline = top sealed cell in PRICE_TABLE" rule is retired.
 //
 // MANUAL_REVIEW_DEVICES (Z TriFold, Mac Studio, …): quoteDeviceSync hands

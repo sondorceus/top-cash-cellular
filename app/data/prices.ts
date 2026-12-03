@@ -266,9 +266,9 @@ export const CARRIER_GAPS_BY_COND: Record<string, CondCarrierGaps> = {
 //  - the Duo: "carrier locked sealed should be 1100 at most and down from there"
 //    (T-Mobile: that plus its 180);
 //  - broken never pays more than it did before this sheet;
-//  - locked never beats unlocked (16 Pro Max 1TB stops at the owner's $600 pin);
-//  - used rows on 11-17 models are only there to stay $10 under the new sealed
-//    offer (this sheet has no used prices for them).
+//  - locked never beats unlocked (16 Pro Max 1TB stopped at the owner's $600 pin);
+//  - used rows on 11-15 and 17 models are only there to stay $10 under the new
+//    sealed offer (this sheet has no used prices for them). The 16s: see below.
 // Only listed cells are ruled here; the rest use the gap tables below.
 export const SHEET_LOCKED_OFFERS: Record<string, Record<string, Record<string, { tmobile: number; att: number; other: number }>>> = {
   ipduo: {
@@ -313,38 +313,45 @@ export const SHEET_LOCKED_OFFERS: Record<string, Record<string, Record<string, {
     "256": { sealed: { tmobile: 140, att: 120, other: 0 } },
     "512": { sealed: { tmobile: 205, att: 185, other: 85 } },
   },
+  // THE 16 SERIES, every carrier and condition (and their PRICE_TABLE rows).
+  // Owner 2026-12-03: new locked ones go to the 2026-11-25 sheet, "use them for
+  // new and use atlas for used", "blank use atlas for blank ones" (new unlocked).
+  // Atlas pays the owner about $10 under its sheet unlocked and $25 locked, so:
+  //  - used and new unlocked: $120 under Atlas; T-Mobile $125, AT&T and locked
+  //    Verizon $145; "other" $100 under AT&T;
+  //  - broken: $60 / $70 / $75 under Grade D, where Atlas lists one;
+  //  - an offer that would fall under $50 keeps its old price while that still
+  //    clears the buyer's;
+  //  - a better condition pays $10 more, Pro and Plus stay $10 under the same
+  //    Pro Max, the 16 under the Plus, the 16e under the 16;
+  //  - nothing went up except sealed unlocked Pro and Pro Max.
+  // Prices and checks: scripts/buyer-sheet-data.mjs (ATLAS_16),
+  // scripts/check-buyer-sheet.mjs rules 9 and 10.
   ip16pm: {
-    "256": { sealed: { tmobile: 510, att: 490, other: 390 }, mint: { tmobile: 500, att: 443, other: 98 }, good: { tmobile: 500, att: 428, other: 83 } },
-    "512": { sealed: { tmobile: 580, att: 560, other: 460 } },
-    "1tb": { sealed: { tmobile: 600, att: 580, other: 480 }, mint: { tmobile: 590, att: 569, other: 224 }, good: { tmobile: 590, att: 554, other: 209 } },
+    "256": { sealed: { tmobile: 510, att: 490, other: 390 }, mint: { tmobile: 330, att: 310, other: 98 }, good: { tmobile: 310, att: 290, other: 83 }, fair: { tmobile: 205, att: 185, other: 43 }, broken: { tmobile: 170, att: 95, other: 0 } },
+    "512": { sealed: { tmobile: 580, att: 560, other: 460 }, mint: { tmobile: 365, att: 345, other: 148 }, good: { tmobile: 320, att: 300, other: 133 }, fair: { tmobile: 245, att: 225, other: 92 }, broken: { tmobile: 200, att: 125, other: 0 } },
+    "1tb": { sealed: { tmobile: 600, att: 580, other: 480 }, mint: { tmobile: 405, att: 385, other: 224 }, good: { tmobile: 353, att: 335, other: 209 }, fair: { tmobile: 285, att: 265, other: 165 }, broken: { tmobile: 240, att: 165, other: 0 } },
   },
   ip16p: {
-    // Used and broken: at least $10 under the same 16 Pro Max (owner 2026-12-03:
-    // "fix the pro and pro max issue on 16"; the Max's locked payout cap had no
-    // twin here, so a used 1TB T-Mobile Pro paid $509 against the Max's $353).
-    "128": { sealed: { tmobile: 330, att: 310, other: 210 }, mint: { tmobile: 320, att: 300, other: 44 }, good: { tmobile: 320, att: 300, other: 39 }, fair: { tmobile: 266, att: 228, other: 0 }, broken: { tmobile: 150, att: 75, other: 0 } },
-    "256": { sealed: { tmobile: 430, att: 410, other: 310 }, mint: { tmobile: 420, att: 364, other: 88 }, good: { tmobile: 343, att: 343, other: 73 }, fair: { tmobile: 276, att: 272, other: 0 }, broken: { tmobile: 160, att: 85, other: 0 } },
-    "512": { sealed: { tmobile: 500, att: 480, other: 380 }, mint: { tmobile: 431, att: 400, other: 135 }, good: { tmobile: 343, att: 343, other: 120 }, fair: { tmobile: 276, att: 276, other: 43 }, broken: { tmobile: 190, att: 115, other: 0 } },
-    "1tb": { sealed: { tmobile: 560, att: 540, other: 440 }, mint: { tmobile: 431, att: 431, other: 189 }, good: { tmobile: 343, att: 343, other: 174 }, fair: { tmobile: 276, att: 276, other: 97 }, broken: { tmobile: 196, att: 155, other: 0 } },
+    "128": { sealed: { tmobile: 330, att: 310, other: 210 }, mint: { tmobile: 215, att: 195, other: 44 }, good: { tmobile: 195, att: 175, other: 34 }, fair: { tmobile: 125, att: 105, other: 0 }, broken: { tmobile: 105, att: 85, other: 0 } },
+    "256": { sealed: { tmobile: 430, att: 410, other: 310 }, mint: { tmobile: 255, att: 235, other: 88 }, good: { tmobile: 225, att: 205, other: 73 }, fair: { tmobile: 145, att: 125, other: 0 }, broken: { tmobile: 125, att: 85, other: 0 } },
+    "512": { sealed: { tmobile: 500, att: 480, other: 380 }, mint: { tmobile: 325, att: 305, other: 135 }, good: { tmobile: 305, att: 285, other: 120 }, fair: { tmobile: 185, att: 165, other: 43 }, broken: { tmobile: 135, att: 115, other: 0 } },
+    "1tb": { sealed: { tmobile: 560, att: 540, other: 440 }, mint: { tmobile: 370, att: 350, other: 189 }, good: { tmobile: 320, att: 300, other: 174 }, fair: { tmobile: 235, att: 215, other: 97 }, broken: { tmobile: 150, att: 145, other: 0 } },
   },
   ip16plus: {
-    // Used and broken: at least $10 under the same 16 Pro Max, like the 16 Pro
-    // (owner 2026-12-03: "Fix the 16 pro and plus"). There is no 128GB Max, so
-    // the 128 stays $10 under the 256 instead ("other" Fair ties it: $10 less
-    // would fall under MIN_OFFER).
-    "128": { sealed: { tmobile: 260, att: 240, other: 140 }, mint: { tmobile: 250, att: 230, other: 78 }, good: { tmobile: 250, att: 230, other: 63 }, fair: { tmobile: 250, att: 230, other: 33 }, broken: { tmobile: 150, att: 75, other: 0 } },
-    "256": { sealed: { tmobile: 345, att: 325, other: 225 }, mint: { tmobile: 335, att: 315, other: 88 }, good: { tmobile: 335, att: 315, other: 73 }, fair: { tmobile: 276, att: 276, other: 33 }, broken: { tmobile: 160, att: 85, other: 0 } },
-    "512": { sealed: { tmobile: 445, att: 425, other: 325 }, mint: { tmobile: 431, att: 375, other: 138 }, good: { tmobile: 343, att: 343, other: 123 }, fair: { tmobile: 276, att: 276, other: 82 }, broken: { tmobile: 190, att: 115, other: 0 } },
+    "128": { sealed: { tmobile: 250, att: 230, other: 130 }, mint: { tmobile: 185, att: 165, other: 65 }, good: { tmobile: 160, att: 140, other: 55 }, fair: { tmobile: 80, att: 60, other: 33 }, broken: { tmobile: 70, att: 50, other: 0 } },
+    "256": { sealed: { tmobile: 345, att: 325, other: 225 }, mint: { tmobile: 205, att: 185, other: 85 }, good: { tmobile: 185, att: 165, other: 65 }, fair: { tmobile: 100, att: 80, other: 33 }, broken: { tmobile: 90, att: 70, other: 0 } },
+    "512": { sealed: { tmobile: 445, att: 425, other: 325 }, mint: { tmobile: 215, att: 195, other: 95 }, good: { tmobile: 190, att: 170, other: 70 }, fair: { tmobile: 115, att: 95, other: 60 }, broken: { tmobile: 100, att: 85, other: 0 } },
   },
   ip16: {
-    "128": { sealed: { tmobile: 205, att: 185, other: 85 }, mint: { tmobile: 195, att: 175, other: 75 }, good: { tmobile: 195, att: 175, other: 71 }, fair: { tmobile: 195, att: 175, other: 0 } },
-    "256": { sealed: { tmobile: 275, att: 255, other: 155 }, mint: { tmobile: 265, att: 245, other: 122 }, good: { tmobile: 265, att: 245, other: 107 }, fair: { tmobile: 265, att: 238, other: 53 } },
-    "512": { sealed: { tmobile: 335, att: 315, other: 215 }, mint: { tmobile: 325, att: 305, other: 150 }, good: { tmobile: 325, att: 305, other: 135 }, fair: { tmobile: 325, att: 266, other: 81 } },
+    "128": { sealed: { tmobile: 205, att: 185, other: 85 }, mint: { tmobile: 165, att: 145, other: 60 }, good: { tmobile: 155, att: 135, other: 50 }, fair: { tmobile: 75, att: 55, other: 0 }, broken: { tmobile: 65, att: 40, other: 0 } },
+    "256": { sealed: { tmobile: 275, att: 255, other: 155 }, mint: { tmobile: 190, att: 170, other: 70 }, good: { tmobile: 170, att: 150, other: 50 }, fair: { tmobile: 95, att: 75, other: 28 }, broken: { tmobile: 85, att: 65, other: 0 } },
+    "512": { sealed: { tmobile: 335, att: 315, other: 215 }, mint: { tmobile: 210, att: 190, other: 90 }, good: { tmobile: 185, att: 165, other: 65 }, fair: { tmobile: 110, att: 90, other: 55 }, broken: { tmobile: 95, att: 80, other: 0 } },
   },
   ip16e: {
-    "128": { sealed: { tmobile: 50, att: 30, other: 0 }, mint: { tmobile: 40, att: 0, other: 0 } },
-    "256": { sealed: { tmobile: 120, att: 100, other: 0 } },
-    "512": { sealed: { tmobile: 190, att: 170, other: 70 } },
+    "128": { sealed: { tmobile: 50, att: 30, other: 0 }, mint: { tmobile: 40, att: 0, other: 0 }, good: { tmobile: 0, att: 0, other: 0 }, fair: { tmobile: 0, att: 0, other: 0 }, broken: { tmobile: 0, att: 0, other: 0 } },
+    "256": { sealed: { tmobile: 120, att: 100, other: 0 }, mint: { tmobile: 50, att: 0, other: 0 }, good: { tmobile: 0, att: 0, other: 0 }, fair: { tmobile: 0, att: 0, other: 0 }, broken: { tmobile: 0, att: 0, other: 0 } },
+    "512": { sealed: { tmobile: 190, att: 170, other: 70 }, mint: { tmobile: 59, att: 0, other: 0 }, good: { tmobile: 49, att: 0, other: 0 }, fair: { tmobile: 0, att: 0, other: 0 }, broken: { tmobile: 0, att: 0, other: 0 } },
   },
   ip15pm: {
     "256": { sealed: { tmobile: 370, att: 350, other: 250 }, mint: { tmobile: 360, att: 305, other: 40 } },
@@ -405,6 +412,8 @@ export const SHEET_UNLOCKED_CONDS: Record<string, readonly string[]> = {
   ip18pm: ["sealed", "mint", "good", "fair"],
   ip18p: ["sealed", "mint", "good", "fair"],
   ip17p: ["sealed"], ip17air: ["sealed"], ip17: ["sealed"], ip17e: ["sealed"],
+  // Off the Atlas sheet, owner 2026-12-03 ("raise them a [bit]").
+  ip16p: ["sealed"],
 };
 
 // COLOR, SEALED ONLY. Owner 2026-12-02: "some iphones get more by color we need
@@ -618,54 +627,38 @@ export const PRICE_TABLE: Record<string, Record<string, Record<string, number>>>
     "256": { broken: 137, fair: 342, good: 400, mint: 415, sealed: 500 },
     "512": { broken: 146, fair: 374, good: 432, mint: 447, sealed: 522 } },
   ip16: {
-    // 128 broken: owner's exact number 2026-07-12 ("I can pay 158 for
-    // standard 128gb") — offer $158 = cell 133 + $25 bonus.
-    "128": { broken: 130, fair: 292, good: 346, mint: 361, sealed: 464 },
-    "256": { broken: 160, fair: 328, good: 382, mint: 397, sealed: 513 },
-    "512": { broken: 209, fair: 356, good: 410, mint: 425, sealed: 562 } },
+    // Atlas sheet, 2026-12-03: see the note above SHEET_LOCKED_OFFERS.ip16pm.
+    // Stays under the same 16 Plus, also where Atlas pays more for the 16.
+    "128": { broken: 115, fair: 140, good: 235, mint: 250, sealed: 325 },
+    "256": { broken: 130, fair: 165, good: 255, mint: 270, sealed: 405 },
+    "512": { broken: 130, fair: 165, good: 270, mint: 290, sealed: 445 } },
   ip16e: {
-    // Sealed + 128/256 mint trimmed 2026-07-14: buyer-sheet check had sealed
-    // offers $5-26 OVER the sheet's sealed unlocked (305/365/425) and mint
-    // over the open-activated price (sealed − 50) — new/open-box stock
-    // wholesales through that sheet, so those must stay under ("we have to
-    // make sure we still under them"). Offers now land $5 under.
-    "128": { broken: 38, fair: 120, good: 180, mint: 213, sealed: 275 },
-    "256": { broken: 56, fair: 120, good: 180, mint: 213, sealed: 335 },
-    "512": { broken: 74, fair: 150, good: 210, mint: 220, sealed: 395 } },
+    // Atlas sheet, 2026-12-03: see the note above SHEET_LOCKED_OFFERS.ip16pm.
+    // Cheap: Fair and broken keep their order first, the full room second.
+    "128": { broken: 25, fair: 35, good: 95, mint: 115, sealed: 215 },
+    "256": { broken: 25, fair: 35, good: 115, mint: 135, sealed: 265 },
+    "512": { broken: 35, fair: 45, good: 135, mint: 155, sealed: 305 } },
   ip16p: {
-    // Never above the same 16 Pro Max: at least $10 under its offer in every
-    // condition (owner 2026-12-03: "fix the pro and pro max issue on 16"; the
-    // headline read Pro $637, Pro Max $600). The Max stops at his $600 pin and
-    // his $670 payout cap (NET_PAYOUTS), so the Pro gives way, not the Max. If
-    // either of those moves, move these, ip16plus and both SHEET_LOCKED_OFFERS
-    // too (scripts/check-buyer-sheet.mjs fails when one passes the Max).
-    // 1TB broken sits further under: with both sides cracked the Max
-    // is capped at $251 ($176 on T-Mobile), and this has to stay under that.
-    "128": { broken: 205, fair: 338, good: 414, mint: 419, sealed: 477 },
-    "256": { broken: 215, fair: 358, good: 459, mint: 474, sealed: 522 },
-    "512": { broken: 245, fair: 373, good: 468, mint: 510, sealed: 565 },
-    "1tb": { broken: 246, fair: 373, good: 468, mint: 555, sealed: 565 } },
+    // Atlas sheet, 2026-12-03: see the note above SHEET_LOCKED_OFFERS.ip16pm.
+    // Sealed unlocked: $10 under the Max on 512/1TB. 128 broken has no Grade D
+    // price, so it sits $10 under Fair.
+    "128": { broken: 145, fair: 155, good: 280, mint: 300, sealed: 515 },
+    "256": { broken: 165, fair: 185, good: 305, mint: 325, sealed: 575 },
+    "512": { broken: 165, fair: 195, good: 325, mint: 345, sealed: 593 },
+    "1tb": { broken: 175, fair: 235, good: 345, mint: 365, sealed: 593 } },
   ip16plus: {
-    // Broken to IWM-parity targets (owner 2026-07-12). Fresh $515 eBay comp
-    // (n=40) lifts the broken cap to ~$185 — offers rise from the old $153.
-    // 2026-12-03: at least $10 under the same 16 Pro Max, see ip16p above.
-    "128": { broken: 190, fair: 338, good: 382, mint: 397, sealed: 446 },
-    "256": { broken: 215, fair: 349, good: 418, mint: 433, sealed: 490 },
-    "512": { broken: 245, fair: 373, good: 450, mint: 465, sealed: 536 } },
+    // Atlas sheet, 2026-12-03: see the note above SHEET_LOCKED_OFFERS.ip16pm.
+    // Sealed unlocked 128: the owner is paid $500 for it (2026-12-03).
+    "128": { broken: 120, fair: 150, good: 265, mint: 280, sealed: 365 },
+    "256": { broken: 135, fair: 170, good: 295, mint: 310, sealed: 425 },
+    "512": { broken: 135, fair: 180, good: 310, mint: 330, sealed: 475 } },
   ip16pm: {
-    // 1TB sealed capped 874 → 540 (= resell $721 × 0.75 MARGIN_FLOOR). 2026-05-24.
-    // Broken raised to IWM PARITY (owner 2026-07-12: "I can go higher on
-    // broken price for 16 pro max") — cells target IWM's 250/280/320 offers.
-    // The 512/1TB pin at the margin cap (~259 on the May $721 resell comp)
-    // until a fresh 16PM working comp raises it; they climb automatically.
-    "1tb": { broken: 295, fair: 644, good: 684, mint: 699, sealed: 801 },
-    "256": { broken: 225, fair: 518, good: 558, mint: 573, sealed: 621 },
-    "512": { broken: 255, fair: 567, good: 608, mint: 623, sealed: 711 } },
-  // iPhone 17 PRICE_TABLE — Atlas Mobile wholesale buy sheet minus $100
-  // buffer. Unlocked headlines; per-carrier deductions live in
-  // CARRIER_DEDUCTIONS above. Skywalker 2026-05-18 — replaces older
-  // numbers that were under-paying on premium (Pro/Pro Max) and
-  // over-paying on low-end (17/17e) relative to Atlas + buffer.
+    // Atlas sheet, 2026-12-03: see the note above SHEET_LOCKED_OFFERS.ip16pm.
+    // Sealed unlocked is what the 25% margin cap allows (NET_PAYOUTS). No Grade D
+    // price for the Max: broken is as it was, except 1TB, which sits under Fair.
+    "256": { broken: 225, fair: 250, good: 415, mint: 430, sealed: 603 },
+    "512": { broken: 255, fair: 270, good: 440, mint: 460, sealed: 603 },
+    "1tb": { broken: 275, fair: 285, good: 460, mint: 480, sealed: 603 } },
   ip17: {
     "256": { broken: 209, fair: 396, good: 459, mint: 474, sealed: 550 },
     "512": { broken: 281, fair: 486, good: 549, mint: 564, sealed: 640 } },

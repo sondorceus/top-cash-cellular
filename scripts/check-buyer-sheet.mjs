@@ -33,6 +33,11 @@
 //      ItsWorthMore where that pays more. The M3 Airs and 14" M3s the sheet has
 //      under $1000 only follow ItsWorthMore ($100 or more under it). Excellent
 //      stays under sealed, and a better Mac never pays less than a lesser one.
+//   9. (2026-12-03) 16 series in order: Pro and Plus $10 or more under the same
+//      Pro Max, Plus under the Pro, 16 under the Plus, 16e under the 16.
+//  10. (2026-12-03) Used and sealed unlocked 16s off the Atlas sheet: $110 or
+//      more under it unlocked, $125 T-Mobile, $145 AT&T; broken $60 / $70 / $75
+//      under Grade D. Offers of $60 or less only need $90.
 //
 // Grade map: mint→A, good→B(+), fair→C, broken→D. Sheet prices use the
 // LOWEST color. Update SHEET when a new quotation lands.
@@ -65,7 +70,7 @@ const { quoteMacBook } = await import("../app/lib/macbook-quote.ts");
 const { MAC_OFFERS } = await import("../app/lib/mac-offers.ts");
 const { cellularTerms } = await import("../app/lib/ipad-cellular.ts");
 const { MACBOOK_SPECS } = await import("../app/data/prices.ts");
-const { SHEET, USED_1125, SEALED_UN_1125, SEALED_BY_COLOR, MAC_SEALED_1125, IPAD_SEALED_1125 } = await import("./buyer-sheet-data.mjs");
+const { SHEET, USED_1125, SEALED_UN_1125, SEALED_BY_COLOR, MAC_SEALED_1125, IPAD_SEALED_1125, ATLAS_16, PAID_16PLUS_128_SEALED } = await import("./buyer-sheet-data.mjs");
 
 // T-Mobile he can unlock, so it's worth this much more to him (2026-12-02).
 const TMO_UNLOCK = { ipduo: 180, ip18pm: 100, ip17pm: 80 };
@@ -89,9 +94,6 @@ const ACCEPTED = [
   // Sonny's live locked calibration 2026-07-11 ("170 unlocked / 120 locked")
   // outranks the sheet on the 13 — he moves these at those numbers.
   "ip13 LOCKED",
-  // Owner IWM-parity intent (2026-07-12 broken directive); overs are $4-26
-  // and the margin cap holds most cells. Revisit if the sheet drops again.
-  "ip16 LOCKED", "ip16plus LOCKED",
   // Sealed locked legacy: the sheet pays $35-65 for sealed 11/12-era locked
   // units — cutting quotes that far kills the lead for near-zero volume.
   "ip11 LOCKED sealed", "ip12 LOCKED sealed",
@@ -210,6 +212,8 @@ const NET = 50; // the owner is paid this much under the sheet
 const UNDER_BAND = new Set([
   // Locked can't beat the owner's $600 unlocked 16 Pro Max pin.
   "ip16pm 1tb sealed att", "ip16pm 1tb sealed tmobile",
+  // Off the owner's own $350 payout, not the sheet's $410 - 50.
+  "ip16plus 128 sealed att",
 ]);
 // A 17 Air 1TB can't quote under the 512, so an opened one loses $20.
 const OPEN_OK = new Set(["ip17air 1tb"]);
@@ -323,16 +327,42 @@ for (const [id, configs] of Object.entries(MAC_SEALED_1125)) {
 }
 console.log(`\nsealed iPads: ${ipads} sizes ok; MacBooks on the sheet: ${macs} ok`);
 
-// Rule 9: a 16 Pro or 16 Plus stays at least $10 under the same 16 Pro Max
-// (owner 2026-12-03). A size one of them doesn't come in is skipped.
-let under16 = 0;
-for (const id of ["ip16p", "ip16plus"]) for (const st of ["256", "512", "1tb"]) for (const carrier of ["unlocked", "tmobile", "att", "verizon", "other"]) for (const [condition, brokenGlass] of [["sealed"], ...CONDS.map((c) => [c]), ["broken", "both"]]) {
-  const [max, small] = ["ip16pm", id].map((modelId) => quoteDeviceSync({ modelId, modelLabel: LABELS[modelId], storage: st, condition, brokenGlass, carrier, carrierLocked: carrier !== "unlocked", isPhone: true }, EMPTY_OVERRIDES).offer);
-  if (max == null || small == null) continue;
-  if (small > max - 10) fail(`${LABELS[id]} ${st} ${condition}${brokenGlass ? " (both sides)" : ""} ${carrier} $${small} is not $10 under the Pro Max $${max}`);
-  else under16++;
+// Rules 9 and 10: the 16 series, through the real engine.
+let under16 = 0, atlas = 0;
+const q16 = (modelId, storage, condition, carrier, brokenGlass) => quoteDeviceSync({ modelId, modelLabel: LABELS[modelId], storage, condition, brokenGlass, carrier, carrierLocked: carrier !== "unlocked", isPhone: true }, EMPTY_OVERRIDES).offer;
+for (const [big, small, gap] of [["ip16pm", "ip16p", 10], ["ip16pm", "ip16plus", 10], ["ip16p", "ip16plus", 5], ["ip16plus", "ip16", 5], ["ip16", "ip16e", 5]]) {
+  for (const st of Object.keys(PRICE_TABLE[small])) for (const carrier of ["unlocked", "tmobile", "att", "verizon", "other"]) for (const [condition, glass] of [["sealed"], ...CONDS.map((c) => [c]), ["broken", "both"]]) {
+    // The Pro's small-carrier offers were always oddly low; only the Max bounds the Plus there.
+    if (big === "ip16p" && carrier === "other") continue;
+    const [b, o] = [big, small].map((id) => q16(id, st, condition, carrier, glass));
+    if (b == null || o == null) continue; // not made in that size, or a hand quote
+    if (o > b - gap) fail(`${LABELS[small]} ${st} ${condition}${glass ? " (both sides)" : ""} ${carrier} $${o} is not $${gap} under the ${LABELS[big]} $${b}`);
+    else under16++;
+  }
 }
-console.log(`16 Pro and 16 Plus under 16 Pro Max: ${under16} offers ok`);
+const ROOM_16 = { unlocked: [110, 60], tmobile: [125, 70], att: [145, 75], verizon: [145, 75], other: [145, 75] }; // [used, broken]
+for (const [id, sides] of Object.entries(ATLAS_16)) for (const [side, sizes] of Object.entries(sides)) for (const [st, [sealed, open, , a, b, , c, d]] of Object.entries(sizes)) {
+  for (const carrier of side === "unlocked" ? ["unlocked"] : ["tmobile", "att", "verizon", "other"]) {
+    for (const [condition, price] of [["mint", a], ["good", b], ["fair", c], ["broken", d]]) {
+      const o = q16(id, st, condition, carrier);
+      if (o == null || price == null) continue;
+      const need = condition === "broken" ? ROOM_16[carrier][1] : o <= 60 ? 90 : ROOM_16[carrier][0];
+      if (price - o < need) fail(`${id} ${st} ${condition} ${carrier}: $${o} is only $${price - o} under Atlas $${price} (need ${need})`);
+      else atlas++;
+    }
+    if (side !== "unlocked") continue;
+    const o = q16(id, st, "sealed", carrier);
+    if (sealed - o < 110) fail(`${id} ${st} sealed: $${o} is only $${sealed - o} under Atlas $${sealed} (need 110)`);
+    else if (open - 10 - o < 70) fail(`${id} ${st} sealed: $${o} leaves under $70 if it was opened (Atlas $${open} - 10)`);
+    else atlas++;
+  }
+}
+for (const [carrier, paid] of [["unlocked", PAID_16PLUS_128_SEALED.unlocked], ["tmobile", PAID_16PLUS_128_SEALED.locked], ["att", PAID_16PLUS_128_SEALED.locked]]) {
+  const o = q16("ip16plus", "128", "sealed", carrier);
+  if (paid - o < 100) fail(`ip16plus 128 sealed ${carrier}: $${o} leaves under $100 of the $${paid} the owner is paid`);
+  else atlas++;
+}
+console.log(`16 series: ${under16} offers in order, ${atlas} with their room under Atlas`);
 
 console.log(`\nbuyer-sheet check: ${ok} ok, ${accepted} accepted exceptions, ${warns} warnings, ${fails} FAILURES`);
 process.exit(fails > 0 ? 1 : 0);

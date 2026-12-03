@@ -160,8 +160,7 @@ export function getOemComparison(slug: string, ourFloor: number | null): OemComp
 const ROWS: DeviceRow[] = [
   // ── iPhone ──
   // Headline "up to" = the engine's best offer (advertisedUpTo), not the top
-  // sealed cell: iPhone 16 Pro Max reads $600, the owner's pin, although its
-  // 1TB sealed cell says $801.
+  // sealed cell, which the caps can hold it under.
   { slug: "iphone-18-pro-max", name: "iPhone 18 Pro Max", category: "iPhone", modelId: "ip18pm", year: 2026 },
   { slug: "iphone-duo", name: "iPhone Duo", category: "iPhone", modelId: "ipduo", year: 2026 },
   { slug: "galaxy-z-fold-8-ultra", name: "Galaxy Z Fold 8 Ultra", category: "Samsung", modelId: "gzfold8u", year: 2026 },

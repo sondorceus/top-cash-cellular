@@ -9,8 +9,8 @@
 // advertisedUpTo() in app/lib/advertised-up-to.ts: caps, the Galaxy -$75 and
 // the IWM rule already applied, cellular for iPads, top chip/RAM/storage for
 // additively priced MacBooks, only the storage tiers the homepage funnel
-// offers. It is NOT the top sealed cell (iPhone 16 Pro Max: $801 cell, $600
-// owner pin). Never hand-edit it; after any PRICE_TABLE / resell / IWM /
+// offers. It is NOT the top sealed cell: the caps can hold a model under it.
+// Never hand-edit it; after any PRICE_TABLE / resell / IWM /
 // MacBook spec / STORAGE_MAP change run
 //   npx tsx scripts/regen-up-to.ts          (dry run, lists every change)
 //   npx tsx scripts/regen-up-to.ts --write
@@ -193,11 +193,11 @@ const ENGINE_UP_TO: Record<string, number> = {
   ip15p: 522,
   ip15plus: 405,
   ip15pm: 569,
-  ip16: 527,
-  ip16e: 360,
-  ip16p: 590,
-  ip16plus: 536,
-  ip16pm: 600,
+  ip16: 470,
+  ip16e: 330,
+  ip16p: 618,
+  ip16plus: 500,
+  ip16pm: 628,
   ip17: 665,
   ip17air: 660,
   ip17e: 445,

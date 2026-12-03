@@ -233,7 +233,8 @@ export type NetPayout = {
   basis?: "good";
   // Owner-stated ceiling on what we PAY (an offer, not an exit) — applied
   // to every condition so the ladder can't invert above it.
-  maxOffer?: { unlocked?: number; locked?: number };
+  // sealedUnlocked replaces the unlocked one on a sealed unit only.
+  maxOffer?: { unlocked?: number; locked?: number; sealedUnlocked?: number };
 };
 export const NET_PAYOUTS: Record<string, NetPayout> = {
   // Owner 2026-08-20: "we pay 443 but i get paid 470 … update what i get
@@ -242,7 +243,10 @@ export const NET_PAYOUTS: Record<string, NetPayout> = {
   // … new should 600" → good-basis exits (unlocked 670, locked 470), good
   // unlocked caps at 670 × 0.75 = $502 (a bit under the IWM −10% rule, his
   // margin), sealed/mint pinned at $600.
-  ip16pm: { unlocked: 670, locked: 470, basis: "good", maxOffer: { unlocked: 600 } },
+  // Owner 2026-12-03: sealed unlocked may go past $600 (they said yes to $650 /
+  // $700 / $750 by storage; Atlas pays $830 / $940 / $1,000). The 25% margin cap
+  // above still holds it, at $628. The $600 stays for every other condition.
+  ip16pm: { unlocked: 670, locked: 470, basis: "good", maxOffer: { unlocked: 600, sealedUnlocked: 750 } },
 };
 
 /**
@@ -335,7 +339,8 @@ export function marginCapFor(opts: {
     const base = locked ? net.locked : net.unlocked;
     const rel = net.basis === "good" ? condMult / resellMultiplierForCondition("good") : condMult;
     caps.push(Math.round(base * rel * MARGIN_FLOOR_MULT));
-    const pin = locked ? net.maxOffer?.locked : net.maxOffer?.unlocked;
+    const pin = locked ? net.maxOffer?.locked
+      : (iwmCondKey(opts.condition) === "sealed" ? net.maxOffer?.sealedUnlocked : undefined) ?? net.maxOffer?.unlocked;
     if (pin != null) caps.push(pin);
   }
   // 2. Resell comp × 0.75 — for models with no owner exit AND no IWM grid

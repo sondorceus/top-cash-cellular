@@ -105,6 +105,37 @@ export const SHEET = {
     lk: { "64": [40, 20, 5, 5], "128": [50, 30, 10, 5], "256": [60, 40, 20, 10] }, sealedLk: { "64": 65, "128": 65 } },
 };
 
+// iPHONE 16 SERIES, "Atlas Mobile Price Sheet": screenshots from the owner,
+// received 2026-12-03 (the sheet shows no date). Used 16s and sealed UNLOCKED
+// 16s go by this; sealed LOCKED ones still go by the 2026-11-25 sealedLk above.
+// Columns: sealed, open, swap/HSO, A, B, B/C, C, D. null = not in the screenshots.
+// The 16 rows in SHEET.un / .lk / .sealedUn are the old July ones.
+export const ATLAS_16 = {
+  ip16pm: {
+    unlocked: { "256": [830, 780, 585, 575, 560, 450, 395, null], "512": [940, 890, 615, 605, 585, 460, 415, null], "1tb": [1000, 950, 635, 625, 605, 470, 430, null] },
+    locked: { "256": [600, 580, 465, 455, 435, 380, 330, null], "512": [645, 625, 500, 490, 445, 420, 370, null], "1tb": [675, 655, 540, 530, 480, 460, 410, null] },
+  },
+  ip16p: {
+    unlocked: { "128": [690, 650, 455, 445, 425, 350, 300, null], "256": [765, 725, 480, 470, 450, 375, 330, 250], "512": [835, 795, 500, 490, 470, 375, 340, 250], "1tb": [905, 865, 520, 510, 490, 435, 380, 260] },
+    locked: { "128": [410, 390, 350, 340, 320, 270, 250, 175], "256": [460, 440, 390, 380, 350, 315, 270, 195], "512": [500, 480, 460, 450, 430, 415, 310, 205], "1tb": [540, 520, 505, 495, 445, 430, 360, 220] },
+  },
+  ip16plus: {
+    unlocked: { "128": [510, 470, 435, 425, 410, 330, 295, 205], "256": [570, 530, 465, 455, 440, 350, 315, 220], "512": [620, 580, 485, 475, 455, 355, 325, 220] },
+    locked: { "128": [375, 365, 315, 310, 285, 250, 205, 145], "256": [425, 415, 335, 330, 310, 255, 225, 165], "512": [445, 435, 345, 340, 315, 275, 240, 170] },
+  },
+  ip16: {
+    unlocked: { "128": [470, 430, 405, 395, 380, 320, 285, 205], "256": [550, 540, 425, 415, 400, 340, 310, null], "512": [590, 580, 445, 435, 415, 335, 310, null] },
+    locked: { "128": [330, 320, 300, 290, 280, 240, 225, null], "256": [390, 380, 325, 315, 295, 270, 235, null], "512": [420, 410, 350, 340, 320, 300, 245, null] },
+  },
+  ip16e: {
+    unlocked: { "128": [360, 330, 270, 260, 240, 170, 155, null], "256": [410, 380, 290, 280, 260, 195, 180, null], "512": [450, 430, 310, 300, 280, 200, 190, null] },
+    locked: { "128": [180, 170, 155, 150, 135, 105, 80, null], "256": [215, 205, 180, 175, 150, 125, 100, null], "512": [245, 235, 190, 185, 160, 120, 105, null] },
+  },
+};
+// What the owner is paid for a sealed 16 Plus 128GB (theirs, 2026-12-03). So
+// Atlas pays about $10 under its sheet unlocked and $25 under it locked.
+export const PAID_16PLUS_128_SEALED = { unlocked: 500, locked: 350 };
+
 // Models whose used A/B/C/D columns, and whose sealedUn column, come from the
 // 2026-11-25 sheet. All sealedLk columns do.
 export const USED_1125 = new Set(["ipduo", "ip18pm", "ip18p"]);
