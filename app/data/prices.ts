@@ -325,12 +325,16 @@ export const SHEET_LOCKED_OFFERS: Record<string, Record<string, Record<string, {
     "128": { sealed: { tmobile: 330, att: 310, other: 210 }, mint: { tmobile: 320, att: 300, other: 44 }, good: { tmobile: 320, att: 300, other: 39 }, fair: { tmobile: 266, att: 228, other: 0 }, broken: { tmobile: 150, att: 75, other: 0 } },
     "256": { sealed: { tmobile: 430, att: 410, other: 310 }, mint: { tmobile: 420, att: 364, other: 88 }, good: { tmobile: 343, att: 343, other: 73 }, fair: { tmobile: 276, att: 272, other: 0 }, broken: { tmobile: 160, att: 85, other: 0 } },
     "512": { sealed: { tmobile: 500, att: 480, other: 380 }, mint: { tmobile: 431, att: 400, other: 135 }, good: { tmobile: 343, att: 343, other: 120 }, fair: { tmobile: 276, att: 276, other: 43 }, broken: { tmobile: 190, att: 115, other: 0 } },
-    "1tb": { sealed: { tmobile: 560, att: 540, other: 440 }, mint: { tmobile: 431, att: 431, other: 189 }, good: { tmobile: 343, att: 343, other: 174 }, fair: { tmobile: 276, att: 276, other: 97 }, broken: { tmobile: 230, att: 155, other: 0 } },
+    "1tb": { sealed: { tmobile: 560, att: 540, other: 440 }, mint: { tmobile: 431, att: 431, other: 189 }, good: { tmobile: 343, att: 343, other: 174 }, fair: { tmobile: 276, att: 276, other: 97 }, broken: { tmobile: 196, att: 155, other: 0 } },
   },
   ip16plus: {
-    "128": { sealed: { tmobile: 260, att: 240, other: 140 }, mint: { tmobile: 250, att: 230, other: 122 }, good: { tmobile: 250, att: 230, other: 107 }, fair: { tmobile: 250, att: 230, other: 63 } },
-    "256": { sealed: { tmobile: 345, att: 325, other: 225 }, mint: { tmobile: 335, att: 315, other: 158 }, good: { tmobile: 335, att: 315, other: 143 }, fair: { tmobile: 335, att: 284, other: 99 } },
-    "512": { sealed: { tmobile: 445, att: 425, other: 325 } },
+    // Used and broken: at least $10 under the same 16 Pro Max, like the 16 Pro
+    // (owner 2026-12-03: "Fix the 16 pro and plus"). There is no 128GB Max, so
+    // the 128 stays $10 under the 256 instead ("other" Fair ties it: $10 less
+    // would fall under MIN_OFFER).
+    "128": { sealed: { tmobile: 260, att: 240, other: 140 }, mint: { tmobile: 250, att: 230, other: 78 }, good: { tmobile: 250, att: 230, other: 63 }, fair: { tmobile: 250, att: 230, other: 33 }, broken: { tmobile: 150, att: 75, other: 0 } },
+    "256": { sealed: { tmobile: 345, att: 325, other: 225 }, mint: { tmobile: 335, att: 315, other: 88 }, good: { tmobile: 335, att: 315, other: 73 }, fair: { tmobile: 276, att: 276, other: 33 }, broken: { tmobile: 160, att: 85, other: 0 } },
+    "512": { sealed: { tmobile: 445, att: 425, other: 325 }, mint: { tmobile: 431, att: 375, other: 138 }, good: { tmobile: 343, att: 343, other: 123 }, fair: { tmobile: 276, att: 276, other: 82 }, broken: { tmobile: 190, att: 115, other: 0 } },
   },
   ip16: {
     "128": { sealed: { tmobile: 205, att: 185, other: 85 }, mint: { tmobile: 195, att: 175, other: 75 }, good: { tmobile: 195, att: 175, other: 71 }, fair: { tmobile: 195, att: 175, other: 0 } },
@@ -633,18 +637,21 @@ export const PRICE_TABLE: Record<string, Record<string, Record<string, number>>>
     // condition (owner 2026-12-03: "fix the pro and pro max issue on 16"; the
     // headline read Pro $637, Pro Max $600). The Max stops at his $600 pin and
     // his $670 payout cap (NET_PAYOUTS), so the Pro gives way, not the Max. If
-    // either of those moves, move these and the ip16p SHEET_LOCKED_OFFERS too
-    // (scripts/check-buyer-sheet.mjs fails when the Pro passes the Max).
+    // either of those moves, move these, ip16plus and both SHEET_LOCKED_OFFERS
+    // too (scripts/check-buyer-sheet.mjs fails when one passes the Max).
+    // 1TB broken sits further under: with both sides cracked the Max
+    // is capped at $251 ($176 on T-Mobile), and this has to stay under that.
     "128": { broken: 205, fair: 338, good: 414, mint: 419, sealed: 477 },
     "256": { broken: 215, fair: 358, good: 459, mint: 474, sealed: 522 },
     "512": { broken: 245, fair: 373, good: 468, mint: 510, sealed: 565 },
-    "1tb": { broken: 285, fair: 373, good: 468, mint: 555, sealed: 565 } },
+    "1tb": { broken: 246, fair: 373, good: 468, mint: 555, sealed: 565 } },
   ip16plus: {
     // Broken to IWM-parity targets (owner 2026-07-12). Fresh $515 eBay comp
     // (n=40) lifts the broken cap to ~$185 — offers rise from the old $153.
+    // 2026-12-03: at least $10 under the same 16 Pro Max, see ip16p above.
     "128": { broken: 190, fair: 338, good: 382, mint: 397, sealed: 446 },
-    "256": { broken: 230, fair: 374, good: 418, mint: 433, sealed: 490 },
-    "512": { broken: 270, fair: 405, good: 450, mint: 465, sealed: 536 } },
+    "256": { broken: 215, fair: 349, good: 418, mint: 433, sealed: 490 },
+    "512": { broken: 245, fair: 373, good: 450, mint: 465, sealed: 536 } },
   ip16pm: {
     // 1TB sealed capped 874 → 540 (= resell $721 × 0.75 MARGIN_FLOOR). 2026-05-24.
     // Broken raised to IWM PARITY (owner 2026-07-12: "I can go higher on
