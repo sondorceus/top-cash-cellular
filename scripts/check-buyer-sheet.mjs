@@ -96,9 +96,6 @@ const LABELS = {
 // Accepted violations — reviewed and left on purpose. key: `${id} ${st} ${lock} ${cond}`
 // prefix match on `${id} ` means the whole model is accepted for that lock side.
 const ACCEPTED = [
-  // Sonny's live locked calibration 2026-07-11 ("170 unlocked / 120 locked")
-  // outranks the sheet on the 13 — he moves these at those numbers.
-  "ip13 LOCKED",
   // Sealed locked legacy: the sheet pays $35-65 for sealed 11/12-era locked
   // units — cutting quotes that far kills the lead for near-zero volume.
   "ip11 LOCKED sealed", "ip12 LOCKED sealed",

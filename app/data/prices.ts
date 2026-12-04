@@ -262,9 +262,7 @@ export const CARRIER_GAPS_BY_COND: Record<string, CondCarrierGaps> = {
 // Lower than that on purpose:
 //  - the Duo: "carrier locked sealed should be 1100 at most and down from there"
 //    (T-Mobile: that plus its 180);
-//  - locked never beats unlocked (16 Pro Max 1TB stopped at the owner's $600 pin);
-//  - used rows on 11-13 models are only there to stay $10 under the new sealed
-//    offer (this sheet has no used prices for them). The 16s: see below.
+//  - locked never beats unlocked (16 Pro Max 1TB stopped at the owner's $600 pin).
 // Only listed cells are ruled here; the rest use the gap tables above.
 // USED IPHONES OFF ATLAS, 2026-12-04 (owner: Atlas for used). Every used row here
 // and every used PRICE_TABLE cell of the models in ATLAS_USED
@@ -402,15 +400,62 @@ export const SHEET_LOCKED_OFFERS: Record<string, Record<string, Record<string, {
     "256": { mint: { tmobile: 60, att: 0, other: 0 }, good: { tmobile: 35, att: 0, other: 0 }, fair: { tmobile: 0, att: 0, other: 0 }, broken: { tmobile: 0, att: 0, other: 0 } },
     "512": { mint: { tmobile: 60, att: 50, other: 0 }, good: { tmobile: 55, att: 45, other: 0 }, fair: { tmobile: 0, att: 0, other: 0 }, broken: { tmobile: 0, att: 0, other: 0 } },
   },
+  ip13pm: {
+    "128": { mint: { tmobile: 95, att: 75, other: 40 }, good: { tmobile: 80, att: 65, other: 35 }, fair: { tmobile: 55, att: 45, other: 0 }, broken: { tmobile: 0, att: 0, other: 0 } },
+    "256": { mint: { tmobile: 105, att: 85, other: 40 }, good: { tmobile: 90, att: 75, other: 35 }, fair: { tmobile: 60, att: 50, other: 0 }, broken: { tmobile: 0, att: 0, other: 0 } },
+    "512": { mint: { tmobile: 115, att: 95, other: 50 }, good: { tmobile: 90, att: 75, other: 45 }, fair: { tmobile: 60, att: 50, other: 0 }, broken: { tmobile: 0, att: 0, other: 0 } },
+    "1tb": { mint: { tmobile: 115, att: 95, other: 50 }, good: { tmobile: 90, att: 75, other: 45 }, fair: { tmobile: 65, att: 50, other: 30 }, broken: { tmobile: 0, att: 0, other: 0 } },
+  },
+  ip13p: {
+    "128": { mint: { tmobile: 75, att: 65, other: 0 }, good: { tmobile: 70, att: 55, other: 0 }, fair: { tmobile: 37, att: 35, other: 0 }, broken: { tmobile: 0, att: 0, other: 0 } },
+    "256": { mint: { tmobile: 85, att: 70, other: 0 }, good: { tmobile: 75, att: 65, other: 0 }, fair: { tmobile: 50, att: 40, other: 0 }, broken: { tmobile: 0, att: 0, other: 0 } },
+    "512": { mint: { tmobile: 90, att: 75, other: 33 }, good: { tmobile: 75, att: 65, other: 28 }, fair: { tmobile: 50, att: 40, other: 0 }, broken: { tmobile: 0, att: 0, other: 0 } },
+    "1tb": { mint: { tmobile: 90, att: 75, other: 40 }, good: { tmobile: 75, att: 65, other: 35 }, fair: { tmobile: 55, att: 40, other: 0 }, broken: { tmobile: 0, att: 0, other: 0 } },
+  },
   ip13: {
-    "128": { sealed: { tmobile: 0, att: 0, other: 0 }, mint: { tmobile: 60, att: 40, other: 40 }, good: { tmobile: 60, att: 40, other: 40 }, fair: { tmobile: 60, att: 40, other: 40 } },
+    "128": { sealed: { tmobile: 0, att: 0, other: 0 }, mint: { tmobile: 55, att: 40, other: 0 }, good: { tmobile: 35, att: 35, other: 0 }, fair: { tmobile: 0, att: 0, other: 0 }, broken: { tmobile: 0, att: 0, other: 0 } },
+    "256": { mint: { tmobile: 60, att: 50, other: 28 }, good: { tmobile: 35, att: 35, other: 0 }, fair: { tmobile: 0, att: 0, other: 0 }, broken: { tmobile: 0, att: 0, other: 0 } },
+    "512": { mint: { tmobile: 60, att: 50, other: 28 }, good: { tmobile: 55, att: 45, other: 0 }, fair: { tmobile: 0, att: 0, other: 0 }, broken: { tmobile: 0, att: 0, other: 0 } },
+  },
+  ip13mini: {
+    "128": { mint: { tmobile: 0, att: 0, other: 0 }, good: { tmobile: 0, att: 0, other: 0 }, fair: { tmobile: 0, att: 0, other: 0 }, broken: { tmobile: 0, att: 0, other: 0 } },
+    "256": { mint: { tmobile: 0, att: 0, other: 0 }, good: { tmobile: 0, att: 0, other: 0 }, fair: { tmobile: 0, att: 0, other: 0 }, broken: { tmobile: 0, att: 0, other: 0 } },
+    "512": { mint: { tmobile: 0, att: 0, other: 0 }, good: { tmobile: 0, att: 0, other: 0 }, fair: { tmobile: 0, att: 0, other: 0 }, broken: { tmobile: 0, att: 0, other: 0 } },
+  },
+  ip12pm: {
+    "128": { mint: { tmobile: 0, att: 0, other: 0 }, good: { tmobile: 0, att: 0, other: 0 }, fair: { tmobile: 0, att: 0, other: 0 }, broken: { tmobile: 0, att: 0, other: 0 } },
+    "256": { mint: { tmobile: 55, att: 45, other: 0 }, good: { tmobile: 0, att: 0, other: 0 }, fair: { tmobile: 0, att: 0, other: 0 }, broken: { tmobile: 0, att: 0, other: 0 } },
+    "512": { mint: { tmobile: 55, att: 45, other: 0 }, good: { tmobile: 0, att: 0, other: 0 }, fair: { tmobile: 0, att: 0, other: 0 }, broken: { tmobile: 0, att: 0, other: 0 } },
+  },
+  ip12p: {
+    "128": { mint: { tmobile: 0, att: 0, other: 0 }, good: { tmobile: 0, att: 0, other: 0 }, fair: { tmobile: 0, att: 0, other: 0 }, broken: { tmobile: 0, att: 0, other: 0 } },
+    "256": { mint: { tmobile: 0, att: 0, other: 0 }, good: { tmobile: 0, att: 0, other: 0 }, fair: { tmobile: 0, att: 0, other: 0 }, broken: { tmobile: 0, att: 0, other: 0 } },
+    "512": { mint: { tmobile: 0, att: 0, other: 0 }, good: { tmobile: 0, att: 0, other: 0 }, fair: { tmobile: 0, att: 0, other: 0 }, broken: { tmobile: 0, att: 0, other: 0 } },
   },
   ip12: {
-    "64": { sealed: { tmobile: 0, att: 0, other: 0 } },
+    "64": { sealed: { tmobile: 0, att: 0, other: 0 }, mint: { tmobile: 0, att: 0, other: 0 }, good: { tmobile: 0, att: 0, other: 0 }, fair: { tmobile: 0, att: 0, other: 0 }, broken: { tmobile: 0, att: 0, other: 0 } },
+    "128": { mint: { tmobile: 0, att: 0, other: 0 }, good: { tmobile: 0, att: 0, other: 0 }, fair: { tmobile: 0, att: 0, other: 0 }, broken: { tmobile: 0, att: 0, other: 0 } },
+    "256": { mint: { tmobile: 0, att: 0, other: 0 }, good: { tmobile: 0, att: 0, other: 0 }, fair: { tmobile: 0, att: 0, other: 0 }, broken: { tmobile: 0, att: 0, other: 0 } },
+  },
+  ip12mini: {
+    "64": { mint: { tmobile: 0, att: 0, other: 0 }, good: { tmobile: 0, att: 0, other: 0 }, fair: { tmobile: 0, att: 0, other: 0 }, broken: { tmobile: 0, att: 0, other: 0 } },
+    "128": { mint: { tmobile: 0, att: 0, other: 0 }, good: { tmobile: 0, att: 0, other: 0 }, fair: { tmobile: 0, att: 0, other: 0 }, broken: { tmobile: 0, att: 0, other: 0 } },
+    "256": { mint: { tmobile: 0, att: 0, other: 0 }, good: { tmobile: 0, att: 0, other: 0 }, fair: { tmobile: 0, att: 0, other: 0 }, broken: { tmobile: 0, att: 0, other: 0 } },
+  },
+  ip11pm: {
+    "64": { mint: { tmobile: 0, att: 0, other: 0 }, good: { tmobile: 0, att: 0, other: 0 }, fair: { tmobile: 0, att: 0, other: 0 }, broken: { tmobile: 0, att: 0, other: 0 } },
+    "256": { mint: { tmobile: 0, att: 0, other: 0 }, good: { tmobile: 0, att: 0, other: 0 }, fair: { tmobile: 0, att: 0, other: 0 }, broken: { tmobile: 0, att: 0, other: 0 } },
+    "512": { mint: { tmobile: 0, att: 0, other: 0 }, good: { tmobile: 0, att: 0, other: 0 }, fair: { tmobile: 0, att: 0, other: 0 }, broken: { tmobile: 0, att: 0, other: 0 } },
+  },
+  ip11p: {
+    "64": { mint: { tmobile: 0, att: 0, other: 0 }, good: { tmobile: 0, att: 0, other: 0 }, fair: { tmobile: 0, att: 0, other: 0 }, broken: { tmobile: 0, att: 0, other: 0 } },
+    "256": { mint: { tmobile: 0, att: 0, other: 0 }, good: { tmobile: 0, att: 0, other: 0 }, fair: { tmobile: 0, att: 0, other: 0 }, broken: { tmobile: 0, att: 0, other: 0 } },
+    "512": { mint: { tmobile: 0, att: 0, other: 0 }, good: { tmobile: 0, att: 0, other: 0 }, fair: { tmobile: 0, att: 0, other: 0 }, broken: { tmobile: 0, att: 0, other: 0 } },
   },
   ip11: {
-    "64": { sealed: { tmobile: 0, att: 0, other: 0 } },
-    "128": { sealed: { tmobile: 0, att: 0, other: 0 } },
+    "64": { sealed: { tmobile: 0, att: 0, other: 0 }, mint: { tmobile: 0, att: 0, other: 0 }, good: { tmobile: 0, att: 0, other: 0 }, fair: { tmobile: 0, att: 0, other: 0 }, broken: { tmobile: 0, att: 0, other: 0 } },
+    "128": { sealed: { tmobile: 0, att: 0, other: 0 }, mint: { tmobile: 0, att: 0, other: 0 }, good: { tmobile: 0, att: 0, other: 0 }, fair: { tmobile: 0, att: 0, other: 0 }, broken: { tmobile: 0, att: 0, other: 0 } },
+    "256": { mint: { tmobile: 0, att: 0, other: 0 }, good: { tmobile: 0, att: 0, other: 0 }, fair: { tmobile: 0, att: 0, other: 0 }, broken: { tmobile: 0, att: 0, other: 0 } },
   },
   // New Galaxys (2026-12-02): about 160 under the sheet, which pays the same for
   // AT&T and T-Mobile. Excellent stays 20 under sealed; everything else is still
@@ -565,58 +610,51 @@ export const MANUAL_REVIEW_DEVICES = new Set([
 
 export const PRICE_TABLE: Record<string, Record<string, Record<string, number>>> = {
   ip11: {
-    "128": { broken: 0, fair: 13, good: 31, mint: 55, sealed: 130 },
-    "256": { broken: 0, fair: 13, good: 31, mint: 55, sealed: 144 },
-    "64": { broken: 0, fair: 13, good: 31, mint: 55, sealed: 117 } },
+    "128": { broken: 0, fair: 0, good: 25, mint: 35, sealed: 130 },
+    "256": { broken: 0, fair: 0, good: 25, mint: 35, sealed: 144 },
+    "64": { broken: 0, fair: 0, good: 20, mint: 25, sealed: 117 } },
   ip11p: {
-    "256": { broken: 0, fair: 0, good: 35, mint: 55, sealed: 162 },
-    "512": { broken: 2, fair: 5, good: 45, mint: 65, sealed: 180 },
-    "64": { broken: 0, fair: 0, good: 25, mint: 45, sealed: 135 } },
-  // ip11pm / ip12 / ip12p / ip12pm broken cells cut $15–20 (offers $45–68 →
-  // $27–50) — Sonny 2026-09-11 after the price scan ("reduce 11 and lower by
-  // 15-20"): IWM pays $3–7 for a cracked 11/12, these were pure loss.
+    "256": { broken: 0, fair: 0, good: 30, mint: 40, sealed: 162 },
+    "512": { broken: 0, fair: 5, good: 40, mint: 45, sealed: 180 },
+    "64": { broken: 0, fair: 0, good: 25, mint: 30, sealed: 135 } },
   ip11pm: {
-    "256": { broken: 5, fair: 38, good: 62, mint: 94, sealed: 220 },
-    "512": { broken: 5, fair: 52, good: 79, mint: 115, sealed: 225 },
-    "64": { broken: 0, fair: 34, good: 57, mint: 88, sealed: 212 } },
+    "256": { broken: 0, fair: 25, good: 45, mint: 55, sealed: 220 },
+    "512": { broken: 0, fair: 35, good: 55, mint: 60, sealed: 225 },
+    "64": { broken: 0, fair: 15, good: 40, mint: 45, sealed: 212 } },
   ip12: {
-    "128": { broken: 1, fair: 23, good: 44, mint: 71, sealed: 153 },
-    "256": { broken: 5, fair: 23, good: 44, mint: 71, sealed: 158 },
-    "64": { broken: 0, fair: 23, good: 44, mint: 71, sealed: 144 } },
+    "128": { broken: 0, fair: 0, good: 44, mint: 50, sealed: 153 },
+    "256": { broken: 0, fair: 0, good: 44, mint: 55, sealed: 158 },
+    "64": { broken: 0, fair: 0, good: 35, mint: 40, sealed: 144 } },
   ip12mini: {
-    "128": { broken: 0, fair: 8, good: 25, mint: 47, sealed: 112 },
-    "256": { broken: 1, fair: 12, good: 30, mint: 53, sealed: 117 },
-    "64": { broken: 0, fair: 7, good: 7, mint: 47, sealed: 108 } },
+    "128": { broken: 0, fair: 0, good: 25, mint: 30, sealed: 112 },
+    "256": { broken: 0, fair: 0, good: 30, mint: 35, sealed: 117 },
+    "64": { broken: 0, fair: 0, good: 7, mint: 25, sealed: 108 } },
   ip12p: {
-    "128": { broken: 3, fair: 58, good: 86, mint: 124, sealed: 207 },
-    "256": { broken: 8, fair: 58, good: 86, mint: 124, sealed: 220 },
-    "512": { broken: 9, fair: 65, good: 95, mint: 124, sealed: 230 } },
+    "128": { broken: 0, fair: 5, good: 55, mint: 60, sealed: 207 },
+    "256": { broken: 0, fair: 15, good: 60, mint: 70, sealed: 220 },
+    "512": { broken: 0, fair: 15, good: 65, mint: 75, sealed: 230 } },
   ip12pm: {
-    "128": { broken: 0, fair: 72, good: 104, mint: 146, sealed: 252 },
-    "256": { broken: 22, fair: 86, good: 120, mint: 207, sealed: 288 },
-    "512": { broken: 25, fair: 105, good: 144, mint: 230, sealed: 315 } },
-  // ip13 recalibrated 2026-07-11 to Sonny's live payouts (he corrected a bot
-  // quote to "170 unlocked / 120 locked" for a good one — Damian thread):
-  // good 128 + the $25 phone bonus lands exactly on $170 unlocked / $120
-  // T-Mobile. Resell comp raised in lockstep so the margin cap clears.
+    "128": { broken: 0, fair: 30, good: 70, mint: 80, sealed: 252 },
+    "256": { broken: 10, fair: 35, good: 85, mint: 100, sealed: 288 },
+    "512": { broken: 15, fair: 35, good: 100, mint: 115, sealed: 315 } },
   ip13: {
-    "128": { broken: 20, fair: 115, good: 145, mint: 158, sealed: 190 },
-    "256": { broken: 25, fair: 122, good: 152, mint: 165, sealed: 218 },
-    "512": { broken: 29, fair: 128, good: 160, mint: 173, sealed: 238 } },
+    "128": { broken: 5, fair: 25, good: 65, mint: 70, sealed: 190 },
+    "256": { broken: 15, fair: 30, good: 70, mint: 80, sealed: 218 },
+    "512": { broken: 15, fair: 30, good: 80, mint: 90, sealed: 238 } },
   ip13mini: {
-    "128": { broken: 0, fair: 49, good: 69, mint: 111, sealed: 180 },
-    "256": { broken: 0, fair: 49, good: 76, mint: 111, sealed: 190 },
-    "512": { broken: 0, fair: 58, good: 87, mint: 125, sealed: 215 } },
+    "128": { broken: 0, fair: 0, good: 35, mint: 45, sealed: 180 },
+    "256": { broken: 0, fair: 5, good: 45, mint: 50, sealed: 190 },
+    "512": { broken: 0, fair: 5, good: 50, mint: 55, sealed: 215 } },
   ip13p: {
-    "128": { broken: 33, fair: 128, good: 192, mint: 194, sealed: 217 },
-    "1tb": { broken: 43, fair: 158, good: 230, mint: 232, sealed: 255 },
-    "256": { broken: 38, fair: 141, good: 209, mint: 211, sealed: 234 },
-    "512": { broken: 40, fair: 158, good: 221, mint: 224, sealed: 247 } },
+    "128": { broken: 25, fair: 45, good: 120, mint: 140, sealed: 217 },
+    "1tb": { broken: 43, fair: 55, good: 165, mint: 185, sealed: 255 },
+    "256": { broken: 38, fair: 50, good: 140, mint: 160, sealed: 234 },
+    "512": { broken: 40, fair: 55, good: 155, mint: 175, sealed: 247 } },
   ip13pm: {
-    "128": { broken: 51, fair: 162, good: 230, mint: 232, sealed: 255 },
-    "1tb": { broken: 65, fair: 230, good: 277, mint: 279, sealed: 305 },
-    "256": { broken: 56, fair: 175, good: 247, mint: 249, sealed: 273 },
-    "512": { broken: 61, fair: 192, good: 264, mint: 266, sealed: 289 } },
+    "128": { broken: 51, fair: 70, good: 175, mint: 195, sealed: 255 },
+    "1tb": { broken: 65, fair: 80, good: 225, mint: 250, sealed: 305 },
+    "256": { broken: 56, fair: 75, good: 195, mint: 215, sealed: 273 },
+    "512": { broken: 61, fair: 80, good: 215, mint: 235, sealed: 289 } },
   ip14: {
     "128": { broken: 10, fair: 30, good: 70, mint: 80, sealed: 212 },
     "256": { broken: 15, fair: 40, good: 80, mint: 95, sealed: 234 },

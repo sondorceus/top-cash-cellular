@@ -117,7 +117,7 @@ underbids.sort((a, b) => (b.iwm - b.offer) - (a.iwm - a.offer));
 
 const lines = [];
 lines.push(`PRICE DRIFT REPORT — ${cells} iPhone cells vs exits`);
-lines.push(`comps: eBay ${ebayAge ?? "?"}d old${ebayAge > 21 ? " ⚠️ STALE" : ""}, IWM reference ${iwmAge ?? "?"}d old${iwmAge > 21 ? " ⚠️ STALE (regen: python scripts/audit-prices-vs-iwm.py)" : ""}, buyer sheet 2026-07-14 (update scripts/buyer-sheet-data.mjs on new quote)`);
+lines.push(`comps: eBay ${ebayAge ?? "?"}d old${ebayAge > 21 ? " ⚠️ STALE" : ""}, IWM reference ${iwmAge ?? "?"}d old${iwmAge > 21 ? " ⚠️ STALE (regen: python scripts/audit-prices-vs-iwm.py)" : ""}, buyer sheet: used Atlas 2026-12-04, sealed 2026-11-25 (update scripts/buyer-sheet-data.mjs on new quote)`);
 lines.push("");
 lines.push(`OVERPAYS (offer above best exit): ${overpays.length}`);
 for (const f of overpays.slice(0, 15))

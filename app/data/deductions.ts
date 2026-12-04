@@ -84,6 +84,9 @@ const ATLAS_DAMAGE: Record<string, [number, number, number?]> = {
   ip17pm: [140, 80], ip17p: [120, 80], ip17air: [120, 80], ip17: [80, 60], ip17e: [80, 60],
   ip15pm: [80, 60, 50], ip15p: [70, 50, 50], ip15plus: [60, 40, 40], ip15: [60, 40, 40],
   ip14pm: [70, 50, 50], ip14p: [60, 50, 50], ip14plus: [50, 40, 40], ip14: [50, 40, 40],
+  ip13pm: [70, 50, 50], ip13p: [60, 40, 50], ip13: [50, 40, 30], ip13mini: [40, 40, 30],
+  ip12pm: [60, 40, 40], ip12p: [50, 40, 30], ip12: [50, 40, 30], ip12mini: [40, 30, 30],
+  ip11pm: [40, 30, 30], ip11p: [40, 30, 30], ip11: [30, 20, 30],
 };
 
 // PRICE_TABLE model id → era key. Anything unmapped returns null (not an
