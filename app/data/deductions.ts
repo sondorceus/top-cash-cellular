@@ -74,10 +74,11 @@ const ERA_SCHEDULES: Record<string, EraSchedule> = {
   ipse: { mdm: 20, faceid: 20, parts_msg: 0, battery: 40, camera: 40, two_cameras: 60, charge_port: 0, cam_lens: 20, back_crack: 20, genuine_msg: 0, radio_button: 30 },
 };
 
-// Used iPhones go to Atlas since 2026-12-04, so these three are what its sheet
+// Used iPhones go to Atlas since 2026-12-04, so these are what its sheet
 // takes off: [cracked back, camera lens, battery]. Laid over the era's amounts.
 const ATLAS_DAMAGE: Record<string, [number, number, number]> = {
   ip15pm: [80, 60, 50], ip15p: [70, 50, 50], ip15plus: [60, 40, 40], ip15: [60, 40, 40],
+  ip14pm: [70, 50, 50], ip14p: [60, 50, 50], ip14plus: [50, 40, 40], ip14: [50, 40, 40],
 };
 
 // PRICE_TABLE model id → era key. Anything unmapped returns null (not an
