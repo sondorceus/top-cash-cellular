@@ -87,6 +87,10 @@ authorization.
   on the 13s to 16s (16s too), because the owner unlocks them for $100. Cut where the
   better of unlocking it and selling it locked leaves under $50. It replaced the older
   T-Mobile extras; the used Duo keeps its $180. Rule 12 of the sheet check.
+- 2026-12-04, NO "WE'LL BEAT IT BY $25" on factory-sealed 18s, Pixels, iPads and watches:
+  new ones already pay close to the buyer's price. Used ones keep it. `noPriceMatch(model, condition)`
+  in `app/lib/price-match.ts` decides it for the quote page and the order page, and the
+  words on the other pages come from the same file.
 - 2026-12-04, SEARCH: `app/lib/catalog-search.ts` is the one search for the header box and
   the box on the home, brand and model steps. The exact text comes first, as always. If it
   finds nothing: spaces left out ("iphone16"), then word by word with the maker's name

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import SiteFooter from "../components/SiteFooter";
 import { BRAND, EMAIL } from "../lib/constants";
-import { NO_PRICE_MATCH } from "../lib/price-match";
+import { NO_MATCH_ANY, NO_MATCH_SEALED, NO_PRICE_MATCH } from "../lib/price-match";
 
 export const metadata: Metadata = {
   title: `Best Price Guarantee | ${BRAND}`,
@@ -16,7 +16,8 @@ const QUALIFIES: string[] = [
 ];
 
 const DOESNT: string[] = [
-  `${NO_PRICE_MATCH} — any condition.`,
+  `${NO_MATCH_ANY} — any condition.`,
+  `${NO_MATCH_SEALED[0].toUpperCase()}${NO_MATCH_SEALED.slice(1)}. Used ones qualify.`,
   "Carrier or manufacturer trade-in credits, bill credits, or gift cards.",
   "Private-buyer offers (Facebook Marketplace, OfferUp, Craigslist, etc.).",
   "Installment or “trade-in toward a new phone” deals.",
