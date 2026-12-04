@@ -43,6 +43,10 @@
 //      pays more for it. Sealed is not part of this. Duo: 25% of what the owner
 //      gets where that is more than $120, and $80 more on top (its prices drop
 //      fast). A broken one is a hand quote.
+//  12. (2026-12-04) Used T-Mobile iPhones pay up to $100 more on the 17s and 18s and
+//      up to $50 more on the 13s to 16s, on top of rules 10 and 11, because he
+//      unlocks them for $100, while $50 is left either way he sells it. Never over
+//      the unlocked offer, nothing more on a broken one or on any other carrier.
 //
 // Grade map: mint→A, good→B(+), fair→C, broken→D. Sheet prices use the
 // LOWEST color. Update SHEET when a new quotation lands.
@@ -78,7 +82,7 @@ const { MACBOOK_SPECS } = await import("../app/data/prices.ts");
 const { SHEET, SEALED_UN_1125, SEALED_BY_COLOR, MAC_SEALED_1125, IPAD_SEALED_1125, ATLAS_16, ATLAS_USED, PAID_16PLUS_128_SEALED } = await import("./buyer-sheet-data.mjs");
 const { sealedOffers, tmobileLimit, PAID_UNDER, LEAST_LEFT } = await import("./sealed-offers.mjs");
 
-// T-Mobile he can unlock, so it's worth this much more to him (2026-12-02).
+// A sealed T-Mobile one he can unlock may pay this much over the locked price.
 const TMO_UNLOCK = { ipduo: 180, ip18pm: 100, ip17pm: 80 };
 const BONUS = 25; // popular-phone bonus
 const CONDS = ["mint", "good", "fair", "broken"];
@@ -312,6 +316,13 @@ for (const [id, configs] of Object.entries(MAC_SEALED_1125)) {
 }
 console.log(`\nsealed iPads: ${ipads} sizes ok; MacBooks on the sheet: ${macs} ok`);
 
+const listed = (id, st, i, carrier) => ATLAS_16[id] ? ATLAS_16[id][carrier === "unlocked" ? "unlocked" : "locked"][st]?.[[3, 4, 6, 7][i]] : SHEET[id]?.[carrier === "unlocked" ? "un" : "lk"][st]?.[i];
+// Rule 12: what a used T-Mobile iPhone pays on top, and the most it may pay so that
+// $50 is left: unlocked for $100 and sold to Atlas ($10 under its sheet), or sold
+// locked ($25 under), whichever is better. Not on broken ones.
+const tmoExtra = (id) => /^ip1[78]/.test(id) ? 100 : /^ip1[3-6]/.test(id) ? 50 : 0;
+const tmoMost = (id, st, i, normal) => Math.max(normal, Math.min(normal + tmoExtra(id), Math.max(listed(id, st, i, "unlocked") - 10 - 100, listed(id, st, i, "tmobile") - 25) - 50));
+
 // Rules 9 and 10: the 16 series, through the real engine.
 let under16 = 0, atlas = 0;
 const q16 = (modelId, storage, condition, carrier, brokenGlass) => quoteDeviceSync({ modelId, modelLabel: LABELS[modelId], storage, condition, brokenGlass, carrier, carrierLocked: carrier !== "unlocked", isPhone: true }, EMPTY_OVERRIDES).offer;
@@ -328,9 +339,15 @@ for (const [big, small, gap] of [["ip16pm", "ip16p", 10], ["ip16pm", "ip16plus",
 const ROOM_16 = { unlocked: [110, 60], tmobile: [125, 70], att: [145, 75], verizon: [145, 75], other: [145, 75] }; // [used, broken]
 for (const [id, sides] of Object.entries(ATLAS_16)) for (const [side, sizes] of Object.entries(sides)) for (const [st, [, , , a, b, , c, d]] of Object.entries(sizes)) {
   for (const carrier of side === "unlocked" ? ["unlocked"] : ["tmobile", "att", "verizon", "other"]) {
-    for (const [condition, price] of [["mint", a], ["good", b], ["fair", c], ["broken", d]]) {
+    for (const [i, [condition, price]] of [["mint", a], ["good", b], ["fair", c], ["broken", d]].entries()) {
       const o = q16(id, st, condition, carrier);
       if (o == null || price == null) continue;
+      if (carrier === "tmobile" && i < 3) {
+        const most = tmoMost(id, st, i, Math.max(price - ROOM_16.tmobile[0], Math.min(60, price - 90)));
+        if (o > most) fail(`${id} ${st} ${condition} ${carrier}: $${o} is over $${most} (Atlas $${price})`);
+        else atlas++;
+        continue;
+      }
       const need = condition === "broken" ? ROOM_16[carrier][1] : o <= 60 ? 90 : ROOM_16[carrier][0];
       if (price - o < need) fail(`${id} ${st} ${condition} ${carrier}: $${o} is only $${price - o} under Atlas $${price} (need ${need})`);
       else atlas++;
@@ -348,12 +365,12 @@ console.log(`16 series: ${under16} offers in order, ${atlas} with their room und
 const DUO_EXTRA = 80; // owner 2026-12-04: Duo prices drop fast
 const USED_ROOM = { unlocked: [120, 60, 0.5], tmobile: [125, 70, 0.5], att: [145, 75, 0.42], verizon: [145, 75, 0.42], other: [245, 175, 0.25] };
 const CARRIERS = Object.keys(USED_ROOM), floor5 = (x) => Math.floor(x / 5) * 5;
-const listed = (id, st, i, carrier) => ATLAS_16[id] ? ATLAS_16[id][carrier === "unlocked" ? "unlocked" : "locked"][st]?.[[3, 4, 6, 7][i]] : SHEET[id]?.[carrier === "unlocked" ? "un" : "lk"][st]?.[i];
 function mostUsed(id, st, i, carrier) {
   const p = listed(id, st, i, carrier), [room, broken, share] = USED_ROOM[carrier], pays = p - (carrier === "unlocked" ? 10 : 25);
   // Duo: 25% more often than $120, and nothing automatic on a broken one.
   if (id === "ipduo") return i === 3 ? -1 : floor5(Math.min(p - room, pays * 0.75 - (carrier === "other" ? 120 : room === 145 ? 20 : 0)) + (carrier === "tmobile" ? TMO_UNLOCK.ipduo : 0)) - DUO_EXTRA;
-  return Math.max(p + (carrier === "tmobile" && i < 3 ? TMO_UNLOCK[id] ?? 0 : 0) - (i === 3 ? broken : room), Math.min(floor5(pays * share), pays - 40));
+  const most = Math.max(p - (i === 3 ? broken : room), Math.min(floor5(pays * share), pays - 40));
+  return carrier === "tmobile" && i < 3 ? tmoMost(id, st, i, most) : most;
 }
 let used = 0;
 const under = (what, o, limit, why) => { if (o != null && limit != null && o > limit) fail(limit < 0 ? `${what} $${o} must be a hand quote` : `${what} $${o} is over $${limit} (${why})`); else used++; };

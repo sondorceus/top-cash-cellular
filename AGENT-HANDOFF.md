@@ -67,6 +67,10 @@ authorization.
   the July rules above no longer apply to those models. What inspection takes off
   for a cracked back, lens or battery on them is Atlas's too (`ATLAS_DAMAGE` in
   `app/data/deductions.ts`).
+- 2026-12-04, USED T-MOBILE iPhones: up to $100 more on the 17s and 18s and $50 more
+  on the 13s to 16s (16s too), because the owner unlocks them for $100. Cut where the
+  better of unlocking it and selling it locked leaves under $50. It replaced the older
+  T-Mobile extras; the used Duo keeps its $180. Rule 12 of the sheet check.
 - 2026-12-04, FOLDING PHONES (`app/lib/foldables.ts`: Duo, Z Fold / Flip /
   TriFold, Pixel Fold, Razr): a broken one is asked which display. Inner or both is
   ALWAYS a hand quote (owner: the inner one is too expensive to guess), and so is a
