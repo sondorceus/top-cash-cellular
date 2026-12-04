@@ -12368,7 +12368,7 @@ export default function Home() {
               // (don't volunteer info that hurts us; the customer can
               // still price-match via the pill below).
               const showRow = hasComp && savings > 0;
-              // No "beat it by $25" on MacBooks or iPhone 16s: see price-match.ts.
+              // No "beat it by $25" on MacBooks or most iPhones: see price-match.ts.
               const beatPill = deviceType !== "macbook" && !noPriceMatch(model?.label) && (
                 <a href={`mailto:offers@topcashcellular.com?subject=Price%20Match%20Request&body=Model%3A%20${encodeURIComponent(model?.label || '')}%0AStorage%3A%20${encodeURIComponent(storageText || '')}%0ACondition%3A%20${encodeURIComponent(condition?.label || '')}%0ACompetitor%20URL%3A%20%0ACompetitor%20offer%3A%20%24`} className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-[#00c853]/10 border border-[#00c853]/30 hover:bg-[#00c853]/15 text-[#00c853] text-xs font-bold transition"><svg className="w-4 h-4 shrink-0 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>Got a higher offer? We&apos;ll beat it by $25</a>
               );

@@ -566,7 +566,7 @@ export default function OfferPage({ params }: { params: Promise<{ leadId: string
   // ships. Editing only changes a customer-facing estimate (final price is
   // set at inspection), so no sign-in gate beyond the link itself.
   const canEditItems = offer.status === "quote_requested" && !isCancelled && !readOnly;
-  // We don't price-match MacBooks or iPhone 16s (app/lib/price-match.ts). An
+  // We don't price-match most iPhones or MacBooks (app/lib/price-match.ts). An
   // order of only those keeps just the counter offer; a mixed one keeps the form
   // with a note.
   const hasNoMatch = items.some((i) => noPriceMatch(i.model));
