@@ -141,7 +141,7 @@ export default function BuyBox({
               }`}
             >
               <div className="text-sm font-bold">{t}</div>
-              <div className="text-[11px] text-[#9a9a9a]">{d}</div>
+              <div className="text-2xs text-[#9a9a9a]">{d}</div>
             </button>
           ))}
         </div>
@@ -162,7 +162,7 @@ export default function BuyBox({
       >
         {busy ? "Holding it for you…" : "Put it on hold"}
       </button>
-      <p className="text-[11px] text-[#666] mt-2.5 text-center">
+      <p className="text-2xs text-[#666] mt-2.5 text-center">
         No payment now. We confirm with you before anything moves.
       </p>
     </form>

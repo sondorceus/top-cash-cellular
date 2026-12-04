@@ -36,7 +36,7 @@ function RewardCoupon() {
   if (!code) return null;
   return (
     <div className="bg-white/[0.04] border border-[#ffb400]/40 rounded-2xl p-6 mb-6 text-left">
-      <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#ffd54f] mb-2 text-center">Plus — your thank-you bonus</p>
+      <p className="text-2xs font-extrabold uppercase tracking-[0.2em] text-[#ffd54f] mb-2 text-center">Plus — your thank-you bonus</p>
       <h2 className="text-2xl font-bold text-white text-center mb-2">${value} off your next trade</h2>
       <p className="text-[#dcdcdc] text-sm text-center leading-relaxed mb-4">
         No minimum, no fine print. Just paste this code on your next trade and we&apos;ll add ${value} to whatever your offer is.
@@ -45,16 +45,16 @@ function RewardCoupon() {
         onClick={copy}
         className="w-full bg-black/40 border-2 border-dashed border-[#ffb400]/50 hover:border-[#ffb400]/80 rounded-xl py-4 px-5 mb-3 transition cursor-pointer group"
       >
-        <p className="text-[10px] text-[#ffd54f] uppercase tracking-[0.18em] font-bold mb-1">Your code · tap to copy</p>
+        <p className="text-2xs text-[#ffd54f] uppercase tracking-[0.18em] font-bold mb-1">Your code · tap to copy</p>
         <p className="font-mono font-extrabold text-2xl text-white tracking-[0.1em] break-all">{code}</p>
-        <p className="text-[11px] text-[#bdbdbd] mt-2 flex items-center justify-center gap-1">{copied ? <><svg className="w-3.5 h-3.5 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg> Copied to clipboard</> : "Tap to copy"}</p>
+        <p className="text-2xs text-[#bdbdbd] mt-2 flex items-center justify-center gap-1">{copied ? <><svg className="w-3.5 h-3.5 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg> Copied to clipboard</> : "Tap to copy"}</p>
       </button>
       {expDate ? (
-        <p className="text-[11px] text-[#888] text-center leading-relaxed">
+        <p className="text-2xs text-[#888] text-center leading-relaxed">
           Expires {expDate} · single-use · sent to your email so you don&apos;t have to keep this tab open
         </p>
       ) : (
-        <p className="text-[11px] text-[#888] text-center">Single-use · sent to your email so you don&apos;t have to keep this tab open</p>
+        <p className="text-2xs text-[#888] text-center">Single-use · sent to your email so you don&apos;t have to keep this tab open</p>
       )}
     </div>
   );

@@ -21,8 +21,8 @@ export default function ShopHeader({ activeSlug }: { activeSlug?: string }) {
             </span>
           </span>
           <div className="flex flex-col leading-none">
-            <span className="text-[14px] font-extrabold tracking-tight text-white">TOP CASH</span>
-            <span className="text-[10px] font-bold tracking-[0.2em] text-[#00c853] uppercase">Cellular</span>
+            <span className="text-sm font-extrabold tracking-tight text-white">TOP CASH</span>
+            <span className="text-2xs font-bold tracking-[0.2em] text-[#00c853] uppercase">Cellular</span>
           </div>
         </Link>
         <div className="flex items-center gap-3">
@@ -41,7 +41,7 @@ export default function ShopHeader({ activeSlug }: { activeSlug?: string }) {
         >
           <Link
             href="/shop"
-            className={`px-3.5 py-1.5 rounded-full text-[13px] font-semibold whitespace-nowrap transition ${
+            className={`px-3.5 py-1.5 rounded-full text-sm font-semibold whitespace-nowrap transition ${
               !activeSlug
                 ? "bg-[#00c853] text-[#0a0a0a]"
                 : "text-[#dcdcdc] hover:text-white hover:bg-white/5"
@@ -53,7 +53,7 @@ export default function ShopHeader({ activeSlug }: { activeSlug?: string }) {
             <Link
               key={c.slug}
               href={`/shop/c/${c.slug}`}
-              className={`px-3.5 py-1.5 rounded-full text-[13px] font-semibold whitespace-nowrap transition ${
+              className={`px-3.5 py-1.5 rounded-full text-sm font-semibold whitespace-nowrap transition ${
                 activeSlug === c.slug
                   ? "bg-[#00c853] text-[#0a0a0a]"
                   : "text-[#dcdcdc] hover:text-white hover:bg-white/5"

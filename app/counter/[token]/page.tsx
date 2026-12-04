@@ -104,7 +104,7 @@ export default function CounterOfferPage({ params }: { params: Promise<{ token: 
           <svg className="w-9 h-9 text-[#00c853] mx-auto mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
           <h1 className="text-xl font-bold mb-2">Offer link can&apos;t be opened</h1>
           <p className="text-[#bdbdbd] text-sm mb-5">{errorMsg}</p>
-          <p className="text-[11px] text-[#888] mb-4">Tokens expire after 14 days. If you need help, reach out below.</p>
+          <p className="text-2xs text-[#888] mb-4">Tokens expire after 14 days. If you need help, reach out below.</p>
           <a
             href="mailto:support@topcashcellular.com"
             className="inline-flex items-center justify-center w-full bg-[#00c853] hover:bg-[#00e676] text-[#0a0a0a] font-extrabold text-sm px-4 py-3 rounded-full transition-colors"
@@ -130,7 +130,7 @@ export default function CounterOfferPage({ params }: { params: Promise<{ token: 
           {/* What actually happens: the team is alerted and confirms the payout
               with the customer — this flow sends the customer nothing itself.
               (The old line promised an SMS / e-mail confirmation.) 2026-09-25. */}
-          <p className="text-[11px] text-[#888]">Our team has been notified and will confirm your payout with you by text or email. Questions: support@topcashcellular.com</p>
+          <p className="text-2xs text-[#888]">Our team has been notified and will confirm your payout with you by text or email. Questions: support@topcashcellular.com</p>
           <Link href="/" className="block mt-5 text-[#00c853] text-xs hover:underline">← Top Cash Cellular home</Link>
         </div>
       </main>
@@ -146,7 +146,7 @@ export default function CounterOfferPage({ params }: { params: Promise<{ token: 
           <p className="text-[#dcdcdc] text-sm mb-4 leading-relaxed">
             No problem. We&apos;ll ship your device back to you within 2 business days at no cost — our team will reach out by text or email to arrange the return.
           </p>
-          <p className="text-[11px] text-[#888]">Questions: support@topcashcellular.com</p>
+          <p className="text-2xs text-[#888]">Questions: support@topcashcellular.com</p>
           <Link href="/" className="block mt-5 text-[#00c853] text-xs hover:underline">← Top Cash Cellular home</Link>
         </div>
       </main>
@@ -201,14 +201,14 @@ export default function CounterOfferPage({ params }: { params: Promise<{ token: 
                 </div>
                 {(it.deductions ?? []).map((d, j) => (
                   <div key={j} className="flex items-center justify-between pl-14 mt-1.5">
-                    <span className="text-[13px] text-[#cfcfcf]">{d.label}</span>
-                    <span className="text-[13px] text-[#ff8a80] font-semibold whitespace-nowrap">− ${d.amount.toLocaleString()}</span>
+                    <span className="text-sm text-[#cfcfcf]">{d.label}</span>
+                    <span className="text-sm text-[#ff8a80] font-semibold whitespace-nowrap">− ${d.amount.toLocaleString()}</span>
                   </div>
                 ))}
                 {!isBonusLine(it.device) && (
                   <div className="flex items-center justify-between pl-14 mt-1.5">
                     <span className="text-xs text-[#8a8a8a]">Device total</span>
-                    <span className="text-[15px] text-[#00c853] font-bold">${itemTotal(it).toLocaleString()}</span>
+                    <span className="text-base text-[#00c853] font-bold">${itemTotal(it).toLocaleString()}</span>
                   </div>
                 )}
               </div>
@@ -229,7 +229,7 @@ export default function CounterOfferPage({ params }: { params: Promise<{ token: 
                   <img src={imageForModel(decoded.device)!} alt={decoded.device} width={56} height={56} className="w-14 h-14 object-contain rounded-lg bg-white/5" />
                 ) : null}
                 <div>
-                  <p className="text-[10px] uppercase tracking-[0.18em] text-[#888] font-bold">Item</p>
+                  <p className="text-2xs uppercase tracking-[0.18em] text-[#888] font-bold">Item</p>
                   <p className="text-base text-white font-bold">{decoded.device}</p>
                 </div>
               </div>
@@ -238,7 +238,7 @@ export default function CounterOfferPage({ params }: { params: Promise<{ token: 
               <span className="text-sm text-[#bdbdbd]">Quoted price</span>
               <span className="text-lg text-white font-bold">${decoded.originalQuote.toLocaleString()}</span>
             </div>
-            <p className="text-[10px] uppercase tracking-[0.18em] text-amber-300 font-bold pt-1 pb-1">Deductions at inspection</p>
+            <p className="text-2xs uppercase tracking-[0.18em] text-amber-300 font-bold pt-1 pb-1">Deductions at inspection</p>
             {deductions.map((d, i) => (
               <div key={i} className="flex items-center justify-between py-2 border-b border-white/[0.06]">
                 <span className="text-sm text-[#e6e6e6] pr-3">{d.label}</span>
@@ -255,16 +255,16 @@ export default function CounterOfferPage({ params }: { params: Promise<{ token: 
           <div className="bg-white/5 border border-white/10 rounded-2xl p-6 mb-6">
             {isFinal ? (
               <>
-                <p className="text-[10px] uppercase tracking-[0.18em] text-[#00c853] font-bold mb-1">Final offer</p>
+                <p className="text-2xs uppercase tracking-[0.18em] text-[#00c853] font-bold mb-1">Final offer</p>
                 <p className="text-5xl text-[#00c853] font-extrabold mb-1">${decoded.offer.toLocaleString()}</p>
                 <p className="text-xs text-[#a8a8a8]">Approve below and we pay you within 24 hours.</p>
               </>
             ) : (
               <>
-                <p className="text-[10px] uppercase tracking-[0.18em] text-[#888] font-bold mb-1">Original quote</p>
+                <p className="text-2xs uppercase tracking-[0.18em] text-[#888] font-bold mb-1">Original quote</p>
                 <p className="text-2xl text-[#bdbdbd] line-through mb-4">${decoded.originalQuote.toLocaleString()}</p>
 
-                <p className="text-[10px] uppercase tracking-[0.18em] text-[#00c853] font-bold mb-1">Revised offer</p>
+                <p className="text-2xs uppercase tracking-[0.18em] text-[#00c853] font-bold mb-1">Revised offer</p>
                 <p className="text-5xl text-[#00c853] font-extrabold mb-1">${decoded.offer.toLocaleString()}</p>
                 <p className="text-xs text-[#a8a8a8]">{diff > 0 ? `Reduced by $${diff.toLocaleString()} (${diffPct}%)` : "Same as original"}</p>
               </>
@@ -274,7 +274,7 @@ export default function CounterOfferPage({ params }: { params: Promise<{ token: 
 
         {!isMulti && !isFinal && !isItemized && (
           <div className="bg-amber-500/10 border border-amber-500/30 border-l-4 border-l-amber-500 rounded-xl p-5 mb-6">
-            <p className="text-[10px] uppercase tracking-[0.18em] text-amber-300 font-bold mb-2">Why the revision</p>
+            <p className="text-2xs uppercase tracking-[0.18em] text-amber-300 font-bold mb-2">Why the revision</p>
             <p className="text-[#e6e6e6] text-sm leading-relaxed whitespace-pre-wrap">{decoded.reason}</p>
           </div>
         )}
@@ -289,7 +289,7 @@ export default function CounterOfferPage({ params }: { params: Promise<{ token: 
             placeholder="Anything you'd like to add about your decision — totally optional."
             className="w-full px-3 py-2.5 bg-black/40 border border-white/10 rounded-lg text-sm text-white placeholder:text-[#666] focus:outline-none focus:border-[#00c853] transition"
           />
-          <p className="text-[10px] text-[#666] mt-1">Goes to the team directly — not stored publicly.</p>
+          <p className="text-2xs text-[#666] mt-1">Goes to the team directly — not stored publicly.</p>
         </div>
 
         <div className="flex flex-col gap-3">
@@ -313,7 +313,7 @@ export default function CounterOfferPage({ params }: { params: Promise<{ token: 
           <p className="text-red-400 text-sm mt-4 text-center">{errorMsg}</p>
         )}
 
-        <p className="text-[11px] text-[#666] text-center mt-6 leading-relaxed">
+        <p className="text-2xs text-[#666] text-center mt-6 leading-relaxed">
           Accept and we pay you via your chosen method within 24 hours. Decline and we ship your device back at no cost (2 business days). Either way, no fee, no surprise.<br/>
           Need to talk first? <a href="mailto:support@topcashcellular.com" className="text-[#00c853] hover:underline">support@topcashcellular.com</a>
         </p>

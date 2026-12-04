@@ -42,7 +42,7 @@ export default function SiteFooter() {
           {sent ? (
             <div className="bg-[#00c853]/10 border border-[#00c853]/30 rounded-xl px-4 py-3 max-w-sm mx-auto">
               <p className="text-[#00c853] text-sm font-bold">{confirm ? "Check your inbox to confirm." : "You’re on the list. Check your inbox."}</p>
-              <p className="text-[#9a9a9a] text-[11px] mt-1">
+              <p className="text-[#9a9a9a] text-2xs mt-1">
                 {confirm
                   ? "This address unsubscribed before, so we sent a confirmation link — tap it and you’re back on the list."
                   : "If it isn’t there in a minute, peek in spam — first emails from new senders sometimes land there."}
@@ -156,22 +156,22 @@ export default function SiteFooter() {
         </div>
 
         <div className="border-t border-[#00c853]/15 pt-6 mb-6 text-center">
-          <p className="text-[10px] uppercase tracking-[0.18em] text-[#00c853] font-bold mb-2">Customer Service</p>
+          <p className="text-2xs uppercase tracking-[0.18em] text-[#00c853] font-bold mb-2">Customer Service</p>
           <a href={EMAIL_HREF} className="inline-flex items-center gap-2 text-sm text-white hover:text-[#00c853] transition font-semibold bg-white/[0.12] border border-white/10 rounded-full px-4 py-2">
             <svg className="w-4 h-4 shrink-0 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
             {EMAIL}
           </a>
-          <p className="text-[11px] text-[#9a9a9a] mt-2">We usually reply within 1 business hour · Mon–Sat 8 AM–8 PM CT · next business day after hours</p>
+          <p className="text-2xs text-[#9a9a9a] mt-2">We usually reply within 1 business hour · Mon–Sat 8 AM–8 PM CT · next business day after hours</p>
         </div>
 
         <div className="border-t border-[#00c853]/15 pt-6 text-center">
-          <p className="text-[11px] text-[#cfcfcf]/70 mb-3">© 2026 {BRAND}</p>
+          <p className="text-2xs text-[#cfcfcf]/70 mb-3">© 2026 {BRAND}</p>
           <div className="flex items-center justify-center gap-4 flex-wrap">
-            <a href="https://atxgadgetfix.com" target="_blank" rel="noopener noreferrer" className="text-[11px] text-[#cfcfcf] hover:text-[#00c853] transition">
+            <a href="https://atxgadgetfix.com" target="_blank" rel="noopener noreferrer" className="text-2xs text-[#cfcfcf] hover:text-[#00c853] transition">
               Need a repair? ATX Gadget Fix →
             </a>
-            <span className="text-[#cfcfcf]/30 text-[10px]">·</span>
-            <a href="/admin" className="text-[11px] text-[#cfcfcf]/50 hover:text-[#00c853] transition">Staff</a>
+            <span className="text-[#cfcfcf]/30 text-2xs">·</span>
+            <a href="/admin" className="text-2xs text-[#cfcfcf]/50 hover:text-[#00c853] transition">Staff</a>
           </div>
         </div>
       </div>

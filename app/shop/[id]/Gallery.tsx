@@ -93,7 +93,7 @@ export default function Gallery({
               </svg>
             </button>
 
-            <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full text-[11px] font-bold bg-black/60 backdrop-blur border border-white/15 text-[#dcdcdc] tabular-nums">
+            <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full text-2xs font-bold bg-black/60 backdrop-blur border border-white/15 text-[#dcdcdc] tabular-nums">
               {idx + 1} / {images.length}
             </span>
 

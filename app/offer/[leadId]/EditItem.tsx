@@ -168,11 +168,11 @@ export default function EditItemPanel({ item: it, index, lead, saving, error, on
       {/* Warning — pops the moment the editor opens. */}
       <div className="bg-amber-500/10 border border-amber-500/40 rounded-lg p-2.5 mb-3 flex items-start gap-2">
         <svg aria-hidden="true" className="w-4 h-4 shrink-0 text-amber-300 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
-        <p className="text-amber-200/90 text-[11px] leading-relaxed">
+        <p className="text-amber-200/90 text-2xs leading-relaxed">
           This updates your <span className="font-bold">estimate</span> only. Your final price is confirmed when we inspect the device — change this just to match its real condition.
         </p>
       </div>
-      <label htmlFor={condId} className="block text-[10px] font-bold uppercase tracking-wider text-[#888] mb-1">Condition</label>
+      <label htmlFor={condId} className="block text-2xs font-bold uppercase tracking-wider text-[#888] mb-1">Condition</label>
       <select
         id={condId}
         value={draftCondition}
@@ -185,7 +185,7 @@ export default function EditItemPanel({ item: it, index, lead, saving, error, on
           auto-priced; not functional → manual review. */}
       {draftBroken && (
         <div className="mb-3">
-          <label className="block text-[10px] font-bold uppercase tracking-wider text-[#888] mb-1">Does the device still power on &amp; work?</label>
+          <label className="block text-2xs font-bold uppercase tracking-wider text-[#888] mb-1">Does the device still power on &amp; work?</label>
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
@@ -206,7 +206,7 @@ export default function EditItemPanel({ item: it, index, lead, saving, error, on
       )}
       {draftBroken && foldable && (
         <div className="mb-3" role="group" aria-label="Which display is broken?">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-[#888] mb-1">Which display is broken?</p>
+          <p className="text-2xs font-bold uppercase tracking-wider text-[#888] mb-1">Which display is broken?</p>
           <div className="grid grid-cols-2 gap-2">
             {displayChoices(it.model).map((d) => (
               <button
@@ -225,7 +225,7 @@ export default function EditItemPanel({ item: it, index, lead, saving, error, on
       )}
       {!!it.storage && (
         <>
-          <label htmlFor={storeId} className="block text-[10px] font-bold uppercase tracking-wider text-[#888] mb-1">Storage</label>
+          <label htmlFor={storeId} className="block text-2xs font-bold uppercase tracking-wider text-[#888] mb-1">Storage</label>
           <select
             id={storeId}
             value={draftStorage}
@@ -243,7 +243,7 @@ export default function EditItemPanel({ item: it, index, lead, saving, error, on
           trusts a new priced line. Hidden entirely for a single unit. */}
       {it.quantity > 1 && (
         <>
-          <label htmlFor={qtyId} className="block text-[10px] font-bold uppercase tracking-wider text-[#888] mb-1">Quantity</label>
+          <label htmlFor={qtyId} className="block text-2xs font-bold uppercase tracking-wider text-[#888] mb-1">Quantity</label>
           <select
             id={qtyId}
             value={draftQuantity}
@@ -254,26 +254,26 @@ export default function EditItemPanel({ item: it, index, lead, saving, error, on
           </select>
         </>
       )}
-      <p className="text-[10px] text-[#888] mb-3">Adding units? Use <span className="text-[#00c853] font-semibold">+ Add another device</span> below — an edit here can only lower the estimate.</p>
+      <p className="text-2xs text-[#888] mb-3">Adding units? Use <span className="text-[#00c853] font-semibold">+ Add another device</span> below — an edit here can only lower the estimate.</p>
       {draftBroken && (draftFunctional === null || asksDisplay) ? (
         <div className="bg-white/[0.04] border border-white/10 rounded-lg px-3 py-2.5 mb-3">
-          <p className="text-[11px] text-[#bdbdbd]">{draftFunctional === null ? "Tell us whether the device still works above to see your estimate." : "Pick which display is broken above to see your estimate."}</p>
+          <p className="text-2xs text-[#bdbdbd]">{draftFunctional === null ? "Tell us whether the device still works above to see your estimate." : "Pick which display is broken above to see your estimate."}</p>
         </div>
       ) : draftNeedsReview ? (
         <div className="bg-amber-500/10 border border-amber-500/40 rounded-lg px-3 py-2.5 mb-3">
-          <p className="text-amber-200 text-[11px] leading-relaxed">
+          <p className="text-amber-200 text-2xs leading-relaxed">
             <span className="font-bold">{foldReview ? "A folding phone with this damage can't be auto-quoted." : "A device that won't power on can't be auto-quoted."}</span> We inspect these by hand — saving flags your offer for a manual re-quote, and your price is confirmed after we check the device.
           </p>
         </div>
       ) : (
         <div className="flex items-center justify-between bg-white/[0.04] rounded-lg px-3 py-2 mb-3">
-          <span className="text-[11px] text-[#bdbdbd]">Updated estimate{draftQuantity > 1 ? ` (×${draftQuantity})` : ""}</span>
+          <span className="text-2xs text-[#bdbdbd]">Updated estimate{draftQuantity > 1 ? ` (×${draftQuantity})` : ""}</span>
           <span className={`font-extrabold ${liveQuote === it.quote ? "text-white" : "text-[#00c853]"}`}>
             ${liveQuote.toLocaleString()}
           </span>
         </div>
       )}
-      {error && <p role="alert" className="text-red-300 text-[11px] font-semibold mb-2">{error}</p>}
+      {error && <p role="alert" className="text-red-300 text-2xs font-semibold mb-2">{error}</p>}
       <div className="flex gap-2">
         <button
           type="button"

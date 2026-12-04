@@ -23,7 +23,7 @@ type Sort = "new" | "price-asc" | "price-desc";
 function GradeChip({ grade }: { grade: string }) {
   const s = GRADE_STYLE[grade] ?? GRADE_STYLE.good;
   return (
-    <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold border ${s.text} ${s.border} ${s.bg}`}>
+    <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-2xs font-bold border ${s.text} ${s.border} ${s.bg}`}>
       {GRADE_LABEL[grade as keyof typeof GRADE_LABEL] ?? grade}
     </span>
   );
@@ -61,7 +61,7 @@ export function ListingCard({ l }: { l: ShopListingPublic }) {
           <GradeChip grade={l.grade} />
         </div>
         {l.batteryPct ? (
-          <span className="absolute top-3 right-3 inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-bold bg-black/60 border border-white/15 text-[#dcdcdc]">
+          <span className="absolute top-3 right-3 inline-flex items-center gap-1 px-2 py-1 rounded-full text-2xs font-bold bg-black/60 border border-white/15 text-[#dcdcdc]">
             <svg viewBox="0 0 24 24" className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="2">
               <rect x="2" y="7" width="17" height="10" rx="2" />
               <line x1="22" y1="10.5" x2="22" y2="13.5" strokeLinecap="round" />
@@ -70,7 +70,7 @@ export function ListingCard({ l }: { l: ShopListingPublic }) {
           </span>
         ) : null}
         {l.photos.length > 1 && l.status === "listed" && (
-          <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-bold bg-black/60 border border-white/15 text-[#dcdcdc]">
+          <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 px-2 py-1 rounded-full text-2xs font-bold bg-black/60 border border-white/15 text-[#dcdcdc]">
             <svg viewBox="0 0 24 24" className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="2">
               <rect x="3" y="5" width="18" height="14" rx="2" />
               <circle cx="12" cy="12" r="3.5" />
@@ -95,7 +95,7 @@ export function ListingCard({ l }: { l: ShopListingPublic }) {
         <div className="mt-3 flex items-end justify-between">
           <div className="text-xl font-extrabold text-white">{price(l.priceCents)}</div>
           {!inactive && (
-            <span className="text-[11px] font-bold text-[#00c853] opacity-0 group-hover:opacity-100 transition">
+            <span className="text-2xs font-bold text-[#00c853] opacity-0 group-hover:opacity-100 transition">
               View →
             </span>
           )}
@@ -145,7 +145,7 @@ export default function ShopBrowser({
             <button
               key={g}
               onClick={() => toggleGrade(g)}
-              className={`px-3.5 py-1.5 rounded-full text-[13px] font-semibold border transition ${
+              className={`px-3.5 py-1.5 rounded-full text-sm font-semibold border transition ${
                 grades.has(g)
                   ? "bg-[#00c853] text-[#0a0a0a] border-[#00c853]"
                   : "bg-white/5 text-[#dcdcdc] border-white/10 hover:border-white/25"
@@ -159,7 +159,7 @@ export default function ShopBrowser({
               value={sort}
               onChange={(e) => setSort(e.target.value as Sort)}
               aria-label="Sort listings"
-              className="bg-white/5 border border-white/15 rounded-full px-4 py-1.5 text-[13px] font-semibold text-[#dcdcdc] focus:outline-none focus:border-[#00c853]/60 [&>option]:bg-[#0a0a0a]"
+              className="bg-white/5 border border-white/15 rounded-full px-4 py-1.5 text-sm font-semibold text-[#dcdcdc] focus:outline-none focus:border-[#00c853]/60 [&>option]:bg-[#0a0a0a]"
             >
               <option value="new">Newest first</option>
               <option value="price-asc">Price: low to high</option>

@@ -15,7 +15,7 @@ import type { EditItem } from "./EditItem";
 // Loaded on the first Edit click, not with the page. 2026-09-25.
 const EditItemPanel = dynamic(() => import("./EditItem"), {
   ssr: false,
-  loading: () => <p className="mt-3 pt-3 border-t border-white/10 text-[11px] text-[#888]">Loading editor…</p>,
+  loading: () => <p className="mt-3 pt-3 border-t border-white/10 text-2xs text-[#888]">Loading editor…</p>,
 });
 
 // /offer/[leadId] — the customer's offer-management page. Shown right
@@ -663,13 +663,13 @@ export default function OfferPage({ params }: { params: Promise<{ leadId: string
           <div className="p-5">
             <div className="flex items-start justify-between flex-wrap gap-3 mb-4">
               <div>
-                <p className="text-[10px] text-[#8a8f9c] uppercase tracking-[0.18em] font-bold mb-1">Offer</p>
+                <p className="text-2xs text-[#8a8f9c] uppercase tracking-[0.18em] font-bold mb-1">Offer</p>
                 <p className="text-2xl font-extrabold tracking-tight">#{offer.id.slice(0, 10).toUpperCase()}</p>
                 <p className="text-[#bdbdbd] text-xs mt-1">{fmtDate(offer.timestamp)}</p>
               </div>
               <div className="text-right">
-                <p className="text-[10px] text-[#8a8f9c] uppercase tracking-[0.18em] font-bold mb-1">Total payout</p>
-                <p className="text-[2.6rem] leading-[1.05] font-extrabold text-[#00c853] tracking-tight">{total}</p>
+                <p className="text-2xs text-[#8a8f9c] uppercase tracking-[0.18em] font-bold mb-1">Total payout</p>
+                <p className="text-4xl leading-[1.05] font-extrabold text-[#00c853] tracking-tight">{total}</p>
                 {offer.payout && <p className="text-[#bdbdbd] text-xs mt-1.5">Payout via <span className="text-white font-semibold">{offer.payout}</span></p>}
               </div>
             </div>
@@ -755,9 +755,9 @@ export default function OfferPage({ params }: { params: Promise<{ leadId: string
             alert), so nothing here may invite a drop-off. 2026-09-25. */}
         {isShip && !isCancelled && !redacted && offer.fedexLabelUrl && (
           <div className="bg-[#00c853]/8 border border-[#00c853]/40 rounded-2xl p-5 mb-5">
-            <p className="text-[10px] uppercase tracking-[0.18em] text-[#00c853] font-bold mb-2">Your FedEx label</p>
+            <p className="text-2xs uppercase tracking-[0.18em] text-[#00c853] font-bold mb-2">Your FedEx label</p>
             <p className="text-white text-sm font-mono mb-1 break-all">{offer.fedexTracking}</p>
-            {offer.fedexService && <p className="text-[#bdbdbd] text-[11px] mb-3">{offer.fedexService.replace(/_/g, " ")}</p>}
+            {offer.fedexService && <p className="text-[#bdbdbd] text-2xs mb-3">{offer.fedexService.replace(/_/g, " ")}</p>}
             <div className="flex flex-col sm:flex-row gap-2">
               <a
                 href={offer.fedexLabelUrl}
@@ -806,7 +806,7 @@ export default function OfferPage({ params }: { params: Promise<{ leadId: string
         {/* Shipping prep checklist — ship leads only, before label drop-off */}
         {isShip && !isPaid && !isCancelled && (
           <div className="bg-gradient-to-b from-white/[0.06] to-white/[0.015] border border-white/10 rounded-2xl p-5 mb-5">
-            <p className="text-[10px] uppercase tracking-[0.18em] text-[#00c853] font-bold mb-3">Shipping checklist</p>
+            <p className="text-2xs uppercase tracking-[0.18em] text-[#00c853] font-bold mb-3">Shipping checklist</p>
             <p className="text-[#bdbdbd] text-sm mb-4">Quick walkthrough before you drop off — we won&apos;t check, but it keeps your payout on schedule.</p>
 
             <ChecklistGroup
@@ -844,7 +844,7 @@ export default function OfferPage({ params }: { params: Promise<{ leadId: string
                   <svg aria-hidden="true" className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                   You&apos;re ready — drop it at any FedEx
                 </p>
-                <p className="text-[#bdbdbd] text-[11px] mt-1">Your trade must be received within 14 days of submission.</p>
+                <p className="text-[#bdbdbd] text-2xs mt-1">Your trade must be received within 14 days of submission.</p>
               </div>
             )}
           </div>
@@ -856,8 +856,8 @@ export default function OfferPage({ params }: { params: Promise<{ leadId: string
             price is confirmed at inspection. */}
         <div className="bg-gradient-to-b from-white/[0.06] to-white/[0.015] border border-white/10 rounded-2xl p-5 mb-5">
           <div className="flex items-center justify-between gap-2 mb-3">
-            <p className="text-[10px] uppercase tracking-[0.18em] text-[#00c853] font-bold">Offer items</p>
-            {itemsSaved && <span className="inline-flex items-center gap-1 text-[10px] text-[#00c853] font-semibold"><svg aria-hidden="true" className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>Saved</span>}
+            <p className="text-2xs uppercase tracking-[0.18em] text-[#00c853] font-bold">Offer items</p>
+            {itemsSaved && <span className="inline-flex items-center gap-1 text-2xs text-[#00c853] font-semibold"><svg aria-hidden="true" className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>Saved</span>}
           </div>
           <div className="space-y-2">
             {items.map((it, i) => {
@@ -868,7 +868,7 @@ export default function OfferPage({ params }: { params: Promise<{ leadId: string
                     <DeviceThumb model={it.model} />
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-bold">{it.model}{it.quantity > 1 ? ` ×${it.quantity}` : ""}</p>
-                      <p className="text-[11px] text-[#bdbdbd]">{[it.storage, it.condition].filter(Boolean).join(" · ") || "—"}</p>
+                      <p className="text-2xs text-[#bdbdbd]">{[it.storage, it.condition].filter(Boolean).join(" · ") || "—"}</p>
                     </div>
                     <div className="text-right shrink-0">
                       {itemNeedsReview(it)
@@ -878,7 +878,7 @@ export default function OfferPage({ params }: { params: Promise<{ leadId: string
                         <button
                           type="button"
                           onClick={() => { setEditIdx(i); setItemsError(""); }}
-                          className="text-[10px] text-[#00c853] hover:underline font-bold cursor-pointer"
+                          className="text-2xs text-[#00c853] hover:underline font-bold cursor-pointer"
                         >
                           Edit
                         </button>
@@ -904,12 +904,12 @@ export default function OfferPage({ params }: { params: Promise<{ leadId: string
 
           {(offer.bonus ?? 0) > 0 && !items.some(itemNeedsReview) && (
             <div className="mt-3 flex items-baseline justify-between">
-              <span className="text-[11px] text-[#bdbdbd]">Bonus credit <span className="text-[#8a8f9c]">(coupon / referral)</span></span>
+              <span className="text-2xs text-[#bdbdbd]">Bonus credit <span className="text-[#8a8f9c]">(coupon / referral)</span></span>
               <span className="text-[#00c853] font-semibold text-sm">+${(offer.bonus ?? 0).toLocaleString()}</span>
             </div>
           )}
           <div className="mt-3 pt-3 border-t border-white/15 flex items-baseline justify-between">
-            <span className="text-[11px] uppercase tracking-wider text-[#e6e6e6] font-bold">Total</span>
+            <span className="text-2xs uppercase tracking-wider text-[#e6e6e6] font-bold">Total</span>
             {items.some(itemNeedsReview)
               ? <span className="text-amber-300 font-extrabold text-sm inline-flex items-center gap-1"><svg aria-hidden="true" className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>Manual review</span>
               : <span className="text-[#00c853] font-extrabold text-lg">${(items.reduce((s, it) => s + it.quote, 0) + (offer.bonus ?? 0)).toLocaleString()}</span>}
@@ -924,17 +924,17 @@ export default function OfferPage({ params }: { params: Promise<{ leadId: string
               >
                 + Add another device
               </a>
-              <p className="text-[#888] text-[11px] mt-2">Spotted a mistake? Edit a device above — your estimate updates instantly.</p>
+              <p className="text-[#888] text-2xs mt-2">Spotted a mistake? Edit a device above — your estimate updates instantly.</p>
             </>
           )}
           {!isCancelled && offer.status !== "quote_requested" && (
-            <p className="text-[#888] text-[11px] mt-2 flex items-start gap-1.5"><svg aria-hidden="true" className="w-4 h-4 shrink-0 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg><span>Device details lock once your trade is on its way. Need a change? <a href={`mailto:support@topcashcellular.com?subject=${encodeURIComponent("Offer " + offer.id)}`} className="text-[#00c853] hover:underline">Email us</a>.</span></p>
+            <p className="text-[#888] text-2xs mt-2 flex items-start gap-1.5"><svg aria-hidden="true" className="w-4 h-4 shrink-0 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg><span>Device details lock once your trade is on its way. Need a change? <a href={`mailto:support@topcashcellular.com?subject=${encodeURIComponent("Offer " + offer.id)}`} className="text-[#00c853] hover:underline">Email us</a>.</span></p>
           )}
         </div>
 
         {/* Contact info */}
         <div className="bg-gradient-to-b from-white/[0.06] to-white/[0.015] border border-white/10 rounded-2xl p-5 mb-5">
-          <p className="text-[10px] uppercase tracking-[0.18em] text-[#00c853] font-bold mb-3">Contact info</p>
+          <p className="text-2xs uppercase tracking-[0.18em] text-[#00c853] font-bold mb-3">Contact info</p>
           {offer.name && <p className="text-sm font-semibold mb-1">{offer.name}</p>}
           {offer.shipAddress && (
             <p className="text-[#bdbdbd] text-xs leading-relaxed flex items-start gap-1.5"><svg aria-hidden="true" className="w-4 h-4 shrink-0 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-14L4 7m8 4v10M4 7v10l8 4" /></svg><span>Ships from: {offer.shipAddress}</span></p>
@@ -973,7 +973,7 @@ export default function OfferPage({ params }: { params: Promise<{ leadId: string
                     Cancel
                   </button>
                 </div>
-                {phoneError && <p role="alert" className="text-red-300 text-[11px] font-semibold">{phoneError}</p>}
+                {phoneError && <p role="alert" className="text-red-300 text-2xs font-semibold">{phoneError}</p>}
               </div>
             ) : (
               <div className="flex items-center gap-2 flex-wrap">
@@ -984,12 +984,12 @@ export default function OfferPage({ params }: { params: Promise<{ leadId: string
                   <button
                     type="button"
                     onClick={() => { setPhoneDraft(offer.phone || ""); setEditingPhone(true); setPhoneError(""); }}
-                    className="text-[10px] text-[#00c853] hover:underline font-bold cursor-pointer"
+                    className="text-2xs text-[#00c853] hover:underline font-bold cursor-pointer"
                   >
                     {offer.phone ? "Edit" : "+ Add phone number"}
                   </button>
                 )}
-                {phoneSaved && <span className="inline-flex items-center gap-1 text-[10px] text-[#00c853] font-semibold"><svg aria-hidden="true" className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>Saved</span>}
+                {phoneSaved && <span className="inline-flex items-center gap-1 text-2xs text-[#00c853] font-semibold"><svg aria-hidden="true" className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>Saved</span>}
               </div>
             )}
             {(offer.email || offer.emailMasked) && <p className="text-[#bdbdbd] text-xs flex items-center gap-1.5"><svg aria-hidden="true" className="w-4 h-4 shrink-0 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg><span>{offer.email || offer.emailMasked}</span></p>}
@@ -1004,7 +1004,7 @@ export default function OfferPage({ params }: { params: Promise<{ leadId: string
           <div className="bg-white/[0.02] border border-white/8 rounded-2xl p-5 mb-5">
             {pmSubmitted ? (
               <div className="text-center">
-                <p className="text-[10px] uppercase tracking-[0.18em] text-[#00c853] font-bold mb-1">Best Price Guarantee</p>
+                <p className="text-2xs uppercase tracking-[0.18em] text-[#00c853] font-bold mb-1">Best Price Guarantee</p>
                 <p className="text-sm font-bold text-white mb-1">Got it — we&apos;ll review and get back to you.</p>
                 <p className="text-[#bdbdbd] text-xs leading-relaxed">A real person checks every request, usually same business day. We&apos;ll reach out by text or email with our response.</p>
               </div>
@@ -1016,7 +1016,7 @@ export default function OfferPage({ params }: { params: Promise<{ leadId: string
                   className="w-full flex items-start justify-between gap-3 text-left cursor-pointer group"
                 >
                   <div className="min-w-0">
-                    <p className="text-[10px] uppercase tracking-[0.18em] text-[#00c853] font-bold mb-1">Best Price Guarantee</p>
+                    <p className="text-2xs uppercase tracking-[0.18em] text-[#00c853] font-bold mb-1">Best Price Guarantee</p>
                     <p className="text-sm font-bold text-white mb-1">Found a better quote elsewhere?</p>
                     <p className="text-[#bdbdbd] text-xs leading-relaxed">Tell us where — we aim to match or beat any honest comparable quote.{hasNoMatch && ` ${NO_PRICE_MATCH} aren't included.`}</p>
                   </div>
@@ -1042,7 +1042,7 @@ export default function OfferPage({ params }: { params: Promise<{ leadId: string
                     <div className="space-y-3">
                       <p className="text-sm font-bold text-white">What would make this work?</p>
                       <div>
-                        <label className="block text-[10px] font-bold uppercase tracking-wider text-[#888] mb-1">Amount you were hoping for ($)</label>
+                        <label className="block text-2xs font-bold uppercase tracking-wider text-[#888] mb-1">Amount you were hoping for ($)</label>
                         <input
                           type="text"
                           inputMode="numeric"
@@ -1053,7 +1053,7 @@ export default function OfferPage({ params }: { params: Promise<{ leadId: string
                         />
                       </div>
                       <div>
-                        <label className="block text-[10px] font-bold uppercase tracking-wider text-[#888] mb-1">Why? <span className="text-[#666] normal-case font-normal">(optional)</span></label>
+                        <label className="block text-2xs font-bold uppercase tracking-wider text-[#888] mb-1">Why? <span className="text-[#666] normal-case font-normal">(optional)</span></label>
                         <textarea
                           value={coReason}
                           onChange={(e) => setCoReason(e.target.value.slice(0, 300))}
@@ -1062,7 +1062,7 @@ export default function OfferPage({ params }: { params: Promise<{ leadId: string
                           className="w-full px-3 py-2 bg-black/40 border border-white/15 rounded-lg text-sm text-white placeholder:text-[#777] focus:outline-none focus:border-[#00c853] resize-none"
                         />
                       </div>
-                      {coError && <p role="alert" className="text-red-300 text-[11px] font-semibold">{coError}</p>}
+                      {coError && <p role="alert" className="text-red-300 text-2xs font-semibold">{coError}</p>}
                       <div className="flex gap-2">
                         <button
                           type="button"
@@ -1081,18 +1081,18 @@ export default function OfferPage({ params }: { params: Promise<{ leadId: string
                           Cancel
                         </button>
                       </div>
-                      <p className="text-[10px] text-[#666] leading-relaxed">We&apos;ll review your number and reply. Your device stays yours until you accept.</p>
+                      <p className="text-2xs text-[#666] leading-relaxed">We&apos;ll review your number and reply. Your device stays yours until you accept.</p>
                     </div>
                   )}
                 </div>
               </>
             ) : (
               <>
-                <p className="text-[10px] uppercase tracking-[0.18em] text-[#00c853] font-bold mb-1">Best Price Guarantee</p>
+                <p className="text-2xs uppercase tracking-[0.18em] text-[#00c853] font-bold mb-1">Best Price Guarantee</p>
                 <p className="text-sm font-bold text-white mb-3">Submit a competitor quote</p>
                 <div className="space-y-3">
                   <div>
-                    <label className="block text-[10px] font-bold uppercase tracking-wider text-[#888] mb-1">Where did you get the quote?</label>
+                    <label className="block text-2xs font-bold uppercase tracking-wider text-[#888] mb-1">Where did you get the quote?</label>
                     <input
                       type="text"
                       value={pmCompetitor}
@@ -1102,7 +1102,7 @@ export default function OfferPage({ params }: { params: Promise<{ leadId: string
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-bold uppercase tracking-wider text-[#888] mb-1">Their quote ($)</label>
+                    <label className="block text-2xs font-bold uppercase tracking-wider text-[#888] mb-1">Their quote ($)</label>
                     <input
                       type="text"
                       inputMode="numeric"
@@ -1113,7 +1113,7 @@ export default function OfferPage({ params }: { params: Promise<{ leadId: string
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-bold uppercase tracking-wider text-[#888] mb-1">Link to their quote <span className="text-[#666] normal-case font-normal">(optional)</span></label>
+                    <label className="block text-2xs font-bold uppercase tracking-wider text-[#888] mb-1">Link to their quote <span className="text-[#666] normal-case font-normal">(optional)</span></label>
                     <input
                       type="url"
                       value={pmUrl}
@@ -1123,7 +1123,7 @@ export default function OfferPage({ params }: { params: Promise<{ leadId: string
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-bold uppercase tracking-wider text-[#888] mb-1">Anything else? <span className="text-[#666] normal-case font-normal">(optional)</span></label>
+                    <label className="block text-2xs font-bold uppercase tracking-wider text-[#888] mb-1">Anything else? <span className="text-[#666] normal-case font-normal">(optional)</span></label>
                     <textarea
                       value={pmNote}
                       onChange={(e) => setPmNote(e.target.value.slice(0, 300))}
@@ -1132,7 +1132,7 @@ export default function OfferPage({ params }: { params: Promise<{ leadId: string
                       className="w-full px-3 py-2 bg-black/40 border border-white/15 rounded-lg text-sm text-white placeholder:text-[#777] focus:outline-none focus:border-[#00c853] resize-none"
                     />
                   </div>
-                  {pmError && <p role="alert" className="text-red-300 text-[11px] font-semibold">{pmError}</p>}
+                  {pmError && <p role="alert" className="text-red-300 text-2xs font-semibold">{pmError}</p>}
                   <div className="flex gap-2">
                     <button
                       type="button"
@@ -1151,7 +1151,7 @@ export default function OfferPage({ params }: { params: Promise<{ leadId: string
                       Cancel
                     </button>
                   </div>
-                  <p className="text-[10px] text-[#666] leading-relaxed">A real person reviews every request — no auto-honored numbers. We&apos;ll match or beat any honest comparable quote we can verify.{hasNoMatch && ` ${NO_PRICE_MATCH} aren't included.`}</p>
+                  <p className="text-2xs text-[#666] leading-relaxed">A real person reviews every request — no auto-honored numbers. We&apos;ll match or beat any honest comparable quote we can verify.{hasNoMatch && ` ${NO_PRICE_MATCH} aren't included.`}</p>
                 </div>
               </>
             )}
@@ -1169,7 +1169,7 @@ export default function OfferPage({ params }: { params: Promise<{ leadId: string
                 <svg aria-hidden="true" className="w-5 h-5 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-[10px] uppercase tracking-[0.18em] text-[#00c853] font-bold mb-1">Refer a friend</p>
+                <p className="text-2xs uppercase tracking-[0.18em] text-[#00c853] font-bold mb-1">Refer a friend</p>
                 <p className="text-sm font-bold text-white mb-1">Give $10, get $10</p>
                 <p className="text-[#bdbdbd] text-xs leading-relaxed mb-3">Send your link — your friend gets <span className="text-white font-semibold">$10 off-the-top</span> on their first trade, and you earn <span className="text-white font-semibold">$10</span> when it completes.</p>
                 <div className="flex items-stretch gap-2">
@@ -1203,7 +1203,7 @@ export default function OfferPage({ params }: { params: Promise<{ leadId: string
           <div className="bg-white/[0.02] border border-white/8 rounded-2xl p-5 mb-5">
             <div className="flex items-center justify-between gap-3 flex-wrap mb-3">
               <div className="min-w-0">
-                <p className="text-[10px] uppercase tracking-[0.18em] text-[#888] font-bold mb-1">Cancel this offer</p>
+                <p className="text-2xs uppercase tracking-[0.18em] text-[#888] font-bold mb-1">Cancel this offer</p>
                 <p className="text-[#bdbdbd] text-xs leading-relaxed">
                   Changed your mind? You can cancel anytime before we receive your device. To edit a device, use the Offer items above.
                 </p>
@@ -1225,7 +1225,7 @@ export default function OfferPage({ params }: { params: Promise<{ leadId: string
             ) : (
               <div className="bg-red-500/10 border border-red-500/40 rounded-xl p-4">
                 <p className="text-red-200 font-bold text-sm mb-2">Cancel offer #{formatOfferNumber(offer.id)}?</p>
-                <p className="text-red-200/80 text-[11px] mb-3">{isShip ? "Please don't use the prepaid label — we'll cancel it on our side. You can always start a new offer from the home page." : "Your meetup slot will be released. You can always start a new offer."}</p>
+                <p className="text-red-200/80 text-2xs mb-3">{isShip ? "Please don't use the prepaid label — we'll cancel it on our side. You can always start a new offer from the home page." : "Your meetup slot will be released. You can always start a new offer."}</p>
                 <textarea
                   value={cancelNote}
                   onChange={(e) => setCancelNote(e.target.value.slice(0, 200))}
@@ -1234,7 +1234,7 @@ export default function OfferPage({ params }: { params: Promise<{ leadId: string
                   className="w-full px-3 py-2 mb-3 bg-black/40 border border-white/10 rounded-lg text-xs text-white placeholder:text-[#888] focus:outline-none focus:border-red-400 resize-none"
                 />
                 {cancelError && (
-                  <p role="alert" className="text-red-300 text-[11px] font-semibold mb-2">{cancelError}</p>
+                  <p role="alert" className="text-red-300 text-2xs font-semibold mb-2">{cancelError}</p>
                 )}
                 <div className="flex gap-2">
                   <button
@@ -1363,7 +1363,7 @@ function StatusPipeline({ status, isShip }: { status: string; isShip: boolean })
                   <path strokeLinecap="round" strokeLinejoin="round" d={done ? "M5 13l4 4L19 7" : step.icon} />
                 </svg>
               </div>
-              <p className={`text-[9px] text-center leading-tight uppercase tracking-wider ${done || current ? "text-white font-bold" : "text-[#888]"}`}>{step.label}</p>
+              <p className={`text-2xs text-center leading-tight ${done || current ? "text-white font-bold" : "text-[#888]"}`}>{step.label}</p>
             </div>
           );
         })}
@@ -1395,8 +1395,8 @@ function ChecklistGroup({ num, title, items }: {
               onChange={() => it.toggle(it.key)}
               className="mt-0.5 w-4 h-4 shrink-0 rounded border-white/25 bg-white/5 accent-[#00c853] cursor-pointer"
             />
-            <span className={`text-[12px] leading-relaxed ${it.state[it.key] ? "text-[#888] line-through" : "text-[#dcdcdc]"}`}>
-              {it.required ? "" : <span className="text-[10px] uppercase tracking-wider text-[#888] mr-1">Optional ·</span>}
+            <span className={`text-xs leading-relaxed ${it.state[it.key] ? "text-[#888] line-through" : "text-[#dcdcdc]"}`}>
+              {it.required ? "" : <span className="text-2xs uppercase tracking-wider text-[#888] mr-1">Optional ·</span>}
               {it.label}
             </span>
           </label>

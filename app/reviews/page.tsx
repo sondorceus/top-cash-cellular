@@ -137,7 +137,7 @@ export default async function ReviewsPage() {
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-semibold">{r.name}{r.city ? <span className="text-[#dcdcdc] font-normal"> · {r.city}</span> : null}</span>
                       {r.verified ? (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-[#7be8a8] bg-[#00c853]/12 border border-[#00c853]/40 rounded-full px-2 py-0.5" title="Verified seller — review submitted via a one-use link after their trade closed">
+                        <span className="inline-flex items-center gap-1 text-2xs font-extrabold uppercase tracking-wider text-[#7be8a8] bg-[#00c853]/12 border border-[#00c853]/40 rounded-full px-2 py-0.5" title="Verified seller — review submitted via a one-use link after their trade closed">
                           <svg className="w-3 h-3 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg> Verified
                         </span>
                       ) : null}
@@ -161,7 +161,7 @@ export default async function ReviewsPage() {
         )}
 
         <div className="text-center mt-10 px-6 py-6 bg-white/[0.04] border border-white/10 rounded-2xl max-w-lg mx-auto">
-          <p className="text-[#7be8a8] text-[10px] font-bold uppercase tracking-[0.18em] mb-2 flex items-center justify-center gap-1.5"><svg className="w-4 h-4 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg> Verified customers only</p>
+          <p className="text-[#7be8a8] text-2xs font-bold uppercase tracking-[0.18em] mb-2 flex items-center justify-center gap-1.5"><svg className="w-4 h-4 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg> Verified customers only</p>
           <p className="text-white font-semibold text-base mb-2">Reviews here are real</p>
           <p className="text-[#bdbdbd] text-sm leading-relaxed mb-3">We don&apos;t accept reviews from strangers off the internet. Every review on this page comes from a one-use link we email to the customer after we&apos;ve paid out their trade. It keeps reviews honest — for you, and for the next person reading.</p>
           <a href="mailto:support@topcashcellular.com?subject=Need%20my%20review%20link" className="inline-block text-[#dcdcdc] hover:text-[#00c853] text-xs underline">Sold to us and didn&apos;t get a link? Email us</a>

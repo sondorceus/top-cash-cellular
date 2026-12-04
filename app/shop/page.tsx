@@ -132,7 +132,7 @@ export default async function ShopPage() {
                   />
                 </div>
                 <div className="font-bold text-sm">{c.label}</div>
-                <div className={`text-[11px] mt-0.5 font-semibold ${n > 0 ? "text-[#00c853]" : "text-[#63636e]"}`}>
+                <div className={`text-2xs mt-0.5 font-semibold ${n > 0 ? "text-[#00c853]" : "text-[#63636e]"}`}>
                   {n > 0 ? `${n} available` : "Coming soon"}
                 </div>
               </Link>

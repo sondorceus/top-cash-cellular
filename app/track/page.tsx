@@ -131,7 +131,7 @@ function ProgressBar({ status, isShip }: { status: string; isShip: boolean }) {
                   <path strokeLinecap="round" strokeLinejoin="round" d={done ? "M5 13l4 4L19 7" : step.icon} />
                 </svg>
               </div>
-              <p className={`text-[10px] text-center leading-tight ${
+              <p className={`text-2xs text-center leading-tight ${
                 done || current ? "text-white font-semibold" : "text-[#c5c5c5]"
               }`}>{step.label}</p>
             </div>
@@ -139,7 +139,7 @@ function ProgressBar({ status, isShip }: { status: string; isShip: boolean }) {
         })}
       </div>
       {/* connector line */}
-      <div className="relative h-1 bg-white/5 rounded-full -mt-[58px] mx-5 mb-12 -z-10">
+      <div className="relative h-1 bg-white/5 rounded-full -mt-[58px] mx-5 mb-[68px] -z-10">
         <div className="absolute top-0 left-0 h-full bg-[#00c853] rounded-full transition-all duration-[450ms]" style={{ width: `${idx <= 0 ? 0 : (idx / (pipeline.length - 1)) * 100}%` }} />
       </div>
     </div>
@@ -176,7 +176,7 @@ function DeliveryTracker({ state, desc, at }: { state?: string; desc?: string; a
   const delivered = state === "delivered";
   return (
     <div className="bg-white/5 border border-white/10 rounded-xl p-4 mb-3">
-      <p className="text-[10px] uppercase tracking-[0.18em] text-[#00c853] font-bold mb-3">Where&apos;s your package?</p>
+      <p className="text-2xs uppercase tracking-[0.18em] text-[#00c853] font-bold mb-3">Where&apos;s your package?</p>
       <div className="flex items-center justify-between gap-1">
         {DELIVERY_STAGES.map((s, i) => {
           const done = i < idx || delivered;
@@ -192,13 +192,13 @@ function DeliveryTracker({ state, desc, at }: { state?: string; desc?: string; a
                   <path strokeLinecap="round" strokeLinejoin="round" d={done ? "M5 13l4 4L19 7" : s.icon} />
                 </svg>
               </div>
-              <p className={`text-[9px] text-center leading-tight ${done || current ? "text-white font-semibold" : "text-[#c5c5c5]"}`}>{s.label}</p>
+              <p className={`text-2xs text-center leading-tight ${done || current ? "text-white font-semibold" : "text-[#c5c5c5]"}`}>{s.label}</p>
             </div>
           );
         })}
       </div>
       {(desc || at) && (
-        <p className="text-[#c5c5c5] text-[10px] mt-3 text-center">{desc}{desc && at ? " · " : ""}{at ? timeAgo(at) : ""}</p>
+        <p className="text-[#c5c5c5] text-2xs mt-3 text-center">{desc}{desc && at ? " · " : ""}{at ? timeAgo(at) : ""}</p>
       )}
     </div>
   );
@@ -301,8 +301,8 @@ function TrackInner() {
               </span>
             </span>
             <div className="flex flex-col leading-none">
-              <span className="text-[14px] font-extrabold tracking-tight text-white">TOP CASH</span>
-              <span className="text-[10px] font-bold tracking-[0.2em] text-[#00c853] uppercase">Cellular</span>
+              <span className="text-sm font-extrabold tracking-tight text-white">TOP CASH</span>
+              <span className="text-2xs font-bold tracking-[0.2em] text-[#00c853] uppercase">Cellular</span>
             </div>
           </Link>
           <div className="flex items-center justify-end gap-3 min-w-0">
@@ -365,13 +365,13 @@ function TrackInner() {
                   </div>
                   <div className="text-right">
                     <p className="text-[#00c853] font-bold text-lg">{lead.quote}</p>
-                    <p className="text-[#c5c5c5] text-[10px]">{timeAgo(lead.timestamp)}</p>
+                    <p className="text-[#c5c5c5] text-2xs">{timeAgo(lead.timestamp)}</p>
                   </div>
                 </div>
                 <ProgressBar status={lead.status} isShip={lead.handoffMethod === "ship"} />
                 {lead.fedexTracking && lead.fedexLabelUrl && (
                   <div className="bg-[#00c853]/10 border border-[#00c853]/30 rounded-xl p-4 mb-3">
-                    <p className="text-[10px] uppercase tracking-[0.18em] text-[#00c853] font-bold mb-1">Your FedEx label</p>
+                    <p className="text-2xs uppercase tracking-[0.18em] text-[#00c853] font-bold mb-1">Your FedEx label</p>
                     <p className="text-white text-sm font-mono mb-3 break-all">{lead.fedexTracking}</p>
                     <div className="flex flex-col sm:flex-row gap-2">
                       <a
@@ -393,7 +393,7 @@ function TrackInner() {
                       </a>
                     </div>
                     {lead.fedexService && (
-                      <p className="text-[#c5c5c5] text-[10px] mt-2">Service: {lead.fedexService}</p>
+                      <p className="text-[#c5c5c5] text-2xs mt-2">Service: {lead.fedexService}</p>
                     )}
                   </div>
                 )}
@@ -409,7 +409,7 @@ function TrackInner() {
                     <p className="text-[#dcdcdc] text-xs leading-relaxed">
                       Your shipping label is being prepared. If you don't see it in your email within an hour, reply to <a href="mailto:support@topcashcellular.com" className="underline">support@topcashcellular.com</a> with this lead ID and we'll resend it.
                     </p>
-                    <p className="text-[#c5c5c5] text-[10px] font-mono mt-2">Lead ID: {lead.id}</p>
+                    <p className="text-[#c5c5c5] text-2xs font-mono mt-2">Lead ID: {lead.id}</p>
                   </div>
                 )}
                 {lead.payoutProof && (lead.status === "paid" || lead.status === "met") && (
@@ -419,11 +419,11 @@ function TrackInner() {
                       Payment sent{lead.payoutProof.amount != null ? ` — $${lead.payoutProof.amount.toLocaleString()}` : ""} via {payoutMethodLabel(lead.payoutProof.method)}
                     </p>
                     {lead.payoutProof.reference && (
-                      <p className="text-[#bdbdbd] text-[11px] mt-1">Ref <span className="font-mono text-[#dcdcdc] break-all">{lead.payoutProof.reference}</span></p>
+                      <p className="text-[#bdbdbd] text-2xs mt-1">Ref <span className="font-mono text-[#dcdcdc] break-all">{lead.payoutProof.reference}</span></p>
                     )}
                   </div>
                 )}
-                <p className="text-[#c5c5c5] text-[11px] text-center">
+                <p className="text-[#c5c5c5] text-2xs text-center">
                   {lead.statusUpdatedAt
                     ? `Last update ${timeAgo(lead.statusUpdatedAt)} · ${lead.payout || "TBD"}`
                     : lead.status === "cancelled"

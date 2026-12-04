@@ -4059,7 +4059,7 @@ function ReviewsCarousel({ reviews }: { reviews: { name: string; loc: string; te
             <div className="flex items-center justify-between gap-2 mb-3">
               <div className="flex gap-0.5 text-[#ffb400] text-sm">{"★".repeat(r.stars)}</div>
               {r.verified && (
-                <span className="inline-flex items-center gap-1 text-[9px] font-extrabold uppercase tracking-wider text-[#7be8a8] bg-[#00c853]/12 border border-[#00c853]/40 rounded-full px-2 py-0.5" title="Verified seller — review submitted via a one-use link after their trade closed">
+                <span className="inline-flex items-center gap-1 text-2xs font-extrabold uppercase tracking-wider text-[#7be8a8] bg-[#00c853]/12 border border-[#00c853]/40 rounded-full px-2 py-0.5" title="Verified seller — review submitted via a one-use link after their trade closed">
                   ✓ Verified
                 </span>
               )}
@@ -4477,7 +4477,7 @@ export default function Home() {
   const stepProgress = funnelStepNum > 0 && (
     <div className="mb-4 hidden lg:block">
       <div className="flex items-center gap-3 mb-1.5">
-        <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#00c853]">Step {funnelStepNum} of {funnelTotal}</span>
+        <span className="text-2xs font-bold uppercase tracking-[0.18em] text-[#00c853]">Step {funnelStepNum} of {funnelTotal}</span>
         <div className="flex-1 h-1.5 bg-white/10 rounded-full overflow-hidden max-w-[180px]">
           <div className="h-full bg-gradient-to-r from-[#00c853] to-[#00e676] transition-all duration-[450ms]" style={{ width: `${stableBarRatio * 100}%` }} />
         </div>
@@ -5567,7 +5567,7 @@ export default function Home() {
   // and then "disappears" as the reveal animation slides it out — reads as
   // a green flash on every step click. Skywalker 2026-05-29.
   // useLayoutEffect (not useEffect): add the hover-suppression class BEFORE
-  // the browser paints the new step's grid, otherwise a card/brand-tile
+  // the browser paints the new step's grid, otherwise a card
   // under a stationary desktop cursor flashes green for one frame before
   // the class lands. Cleared on the first pointer move (or after 700ms).
   useIsomorphicLayoutEffect(() => {
@@ -7110,7 +7110,7 @@ export default function Home() {
       {funnelStepNum > 0 && (
         <div className="lg:hidden flex justify-end mb-3">
           <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[rgba(15,15,15,0.78)] backdrop-blur-[8px] border border-white/15 shadow-[0_4px_10px_rgba(0,0,0,0.4)]">
-            <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#00c853] leading-none">Step {funnelStepNum}/{funnelTotal}</span>
+            <span className="text-2xs font-bold uppercase tracking-[0.18em] text-[#00c853] leading-none">Step {funnelStepNum}/{funnelTotal}</span>
             <div className="w-14 h-1 bg-white/10 rounded-full overflow-hidden">
               {/* Same `stableBarRatio` as the desktop bar — see the
                   comment by its useState declaration above. Fixes the
@@ -7134,7 +7134,7 @@ export default function Home() {
             )}
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-white font-extrabold text-[15px] leading-tight truncate">{model.label}</p>
+            <p className="text-white font-extrabold text-base leading-tight truncate">{model.label}</p>
           </div>
         </div>
         {/* ROWS — only render rows that have a value. Box grows as more
@@ -7295,8 +7295,8 @@ export default function Home() {
             <svg className="w-14 h-14 opacity-30 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3" /></svg>
           )}
         </div>
-        <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#00c853] mb-1">Selling</p>
-        <p className="text-[22px] font-extrabold text-white leading-tight mb-4">{model.label}</p>
+        <p className="text-2xs font-bold uppercase tracking-[0.18em] text-[#00c853] mb-1">Selling</p>
+        <p className="text-2xl font-extrabold text-white leading-tight mb-4">{model.label}</p>
         <div className="space-y-2 border-t border-white/10 pt-4">
           {[
             { label: "Processor",    value: processor?.label,    active: step === "processor",    helpId: null as null,       onJump: editRow("processor"),    show: macSpecFlow },
@@ -7340,13 +7340,13 @@ export default function Home() {
             <div key={row.label} onClick={canJump ? row.onJump : undefined}
               className={`rounded-lg px-3 py-2.5 transition-all duration-[225ms] ease-out ${row.active ? "bg-[#00c853]/12 border border-[#00c853]" : row.value ? "bg-[rgba(15,15,15,0.5)] border border-white/10" : "border border-transparent"}${canJump ? " cursor-pointer hover:border-[#00c853]/60" : ""}`}>
               <div className="flex items-center justify-between gap-2">
-                <span className={`text-[11px] font-medium uppercase tracking-wider inline-flex items-center gap-1.5 ${row.active ? "text-[#00c853]" : "text-[#b8b8b8]"}`}>
+                <span className={`text-2xs font-medium uppercase tracking-wider inline-flex items-center gap-1.5 ${row.active ? "text-[#00c853]" : "text-[#b8b8b8]"}`}>
                   {row.label}
                   {row.helpId && (
-                    <button type="button" onClick={(e) => { e.stopPropagation(); setHelpTopic(helpTopic === row.helpId ? null : row.helpId); }} aria-label={`How to find ${row.label}`} className="w-4 h-4 rounded-full bg-white/10 hover:bg-[#00c853] hover:text-[#0a0a0a] flex items-center justify-center text-[10px] font-bold leading-none cursor-pointer transition tap-expand">i</button>
+                    <button type="button" onClick={(e) => { e.stopPropagation(); setHelpTopic(helpTopic === row.helpId ? null : row.helpId); }} aria-label={`How to find ${row.label}`} className="w-4 h-4 rounded-full bg-white/10 hover:bg-[#00c853] hover:text-[#0a0a0a] flex items-center justify-center text-2xs font-bold leading-none cursor-pointer transition tap-expand">i</button>
                   )}
                 </span>
-                <span className={`text-right text-[15px] font-extrabold ${row.value ? (row.active ? "text-[#00c853]" : "text-white") : "text-[#888]"}`}>
+                <span className={`text-right text-base font-extrabold ${row.value ? (row.active ? "text-[#00c853]" : "text-white") : "text-[#888]"}`}>
                   {row.value || (row.active ? "Selecting…" : "—")}
                 </span>
               </div>
@@ -7358,8 +7358,8 @@ export default function Home() {
         <div className="mt-4 pt-4 border-t border-white/10 flex items-start gap-2.5">
           <span className="text-[#00c853] text-lg leading-none mt-0.5">✓</span>
           <div>
-            <p className="text-white text-[13px] font-extrabold leading-tight">Honored quote guarantee</p>
-            <p className="text-[#e6e6e6] text-[12px] leading-snug mt-1">If your device matches the description above, we pay the quoted price — no surprise deductions.</p>
+            <p className="text-white text-sm font-extrabold leading-tight">Honored quote guarantee</p>
+            <p className="text-[#e6e6e6] text-xs leading-snug mt-1">If your device matches the description above, we pay the quoted price — no surprise deductions.</p>
           </div>
         </div>
       </div>
@@ -7405,16 +7405,16 @@ export default function Home() {
         )}
       </div>
       <div className="flex-1 min-w-0">
-        <p className="text-[12px] font-bold text-white leading-tight truncate">{l.label}</p>
-        {l.sub && <p className="text-[10px] text-[#b8b8b8] leading-tight truncate">{l.sub}</p>}
+        <p className="text-xs font-bold text-white leading-tight truncate">{l.label}</p>
+        {l.sub && <p className="text-2xs text-[#b8b8b8] leading-tight truncate">{l.sub}</p>}
       </div>
       <div className="shrink-0 text-right">
         {l.isPending ? (
-          <p className="text-[10px] font-semibold text-[#e6e6e6] leading-tight">Quoted via<br/>email/text</p>
+          <p className="text-2xs font-semibold text-[#e6e6e6] leading-tight">Quoted via<br/>email/text</p>
         ) : (
-          <p className="text-[13px] font-extrabold text-[#00c853] leading-tight">${l.price * l.quantity}</p>
+          <p className="text-sm font-extrabold text-[#00c853] leading-tight">${l.price * l.quantity}</p>
         )}
-        {l.quantity > 1 && <p className="text-[10px] text-[#b8b8b8] leading-tight">x{l.quantity}</p>}
+        {l.quantity > 1 && <p className="text-2xs text-[#b8b8b8] leading-tight">x{l.quantity}</p>}
       </div>
     </div>
   );
@@ -7427,7 +7427,7 @@ export default function Home() {
       <div className="sticky top-[104px] bg-[rgba(15,15,15,0.7)] backdrop-blur-[12px] border border-white/10 rounded-2xl p-4 shadow-[0_20px_50px_rgba(0,0,0,0.8)]">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#00c853]">Order summary</p>
+            <p className="text-2xs font-bold uppercase tracking-[0.18em] text-[#00c853]">Order summary</p>
             {/* Tiny live indicator — pulsing green dot. Subtle confirmation
                 that the cart is tracking with scroll. Matches site's
                 existing green-accent motion language (same animate-ping
@@ -7437,17 +7437,17 @@ export default function Home() {
               <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-[#00c853]"></span>
             </span>
           </div>
-          <span className="text-[11px] text-[#b8b8b8]">{checkoutItemCount} device{checkoutItemCount === 1 ? "" : "s"}</span>
+          <span className="text-2xs text-[#b8b8b8]">{checkoutItemCount} device{checkoutItemCount === 1 ? "" : "s"}</span>
         </div>
         <div className="max-h-[60vh] overflow-y-auto pr-1 -mr-1">
           {checkoutLines.map(renderCheckoutRow)}
         </div>
         <div className="mt-3 pt-3 border-t border-white/10 flex items-baseline justify-between gap-2">
-          <span className="text-[12px] font-semibold uppercase tracking-wider text-[#e6e6e6]">Total</span>
+          <span className="text-xs font-semibold uppercase tracking-wider text-[#e6e6e6]">Total</span>
           {checkoutTotal === 0 && checkoutHasPending ? (
-            <span className="text-[20px] font-extrabold text-[#e6e6e6]">TBD</span>
+            <span className="text-xl font-extrabold text-[#e6e6e6]">TBD</span>
           ) : (
-            <span className="text-[20px] font-extrabold text-[#00c853]">${checkoutTotal}{checkoutHasPending && <span className="text-[10px] text-[#b8b8b8] font-semibold align-middle ml-1">+ quoted items</span>}</span>
+            <span className="text-xl font-extrabold text-[#00c853]">${checkoutTotal}{checkoutHasPending && <span className="text-2xs text-[#b8b8b8] font-semibold align-middle ml-1">+ quoted items</span>}</span>
           )}
         </div>
       </div>
@@ -7456,18 +7456,18 @@ export default function Home() {
   const checkoutSummaryMobile = checkoutLines.length > 0 && (
     <div className="lg:hidden mb-4 bg-[rgba(15,15,15,0.7)] backdrop-blur-[8px] border border-white/10 rounded-2xl p-3">
       <div className="flex items-center justify-between mb-2">
-        <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#00c853]">Order summary</p>
-        <span className="text-[10px] text-[#b8b8b8]">{checkoutItemCount} device{checkoutItemCount === 1 ? "" : "s"}</span>
+        <p className="text-2xs font-bold uppercase tracking-[0.18em] text-[#00c853]">Order summary</p>
+        <span className="text-2xs text-[#b8b8b8]">{checkoutItemCount} device{checkoutItemCount === 1 ? "" : "s"}</span>
       </div>
       <div className="max-h-[40vh] overflow-y-auto pr-1 -mr-1">
         {checkoutLines.map(renderCheckoutRow)}
       </div>
       <div className="mt-2 pt-2 border-t border-white/10 flex items-baseline justify-between gap-2">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#e6e6e6]">Total</span>
+        <span className="text-2xs font-semibold uppercase tracking-wider text-[#e6e6e6]">Total</span>
         {checkoutTotal === 0 && checkoutHasPending ? (
-          <span className="text-[18px] font-extrabold text-[#e6e6e6]">TBD</span>
+          <span className="text-lg font-extrabold text-[#e6e6e6]">TBD</span>
         ) : (
-          <span className="text-[18px] font-extrabold text-[#00c853]">${checkoutTotal}{checkoutHasPending && <span className="text-[9px] text-[#b8b8b8] font-semibold align-middle ml-1">+ quoted</span>}</span>
+          <span className="text-lg font-extrabold text-[#00c853]">${checkoutTotal}{checkoutHasPending && <span className="text-2xs text-[#b8b8b8] font-semibold align-middle ml-1">+ quoted</span>}</span>
         )}
       </div>
     </div>
@@ -7508,7 +7508,7 @@ export default function Home() {
               <div className="px-4 py-4 text-sm text-[#e6e6e6] text-center">No matches for &ldquo;{query}&rdquo;. Try a different name.</div>
             ) : (
               <div className={`overflow-y-auto overscroll-contain ${fromHeader ? "max-h-[min(60vh,calc(100dvh-11rem))]" : "max-h-[60vh]"}`}>
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#00c853] px-4 pt-3 pb-2">{hits.length} {hits.length === 1 ? "match" : "matches"}{hits.length > 12 ? " — showing top 12" : ""}</p>
+                <p className="text-2xs font-bold uppercase tracking-[0.18em] text-[#00c853] px-4 pt-3 pb-2">{hits.length} {hits.length === 1 ? "match" : "matches"}{hits.length > 12 ? " — showing top 12" : ""}</p>
                 {top.map((h, i) => (
                   <button
                     key={`${h.deviceType}-${h.seriesId}-${h.modelId}-${i}`}
@@ -7537,7 +7537,7 @@ export default function Home() {
         value={searchQuery}
         onChange={(e) => setSearchQuery(e.target.value)}
         onKeyDown={(e) => { if (e.key === "Escape") setSearchQuery(""); }}
-        placeholder="Search device — iPhone, Galaxy, MacBook..."
+        placeholder="Search iPhone, Galaxy, MacBook..."
         className="w-full pl-10 pr-10 py-3 bg-white/[0.07] border border-white/20 rounded-2xl text-sm text-white placeholder:text-[#a0a0a0] focus:outline-none focus:bg-white/[0.10] focus:border-[#00c853] focus:ring-4 focus:ring-[#00c853]/15 transition shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]"
       />
       <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-[#e6e6e6] pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><circle cx="11" cy="11" r="8" /><path d="M21 21l-4.35-4.35" /></svg>
@@ -7632,12 +7632,12 @@ export default function Home() {
             style={{ animation: "gentleReveal 0.4s cubic-bezier(0.22, 1, 0.36, 1) both" }}
           >
             <h3 className="text-white text-base font-extrabold mb-1">{confirmDialog.title}</h3>
-            <p className="text-[#c8c8c8] text-[13px] leading-snug mb-4">{confirmDialog.body}</p>
+            <p className="text-[#c8c8c8] text-sm leading-snug mb-4">{confirmDialog.body}</p>
             <div className="flex gap-2">
               <button
                 type="button"
                 onClick={() => setConfirmDialog(null)}
-                className="flex-1 px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-[13px] font-bold hover:bg-white/10 cursor-pointer transition tap-press"
+                className="flex-1 px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-sm font-bold hover:bg-white/10 cursor-pointer transition tap-press"
               >
                 {confirmDialog.cancelLabel}
               </button>
@@ -7648,7 +7648,7 @@ export default function Home() {
                   setConfirmDialog(null);
                   fn();
                 }}
-                className="flex-1 px-4 py-2.5 rounded-xl bg-[#00c853] text-[#0a0a0a] text-[13px] font-extrabold hover:bg-[#00e676] cursor-pointer transition tap-press"
+                className="flex-1 px-4 py-2.5 rounded-xl bg-[#00c853] text-[#0a0a0a] text-sm font-extrabold hover:bg-[#00e676] cursor-pointer transition tap-press"
               >
                 {confirmDialog.confirmLabel}
               </button>
@@ -7673,9 +7673,9 @@ export default function Home() {
           >
             <div className="flex items-start justify-between gap-3 mb-3">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#00c853] mb-1">Before we start</p>
+                <p className="text-2xs font-bold uppercase tracking-[0.18em] text-[#00c853] mb-1">Before we start</p>
                 <h3 className="text-white text-base font-extrabold leading-tight">How will you hand off the device?</h3>
-                <p className="text-[#bdbdbd] text-[12px] mt-1 leading-snug">Pick one so we can show the right pricing, payment options, and badges through the rest of your quote.</p>
+                <p className="text-[#bdbdbd] text-xs mt-1 leading-snug">Pick one so we can show the right pricing, payment options, and badges through the rest of your quote.</p>
               </div>
               <button
                 type="button"
@@ -7695,7 +7695,7 @@ export default function Home() {
                 className="tcc-button-primary w-full py-3 text-sm font-extrabold flex flex-col items-center gap-0.5"
               >
                 <span className="flex items-center gap-2"><svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>Local Meetup</span>
-                <span className="text-[10px] font-medium opacity-85">Meet in Austin · ~15 min</span>
+                <span className="text-2xs font-medium opacity-85">Meet in Austin · ~15 min</span>
               </button>
               <button
                 type="button"
@@ -7707,7 +7707,7 @@ export default function Home() {
                 className="w-full bg-[rgba(20,22,28,0.85)] hover:bg-[rgba(28,32,40,0.95)] border border-white/22 hover:border-[#00c853]/60 text-white py-3 rounded-2xl text-sm font-extrabold cursor-pointer transition flex flex-col items-center gap-0.5"
               >
                 <span className="flex items-center gap-2"><svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-14L4 7m8 4v10M4 7v10l8 4" /></svg>Ship It</span>
-                <span className="text-[10px] font-medium text-[#d8d8d8]">Free FedEx label · ~3 days</span>
+                <span className="text-2xs font-medium text-[#d8d8d8]">Free FedEx label · ~3 days</span>
               </button>
             </div>
             <button
@@ -7716,7 +7716,7 @@ export default function Home() {
                 setHandoffPickerOpen(false);
                 resumeAfterHandoff();
               }}
-              className="block mx-auto mt-3 text-[11px] text-[#888] hover:text-[#00c853] underline underline-offset-2 cursor-pointer transition"
+              className="block mx-auto mt-3 text-2xs text-[#888] hover:text-[#00c853] underline underline-offset-2 cursor-pointer transition"
             >
               I&apos;ll decide later
             </button>
@@ -7731,7 +7731,7 @@ export default function Home() {
         <div className="fixed top-20 left-1/2 -translate-x-1/2 lg:left-auto lg:right-6 lg:translate-x-0 z-[65] toast-in-up">
           <div className="flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-[rgba(15,15,15,0.92)] backdrop-blur-[14px] border border-[#00c853]/40 shadow-[0_18px_45px_rgba(0,0,0,0.6)]">
             <span className="w-6 h-6 rounded-full flex items-center justify-center text-[#0a0a0a] font-extrabold text-xs shrink-0 bg-[#00c853]">✓</span>
-            <p className="text-white text-[13px] font-extrabold leading-tight">{actionToast}</p>
+            <p className="text-white text-sm font-extrabold leading-tight">{actionToast}</p>
           </div>
         </div>
       )}
@@ -7762,7 +7762,7 @@ export default function Home() {
                 setTimeout(() => target.click(), 320);
               }
             }}
-            className="w-full bg-[#00c853] hover:bg-[#00e676] text-[#0a0a0a] py-3.5 short:py-2.5 rounded-xl text-[15px] font-extrabold cursor-pointer transition tap-press flex items-center justify-center gap-2"
+            className="w-full bg-[#00c853] hover:bg-[#00e676] text-[#0a0a0a] py-3.5 short:py-2.5 rounded-xl text-base font-extrabold cursor-pointer transition tap-press flex items-center justify-center gap-2"
           >
             <span>
               {step === "checkout" ? "Continue" :
@@ -7786,8 +7786,8 @@ export default function Home() {
             <div className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-[rgba(15,15,15,0.92)] backdrop-blur-[14px]" style={{ border: `1px solid ${accentRgba}0.4)`, boxShadow: `0 18px 45px rgba(0,0,0,0.6), 0 0 18px ${accentRgba}0.18)` }}>
               <span className="w-7 h-7 rounded-full flex items-center justify-center font-extrabold text-sm shrink-0 text-[#0a0a0a]" style={{ background: accent, boxShadow: `0 0 12px ${accentRgba}0.55)` }}>{isRemove ? "×" : "✓"}</span>
               <div className="min-w-0">
-                <p className="text-white text-[13px] font-extrabold leading-tight">{isRemove ? "Removed from your offer" : "Added to your offer"}</p>
-                <p className="text-[#e6e6e6] text-[12px] leading-snug truncate max-w-[220px]">{cartToast.model}{cartToast.price ? <> — <span className="font-bold" style={{ color: accent }}>${cartToast.price}</span></> : null}</p>
+                <p className="text-white text-sm font-extrabold leading-tight">{isRemove ? "Removed from your offer" : "Added to your offer"}</p>
+                <p className="text-[#e6e6e6] text-xs leading-snug truncate max-w-[220px]">{cartToast.model}{cartToast.price ? <> — <span className="font-bold" style={{ color: accent }}>${cartToast.price}</span></> : null}</p>
               </div>
             </div>
           </div>
@@ -7810,7 +7810,7 @@ export default function Home() {
             <div className="group relative" onMouseEnter={() => setMegaMenuOpen("sell")} onMouseLeave={() => setMegaMenuOpen(null)}>
               <button
                 onClick={() => startFunnel()}
-                className="flex items-center gap-2 px-5 py-2.5 rounded-full text-[15px] font-semibold text-white hover:text-[#00c853] hover:bg-white/5 transition cursor-pointer"
+                className="flex items-center gap-2 px-5 py-2.5 rounded-full text-base font-semibold text-white hover:text-[#00c853] hover:bg-white/5 transition cursor-pointer"
               >
                 Sell
                 <svg className="w-3 h-3 opacity-60 group-hover:opacity-100 group-hover:rotate-180 transition" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" /></svg>
@@ -7818,8 +7818,8 @@ export default function Home() {
               <div className={`absolute top-full left-1/2 -translate-x-1/2 pt-3 z-50 w-[720px] max-w-[calc(100vw-2rem)] transition-all duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${megaMenuOpen === "sell" ? "visible opacity-100 translate-y-0" : "invisible opacity-0 translate-y-2"}`} onClick={() => setMegaMenuOpen(null)}>
                 <div className="bg-[#111] border border-white/10 rounded-3xl shadow-2xl p-6">
                   <div className="flex items-center justify-between mb-5">
-                    <p className="text-[#00c853] text-[11px] font-bold uppercase tracking-[0.2em] tcc-green-pill">Sell your device</p>
-                    <p className="text-[#9a9a9a] text-[11px]">Pick a category — instant quote in 30 sec</p>
+                    <p className="text-[#00c853] text-2xs font-bold uppercase tracking-[0.2em] tcc-green-pill">Sell your device</p>
+                    <p className="text-[#9a9a9a] text-2xs">Pick a category — instant quote in 30 sec</p>
                   </div>
                   <div className="grid grid-cols-4 gap-3">
                     {[
@@ -7838,14 +7838,14 @@ export default function Home() {
                         className="group/cat flex flex-col items-center justify-center gap-2 p-4 rounded-2xl bg-white/[0.06] border border-white/10 hover:bg-[#00c853]/10 hover:border-[#00c853]/50 hover:-translate-y-0.5 transition-all duration-[180ms] cursor-pointer tap-press"
                       >
                         <CategoryIcon id={cat.id} className="w-9 h-9 text-white group-hover/cat:text-[#00c853] transition" />
-                        <p className="text-[13px] font-semibold text-white">{cat.label}</p>
+                        <p className="text-sm font-semibold text-white">{cat.label}</p>
                       </button>
                     ))}
                   </div>
                   <div className="mt-5 pt-5 border-t border-white/10">
                     <div className="flex items-center justify-between mb-3">
-                      <p className="text-[#00c853] text-[11px] font-bold uppercase tracking-[0.2em] tcc-green-pill">Hot today</p>
-                      <span className="inline-flex items-center gap-1.5 text-[10px] text-[#00c853] font-bold uppercase tracking-wider bg-white/[0.12] border border-white/10 rounded-full px-2.5 py-1">
+                      <p className="text-[#00c853] text-2xs font-bold uppercase tracking-[0.2em] tcc-green-pill">Hot today</p>
+                      <span className="inline-flex items-center gap-1.5 text-2xs text-[#00c853] font-bold uppercase tracking-wider bg-white/[0.12] border border-white/10 rounded-full px-2.5 py-1">
                         <span className="relative flex h-1.5 w-1.5"><span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#00c853] opacity-75"></span><span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-[#00c853]"></span></span>
                         Live prices
                       </span>
@@ -7888,7 +7888,7 @@ export default function Home() {
                             ) : (
                               <Pic src={d.photo} alt={d.title} className="w-12 h-12 object-contain mb-1" loading="lazy" />
                             )}
-                            <p className="text-[11px] font-semibold text-white leading-tight min-h-[2.2em]">{d.title}</p>
+                            <p className="text-2xs font-semibold text-white leading-tight min-h-[2.2em]">{d.title}</p>
                             <p className="text-[#00c853] text-sm font-extrabold leading-none">up to ${topPrice}</p>
                           </button>
                         );
@@ -7904,10 +7904,10 @@ export default function Home() {
             {SHOP_ENABLED && (
             <a
               href="/shop"
-              className="flex items-center gap-2 px-5 py-2.5 rounded-full text-[15px] font-semibold text-white hover:text-[#00c853] hover:bg-white/5 transition cursor-pointer"
+              className="flex items-center gap-2 px-5 py-2.5 rounded-full text-base font-semibold text-white hover:text-[#00c853] hover:bg-white/5 transition cursor-pointer"
             >
               Shop
-              <span className="text-[9px] font-extrabold uppercase tracking-wider bg-[#00c853] text-[#0a0a0a] rounded-full px-1.5 py-0.5 leading-none">New</span>
+              <span className="text-2xs font-extrabold uppercase tracking-wider bg-[#00c853] text-[#0a0a0a] rounded-full px-1.5 py-0.5 leading-none">New</span>
             </a>
             )}
 
@@ -7915,7 +7915,7 @@ export default function Home() {
             <div className="group relative" onMouseEnter={() => setMegaMenuOpen("bulk")} onMouseLeave={() => setMegaMenuOpen(null)}>
               <a
                 href="/bulk"
-                className="flex items-center gap-2 px-5 py-2.5 rounded-full text-[15px] font-semibold text-white hover:text-[#00c853] hover:bg-white/5 transition cursor-pointer"
+                className="flex items-center gap-2 px-5 py-2.5 rounded-full text-base font-semibold text-white hover:text-[#00c853] hover:bg-white/5 transition cursor-pointer"
               >
                 Bulk
                 <svg className="w-3 h-3 opacity-60 group-hover:opacity-100 group-hover:rotate-180 transition" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" /></svg>
@@ -7923,8 +7923,8 @@ export default function Home() {
               <div className={`absolute top-full left-1/2 -translate-x-1/2 pt-3 z-50 w-[640px] max-w-[calc(100vw-2rem)] transition-all duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${megaMenuOpen === "bulk" ? "visible opacity-100 translate-y-0" : "invisible opacity-0 translate-y-2"}`} onClick={() => setMegaMenuOpen(null)}>
                 <div className="bg-[#111] border border-white/10 rounded-3xl shadow-2xl p-6">
                   <div className="flex items-center justify-between mb-5">
-                    <p className="text-[#00c853] text-[11px] font-bold uppercase tracking-[0.2em] tcc-green-pill">Bulk trade-ins</p>
-                    <p className="text-[#9a9a9a] text-[11px]">5+ devices · enterprise &amp; resellers</p>
+                    <p className="text-[#00c853] text-2xs font-bold uppercase tracking-[0.2em] tcc-green-pill">Bulk trade-ins</p>
+                    <p className="text-[#9a9a9a] text-2xs">5+ devices · enterprise &amp; resellers</p>
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     {/* LEFT — action cards */}
@@ -7932,21 +7932,21 @@ export default function Home() {
                       <a href="/bulk" className="group/blk flex items-start gap-3 p-3 rounded-2xl bg-white/[0.06] border border-white/10 hover:bg-[#00c853]/10 hover:border-[#00c853]/50 hover:-translate-y-0.5 transition-all duration-[180ms]">
                         <svg className="w-6 h-6 shrink-0 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-14L4 7m8 4v10M4 7v10l8 4" /></svg>
                         <div className="min-w-0">
-                          <p className="text-[13px] font-bold text-white group-hover/blk:text-[#00c853] transition">Get a bulk quote</p>
-                          <p className="text-[11px] text-[#b8b8b8] mt-0.5 leading-snug">One submission, one payout, volume pricing.</p>
+                          <p className="text-sm font-bold text-white group-hover/blk:text-[#00c853] transition">Get a bulk quote</p>
+                          <p className="text-2xs text-[#b8b8b8] mt-0.5 leading-snug">One submission, one payout, volume pricing.</p>
                         </div>
                       </a>
                       <a href={EMAIL_HREF} className="group/blk flex items-start gap-3 p-3 rounded-2xl bg-white/[0.06] border border-white/10 hover:bg-[#00c853]/10 hover:border-[#00c853]/50 hover:-translate-y-0.5 transition-all duration-[180ms]">
                         <svg className="w-6 h-6 shrink-0 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
                         <div className="min-w-0">
-                          <p className="text-[13px] font-bold text-white group-hover/blk:text-[#00c853] transition">Talk to bulk team</p>
-                          <p className="text-[11px] text-[#b8b8b8] mt-0.5 leading-snug">Custom contracts, NDAs, decommissioning.</p>
+                          <p className="text-sm font-bold text-white group-hover/blk:text-[#00c853] transition">Talk to bulk team</p>
+                          <p className="text-2xs text-[#b8b8b8] mt-0.5 leading-snug">Custom contracts, NDAs, decommissioning.</p>
                         </div>
                       </a>
                     </div>
                     {/* RIGHT — inline FAQ */}
                     <div className="bg-white/[0.05] rounded-2xl p-4 border border-white/10">
-                      <p className="text-[10px] uppercase tracking-[0.18em] text-[#00c853] font-bold mb-3">Bulk FAQ</p>
+                      <p className="text-2xs uppercase tracking-[0.18em] text-[#00c853] font-bold mb-3">Bulk FAQ</p>
                       <div className="space-y-3">
                         {[
                           { q: "How many is bulk?", a: "5+ devices in one shipment." },
@@ -7955,8 +7955,8 @@ export default function Home() {
                           { q: "NIST 800-88 wipe report?", a: "Included free for any 25+ device order." },
                         ].map(f => (
                           <div key={f.q}>
-                            <p className="text-[12px] font-semibold text-white leading-tight">{f.q}</p>
-                            <p className="text-[11px] text-[#b8b8b8] mt-0.5 leading-snug">{f.a}</p>
+                            <p className="text-xs font-semibold text-white leading-tight">{f.q}</p>
+                            <p className="text-2xs text-[#b8b8b8] mt-0.5 leading-snug">{f.a}</p>
                           </div>
                         ))}
                       </div>
@@ -7971,7 +7971,7 @@ export default function Home() {
                     ].map(t => (
                       <div key={t.tier} className="text-center">
                         <p className="text-[#00c853] text-base font-extrabold leading-none tcc-green-pill">{t.tier}</p>
-                        <p className="text-[10px] text-[#9a9a9a] mt-1">{t.note}</p>
+                        <p className="text-2xs text-[#9a9a9a] mt-1">{t.note}</p>
                       </div>
                     ))}
                   </div>
@@ -7982,7 +7982,7 @@ export default function Home() {
             {/* SUPPORT */}
             <div className="group relative" onMouseEnter={() => setMegaMenuOpen("support")} onMouseLeave={() => setMegaMenuOpen(null)}>
               <button
-                className="flex items-center gap-2 px-5 py-2.5 rounded-full text-[15px] font-semibold text-white hover:text-[#00c853] hover:bg-white/5 transition cursor-pointer"
+                className="flex items-center gap-2 px-5 py-2.5 rounded-full text-base font-semibold text-white hover:text-[#00c853] hover:bg-white/5 transition cursor-pointer"
               >
                 Support
                 <svg className="w-3 h-3 opacity-60 group-hover:opacity-100 group-hover:rotate-180 transition" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" /></svg>
@@ -7990,8 +7990,8 @@ export default function Home() {
               <div className={`absolute top-full right-0 pt-3 z-50 w-[680px] max-w-[calc(100vw-2rem)] transition-all duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${megaMenuOpen === "support" ? "visible opacity-100 translate-y-0" : "invisible opacity-0 translate-y-2"}`} onClick={() => setMegaMenuOpen(null)}>
                 <div className="bg-[#111] border border-white/10 rounded-3xl shadow-2xl p-6">
                   <div className="flex items-center justify-between mb-5">
-                    <p className="text-[#00c853] text-[11px] font-bold uppercase tracking-[0.2em] tcc-green-pill">Help &amp; info</p>
-                    <span className="inline-flex items-center gap-1.5 text-[10px] text-[#00c853] font-bold uppercase tracking-wider bg-white/[0.12] border border-white/10 rounded-full px-2.5 py-1">
+                    <p className="text-[#00c853] text-2xs font-bold uppercase tracking-[0.2em] tcc-green-pill">Help &amp; info</p>
+                    <span className="inline-flex items-center gap-1.5 text-2xs text-[#00c853] font-bold uppercase tracking-wider bg-white/[0.12] border border-white/10 rounded-full px-2.5 py-1">
                       <span className="relative flex h-1.5 w-1.5"><span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#00c853] opacity-75"></span><span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-[#00c853]"></span></span>
                       Reply in ~1 hr
                     </span>
@@ -8009,15 +8009,15 @@ export default function Home() {
                         <a key={item.title} href={item.href} className="group/sup flex items-start gap-3 p-3 rounded-2xl bg-white/[0.06] border border-white/10 hover:bg-[#00c853]/10 hover:border-[#00c853]/50 hover:-translate-y-0.5 transition-all duration-[180ms]">
                           <svg className={`w-6 h-6 shrink-0 ${item.iconColor ?? "text-[#00c853]"}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>{item.icon}</svg>
                           <div className="min-w-0">
-                            <p className="text-[13px] font-bold text-white group-hover/sup:text-[#00c853] transition leading-tight">{item.title}</p>
-                            <p className="text-[11px] text-[#b8b8b8] mt-1 leading-snug">{item.sub}</p>
+                            <p className="text-sm font-bold text-white group-hover/sup:text-[#00c853] transition leading-tight">{item.title}</p>
+                            <p className="text-2xs text-[#b8b8b8] mt-1 leading-snug">{item.sub}</p>
                           </div>
                         </a>
                       ))}
                     </div>
                     {/* RIGHT — inline answers to most-asked questions */}
                     <div className="bg-white/[0.05] rounded-2xl p-4 border border-white/10">
-                      <p className="text-[10px] uppercase tracking-[0.18em] text-[#00c853] font-bold mb-3">Top questions</p>
+                      <p className="text-2xs uppercase tracking-[0.18em] text-[#00c853] font-bold mb-3">Top questions</p>
                       <div className="space-y-3">
                         {[
                           { q: "How fast do I get paid?", a: "Same business day after we verify. Cash App / Zelle in minutes." },
@@ -8026,12 +8026,12 @@ export default function Home() {
                           { q: "Is my data safe?", a: "NIST 800-88 wipe on every device. Recommend you reset first." },
                         ].map(f => (
                           <div key={f.q}>
-                            <p className="text-[12px] font-semibold text-white leading-tight">{f.q}</p>
-                            <p className="text-[11px] text-[#b8b8b8] mt-0.5 leading-snug">{f.a}</p>
+                            <p className="text-xs font-semibold text-white leading-tight">{f.q}</p>
+                            <p className="text-2xs text-[#b8b8b8] mt-0.5 leading-snug">{f.a}</p>
                           </div>
                         ))}
                       </div>
-                      <a href="/faq" className="mt-3 inline-flex items-center gap-1 text-[11px] font-bold text-[#00c853] hover:text-[#00e676] transition">
+                      <a href="/faq" className="mt-3 inline-flex items-center gap-1 text-2xs font-bold text-[#00c853] hover:text-[#00e676] transition">
                         See all FAQs <span>→</span>
                       </a>
                     </div>
@@ -8039,7 +8039,7 @@ export default function Home() {
                   {/* FOOTER — email CTA */}
                   <a href={EMAIL_HREF} className="mt-5 flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-[#00c853]/15 border border-[#00c853]/40 hover:bg-[#00c853]/25 transition-all duration-[180ms]">
                     <svg className="w-5 h-5 shrink-0 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
-                    <span className="text-[13px] font-bold text-[#00c853]">Email us — we reply within ~1 hour</span>
+                    <span className="text-sm font-bold text-[#00c853]">Email us — we reply within ~1 hour</span>
                   </a>
                 </div>
               </div>
@@ -8086,7 +8086,7 @@ export default function Home() {
                 <path strokeLinecap="round" strokeLinejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 100 4 2 2 0 000-4z" />
               </svg>
               {cartItems.length > 0 && (
-                <span key={`badge-${cartBump}`} className={`absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#00c853] text-[#0a0a0a] text-[10px] font-extrabold flex items-center justify-center ${cartBump > 0 ? "badge-pop" : ""}`}>
+                <span key={`badge-${cartBump}`} className={`absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#00c853] text-[#0a0a0a] text-2xs font-extrabold flex items-center justify-center ${cartBump > 0 ? "badge-pop" : ""}`}>
                   {cartItems.reduce((sum, i) => sum + i.quantity, 0)}
                 </span>
               )}
@@ -8118,7 +8118,7 @@ export default function Home() {
                 {customerMenuOpen && (
                   <div className="absolute right-0 mt-2 w-56 bg-[#111] border border-white/10 rounded-2xl shadow-2xl p-2 z-50">
                     <div className="px-3 py-2 border-b border-white/10">
-                      <p className="text-[10px] uppercase tracking-wider text-[#888] font-bold">Signed in as</p>
+                      <p className="text-2xs uppercase tracking-wider text-[#888] font-bold">Signed in as</p>
                       <p className="text-sm text-white font-semibold truncate" title={customerUser.email}>{customerUser.email}</p>
                     </div>
                     <a
@@ -8249,7 +8249,7 @@ export default function Home() {
                     className="flex flex-col items-center justify-center gap-1 w-16 shrink-0 px-2 py-2 rounded-2xl bg-white/[0.04] border border-white/10 hover:bg-[#00c853]/10 hover:border-[#00c853]/45 active:bg-[#00c853]/15 transition cursor-pointer tap-press"
                   >
                     <CategoryIcon id={cat.id} className="w-7 h-7 text-white" />
-                    <p className="text-[11px] font-bold text-white leading-none">{cat.label}</p>
+                    <p className="text-2xs font-bold text-white leading-none">{cat.label}</p>
                   </button>
                 ))}
               </div>
@@ -8293,7 +8293,7 @@ export default function Home() {
         <div className="max-w-lg md:max-w-3xl lg:max-w-7xl mx-auto px-4 pt-3">
           <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-[#00c853]/[0.1] border border-[#00c853]/35">
             <svg className="w-4 h-4 shrink-0 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M21 11.25v8.25a1.5 1.5 0 01-1.5 1.5H5.25a1.5 1.5 0 01-1.5-1.5v-8.25M12 4.875A2.625 2.625 0 109.375 7.5H12m0-2.625V7.5m0-2.625A2.625 2.625 0 1114.625 7.5H12m0 0V21m-8.625-9.75h18c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125h-18c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" /></svg>
-            <p className="text-[12px] text-white font-semibold leading-snug">
+            <p className="text-xs text-white font-semibold leading-snug">
               Referral code saved — a <span className="text-[#00c853] font-bold">$10 bonus</span> is added when you submit, if this is your first trade with us.
             </p>
           </div>
@@ -8322,7 +8322,7 @@ export default function Home() {
           >
             {/* Drawer header */}
             <div className="flex items-center justify-between px-5 py-4 border-b border-white/10 sticky top-0 bg-[#0a0a0a] z-10">
-              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#00c853]">Menu</p>
+              <p className="text-2xs font-bold uppercase tracking-[0.18em] text-[#00c853]">Menu</p>
               <button onClick={() => closeMobileMenu()} aria-label="Close menu" className="w-9 h-9 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center tap-press">
                 <svg className="w-4 h-4 text-white/70" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" /></svg>
               </button>
@@ -8355,7 +8355,7 @@ export default function Home() {
                       className="flex flex-col items-center justify-center p-3 rounded-xl bg-white/[0.06] border border-white/10 hover:bg-white/10 hover:border-[#00c853]/40 transition cursor-pointer tap-press"
                     >
                       <CategoryIcon id={cat.id} className="w-7 h-7 mb-1 text-white" />
-                      <p className="text-[11px] font-semibold text-white">{cat.label}</p>
+                      <p className="text-2xs font-semibold text-white">{cat.label}</p>
                     </button>
                   ))}
                 </div>
@@ -8373,7 +8373,7 @@ export default function Home() {
               >
                 <span className="text-base font-semibold text-white flex items-center gap-2">
                   Shop
-                  <span className="text-[9px] font-extrabold uppercase tracking-wider bg-[#00c853] text-[#0a0a0a] rounded-full px-1.5 py-0.5 leading-none">New</span>
+                  <span className="text-2xs font-extrabold uppercase tracking-wider bg-[#00c853] text-[#0a0a0a] rounded-full px-1.5 py-0.5 leading-none">New</span>
                 </span>
                 <svg className="w-4 h-4 text-white/50" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" /></svg>
               </a>
@@ -8395,14 +8395,14 @@ export default function Home() {
                     <svg className="w-5 h-5 shrink-0 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-14L4 7m8 4v10M4 7v10l8 4" /></svg>
                     <div>
                       <p className="text-sm font-semibold text-white">Get a bulk quote</p>
-                      <p className="text-[11px] text-[#e6e6e6]">10+ devices? Volume pricing.</p>
+                      <p className="text-2xs text-[#e6e6e6]">10+ devices? Volume pricing.</p>
                     </div>
                   </a>
                   <a href={EMAIL_HREF} onClick={() => setMobileMenuOpen(false)} className="flex items-start gap-3 px-3 py-3 rounded-lg hover:bg-white/5 transition">
                     <svg className="w-5 h-5 shrink-0 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
                     <div>
                       <p className="text-sm font-semibold text-white">Talk to bulk team</p>
-                      <p className="text-[11px] text-[#e6e6e6]">Custom contracts welcome.</p>
+                      <p className="text-2xs text-[#e6e6e6]">Custom contracts welcome.</p>
                     </div>
                   </a>
                 </div>
@@ -8424,28 +8424,28 @@ export default function Home() {
                     <svg className="w-5 h-5 shrink-0 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                     <div>
                       <p className="text-sm font-semibold text-white">How it works</p>
-                      <p className="text-[11px] text-[#e6e6e6]">From drawer to dollars in 3 steps.</p>
+                      <p className="text-2xs text-[#e6e6e6]">From drawer to dollars in 3 steps.</p>
                     </div>
                   </a>
                   <a href="/faq" onClick={() => setMobileMenuOpen(false)} className="flex items-start gap-3 px-3 py-3 rounded-lg hover:bg-white/5 transition">
                     <svg className="w-5 h-5 shrink-0 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                     <div>
                       <p className="text-sm font-semibold text-white">FAQ</p>
-                      <p className="text-[11px] text-[#e6e6e6]">Common questions, plain answers.</p>
+                      <p className="text-2xs text-[#e6e6e6]">Common questions, plain answers.</p>
                     </div>
                   </a>
                   <a href="/reviews" onClick={() => setMobileMenuOpen(false)} className="flex items-start gap-3 px-3 py-3 rounded-lg hover:bg-white/5 transition">
                     <svg className="w-5 h-5 shrink-0 text-[#ffb400]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.196-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" /></svg>
                     <div>
                       <p className="text-sm font-semibold text-white">Reviews</p>
-                      <p className="text-[11px] text-[#e6e6e6]">4.8 — read what customers say.</p>
+                      <p className="text-2xs text-[#e6e6e6]">4.8 — read what customers say.</p>
                     </div>
                   </a>
                   <a href={EMAIL_HREF} onClick={() => setMobileMenuOpen(false)} className="flex items-start gap-3 px-3 py-3 rounded-lg hover:bg-white/5 transition">
                     <svg className="w-5 h-5 shrink-0 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-white">Customer service</p>
-                      <p className="text-[11px] text-[#e6e6e6] truncate">support@topcashcellular.com</p>
+                      <p className="text-2xs text-[#e6e6e6] truncate">support@topcashcellular.com</p>
                     </div>
                   </a>
                 </div>
@@ -8463,7 +8463,7 @@ export default function Home() {
                   )}
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-bold text-[#00c853]">Hi, {customerUser.name?.split(" ")[0] || customerUser.email.split("@")[0]}</p>
-                    <p className="text-[11px] text-[#888] truncate">View my account →</p>
+                    <p className="text-2xs text-[#888] truncate">View my account →</p>
                   </div>
                 </a>
                 <button
@@ -8493,7 +8493,7 @@ export default function Home() {
               >
                 Sell Now
               </button>
-              <p className="text-center text-[10px] text-[#c5c5c5] mt-3">Austin, TX · Same-day payout</p>
+              <p className="text-center text-2xs text-[#c5c5c5] mt-3">Austin, TX · Same-day payout</p>
             </div>
           </div>
         </div>
@@ -8683,7 +8683,7 @@ export default function Home() {
                         required
                         className="mt-0.5 w-4 h-4 shrink-0 rounded border-white/25 bg-white/5 accent-[#00c853] cursor-pointer"
                       />
-                      <span className="text-[#e6e6e6] text-[11px] leading-relaxed">
+                      <span className="text-[#e6e6e6] text-2xs leading-relaxed">
                         I agree to receive SMS updates about my trade-in from Top Cash Cellular at the number above. Msg &amp; data rates may apply, msg frequency varies, reply STOP to opt out, HELP for help. See our <a href="/privacy" className="underline hover:text-[#00c853]">privacy policy</a>.
                       </span>
                     </label>
@@ -8720,7 +8720,7 @@ export default function Home() {
             <div className="bg-[rgba(20,28,40,0.92)] backdrop-blur-[14px] border border-[#00c853]/30 rounded-2xl w-full max-w-md overflow-hidden shadow-[0_24px_50px_rgba(0,0,0,0.6)] tcc-modal-in tcc-help-modal" onClick={(e) => e.stopPropagation()}>
               <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between">
                 <div className="min-w-0">
-                  <p className="text-[#00c853] text-[10px] font-extrabold uppercase tracking-[0.18em]">What qualifies as</p>
+                  <p className="text-[#00c853] text-2xs font-extrabold uppercase tracking-[0.18em]">What qualifies as</p>
                   <h3 className="text-white text-lg font-extrabold leading-tight mt-0.5">{c.label} <span className="text-[#e6e6e6] text-sm font-medium">— {c.desc}</span></h3>
                 </div>
                 <button onClick={() => setConditionHelpId(null)} aria-label="Close" className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center cursor-pointer tap-press shrink-0">
@@ -8755,7 +8755,7 @@ export default function Home() {
                 const capBack = { 1: "Body looks brand new", 2: "Faint wear on the frame", 3: "Scratches or small dents", 4: "Cracked back or housing" }[tier];
                 return (
                   <div className="px-5 pb-5">
-                    <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#00c853] mb-2.5">Examples — what {c.label} looks like</p>
+                    <p className="text-2xs font-extrabold uppercase tracking-[0.18em] text-[#00c853] mb-2.5">Examples — what {c.label} looks like</p>
                     <div className="grid grid-cols-2 gap-2.5">
                       <figure onClick={() => setConditionZoom({ src: `/condition-examples/screen-${tier}.png`, label: `${c.label} — Front`, cap: capFront || "" })} className="bg-black/40 border border-white/10 rounded-xl overflow-hidden cursor-zoom-in relative group/zoom">
                         <span className="absolute top-1.5 right-1.5 z-10 w-6 h-6 rounded-full bg-black/55 flex items-center justify-center pointer-events-none"><svg className="w-3.5 h-3.5 text-white/90" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35M11 8v6m-3-3h6m4 0a7 7 0 11-14 0 7 7 0 0114 0z" /></svg></span>
@@ -8763,8 +8763,8 @@ export default function Home() {
                           <NextImage src={`/condition-examples/screen-${tier}.png`} alt={`${c.label} — front example`} width={640} height={640} className="w-full h-full object-contain" loading="lazy" />
                         </div>
                         <figcaption className="px-2.5 py-1.5 text-center">
-                          <span className="text-[10px] uppercase tracking-wider text-[#00c853] font-extrabold">Front</span>
-                          <p className="text-[10px] text-[#c5c5c5] leading-tight">{capFront}</p>
+                          <span className="text-2xs uppercase tracking-wider text-[#00c853] font-extrabold">Front</span>
+                          <p className="text-2xs text-[#c5c5c5] leading-tight">{capFront}</p>
                         </figcaption>
                       </figure>
                       <figure onClick={() => setConditionZoom({ src: `/condition-examples/body-${tier}.png`, label: `${c.label} — Back`, cap: capBack || "" })} className="bg-black/40 border border-white/10 rounded-xl overflow-hidden cursor-zoom-in relative group/zoom">
@@ -8773,8 +8773,8 @@ export default function Home() {
                           <NextImage src={`/condition-examples/body-${tier}.png`} alt={`${c.label} — back example`} width={640} height={640} className="w-full h-full object-contain" loading="lazy" />
                         </div>
                         <figcaption className="px-2.5 py-1.5 text-center">
-                          <span className="text-[10px] uppercase tracking-wider text-[#00c853] font-extrabold">Back</span>
-                          <p className="text-[10px] text-[#c5c5c5] leading-tight">{capBack}</p>
+                          <span className="text-2xs uppercase tracking-wider text-[#00c853] font-extrabold">Back</span>
+                          <p className="text-2xs text-[#c5c5c5] leading-tight">{capBack}</p>
                         </figcaption>
                       </figure>
                     </div>
@@ -8796,9 +8796,9 @@ export default function Home() {
               <NextImage src={conditionZoom.src} alt={conditionZoom.label} width={1280} height={1280} className="w-full h-auto max-h-[72vh] short:max-h-[56dvh] object-contain" />
             </div>
             <div className="mt-3 text-center">
-              <p className="text-[#00c853] text-[11px] font-extrabold uppercase tracking-[0.18em]">{conditionZoom.label}</p>
+              <p className="text-[#00c853] text-2xs font-extrabold uppercase tracking-[0.18em]">{conditionZoom.label}</p>
               <p className="text-[#d6d6d6] text-sm mt-0.5">{conditionZoom.cap}</p>
-              <p className="text-[#777] text-[11px] mt-2">Tap anywhere to close</p>
+              <p className="text-[#777] text-2xs mt-2">Tap anywhere to close</p>
             </div>
           </div>
         </div>
@@ -8815,7 +8815,7 @@ export default function Home() {
             <div className="bg-[rgba(20,28,40,0.92)] backdrop-blur-[14px] border border-[#00c853]/30 rounded-2xl w-full max-w-md overflow-hidden shadow-[0_24px_50px_rgba(0,0,0,0.6)] tcc-modal-in tcc-help-modal" onClick={(e) => e.stopPropagation()}>
               <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between">
                 <div className="min-w-0">
-                  <p className="text-[#00c853] text-[10px] font-extrabold uppercase tracking-[0.18em]">What you get with</p>
+                  <p className="text-[#00c853] text-2xs font-extrabold uppercase tracking-[0.18em]">What you get with</p>
                   <h3 className="text-white text-lg font-extrabold leading-tight mt-0.5">{s.label} <span className="text-[#e6e6e6] text-sm font-medium">— {s.desc}</span></h3>
                 </div>
                 <button onClick={() => setStorageHelpId(null)} aria-label="Close" className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center cursor-pointer tap-press shrink-0">
@@ -8841,7 +8841,7 @@ export default function Home() {
           <div className="bg-[rgba(20,28,40,0.92)] backdrop-blur-[14px] border border-[#00c853]/30 rounded-2xl w-full max-w-md overflow-hidden shadow-[0_24px_50px_rgba(0,0,0,0.6)] tcc-modal-in tcc-help-modal" onClick={(e) => e.stopPropagation()}>
             <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between">
               <div className="min-w-0">
-                <p className="text-[#00c853] text-[10px] font-extrabold uppercase tracking-[0.18em]">Help me choose</p>
+                <p className="text-[#00c853] text-2xs font-extrabold uppercase tracking-[0.18em]">Help me choose</p>
                 <h3 className="text-white text-lg font-extrabold leading-tight mt-0.5">Wi-Fi or Cellular?</h3>
               </div>
               <button onClick={() => setConnectivityHelpOpen(false)} aria-label="Close" className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center cursor-pointer tap-press shrink-0">
@@ -8872,7 +8872,7 @@ export default function Home() {
           <div className="bg-[rgba(45,45,45,0.95)] backdrop-blur-[12px] border border-white/10 rounded-2xl w-full max-w-md overflow-hidden shadow-[0_10px_30px_rgba(0,0,0,0.5)] tcc-modal-in tcc-help-modal" onClick={(e) => e.stopPropagation()}>
             <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between">
               <div>
-                <p className="text-[#00c853] text-[10px] font-bold uppercase tracking-[0.18em]">How to find</p>
+                <p className="text-[#00c853] text-2xs font-bold uppercase tracking-[0.18em]">How to find</p>
                 <h3 className="text-white text-lg font-bold">{helpTopic === "storage" ? "Your storage size" : "Your carrier status"}</h3>
               </div>
               <button onClick={() => setHelpTopic(null)} aria-label="Close" className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center cursor-pointer tap-press">
@@ -8931,7 +8931,7 @@ export default function Home() {
           <div className="bg-[#111] border border-white/10 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl tcc-modal-in tcc-help-modal" onClick={(e) => e.stopPropagation()}>
             <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between">
               <div>
-                <p className="text-[#00c853] text-[10px] font-bold uppercase tracking-[0.18em]">Returning customer</p>
+                <p className="text-[#00c853] text-2xs font-bold uppercase tracking-[0.18em]">Returning customer</p>
                 <h3 className="text-white text-lg font-bold">Find your info</h3>
               </div>
               <button onClick={() => setLookupOpen(false)} aria-label="Close" className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center cursor-pointer tap-press">
@@ -8954,7 +8954,7 @@ export default function Home() {
                   </a>
                   <div className="flex items-center gap-3 mb-4">
                     <span className="flex-1 h-px bg-white/10" />
-                    <span className="text-[10px] uppercase tracking-wider text-[#888] font-bold">or</span>
+                    <span className="text-2xs uppercase tracking-wider text-[#888] font-bold">or</span>
                     <span className="flex-1 h-px bg-white/10" />
                   </div>
                   <p className="text-[#d4d4d4] text-sm mb-3">Or enter the phone number or email you used last time — we&apos;ll fill in your info and can send you a secure link to your past quotes.</p>
@@ -9087,7 +9087,7 @@ export default function Home() {
                 className="tcc-button-primary w-full py-4 text-base font-extrabold flex flex-col items-center gap-0.5 tap-press"
               >
                 <span className="flex items-center gap-2"><svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>Sell Local Today</span>
-                <span className="text-[11px] font-medium opacity-80">Meet in Austin · Paid in ~15 min</span>
+                <span className="text-2xs font-medium opacity-80">Meet in Austin · Paid in ~15 min</span>
               </button>
               {/* Ship button — Skywalker 2026-05-23: "the local is bigger
                   easier to read". Local pops because it's a bright green
@@ -9104,7 +9104,7 @@ export default function Home() {
                 className="w-full bg-[rgba(20,22,28,0.85)] backdrop-blur-[12px] hover:bg-[rgba(28,32,40,0.95)] hover:border-[#00c853]/60 border border-white/22 text-white py-4 rounded-2xl text-base font-extrabold cursor-pointer transition-all duration-[270ms] ease-out shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_10px_30px_rgba(0,0,0,0.55),0_0_0_1px_rgba(255,255,255,0.02)] flex flex-col items-center gap-0.5 tap-press"
               >
                 <span className="flex items-center gap-2"><svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-14L4 7m8 4v10M4 7v10l8 4" /></svg>I&apos;m Shipping: Get a Label</span>
-                <span className="text-[11px] font-medium text-[#d8d8d8]">Mail in (~3 days) · Paid same day we inspect</span>
+                <span className="text-2xs font-medium text-[#d8d8d8]">Mail in (~3 days) · Paid same day we inspect</span>
               </button>
             </div>
 
@@ -9112,7 +9112,7 @@ export default function Home() {
                 primary handoff buttons so a 5+ device seller has an obvious
                 door without competing with the main local/ship choice. */}
             <div className="flex justify-center mb-4 -mt-1 hero-scale-in hero-d-3">
-              <a href="/bulk" className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#bdbdbd] hover:text-[#00c853] transition group">
+              <a href="/bulk" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#bdbdbd] hover:text-[#00c853] transition group">
                 <svg className="w-4 h-4 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-14L4 7m8 4v10M4 7v10l8 4" /></svg>
                 Got 5+ devices? <span className="text-[#e6e6e6] group-hover:text-[#00c853]">Sell in bulk →</span>
               </a>
@@ -9129,13 +9129,13 @@ export default function Home() {
 
             {/* PAYMENT METHODS — small chip strip */}
             <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5">
-              <span className="text-[10px] text-[#bdbdbd] uppercase tracking-[0.18em] font-bold mr-1">Paid via</span>
+              <span className="text-2xs text-[#bdbdbd] uppercase tracking-[0.18em] font-bold mr-1">Paid via</span>
               {([
                 { label: "Cash", icon: <path strokeLinecap="round" strokeLinejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /> },
                 { label: "Zelle", svg: "/pay/zelle.svg" },
                 { label: "Cash App", svg: "/pay/cashapp.svg" },
               ] as Array<{ label: string; icon?: React.ReactNode; svg?: string }>).filter(p => p.label !== "Cash" || handoffMethod !== "ship").map(p => (
-                <span key={p.label} className="inline-flex items-center gap-1 bg-white/5 border border-white/10 text-[#e6e6e6] text-[11px] font-semibold px-2 py-1 rounded-full">
+                <span key={p.label} className="inline-flex items-center gap-1 bg-white/5 border border-white/10 text-[#e6e6e6] text-2xs font-semibold px-2 py-1 rounded-full">
                   {p.svg
                     ? <img src={p.svg} alt="" className="w-4 h-4 object-contain" />
                     : <svg className="w-4 h-4 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>{p.icon}</svg>}
@@ -9147,7 +9147,7 @@ export default function Home() {
             <div className="mt-6 flex flex-wrap items-center justify-center lg:justify-start gap-2 hero-fade-up hero-d-4">
               <a href="/reviews" className="inline-flex items-center gap-1.5 bg-[#ffb400]/10 text-[#ffb400] text-xs font-semibold px-3 py-1.5 rounded-full border border-[#ffb400]/20 hover:bg-[#ffb400]/15 transition">
                 <span className="text-sm leading-none">★</span>
-                4.8 — Read reviews
+                4.8 · Read reviews
               </a>
               <span className="inline-flex items-center gap-1.5 bg-[#00c853]/15 text-[#00c853] text-xs font-semibold px-3 py-1.5 rounded-full border border-[#00c853]/20">
                 <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
@@ -9170,7 +9170,7 @@ export default function Home() {
             <div className="mt-4">
               <div className="flex items-center justify-between mb-3">
                 <p className="text-[#e6e6e6] text-xs font-semibold uppercase tracking-wider">Quick quote — pick yours</p>
-                <span className="text-[10px] text-[#00c853] font-bold uppercase tracking-wider">Top dollar today</span>
+                <span className="text-2xs text-[#00c853] font-bold uppercase tracking-wider">Top dollar today</span>
               </div>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                 {/* Hero cards reference real variants by id — field
@@ -9235,12 +9235,12 @@ export default function Home() {
                       </div>
                       {/* Info zone */}
                       <div className="px-2.5 pb-3.5 pt-1 flex flex-col items-center w-full">
-                        <p className="text-white text-[11px] md:text-xs font-semibold leading-tight mb-2 min-h-[2.2em] flex items-center justify-center">{d.title}</p>
+                        <p className="text-white text-2xs md:text-xs font-semibold leading-tight mb-2 min-h-[2.2em] flex items-center justify-center">{d.title}</p>
                         <div className="flex items-baseline gap-1 mb-1.5">
-                          <span className="text-[#7d8290] text-[9px] font-bold uppercase tracking-[0.08em]">up to</span>
+                          <span className="text-[#7d8290] text-2xs font-bold uppercase tracking-[0.08em]">up to</span>
                           <span className="text-[#00c853] text-lg md:text-xl font-extrabold leading-none">${topPrice}</span>
                         </div>
-                        <span className="inline-flex items-center gap-1 text-[#9aa0ac] text-[10px] font-semibold group-hover:text-[#00c853] transition-colors">Get my quote <span className="transition-transform duration-200 group-hover:translate-x-0.5">→</span></span>
+                        <span className="inline-flex items-center gap-1 text-[#9aa0ac] text-2xs font-semibold group-hover:text-[#00c853] transition-colors">Get my quote <span className="transition-transform duration-200 group-hover:translate-x-0.5">→</span></span>
                       </div>
                     </button>
                   );
@@ -9252,7 +9252,7 @@ export default function Home() {
             <div className="mt-8 -mx-4">
               <div className="flex items-center justify-between px-4 mb-3">
                 <p className="text-[#e6e6e6] text-xs font-semibold uppercase tracking-wider">Recent payouts · varies by condition</p>
-                <span className="inline-flex items-center gap-1.5 text-[10px] text-[#00c853] font-bold uppercase tracking-wider">
+                <span className="inline-flex items-center gap-1.5 text-2xs text-[#00c853] font-bold uppercase tracking-wider">
                   <span className="relative flex h-1.5 w-1.5"><span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#00c853] opacity-75"></span><span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-[#00c853]"></span></span>
                   Live
                 </span>
@@ -9347,7 +9347,7 @@ export default function Home() {
                               <span className="w-full aspect-[3/2] rounded-lg overflow-hidden bg-[#eef0f3] mb-2 block">
                                 <NextImage src={`/condition-examples/screen-${item.img}.png`} alt={`${item.t} example`} width={480} height={320} className="w-full h-full object-cover" loading="lazy" />
                               </span>
-                              <p className="text-[11px] font-semibold text-white leading-tight">{item.t}</p>
+                              <p className="text-2xs font-semibold text-white leading-tight">{item.t}</p>
                               <p className="text-base font-extrabold text-[#00c853] leading-none mt-1">{item.payout}</p>
                               {/* payout level bar — visual stand-in for the % */}
                               <span className="mt-2 w-full h-1 rounded-full bg-white/10 overflow-hidden" aria-hidden>
@@ -9367,11 +9367,11 @@ export default function Home() {
                             <div className="min-w-0 flex-1">
                               <div className="flex items-baseline gap-2 flex-wrap">
                                 <p className="text-white text-sm font-extrabold leading-tight">{t.headline}</p>
-                                <span className="text-[#00c853] text-sm font-extrabold">{t.payout}<span className="text-[#9aa0ac] text-[10px] font-semibold"> of top rate</span></span>
+                                <span className="text-[#00c853] text-sm font-extrabold">{t.payout}<span className="text-[#9aa0ac] text-2xs font-semibold"> of top rate</span></span>
                               </div>
                               <div className="mt-2 flex flex-wrap gap-1.5">
                                 {t.chips.map(c => (
-                                  <span key={c} className="inline-flex items-center gap-1 text-[11px] text-[#e6e6e6] bg-white/5 border border-white/10 rounded-full px-2 py-0.5">
+                                  <span key={c} className="inline-flex items-center gap-1 text-2xs text-[#e6e6e6] bg-white/5 border border-white/10 rounded-full px-2 py-0.5">
                                     <span className="text-[#00c853]">✓</span>{c}
                                   </span>
                                 ))}
@@ -9416,7 +9416,7 @@ export default function Home() {
               still tappable; each pill jumps into the funnel. md+
               shows them in one row, mobile shows them stacked tight. */}
           <div className="text-center mb-3">
-            <p className="text-[#00c853] text-[10px] font-bold uppercase tracking-[0.18em] reveal">From drawer to dollars · 3 steps</p>
+            <p className="text-[#00c853] text-2xs font-bold uppercase tracking-[0.18em] reveal">From drawer to dollars · 3 steps</p>
           </div>
           {/* Each pill carries a hover-reveal tooltip with the detail
               that used to live inline on the old big-card version.
@@ -9438,15 +9438,15 @@ export default function Home() {
                 className="group relative flex items-center justify-center gap-2 bg-white/5 border border-white/10 rounded-xl px-2 py-2.5 hover:bg-[#00c853]/[0.08] hover:border-[#00c853]/40 focus:bg-[#00c853]/[0.08] focus:border-[#00c853]/40 transition reveal cursor-pointer tap-press"
                 data-stagger={Math.min(i + 2, 8)}
               >
-                <span className="w-5 h-5 rounded-full bg-[#00c853] text-[#0a0a0a] text-[11px] font-extrabold flex items-center justify-center shrink-0">{s.n}</span>
-                <span className="font-bold text-[13px] sm:text-sm text-white">{s.title}</span>
+                <span className="w-5 h-5 rounded-full bg-[#00c853] text-[#0a0a0a] text-2xs font-extrabold flex items-center justify-center shrink-0">{s.n}</span>
+                <span className="font-bold text-sm sm:text-sm text-white">{s.title}</span>
                 {/* Tooltip — sits above the pill, hidden by default,
                     revealed on hover (desktop) or focus (keyboard /
                     mobile tap). Pointer arrow at the bottom centers
                     visually on the pill. */}
                 <span
                   role="tooltip"
-                  className="pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-full mb-2 w-[180px] sm:w-[220px] px-3 py-2 rounded-xl bg-[rgba(15,15,15,0.96)] backdrop-blur-[10px] border border-[#00c853]/30 shadow-[0_12px_30px_rgba(0,0,0,0.6)] text-[11px] sm:text-[12px] text-[#e6e6e6] leading-snug text-left opacity-0 -translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 group-focus:opacity-100 group-focus:translate-y-0 transition duration-[180ms] z-20"
+                  className="pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-full mb-2 w-[180px] sm:w-[220px] px-3 py-2 rounded-xl bg-[rgba(15,15,15,0.96)] backdrop-blur-[10px] border border-[#00c853]/30 shadow-[0_12px_30px_rgba(0,0,0,0.6)] text-2xs sm:text-xs text-[#e6e6e6] leading-snug text-left opacity-0 -translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 group-focus:opacity-100 group-focus:translate-y-0 transition duration-[180ms] z-20"
                 >
                   {s.tip}
                   <span aria-hidden className="absolute left-1/2 -translate-x-1/2 top-full w-2.5 h-2.5 bg-[rgba(15,15,15,0.96)] border-r border-b border-[#00c853]/30 -mt-1.5 rotate-45"></span>
@@ -9480,17 +9480,17 @@ export default function Home() {
             <div className="inline-flex items-center gap-3 sm:gap-4 flex-wrap justify-center text-center bg-white/[0.12] border border-white/10 rounded-full px-4 py-2">
               <span className="inline-flex items-baseline gap-1.5">
                 <span className="text-lg font-extrabold text-[#00c853] leading-none">Austin</span>
-                <span className="text-[#e6e6e6] text-[11px] font-medium">local cash</span>
+                <span className="text-[#e6e6e6] text-2xs font-medium">local cash</span>
               </span>
               <span className="text-white/20">·</span>
               <span className="inline-flex items-baseline gap-1.5">
                 <span className="text-lg font-extrabold text-[#00c853] leading-none">24h</span>
-                <span className="text-[#e6e6e6] text-[11px] font-medium">ship payout</span>
+                <span className="text-[#e6e6e6] text-2xs font-medium">ship payout</span>
               </span>
               <span className="text-white/20">·</span>
               <span className="inline-flex items-baseline gap-1.5">
                 <span className="text-lg font-extrabold text-[#00c853] leading-none">Free</span>
-                <span className="text-[#e6e6e6] text-[11px] font-medium">prepaid label</span>
+                <span className="text-[#e6e6e6] text-2xs font-medium">prepaid label</span>
               </span>
             </div>
           </div>
@@ -9537,7 +9537,7 @@ export default function Home() {
               flipped to paid/met get a one-use link via email. This
               copy explains the policy so visitors don't think we're
               missing a button. */}
-          <div className="px-4 mt-6 flex flex-col sm:flex-row items-center justify-center gap-2 text-center text-[#888] text-[12px] leading-snug">
+          <div className="px-4 mt-6 flex flex-col sm:flex-row items-center justify-center gap-2 text-center text-[#888] text-xs leading-snug">
             <span>★ Verified customers only — review link comes in your payout email.</span>
             <span className="hidden sm:inline">·</span>
             <a href="mailto:support@topcashcellular.com?subject=Need%20my%20review%20link" className="text-[#dcdcdc] hover:text-[#00c853] underline">Lost yours? Email us</a>
@@ -9659,7 +9659,7 @@ export default function Home() {
                 <p className="font-semibold text-white text-xs text-center">Sell Other</p>
               </button>
             </div>
-            <p className="text-[#d4d4d4] text-[11px] text-center mt-3">Some categories will connect you to our team for a custom quote</p>
+            <p className="text-[#d4d4d4] text-2xs text-center mt-3">Some categories will connect you to our team for a custom quote</p>
 
             <FairPromise />
             <TrustBadge />
@@ -9842,8 +9842,8 @@ export default function Home() {
                           <svg className="w-4 h-4 text-[#00c853]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="text-white text-[13px] font-extrabold leading-tight">Local Meetup</p>
-                          <p className="text-[#bdbdbd] text-[11px] leading-snug">We come to you</p>
+                          <p className="text-white text-sm font-extrabold leading-tight">Local Meetup</p>
+                          <p className="text-[#bdbdbd] text-2xs leading-snug">We come to you</p>
                         </div>
                       </button>
                       <button type="button" onClick={() => setInquiryHandoff("ship")} className={`flex items-center gap-3 px-3 py-3 rounded-xl border cursor-pointer text-left tap-press transition ${inquiryHandoff === "ship" ? "border-[#00c853]/60 bg-[#00c853]/10" : "border-white/10 bg-white/[0.03] hover:bg-white/[0.06]"}`}>
@@ -9851,8 +9851,8 @@ export default function Home() {
                           <svg className="w-4 h-4 text-[#00c853]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M3 7h13l4 4v6a1 1 0 01-1 1h-2"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="text-white text-[13px] font-extrabold leading-tight">Ship It</p>
-                          <p className="text-[#bdbdbd] text-[11px] leading-snug">Prepaid label after quote</p>
+                          <p className="text-white text-sm font-extrabold leading-tight">Ship It</p>
+                          <p className="text-[#bdbdbd] text-2xs leading-snug">Prepaid label after quote</p>
                         </div>
                       </button>
                     </div>
@@ -9884,7 +9884,7 @@ export default function Home() {
                         required
                         className="mt-0.5 w-4 h-4 shrink-0 rounded border-white/25 bg-white/5 accent-[#00c853] cursor-pointer"
                       />
-                      <span className="text-[#e6e6e6] text-[11px] leading-relaxed">
+                      <span className="text-[#e6e6e6] text-2xs leading-relaxed">
                         I agree to receive SMS updates about my trade-in from Top Cash Cellular at the number above. Msg &amp; data rates may apply, msg frequency varies, reply STOP to opt out, HELP for help. See our <a href="/privacy" className="underline hover:text-[#00c853]">privacy policy</a>.
                       </span>
                     </label>
@@ -9892,7 +9892,7 @@ export default function Home() {
                   <div>
                     <label className="block text-xs font-medium text-[#e6e6e6] mb-1.5 uppercase tracking-wider">Email</label>
                     <input type="email" autoComplete="email" value={email} onChange={(e) => { setEmail(e.target.value); if (emailErr) setEmailErr(null); }} onBlur={(e) => checkEmailField(e.target.value)} required placeholder="you@email.com" className="w-full px-4 py-3.5 tcc-input text-sm" />
-                    {emailErr && <p className="text-[12px] mt-1 text-amber-300">{emailErr.message}{emailErr.suggestion && <> <button type="button" onClick={applyEmailSuggestion} className="underline font-semibold text-[#00c853] cursor-pointer">Use it</button></>}</p>}
+                    {emailErr && <p className="text-xs mt-1 text-amber-300">{emailErr.message}{emailErr.suggestion && <> <button type="button" onClick={applyEmailSuggestion} className="underline font-semibold text-[#00c853] cursor-pointer">Use it</button></>}</p>}
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-[#e6e6e6] mb-1.5 uppercase tracking-wider">Photos (optional)</label>
@@ -9989,10 +9989,10 @@ export default function Home() {
                 { id: "android" as const, label: "Samsung Galaxy", sub: "Galaxy S21 and newer", brandIcon: BRAND_ICONS.samsung },
                 { id: "pixel" as const, label: "Google Pixel", sub: "Pixel 5 and newer", brandIcon: BRAND_ICONS.google },
               ].map((b, i) => (
-                <button key={b.id} onClick={() => { selectBrand(b.id); }} className={`flex flex-col items-center justify-center p-4 rounded-2xl tcc-card tcc-brand-card cursor-pointer h-[130px] tap-press reveal ${funnelPop === `brand-${b.id}` ? "tap-confirm" : ""}`} data-stagger={Math.min(i + 1, 8)}>
-                  <span className="flex-shrink-0 mb-2 tcc-brand-tile">{b.brandIcon}</span>
+                <button key={b.id} onClick={() => { selectBrand(b.id); }} className={`flex flex-col items-center p-4 pt-5 rounded-2xl tcc-card tcc-brand-card cursor-pointer min-h-[132px] tap-press reveal ${funnelPop === `brand-${b.id}` ? "tap-confirm" : ""}`} data-stagger={Math.min(i + 1, 8)}>
+                  <span className="tcc-brand-mark">{b.brandIcon}</span>
                   <p className="font-bold text-sm text-center">{b.label}</p>
-                  <p className="text-[#e6e6e6] text-xs text-center mt-0.5">{b.sub}</p>
+                  <p className="text-[#e6e6e6] text-xs font-medium text-center mt-0.5">{b.sub}</p>
                 </button>
               ))}
               {category === "tablets" && [
@@ -10002,20 +10002,20 @@ export default function Home() {
                 { id: "lenovo_tab" as const, label: "Lenovo", sub: "Tab P12, P11, M11", brandIcon: BRAND_ICONS.lenovo },
                 { id: "oneplus_tab" as const, label: "OnePlus", sub: "OnePlus Pad, Pad 2", brandIcon: BRAND_ICONS.oneplus },
                 { id: "google_tab" as const, label: "Google", sub: "Pixel Tablet", brandIcon: BRAND_ICONS.google },
-                { id: "other_tab" as const, label: "Other", sub: "Any other tablet", brandIcon: <svg viewBox="0 0 40 40" className="w-10 h-10"><circle cx="20" cy="20" r="18" fill="#444"/><rect x="12" y="8" width="16" height="24" rx="3" fill="none" stroke="#fff" strokeWidth="1.5"/><line x1="18" y1="28" x2="22" y2="28" stroke="#fff" strokeWidth="1" strokeLinecap="round"/></svg> },
+                { id: "other_tab" as const, label: "Other", sub: "Any other tablet", brandIcon: <CategoryIcon id="tablets" className="w-10 h-10" /> },
               ].map((b) => (
                 <button key={b.id} onClick={() => {
                   if (b.id === "other_tab") { setInquiryCategory("Tablet"); setInquirySent(false); setInquiryDesc(""); setStep("inquiry"); pushHistory("inquiry"); return; }
                   selectBrand(b.id);
-                }} className={`flex flex-col items-center justify-center p-4 rounded-2xl tcc-card tcc-brand-card cursor-pointer h-[130px] tap-press ${funnelPop === `brand-${b.id}` ? "tap-confirm" : ""}`}>
-                  <span className="flex-shrink-0 mb-2 tcc-brand-tile">{b.brandIcon}</span>
+                }} className={`flex flex-col items-center p-4 pt-5 rounded-2xl tcc-card tcc-brand-card cursor-pointer min-h-[132px] tap-press ${funnelPop === `brand-${b.id}` ? "tap-confirm" : ""}`}>
+                  <span className="tcc-brand-mark">{b.brandIcon}</span>
                   <p className="font-bold text-sm text-center">{b.label}</p>
-                  <p className="text-[#e6e6e6] text-xs text-center mt-0.5">{b.sub}</p>
+                  <p className="text-[#e6e6e6] text-xs font-medium text-center mt-0.5">{b.sub}</p>
                 </button>
               ))}
               {category === "computers" && [
                 { id: "macbook" as const, label: "Apple MacBook", sub: "MacBook Air & Pro, M1+", brandIcon: BRAND_ICONS.apple },
-                { id: "samsung_pc" as const, label: "Samsung", sub: "Galaxy Book / Book 2 / 3 / 4 / 5", brandIcon: BRAND_ICONS.samsung },
+                { id: "samsung_pc" as const, label: "Samsung", sub: "Galaxy Book, Book 2 to 5", brandIcon: BRAND_ICONS.samsung },
                 { id: "dell" as const, label: "Dell", sub: "XPS, Latitude, Inspiron, Vostro, Precision, G, Rugged", brandIcon: BRAND_ICONS.dell },
                 { id: "alienware" as const, label: "Alienware", sub: "m16, m18, x14, x16", brandIcon: BRAND_ICONS.alienware },
                 { id: "hp" as const, label: "HP", sub: "EliteBook, Envy, OMEN, OmniBook, Pavilion, ProBook, Spectre, Victus, ZBook, Notebook", brandIcon: BRAND_ICONS.hp },
@@ -10023,15 +10023,15 @@ export default function Home() {
                 { id: "acer" as const, label: "Acer", sub: "Nitro, Predator", brandIcon: BRAND_ICONS.acer },
                 { id: "lg_pc" as const, label: "LG", sub: "Gram, Gram Pro, UltraGear", brandIcon: BRAND_ICONS.lg },
                 { id: "asus_pc" as const, label: "ASUS", sub: "ROG, TUF, ProArt, Vivobook, ExpertBook", brandIcon: BRAND_ICONS.asus },
-                { id: "other_pc" as const, label: "Other Brand", sub: "Any other computer", brandIcon: <svg viewBox="0 0 40 40" className="w-10 h-10"><circle cx="20" cy="20" r="18" fill="#444"/><rect x="11" y="10" width="18" height="14" rx="2" fill="none" stroke="#fff" strokeWidth="1.5"/><line x1="15" y1="28" x2="25" y2="28" stroke="#fff" strokeWidth="1.5" strokeLinecap="round"/><line x1="20" y1="24" x2="20" y2="28" stroke="#fff" strokeWidth="1.5"/></svg> },
+                { id: "other_pc" as const, label: "Other Brand", sub: "Any other computer", brandIcon: <CategoryIcon id="computers" className="w-10 h-10" /> },
               ].map((b) => (
                 <button key={b.id} onClick={() => {
                   if (b.id === "other_pc") { setInquiryCategory("Computer"); setInquirySent(false); setInquiryDesc(""); setStep("inquiry"); pushHistory("inquiry"); return; }
                   selectBrand(b.id);
-                }} className={`flex flex-col items-center justify-center p-4 rounded-2xl tcc-card tcc-brand-card cursor-pointer h-[130px] tap-press ${funnelPop === `brand-${b.id}` ? "tap-confirm" : ""}`}>
-                  <span className="flex-shrink-0 mb-2 tcc-brand-tile">{b.brandIcon}</span>
+                }} className={`flex flex-col items-center p-4 pt-5 rounded-2xl tcc-card tcc-brand-card cursor-pointer min-h-[132px] tap-press ${funnelPop === `brand-${b.id}` ? "tap-confirm" : ""}`}>
+                  <span className="tcc-brand-mark">{b.brandIcon}</span>
                   <p className="font-bold text-sm text-center">{b.label}</p>
-                  <p className="text-[#e6e6e6] text-xs text-center mt-0.5">{b.sub}</p>
+                  <p className="text-[#e6e6e6] text-xs font-medium text-center mt-0.5">{b.sub}</p>
                 </button>
               ))}
               {category === "desktops" && [
@@ -10042,15 +10042,15 @@ export default function Home() {
                 { id: "asus_desktop" as const, label: "Asus", sub: "ROG, TUF Gaming, ExpertCenter, NUC", brandIcon: BRAND_ICONS.asus },
                 { id: "alienware_desktop" as const, label: "Alienware", sub: "Aurora R13, R15, R16", brandIcon: BRAND_ICONS.alienware },
                 { id: "msi_desktop" as const, label: "MSI", sub: "MEG, MAG Trident, Codex, PRO", brandIcon: BRAND_ICONS.msi },
-                { id: "other_desktop" as const, label: "Other Brand", sub: "Any other desktop", brandIcon: <svg viewBox="0 0 40 40" className="w-10 h-10"><circle cx="20" cy="20" r="18" fill="#444"/><rect x="10" y="8" width="20" height="16" rx="2" fill="none" stroke="#fff" strokeWidth="1.5"/><line x1="14" y1="28" x2="26" y2="28" stroke="#fff" strokeWidth="1.5" strokeLinecap="round"/><line x1="20" y1="24" x2="20" y2="28" stroke="#fff" strokeWidth="1.5"/></svg> },
+                { id: "other_desktop" as const, label: "Other Brand", sub: "Any other desktop", brandIcon: <CategoryIcon id="desktops" className="w-10 h-10" /> },
               ].map((b) => (
                 <button key={b.id} onClick={() => {
                   if (b.id === "other_desktop") { setInquiryCategory("Desktop"); setInquirySent(false); setInquiryDesc(""); setStep("inquiry"); pushHistory("inquiry"); return; }
                   selectBrand(b.id);
-                }} className={`flex flex-col items-center justify-center p-4 rounded-2xl tcc-card tcc-brand-card cursor-pointer h-[130px] tap-press ${funnelPop === `brand-${b.id}` ? "tap-confirm" : ""}`}>
-                  <span className="flex-shrink-0 mb-2 tcc-brand-tile">{b.brandIcon}</span>
+                }} className={`flex flex-col items-center p-4 pt-5 rounded-2xl tcc-card tcc-brand-card cursor-pointer min-h-[132px] tap-press ${funnelPop === `brand-${b.id}` ? "tap-confirm" : ""}`}>
+                  <span className="tcc-brand-mark">{b.brandIcon}</span>
                   <p className="font-bold text-sm text-center">{b.label}</p>
-                  <p className="text-[#e6e6e6] text-xs text-center mt-0.5">{b.sub}</p>
+                  <p className="text-[#e6e6e6] text-xs font-medium text-center mt-0.5">{b.sub}</p>
                 </button>
               ))}
               {category === "vr" && [
@@ -10058,15 +10058,15 @@ export default function Home() {
                 { id: "meta_vr" as const, label: "Meta", sub: "Quest 2, Quest 3, Quest Pro", brandIcon: BRAND_ICONS.meta },
                 { id: "valve_vr" as const, label: "Valve Index", sub: "Full Kit, Headset Only", brandIcon: BRAND_ICONS.steam },
                 { id: "psvr" as const, label: "PlayStation VR", sub: "PSVR2, PSVR Original", brandIcon: BRAND_ICONS.playstation },
-                { id: "other_vr" as const, label: "Other Brand", sub: "HTC Vive, Pico, etc.", brandIcon: <svg viewBox="0 0 40 40" className="w-10 h-10"><circle cx="20" cy="20" r="18" fill="#444"/><path d="M11 16.5h18a1.5 1.5 0 011.5 1.5v3a1.5 1.5 0 01-1.5 1.5h-3.4a1.5 1.5 0 01-1.06-.44l-1.48-1.47a1.5 1.5 0 00-2.12 0l-1.48 1.47a1.5 1.5 0 01-1.06.44H11A1.5 1.5 0 019.5 21v-3a1.5 1.5 0 011.5-1.5z" fill="none" stroke="#fff" strokeWidth="1.5" strokeLinejoin="round"/></svg> },
+                { id: "other_vr" as const, label: "Other Brand", sub: "HTC Vive, Pico, etc.", brandIcon: <CategoryIcon id="vr" className="w-10 h-10" /> },
               ].map((b) => (
                 <button key={b.id} onClick={() => {
                   if (b.id === "other_vr") { setInquiryCategory("VR Headset"); setInquirySent(false); setInquiryDesc(""); setStep("inquiry"); pushHistory("inquiry"); return; }
                   selectBrand(b.id);
-                }} className={`flex flex-col items-center justify-center p-4 rounded-2xl tcc-card tcc-brand-card cursor-pointer h-[130px] tap-press ${funnelPop === `brand-${b.id}` ? "tap-confirm" : ""}`}>
-                  <span className="flex-shrink-0 mb-2 tcc-brand-tile">{b.brandIcon}</span>
+                }} className={`flex flex-col items-center p-4 pt-5 rounded-2xl tcc-card tcc-brand-card cursor-pointer min-h-[132px] tap-press ${funnelPop === `brand-${b.id}` ? "tap-confirm" : ""}`}>
+                  <span className="tcc-brand-mark">{b.brandIcon}</span>
                   <p className="font-bold text-sm text-center">{b.label}</p>
-                  <p className="text-[#e6e6e6] text-xs text-center mt-0.5">{b.sub}</p>
+                  <p className="text-[#e6e6e6] text-xs font-medium text-center mt-0.5">{b.sub}</p>
                 </button>
               ))}
               {category === "drones" && [
@@ -10074,10 +10074,10 @@ export default function Home() {
               ].map((b) => (
                 <button key={b.id} onClick={() => {
                   selectBrand(b.id);
-                }} className={`flex flex-col items-center justify-center p-4 rounded-2xl tcc-card tcc-brand-card cursor-pointer h-[130px] tap-press ${funnelPop === `brand-${b.id}` ? "tap-confirm" : ""}`}>
-                  <span className="flex-shrink-0 mb-2 tcc-brand-tile">{b.brandIcon}</span>
+                }} className={`flex flex-col items-center p-4 pt-5 rounded-2xl tcc-card tcc-brand-card cursor-pointer min-h-[132px] tap-press ${funnelPop === `brand-${b.id}` ? "tap-confirm" : ""}`}>
+                  <span className="tcc-brand-mark">{b.brandIcon}</span>
                   <p className="font-bold text-sm text-center">{b.label}</p>
-                  <p className="text-[#e6e6e6] text-xs text-center mt-0.5">{b.sub}</p>
+                  <p className="text-[#e6e6e6] text-xs font-medium text-center mt-0.5">{b.sub}</p>
                 </button>
               ))}
               {category === "watches" && [
@@ -10085,15 +10085,15 @@ export default function Home() {
                 { id: "samsungwatch" as const, label: "Samsung", sub: "Galaxy Watch Ultra, 5–7", brandIcon: BRAND_ICONS.samsung },
                 { id: "pixelwatch" as const, label: "Google Pixel Watch", sub: "Pixel Watch 1–3", brandIcon: BRAND_ICONS.google },
                 { id: "garmin" as const, label: "Garmin", sub: "Fenix, Epix, Forerunner, Venu", brandIcon: BRAND_ICONS.garmin },
-                { id: "other_watch" as const, label: "Other Brand", sub: "Fitbit, Amazfit, etc.", brandIcon: <svg viewBox="0 0 40 40" className="w-10 h-10"><circle cx="20" cy="20" r="18" fill="#444"/><circle cx="20" cy="20" r="9" fill="none" stroke="#fff" strokeWidth="1.5"/><text x="20" y="24" textAnchor="middle" fill="#fff" fontSize="10">?</text></svg> },
+                { id: "other_watch" as const, label: "Other Brand", sub: "Fitbit, Amazfit, etc.", brandIcon: <CategoryIcon id="watches" className="w-10 h-10" /> },
               ].map((b) => (
                 <button key={b.id} onClick={() => {
                   if (b.id === "other_watch") { setInquiryCategory("Smartwatch"); setInquirySent(false); setInquiryDesc(""); setStep("inquiry"); pushHistory("inquiry"); return; }
                   selectBrand(b.id);
-                }} className={`flex flex-col items-center justify-center p-4 rounded-2xl tcc-card tcc-brand-card cursor-pointer h-[130px] tap-press ${funnelPop === `brand-${b.id}` ? "tap-confirm" : ""}`}>
-                  <span className="flex-shrink-0 mb-2 tcc-brand-tile">{b.brandIcon}</span>
+                }} className={`flex flex-col items-center p-4 pt-5 rounded-2xl tcc-card tcc-brand-card cursor-pointer min-h-[132px] tap-press ${funnelPop === `brand-${b.id}` ? "tap-confirm" : ""}`}>
+                  <span className="tcc-brand-mark">{b.brandIcon}</span>
                   <p className="font-bold text-sm text-center">{b.label}</p>
-                  <p className="text-[#e6e6e6] text-xs text-center mt-0.5">{b.sub}</p>
+                  <p className="text-[#e6e6e6] text-xs font-medium text-center mt-0.5">{b.sub}</p>
                 </button>
               ))}
               {category === "consoles" && [
@@ -10101,10 +10101,10 @@ export default function Home() {
                 { id: "microsoft" as const, label: "Microsoft", sub: "Xbox One, Series S, Series X", brandIcon: BRAND_ICONS.microsoft },
                 { id: "nintendo" as const, label: "Nintendo", sub: "Switch 2, Switch OLED, V2, Lite", brandIcon: BRAND_ICONS.nintendoswitch },
               ].map((b) => (
-                <button key={b.id} onClick={() => { selectBrand(b.id); }} className={`flex flex-col items-center justify-center p-4 rounded-2xl tcc-card tcc-brand-card cursor-pointer h-[130px] tap-press ${funnelPop === `brand-${b.id}` ? "tap-confirm" : ""}`}>
-                  <span className="flex-shrink-0 mb-2 tcc-brand-tile">{b.brandIcon}</span>
+                <button key={b.id} onClick={() => { selectBrand(b.id); }} className={`flex flex-col items-center p-4 pt-5 rounded-2xl tcc-card tcc-brand-card cursor-pointer min-h-[132px] tap-press ${funnelPop === `brand-${b.id}` ? "tap-confirm" : ""}`}>
+                  <span className="tcc-brand-mark">{b.brandIcon}</span>
                   <p className="font-bold text-sm text-center">{b.label}</p>
-                  <p className="text-[#e6e6e6] text-xs text-center mt-0.5">{b.sub}</p>
+                  <p className="text-[#e6e6e6] text-xs font-medium text-center mt-0.5">{b.sub}</p>
                 </button>
               ))}
             </div>
@@ -10137,8 +10137,8 @@ export default function Home() {
                   {groups.map(g => (
                     <div key={g.label}>
                       <div className="flex items-center gap-3 mb-2">
-                        <p className="text-[10px] font-extrabold tracking-[0.22em] uppercase text-[#00c853]">{g.label}</p>
-                        <span className="text-[10px] text-[#888]">{g.year}</span>
+                        <p className="text-2xs font-extrabold tracking-[0.22em] uppercase text-[#00c853]">{g.label}</p>
+                        <span className="text-2xs text-[#888]">{g.year}</span>
                         <div className="flex-1 h-px bg-gradient-to-r from-[#00c853]/40 via-white/15 to-transparent" />
                       </div>
                       <div className="space-y-2">
@@ -10148,7 +10148,7 @@ export default function Home() {
                           return (
                             <button key={m.id} onClick={() => { selectModel(m); }} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl bg-gradient-to-r from-white/[0.09] via-white/[0.05] to-white/[0.03] border border-white/[0.22] shadow-[inset_0_1px_0_rgba(255,255,255,0.07)] hover:from-white/[0.13] hover:via-white/[0.08] hover:to-white/[0.05] hover:border-white/40 cursor-pointer transition text-left tap-press ${funnelPop === `model-${m.id}` ? "tap-confirm" : ""}`}>
                               {imgSrc && <span className="w-12 h-12 rounded-xl bg-white/[0.07] border border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] flex items-center justify-center flex-shrink-0 overflow-hidden"><Pic src={imgSrc} alt={m.label} className="w-9 h-9 object-contain" /></span>}
-                              <p className="font-semibold text-[15px] flex-1">{m.label}</p>
+                              <p className="font-semibold text-base flex-1">{m.label}</p>
                               <div className="flex items-center gap-2">
                                 <span className="text-[#00c853] font-bold text-sm">Up to ${getMaxPrice(m, deviceType)}</span>
                                 <svg className="w-4 h-4 text-[#e6e6e6]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
@@ -10177,7 +10177,7 @@ export default function Home() {
                         <div className="w-16 h-12 mb-1" />
                       )}
                       <p className="font-bold text-sm">{s.label}</p>
-                      <p className="text-[#e6e6e6] text-[10px] text-center">{s.year}</p>
+                      <p className="text-[#e6e6e6] text-2xs text-center">{s.year}</p>
                       <p className="text-[#00c853] font-bold text-xs mt-0.5">{getSeriesMaxPrice(s, deviceType) ? `Up to $${getSeriesMaxPrice(s, deviceType)}` : "Get a quote"}</p>
                     </button>
                   ))}
@@ -10230,7 +10230,7 @@ export default function Home() {
                       <div key={g.label || gi}>
                         {g.label && (
                           <div className="flex items-center gap-3 mb-2">
-                            <p className="text-[10px] font-extrabold tracking-[0.22em] uppercase text-[#00c853]">{g.label}</p>
+                            <p className="text-2xs font-extrabold tracking-[0.22em] uppercase text-[#00c853]">{g.label}</p>
                             <div className="flex-1 h-px bg-gradient-to-r from-[#00c853]/40 via-white/15 to-transparent" />
                           </div>
                         )}
@@ -10244,7 +10244,7 @@ export default function Home() {
                                 ) : (
                                   <div className="w-12 h-12 shrink-0" />
                                 )}
-                                <p className="font-semibold text-[15px] flex-1">{m.label}</p>
+                                <p className="font-semibold text-base flex-1">{m.label}</p>
                                 <div className="flex items-center gap-2">
                                   <span className="text-[#00c853] font-bold text-sm">Up to ${getMaxPrice(m, deviceType)}</span>
                                   <svg className="w-4 h-4 text-[#e6e6e6]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
@@ -10282,8 +10282,8 @@ export default function Home() {
                   {groups.map(g => (
                     <div key={g.label}>
                       <div className="flex items-center gap-3 mb-2">
-                        <p className="text-[10px] font-extrabold tracking-[0.22em] uppercase text-[#00c853]">{g.label}</p>
-                        <span className="text-[10px] text-[#888]">{g.year}</span>
+                        <p className="text-2xs font-extrabold tracking-[0.22em] uppercase text-[#00c853]">{g.label}</p>
+                        <span className="text-2xs text-[#888]">{g.year}</span>
                         <div className="flex-1 h-px bg-gradient-to-r from-[#00c853]/40 via-white/15 to-transparent" />
                       </div>
                       <div className="space-y-2">
@@ -10297,7 +10297,7 @@ export default function Home() {
                               ) : (
                                 <div className="w-12 h-12 shrink-0" />
                               )}
-                              <p className="font-semibold text-[15px] flex-1">{m.label}</p>
+                              <p className="font-semibold text-base flex-1">{m.label}</p>
                               <div className="flex items-center gap-2">
                                 <span className="text-[#00c853] font-bold text-sm">{inq ? "Get a quote" : `Up to $${getMaxPrice(m, deviceType)}`}</span>
                                 <svg className="w-4 h-4 text-[#e6e6e6]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
@@ -10326,10 +10326,10 @@ export default function Home() {
                         {s.image ? (
                           <Pic src={s.image} alt={s.label} loading="eager" className="w-16 h-12 object-contain mb-1" />
                         ) : (
-                          <svg viewBox="0 0 40 40" className="w-12 h-12 mb-1.5"><circle cx="20" cy="20" r="18" fill="#333"/><g transform="translate(0,-3)"><path d="M20 8c-1.2 2.4-1.8 4-1.8 5.6 0 2.8 2 4.4 4.2 4.4 0.2 0 0.4 0 0.6-0.1-0.4-1.2-0.6-2-0.6-2.7 0-2.6 1.6-4.4 2.6-5.6-1-1.2-3-1.6-5-1.6zm-2.4 11c-2.8 0-5.6 2.4-5.6 6.8 0 4.8 3.2 10.2 5.8 10.2 1 0 2-0.8 3.2-0.8 1.2 0 1.8 0.8 3.2 0.8 3 0 5.8-6 5.8-6-3.6-1.4-4-5.4-4-6.8 0-2.4 1.2-4 1.2-4-1.8-2-4-2.2-5-2.2-1.6 0-3 1-4.6 2z" fill="#fff"/></g></svg>
+                          <span className="tcc-brand-mark">{BRAND_ICONS.apple}</span>
                         )}
                         <p className="font-bold text-sm">{s.label}</p>
-                        <p className="text-[#e6e6e6] text-[10px] text-center px-1 leading-tight">{s.year}</p>
+                        <p className="text-[#e6e6e6] text-2xs text-center px-1 leading-tight">{s.year}</p>
                         <p className="text-[#00c853] font-bold text-xs mt-0.5">{seriesInq ? "Get a quote" : `Up to $${seriesUpTo}`}</p>
                       </button>
                     );
@@ -10375,8 +10375,8 @@ export default function Home() {
                       <div key={g.label || gi}>
                         {g.label && (
                           <div className="flex items-center gap-3 mb-2">
-                            <p className="text-[10px] font-extrabold tracking-[0.22em] uppercase text-[#00c853]">{g.label}</p>
-                            {g.year && <span className="text-[10px] text-[#888]">{g.year}</span>}
+                            <p className="text-2xs font-extrabold tracking-[0.22em] uppercase text-[#00c853]">{g.label}</p>
+                            {g.year && <span className="text-2xs text-[#888]">{g.year}</span>}
                             <div className="flex-1 h-px bg-gradient-to-r from-[#00c853]/40 via-white/15 to-transparent" />
                           </div>
                         )}
@@ -10399,7 +10399,7 @@ export default function Home() {
                                 ) : (
                                   <div className="w-12 h-9 shrink-0" />
                                 )}
-                                <p className="font-semibold text-[15px] flex-1">{m.label}</p>
+                                <p className="font-semibold text-base flex-1">{m.label}</p>
                                 <div className="flex items-center gap-2">
                                   <span className="text-[#00c853] font-bold text-sm">{inq ? "Get a quote" : `Up to $${getMaxPrice(m, deviceType)}`}</span>
                                   <svg className="w-4 h-4 text-[#e6e6e6]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
@@ -10435,8 +10435,8 @@ export default function Home() {
                   {groups.map(g => (
                     <div key={g.label}>
                       <div className="flex items-center gap-3 mb-2">
-                        <p className="text-[10px] font-extrabold tracking-[0.22em] uppercase text-[#00c853]">{g.label}</p>
-                        <span className="text-[10px] text-[#888]">{g.year}</span>
+                        <p className="text-2xs font-extrabold tracking-[0.22em] uppercase text-[#00c853]">{g.label}</p>
+                        <span className="text-2xs text-[#888]">{g.year}</span>
                         <div className="flex-1 h-px bg-gradient-to-r from-[#00c853]/40 via-white/15 to-transparent" />
                       </div>
                       <div className="space-y-2">
@@ -10449,7 +10449,7 @@ export default function Home() {
                               ) : (
                                 <div className="w-12 h-12 shrink-0" />
                               )}
-                              <p className="font-semibold text-[15px] flex-1">{m.label}</p>
+                              <p className="font-semibold text-base flex-1">{m.label}</p>
                               <div className="flex items-center gap-2">
                                 <span className="text-[#00c853] font-bold text-sm">Up to ${getMaxPrice(m, deviceType)}</span>
                                 <svg className="w-4 h-4 text-[#e6e6e6]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
@@ -10474,8 +10474,8 @@ export default function Home() {
                     <div key={g.label || gi}>
                       {g.label && (
                         <div className="flex items-center gap-3 mb-2">
-                          <p className="text-[10px] font-extrabold tracking-[0.22em] uppercase text-[#00c853]">{g.label}</p>
-                          {g.year && <span className="text-[10px] text-[#888]">{g.year}</span>}
+                          <p className="text-2xs font-extrabold tracking-[0.22em] uppercase text-[#00c853]">{g.label}</p>
+                          {g.year && <span className="text-2xs text-[#888]">{g.year}</span>}
                           <div className="flex-1 h-px bg-gradient-to-r from-[#00c853]/40 via-white/15 to-transparent" />
                         </div>
                       )}
@@ -10490,7 +10490,7 @@ export default function Home() {
                               ) : (
                                 <div className="w-12 h-12 shrink-0" />
                               )}
-                              <p className="font-semibold text-[15px] flex-1">{m.label}</p>
+                              <p className="font-semibold text-base flex-1">{m.label}</p>
                               <div className="flex items-center gap-2">
                                 <span className="text-[#00c853] font-bold text-sm">{inq ? "Get a quote" : `Up to $${getMaxPrice(m, "dji")}`}</span>
                                 <svg className="w-4 h-4 text-[#e6e6e6]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
@@ -10518,10 +10518,10 @@ export default function Home() {
                       {s.image ? (
                         <Pic src={s.image} alt={s.label} loading="eager" className="w-16 h-12 object-contain mb-1" />
                       ) : (
-                        <svg viewBox="0 0 40 40" className="w-12 h-12 mb-1.5"><circle cx="20" cy="20" r="18" fill="#a50034"/><text x="20" y="26" textAnchor="middle" fill="#fff" fontSize="14" fontWeight="bold" fontFamily="Arial">LG</text></svg>
+                        <span className="tcc-brand-mark">{BRAND_ICONS.lg}</span>
                       )}
                       <p className="font-bold text-sm">{s.label}</p>
-                      <p className="text-[#e6e6e6] text-[10px] text-center px-1 leading-tight">{s.year}</p>
+                      <p className="text-[#e6e6e6] text-2xs text-center px-1 leading-tight">{s.year}</p>
                       {s.topPrice ? <p className="text-[#00c853] font-bold text-xs mt-0.5">Up to ${s.topPrice}</p> : null}
                     </button>
                   ))}
@@ -10544,10 +10544,10 @@ export default function Home() {
                         {s.image ? (
                           <Pic src={s.image} alt={s.label} loading="eager" className="w-20 h-14 object-contain mb-1" />
                         ) : (
-                          <svg viewBox="0 0 40 40" className="w-12 h-12 mb-1.5"><circle cx="20" cy="20" r="18" fill="#a50034"/><text x="20" y="26" textAnchor="middle" fill="#fff" fontSize="14" fontWeight="bold" fontFamily="Arial">LG</text></svg>
+                          <span className="tcc-brand-mark">{BRAND_ICONS.lg}</span>
                         )}
                         <p className="font-bold text-sm text-center">{s.label}</p>
-                        <p className="text-[#e6e6e6] text-[11px] text-center">{s.year}</p>
+                        <p className="text-[#e6e6e6] text-2xs text-center">{s.year}</p>
                         {s.topPrice ? <p className="text-[#00c853] font-bold text-xs mt-0.5">Up to ${s.topPrice}</p> : null}
                       </button>
                     ))}
@@ -10566,7 +10566,7 @@ export default function Home() {
                     <button key={s.id} onClick={() => setSelectedSeries(s.id)} className="tap-press flex flex-col items-center justify-center p-4 rounded-2xl tcc-card cursor-pointer h-[150px]">
                       <Pic src={s.image} alt={s.label} loading="eager" className="w-16 h-12 object-contain mb-1" />
                       <p className="font-bold text-sm">{s.label}</p>
-                      <p className="text-[#e6e6e6] text-[10px] text-center">{s.year}</p>
+                      <p className="text-[#e6e6e6] text-2xs text-center">{s.year}</p>
                       {s.topPrice ? <p className="text-[#00c853] font-bold text-xs mt-0.5">Up to ${s.topPrice}</p> : null}
                     </button>
                   ))}
@@ -10584,7 +10584,7 @@ export default function Home() {
                     <button key={s.id} onClick={() => setSelectedSeries(s.id)} className="tap-press flex flex-col items-center justify-center p-4 rounded-2xl tcc-card cursor-pointer h-[150px]">
                       <Pic src={s.image} alt={s.label} loading="eager" className="w-16 h-12 object-contain mb-1" />
                       <p className="font-bold text-sm">{s.label}</p>
-                      <p className="text-[#e6e6e6] text-[10px] text-center">{s.year}</p>
+                      <p className="text-[#e6e6e6] text-2xs text-center">{s.year}</p>
                       {s.topPrice ? <p className="text-[#00c853] font-bold text-xs mt-0.5">Up to ${s.topPrice}</p> : null}
                     </button>
                   ))}
@@ -10603,10 +10603,10 @@ export default function Home() {
                       {s.image ? (
                         <Pic src={s.image} alt={s.label} loading="eager" className="w-16 h-12 object-contain mb-1" />
                       ) : (
-                        <svg viewBox="0 0 40 40" className="w-12 h-12 mb-1.5"><circle cx="20" cy="20" r="18" fill="#0096d6"/><text x="20" y="26" textAnchor="middle" fill="#fff" fontSize="14" fontWeight="bold" fontFamily="Arial">hp</text></svg>
+                        <span className="tcc-brand-mark">{BRAND_ICONS.hp}</span>
                       )}
                       <p className="font-bold text-sm">{s.label}</p>
-                      <p className="text-[#e6e6e6] text-[10px] text-center px-1 leading-tight">{s.year}</p>
+                      <p className="text-[#e6e6e6] text-2xs text-center px-1 leading-tight">{s.year}</p>
                       {s.topPrice ? <p className="text-[#00c853] font-bold text-xs mt-0.5">Up to ${s.topPrice}</p> : null}
                     </button>
                   ))}
@@ -10629,10 +10629,10 @@ export default function Home() {
                         {s.image ? (
                           <Pic src={s.image} alt={s.label} loading="eager" className="w-20 h-14 object-contain mb-1" />
                         ) : (
-                          <svg viewBox="0 0 40 40" className="w-12 h-12 mb-1.5"><circle cx="20" cy="20" r="18" fill="#0096d6"/><text x="20" y="26" textAnchor="middle" fill="#fff" fontSize="14" fontWeight="bold" fontFamily="Arial">hp</text></svg>
+                          <span className="tcc-brand-mark">{BRAND_ICONS.hp}</span>
                         )}
                         <p className="font-bold text-sm text-center">{s.label}</p>
-                        <p className="text-[#e6e6e6] text-[11px] text-center">{s.year}</p>
+                        <p className="text-[#e6e6e6] text-2xs text-center">{s.year}</p>
                         {s.topPrice ? <p className="text-[#00c853] font-bold text-xs mt-0.5">Up to ${s.topPrice}</p> : null}
                       </button>
                     ))}
@@ -10652,10 +10652,10 @@ export default function Home() {
                       {s.image ? (
                         <Pic src={s.image} alt={s.label} loading="eager" className="w-16 h-12 object-contain mb-1" />
                       ) : (
-                        <svg viewBox="0 0 40 40" className="w-12 h-12 mb-1.5"><circle cx="20" cy="20" r="18" fill="#e2231a"/><text x="20" y="25" textAnchor="middle" fill="#fff" fontSize="9" fontWeight="bold" fontFamily="Arial">Lenovo</text></svg>
+                        <span className="tcc-brand-mark">{BRAND_ICONS.lenovo}</span>
                       )}
                       <p className="font-bold text-sm">{s.label}</p>
-                      <p className="text-[#e6e6e6] text-[10px] text-center px-1 leading-tight">{s.year}</p>
+                      <p className="text-[#e6e6e6] text-2xs text-center px-1 leading-tight">{s.year}</p>
                       {s.topPrice ? <p className="text-[#00c853] font-bold text-xs mt-0.5">Up to ${s.topPrice}</p> : null}
                     </button>
                   ))}
@@ -10674,10 +10674,10 @@ export default function Home() {
                       {s.image ? (
                         <Pic src={s.image} alt={s.label} loading="eager" className="w-16 h-12 object-contain mb-1" />
                       ) : (
-                        <svg viewBox="0 0 40 40" className="w-12 h-12 mb-1.5"><circle cx="20" cy="20" r="18" fill="#007db8"/><text x="20" y="26" textAnchor="middle" fill="#fff" fontSize="11" fontWeight="bold" fontFamily="Arial">DELL</text></svg>
+                        <span className="tcc-brand-mark">{BRAND_ICONS.dell}</span>
                       )}
                       <p className="font-bold text-sm">{s.label}</p>
-                      <p className="text-[#e6e6e6] text-[10px] text-center px-1 leading-tight">{s.year}</p>
+                      <p className="text-[#e6e6e6] text-2xs text-center px-1 leading-tight">{s.year}</p>
                       {s.topPrice ? <p className="text-[#00c853] font-bold text-xs mt-0.5">Up to ${s.topPrice}</p> : null}
                     </button>
                   ))}
@@ -10700,10 +10700,10 @@ export default function Home() {
                         {s.image ? (
                           <Pic src={s.image} alt={s.label} loading="eager" className="w-16 h-12 object-contain mb-1" />
                         ) : (
-                          <svg viewBox="0 0 40 40" className="w-12 h-12 mb-1.5"><circle cx="20" cy="20" r="18" fill="#007db8"/><text x="20" y="26" textAnchor="middle" fill="#fff" fontSize="11" fontWeight="bold" fontFamily="Arial">DELL</text></svg>
+                          <span className="tcc-brand-mark">{BRAND_ICONS.dell}</span>
                         )}
                         <p className="font-bold text-sm text-center">{s.label}</p>
-                        <p className="text-[#e6e6e6] text-[10px] text-center">{s.year}</p>
+                        <p className="text-[#e6e6e6] text-2xs text-center">{s.year}</p>
                         {s.topPrice ? <p className="text-[#00c853] font-bold text-xs mt-0.5">Up to ${s.topPrice}</p> : null}
                       </button>
                     ))}
@@ -10723,10 +10723,10 @@ export default function Home() {
                       {s.image ? (
                         <Pic src={s.image} alt={s.label} loading="eager" className="w-16 h-12 object-contain mb-1" />
                       ) : (
-                        <svg viewBox="0 0 40 40" className="w-12 h-12 mb-1.5"><circle cx="20" cy="20" r="18" fill="#1a1a1a"/><text x="20" y="25" textAnchor="middle" fill="#fff" fontSize="8" fontWeight="bold" fontFamily="Arial">ASUS</text></svg>
+                        <span className="tcc-brand-mark">{BRAND_ICONS.asus}</span>
                       )}
                       <p className="font-bold text-sm">{s.label}</p>
-                      <p className="text-[#e6e6e6] text-[10px]">{s.year}</p>
+                      <p className="text-[#e6e6e6] text-2xs">{s.year}</p>
                       <p className="text-[#00c853] font-bold text-xs mt-0.5">{s.topPrice ? `Up to $${s.topPrice}` : null}</p>
                     </button>
                   ))}
@@ -10745,10 +10745,10 @@ export default function Home() {
                       {s.image ? (
                         <Pic src={s.image} alt={s.label} loading="eager" className="w-20 h-14 object-contain mb-1" />
                       ) : (
-                        <svg viewBox="0 0 40 40" className="w-12 h-12 mb-1.5"><circle cx="20" cy="20" r="18" fill="#1a1a1a"/><text x="20" y="25" textAnchor="middle" fill="#fff" fontSize="8" fontWeight="bold" fontFamily="Arial">ASUS</text></svg>
+                        <span className="tcc-brand-mark">{BRAND_ICONS.asus}</span>
                       )}
                       <p className="font-bold text-base">{s.label}</p>
-                      <p className="text-[#e6e6e6] text-[11px]">{s.year}</p>
+                      <p className="text-[#e6e6e6] text-2xs">{s.year}</p>
                       <p className="text-[#00c853] font-bold text-xs mt-0.5">{s.topPrice ? `Up to $${s.topPrice}` : null}</p>
                     </button>
                   ))}
@@ -10764,7 +10764,7 @@ export default function Home() {
                     const inq = (m as { inquiryOnly?: boolean }).inquiryOnly;
                     return (
                       <button key={m.id} onClick={() => { selectModel(m); }} className={`w-full flex items-center justify-between px-5 py-4 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/20 cursor-pointer transition text-left tap-press ${funnelPop === `model-${m.id}` ? "tap-confirm" : ""}`}>
-                        <p className="font-semibold text-[15px]">{m.label}</p>
+                        <p className="font-semibold text-base">{m.label}</p>
                         <div className="flex items-center gap-2">
                           <span className="text-[#00c853] font-bold text-sm">{inq ? "Get a quote" : `Up to $${getMaxPrice(m, deviceType)}`}</span>
                           <svg className="w-4 h-4 text-[#e6e6e6]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
@@ -10812,8 +10812,8 @@ export default function Home() {
                     return (
                       <div key={section.label}>
                         <div className="flex items-center gap-3 mb-3">
-                          <p className="text-[11px] md:text-xs font-extrabold tracking-[0.22em] uppercase text-[#00c853]">{section.label}</p>
-                          <span className="text-[10px] text-[#888]">{section.year}</span>
+                          <p className="text-2xs md:text-xs font-extrabold tracking-[0.22em] uppercase text-[#00c853]">{section.label}</p>
+                          <span className="text-2xs text-[#888]">{section.year}</span>
                           <div className="flex-1 h-px bg-gradient-to-r from-[#00c853]/40 via-white/15 to-transparent" />
                         </div>
                         <div className="space-y-4">
@@ -10821,8 +10821,8 @@ export default function Home() {
                             <div key={g.label || gi}>
                               {g.label && (
                                 <div className="flex items-center gap-2 mb-1.5 pl-1">
-                                  <p className="text-[9px] font-bold tracking-[0.2em] uppercase text-[#e6e6e6]/70">{g.label}</p>
-                                  {g.year && <span className="text-[9px] text-[#888]">{g.year}</span>}
+                                  <p className="text-2xs font-bold tracking-[0.2em] uppercase text-[#e6e6e6]/70">{g.label}</p>
+                                  {g.year && <span className="text-2xs text-[#888]">{g.year}</span>}
                                 </div>
                               )}
                               <div className="space-y-2">
@@ -10830,7 +10830,7 @@ export default function Home() {
                                   const inq = !!(m as { inquiryOnly?: boolean }).inquiryOnly;
                                   return (
                                     <button key={m.id} onClick={() => { selectModel(m); }} className={`w-full flex items-center justify-between px-5 py-4 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/20 cursor-pointer transition text-left tap-press ${funnelPop === `model-${m.id}` ? "tap-confirm" : ""}`}>
-                                      <p className="font-semibold text-[15px]">{m.label}</p>
+                                      <p className="font-semibold text-base">{m.label}</p>
                                       <div className="flex items-center gap-2">
                                         <span className="text-[#00c853] font-bold text-sm">{inq ? "Get a quote" : `Up to $${getMaxPrice(m, "surface")}`}</span>
                                         <svg className="w-4 h-4 text-[#e6e6e6]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
@@ -10863,7 +10863,7 @@ export default function Home() {
                         <svg className="w-12 h-9 mb-2 text-white" viewBox="0 0 32 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="2" width="28" height="18" rx="3" /><line x1="10" y1="22" x2="22" y2="22" strokeLinecap="round" /></svg>
                       )}
                       <p className="font-bold text-sm">{s.label}</p>
-                      <p className="text-[#e6e6e6] text-[10px]">{s.year}</p>
+                      <p className="text-[#e6e6e6] text-2xs">{s.year}</p>
                       {s.topPrice ? <p className="text-[#00c853] font-bold text-xs mt-0.5">Up to ${s.topPrice}</p> : null}
                     </button>
                   ))}
@@ -10907,7 +10907,7 @@ export default function Home() {
                         ) : (
                           <div className="w-12 h-9 shrink-0" />
                         )}
-                        <p className="font-semibold text-[15px] flex-1">{m.label}</p>
+                        <p className="font-semibold text-base flex-1">{m.label}</p>
                         <div className="flex items-center gap-2">
                           <span className="text-[#00c853] font-bold text-sm">{inq ? "Get a quote" : `Up to $${getMaxPrice(m, deviceType)}`}</span>
                           <svg className="w-4 h-4 text-[#e6e6e6]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
@@ -10932,8 +10932,8 @@ export default function Home() {
                       <div key={g.label || gi}>
                         {g.label && (
                           <div className="flex items-center gap-3 mb-2">
-                            <p className="text-[10px] font-extrabold tracking-[0.22em] uppercase text-[#00c853]">{g.label}</p>
-                            {g.year && <span className="text-[10px] text-[#888]">{g.year}</span>}
+                            <p className="text-2xs font-extrabold tracking-[0.22em] uppercase text-[#00c853]">{g.label}</p>
+                            {g.year && <span className="text-2xs text-[#888]">{g.year}</span>}
                             <div className="flex-1 h-px bg-gradient-to-r from-[#00c853]/40 via-white/15 to-transparent" />
                           </div>
                         )}
@@ -10948,7 +10948,7 @@ export default function Home() {
                                 ) : (
                                   <div className="w-12 h-12 shrink-0" />
                                 )}
-                                <p className="font-semibold text-[15px] flex-1">{m.label}</p>
+                                <p className="font-semibold text-base flex-1">{m.label}</p>
                                 <div className="flex items-center gap-2">
                                   <span className="text-[#00c853] font-bold text-sm">{inq ? "Get a quote" : `Up to $${getMaxPrice(m, deviceType)}`}</span>
                                   <svg className="w-4 h-4 text-[#e6e6e6]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
@@ -10971,8 +10971,8 @@ export default function Home() {
                   <div key={g.label || gi}>
                     {g.label && (
                       <div className="flex items-center gap-3 mb-2">
-                        <p className="text-[10px] font-extrabold tracking-[0.22em] uppercase text-[#00c853]">{g.label}</p>
-                        {g.year && <span className="text-[10px] text-[#888]">{g.year}</span>}
+                        <p className="text-2xs font-extrabold tracking-[0.22em] uppercase text-[#00c853]">{g.label}</p>
+                        {g.year && <span className="text-2xs text-[#888]">{g.year}</span>}
                         <div className="flex-1 h-px bg-gradient-to-r from-[#00c853]/40 via-white/15 to-transparent" />
                       </div>
                     )}
@@ -10983,7 +10983,7 @@ export default function Home() {
                           <button key={m.id} onClick={() => {
                             selectModel(m);
                           }} className={`w-full flex items-center justify-between px-5 py-4 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/20 cursor-pointer transition text-left tap-press ${funnelPop === `model-${m.id}` ? "tap-confirm" : ""}`}>
-                            <p className="font-semibold text-[15px]">{m.label}</p>
+                            <p className="font-semibold text-base">{m.label}</p>
                             <div className="flex items-center gap-2">
                               <span className="text-[#00c853] font-bold text-sm">{inq ? "Get a quote" : `Up to $${getMaxPrice(m as { id: string; base?: number }, deviceType)}`}</span>
                               <svg className="w-4 h-4 text-[#e6e6e6]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
@@ -11027,11 +11027,11 @@ export default function Home() {
                       className={`tcc-card group w-full flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer text-left tap-press ${funnelPop === `conn-${c.id}` ? "tap-confirm" : ""}`}
                     >
                       <div className="flex-1 min-w-0">
-                        <p className="font-extrabold text-[15px] text-white leading-tight">{c.label}</p>
-                        <p className="text-[#c8c8c8] text-[12px] leading-snug mt-0.5">{c.desc}</p>
+                        <p className="font-extrabold text-base text-white leading-tight">{c.label}</p>
+                        <p className="text-[#c8c8c8] text-xs leading-snug mt-0.5">{c.desc}</p>
                       </div>
                       {c.id === "cellular" && cellularTerms(model.id, condition?.id).bonus > 0 && (
-                        <span className="bg-[#00c853]/15 border border-[#00c853]/40 text-[#00c853] text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded-full shrink-0">Worth more</span>
+                        <span className="bg-[#00c853]/15 border border-[#00c853]/40 text-[#00c853] text-2xs font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded-full shrink-0">Worth more</span>
                       )}
                       <svg className="w-4 h-4 text-[#e6e6e6] flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
                     </button>
@@ -11077,8 +11077,8 @@ export default function Home() {
                       });
                     }} className={`tcc-card group w-full flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer text-left tap-press ${funnelPop === `proc-${p.id}` ? "tap-confirm" : ""}`}>
                       <div className="flex-1 min-w-0">
-                        <p className="font-extrabold text-[15px] text-white leading-tight">{p.label}</p>
-                        {p.sub && <p className="text-[#b8b8b8] text-[12px] mt-0.5">{p.sub}</p>}
+                        <p className="font-extrabold text-base text-white leading-tight">{p.label}</p>
+                        {p.sub && <p className="text-[#b8b8b8] text-xs mt-0.5">{p.sub}</p>}
                       </div>
                       <svg className="w-4 h-4 text-[#e6e6e6] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
                     </button>
@@ -11108,8 +11108,8 @@ export default function Home() {
                   {(getMacSpec(model.id)?.memory || []).map((m) => (
                     <button key={m.id} onClick={() => { setMemory(m); popThenRun(`mem-${m.id}`, () => { setStep("storage"); pushHistory("storage"); }); }} className={`tcc-card group w-full flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer text-left tap-press ${funnelPop === `mem-${m.id}` ? "tap-confirm" : ""}`}>
                       <div className="flex-1 min-w-0">
-                        <p className="font-extrabold text-[15px] text-white leading-tight">{m.label}</p>
-                        {m.sub && <p className="text-[#b8b8b8] text-[12px] mt-0.5">{m.sub}</p>}
+                        <p className="font-extrabold text-base text-white leading-tight">{m.label}</p>
+                        {m.sub && <p className="text-[#b8b8b8] text-xs mt-0.5">{m.sub}</p>}
                       </div>
                       <svg className="w-4 h-4 text-[#e6e6e6] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
                     </button>
@@ -11149,8 +11149,8 @@ export default function Home() {
                       });
                     }} className={`tcc-card group w-full flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer text-left tap-press ${funnelPop === `gfx-${g.id}` ? "tap-confirm" : ""}`}>
                       <div className="flex-1 min-w-0">
-                        <p className="font-extrabold text-[15px] text-white leading-tight">{g.label}</p>
-                        {g.sub && <p className="text-[#b8b8b8] text-[12px] mt-0.5">{g.sub}</p>}
+                        <p className="font-extrabold text-base text-white leading-tight">{g.label}</p>
+                        {g.sub && <p className="text-[#b8b8b8] text-xs mt-0.5">{g.sub}</p>}
                       </div>
                       <svg className="w-4 h-4 text-[#e6e6e6] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
                     </button>
@@ -11187,8 +11187,8 @@ export default function Home() {
                       });
                     }} className={`tcc-card group w-full flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer text-left tap-press ${funnelPop === `dres-${d.id}` ? "tap-confirm" : ""}`}>
                       <div className="flex-1 min-w-0">
-                        <p className="font-extrabold text-[15px] text-white leading-tight">{d.label}</p>
-                        {d.sub && <p className="text-[#b8b8b8] text-[12px] mt-0.5">{d.sub}</p>}
+                        <p className="font-extrabold text-base text-white leading-tight">{d.label}</p>
+                        {d.sub && <p className="text-[#b8b8b8] text-xs mt-0.5">{d.sub}</p>}
                       </div>
                       <svg className="w-4 h-4 text-[#e6e6e6] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
                     </button>
@@ -11218,8 +11218,8 @@ export default function Home() {
                   {DISPLAY_GLASS_OPTIONS.map((g) => (
                     <button key={g.id} onClick={() => { setDisplayGlass(g); popThenRun(`dglass-${g.id}`, () => { setStep("condition"); pushHistory("condition"); }); }} className={`tcc-card group w-full flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer text-left tap-press ${funnelPop === `dglass-${g.id}` ? "tap-confirm" : ""}`}>
                       <div className="flex-1 min-w-0">
-                        <p className="font-extrabold text-[15px] text-white leading-tight">{g.label}</p>
-                        {g.sub && <p className="text-[#b8b8b8] text-[12px] mt-0.5">{g.sub}</p>}
+                        <p className="font-extrabold text-base text-white leading-tight">{g.label}</p>
+                        {g.sub && <p className="text-[#b8b8b8] text-xs mt-0.5">{g.sub}</p>}
                       </div>
                       <svg className="w-4 h-4 text-[#e6e6e6] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
                     </button>
@@ -11249,8 +11249,8 @@ export default function Home() {
                   {BATTERY_HEALTH_OPTIONS.map((b) => (
                     <button key={b.id} onClick={() => { setBatteryHealth(b); popThenRun(`batt-${b.id}`, () => { setStep("charger"); pushHistory("charger"); }); }} className={`tcc-card group w-full flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer text-left tap-press ${funnelPop === `batt-${b.id}` ? "tap-confirm" : ""}`}>
                       <div className="flex-1 min-w-0">
-                        <p className="font-extrabold text-[15px] text-white leading-tight">{b.label}</p>
-                        {b.sub && <p className="text-[#b8b8b8] text-[12px] mt-0.5">{b.sub}</p>}
+                        <p className="font-extrabold text-base text-white leading-tight">{b.label}</p>
+                        {b.sub && <p className="text-[#b8b8b8] text-xs mt-0.5">{b.sub}</p>}
                       </div>
                       <svg className="w-4 h-4 text-[#e6e6e6] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
                     </button>
@@ -11293,7 +11293,7 @@ export default function Home() {
                       });
                     }} className={`tcc-card group w-full flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer text-left tap-press ${funnelPop === `chg-${c.id}` ? "tap-confirm" : ""}`}>
                       <div className="flex-1 min-w-0">
-                        <p className="font-extrabold text-[15px] text-white leading-tight">{c.label}</p>
+                        <p className="font-extrabold text-base text-white leading-tight">{c.label}</p>
                       </div>
                       <svg className="w-4 h-4 text-[#e6e6e6] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
                     </button>
@@ -11359,15 +11359,15 @@ export default function Home() {
                       How do I check this?
                     </summary>
                     <div className="mt-2 p-3 rounded-xl bg-white/5 border border-white/10">
-                      <p className="text-[11px] font-bold text-white uppercase tracking-wider mb-2">{q.guide.title}</p>
-                      <ol className="text-[12px] text-[#d4d4d4] leading-relaxed space-y-1.5 list-decimal list-inside">
+                      <p className="text-2xs font-bold text-white uppercase tracking-wider mb-2">{q.guide.title}</p>
+                      <ol className="text-xs text-[#d4d4d4] leading-relaxed space-y-1.5 list-decimal list-inside">
                         {q.guide.steps.map((s, i) => (<li key={i}>{s}</li>))}
                       </ol>
                     </div>
                   </details>
                 )}
                 {list.length > 1 && (
-                  <p className="text-[10px] uppercase tracking-[0.18em] text-[#00c853] font-bold mb-3">Step {extrasIndex + 1} of {list.length}</p>
+                  <p className="text-2xs uppercase tracking-[0.18em] text-[#00c853] font-bold mb-3">Step {extrasIndex + 1} of {list.length}</p>
                 )}
                 <div className="tcc-selection-frame">
                   <div className="space-y-2">
@@ -11415,8 +11415,8 @@ export default function Home() {
                         className={`tcc-card group w-full flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer text-left tap-press ${funnelPop === `extra-${q.id}-${opt.id}` ? "tap-confirm" : ""}`}
                       >
                         <div className="flex-1 min-w-0">
-                          <p className="font-extrabold text-[15px] text-white leading-tight">{opt.label}</p>
-                          {opt.sub && <p className="text-[#b8b8b8] text-[12px] mt-0.5">{opt.sub}</p>}
+                          <p className="font-extrabold text-base text-white leading-tight">{opt.label}</p>
+                          {opt.sub && <p className="text-[#b8b8b8] text-xs mt-0.5">{opt.sub}</p>}
                         </div>
                         <svg className="w-4 h-4 text-[#e6e6e6] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
                       </button>
@@ -11495,14 +11495,14 @@ export default function Home() {
                       className={`tcc-card group w-full flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer text-left tap-press ${funnelPop === `stor-${s.id}` ? "tap-confirm" : ""}`}
                     >
                       <div className="flex-1 min-w-0 flex items-center gap-2">
-                        <p className="font-extrabold text-[15px] text-white leading-tight">{s.label}</p>
+                        <p className="font-extrabold text-base text-white leading-tight">{s.label}</p>
                         {!hasAdditiveSpecs(model.id) && (
                           <button
                             type="button"
                             onClick={(e) => { e.stopPropagation(); setStorageHelpId(s.id); }}
                             aria-label={`What ${s.label} is good for`}
                             className="group/info relative p-3 -m-3 flex items-center justify-center shrink-0 cursor-pointer"
-                          ><span className="w-3.5 h-3.5 rounded-full border border-[#00c853] text-[#00c853] text-[9px] font-bold flex items-center justify-center leading-none group-hover/info:bg-[#00c853] group-hover/info:text-[#0a0a0a] transition">i</span></button>
+                          ><span className="w-3.5 h-3.5 rounded-full border border-[#00c853] text-[#00c853] text-2xs font-bold flex items-center justify-center leading-none group-hover/info:bg-[#00c853] group-hover/info:text-[#0a0a0a] transition">i</span></button>
                         )}
                       </div>
                       <svg className="w-4 h-4 text-[#e6e6e6] flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
@@ -11614,17 +11614,17 @@ export default function Home() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <p className="font-extrabold text-[15px] text-white leading-tight">{getConditionLabel(c, deviceType).label}</p>
+                      <p className="font-extrabold text-base text-white leading-tight">{getConditionLabel(c, deviceType).label}</p>
                       {(c as { details?: string[] }).details && (
                         <button
                           type="button"
                           onClick={(e) => { e.stopPropagation(); setConditionHelpId(c.id); }}
                           aria-label={`What qualifies as ${getConditionLabel(c, deviceType).label}`}
                           className="group/info relative p-3 -m-3 flex items-center justify-center shrink-0 cursor-pointer"
-                        ><span className="w-3.5 h-3.5 rounded-full border border-[#00c853] text-[#00c853] text-[9px] font-bold flex items-center justify-center leading-none group-hover/info:bg-[#00c853] group-hover/info:text-[#0a0a0a] transition">i</span></button>
+                        ><span className="w-3.5 h-3.5 rounded-full border border-[#00c853] text-[#00c853] text-2xs font-bold flex items-center justify-center leading-none group-hover/info:bg-[#00c853] group-hover/info:text-[#0a0a0a] transition">i</span></button>
                       )}
                     </div>
-                    <p className="text-[#c8c8c8] text-[12px] leading-snug mt-0.5">{getConditionLabel(c, deviceType).desc || c.desc}</p>
+                    <p className="text-[#c8c8c8] text-xs leading-snug mt-0.5">{getConditionLabel(c, deviceType).desc || c.desc}</p>
                   </div>
                   <svg className="w-4 h-4 text-[#e6e6e6] flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
                 </button>
@@ -11654,7 +11654,7 @@ export default function Home() {
                 <p className="text-sm font-extrabold text-amber-200 leading-tight flex items-center gap-1.5">
                   <svg className="w-4 h-4 shrink-0 text-amber-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>Phone is locked or won&apos;t turn on?
                 </p>
-                <p className="text-[12px] text-[#d4d4d4] mt-0.5 leading-snug">
+                <p className="text-xs text-[#d4d4d4] mt-0.5 leading-snug">
                   Locked · carrier locked · MDM locked · won&apos;t power on · cracked beyond repair — get a custom quote within the hour
                 </p>
               </button>
@@ -11774,7 +11774,7 @@ export default function Home() {
                 >
                   <svg className="w-8 h-8 shrink-0 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                   <div className="flex-1">
-                    <p className="font-extrabold text-[15px] text-white">Yes — still works</p>
+                    <p className="font-extrabold text-base text-white">Yes — still works</p>
                     <p className="text-[#b8b8b8] text-xs mt-0.5">Screen cracked, dents, or cosmetic damage — but {galaxy ? "the picture is clean, and the touchscreen" : "touchscreen"}, cameras, speakers, and buttons all work</p>
                   </div>
                 </button>
@@ -11791,7 +11791,7 @@ export default function Home() {
                 >
                   <svg className="w-8 h-8 shrink-0 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                   <div className="flex-1">
-                    <p className="font-extrabold text-[15px] text-white">{galaxy ? "No — or the screen has burn-in, lines or spots" : "No — not functional"}</p>
+                    <p className="font-extrabold text-base text-white">{galaxy ? "No — or the screen has burn-in, lines or spots" : "No — not functional"}</p>
                     <p className="text-[#b8b8b8] text-xs mt-0.5">Won&apos;t power on, dead screen, non-responsive touch, water damage, or major hardware failure</p>
                   </div>
                 </button>
@@ -11841,7 +11841,7 @@ export default function Home() {
                       <FoldIllustration id={d.id} flip={isFlip(model.label)} />
                     </div>
                     <div className="flex-1">
-                      <p className="font-extrabold text-[15px] text-white">{d.title}</p>
+                      <p className="font-extrabold text-base text-white">{d.title}</p>
                       <p className="text-[#b8b8b8] text-xs mt-0.5">{d.sub}</p>
                     </div>
                   </button>
@@ -11885,7 +11885,7 @@ export default function Home() {
                       <BrokenGlassIllustration id={g.id} className={`${g.id === "both" ? "w-12 h-7" : "w-5 h-7"}`} />
                     </div>
                     <div className="flex-1">
-                      <p className="font-extrabold text-[15px] text-white">{g.title}</p>
+                      <p className="font-extrabold text-base text-white">{g.title}</p>
                       <p className="text-[#b8b8b8] text-xs mt-0.5">{g.sub}</p>
                     </div>
                   </button>
@@ -11932,7 +11932,7 @@ export default function Home() {
                 >
                   <svg className="w-8 h-8 shrink-0 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                   <div className="flex-1">
-                    <p className="font-extrabold text-[15px] text-white">Yes — Face ID works</p>
+                    <p className="font-extrabold text-base text-white">Yes — Face ID works</p>
                     <p className="text-[#b8b8b8] text-xs mt-0.5">Face or fingerprint unlock works normally</p>
                   </div>
                 </button>
@@ -11951,7 +11951,7 @@ export default function Home() {
                 >
                   <svg className="w-8 h-8 shrink-0 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                   <div className="flex-1">
-                    <p className="font-extrabold text-[15px] text-white">No — Face ID doesn&apos;t work</p>
+                    <p className="font-extrabold text-base text-white">No — Face ID doesn&apos;t work</p>
                     <p className="text-[#b8b8b8] text-xs mt-0.5">Face/fingerprint unlock fails or is unavailable</p>
                   </div>
                 </button>
@@ -12005,7 +12005,7 @@ export default function Home() {
                     }}
                     className={`tcc-card group w-full flex items-center gap-3 px-4 py-2.5 lg:py-3 rounded-xl cursor-pointer text-left tap-press ${funnelPop === `carr-${c.id}` ? "tap-confirm" : ""}`}
                   >
-                    <p className="font-extrabold text-[14px] lg:text-[15px] text-white flex-1 leading-tight">{c.label}</p>
+                    <p className="font-extrabold text-sm lg:text-base text-white flex-1 leading-tight">{c.label}</p>
                     <svg className="w-4 h-4 text-[#e6e6e6] flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
                   </button>
                 ))}
@@ -12051,11 +12051,11 @@ export default function Home() {
                       className={`tcc-card group w-full flex items-center justify-between gap-3 px-4 py-3 rounded-xl cursor-pointer text-left tap-press ${funnelPop === `clock-${lock.id}` ? "tap-confirm" : ""}`}
                     >
                       <div className="flex-1 min-w-0">
-                        <p className="font-extrabold text-[15px] text-white leading-tight">{lock.label}</p>
-                        <p className="text-[#b8b8b8] text-[12px] leading-snug mt-0.5">{lock.desc}</p>
+                        <p className="font-extrabold text-base text-white leading-tight">{lock.label}</p>
+                        <p className="text-[#b8b8b8] text-xs leading-snug mt-0.5">{lock.desc}</p>
                       </div>
                       {lock.id === "no" && (
-                        <span className="bg-[#00c853]/15 border border-[#00c853]/40 text-[#00c853] text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded-full shrink-0">Best value</span>
+                        <span className="bg-[#00c853]/15 border border-[#00c853]/40 text-[#00c853] text-2xs font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded-full shrink-0">Best value</span>
                       )}
                       <svg className="w-4 h-4 text-[#e6e6e6] flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
                     </button>
@@ -12098,7 +12098,7 @@ export default function Home() {
                       className={`tcc-card group w-full flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer text-left tap-press ${funnelPop === `color-${c.id}` ? "tap-confirm" : ""}`}
                     >
                       <span aria-hidden="true" className="w-6 h-6 rounded-full border border-white/40 shrink-0" style={{ background: c.hex }} />
-                      <p className="font-extrabold text-[15px] text-white flex-1 leading-tight">{c.label}</p>
+                      <p className="font-extrabold text-base text-white flex-1 leading-tight">{c.label}</p>
                       <svg className="w-4 h-4 text-[#e6e6e6] flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
                     </button>
                   ))}
@@ -12155,7 +12155,7 @@ export default function Home() {
               </div>
             )}
             <div className="hidden lg:block mb-2">
-              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#00c853] mb-1">Your offer</p>
+              <p className="text-2xs font-bold uppercase tracking-[0.18em] text-[#00c853] mb-1">Your offer</p>
               {isPendingQuote || isManualQuote ? (
                 <>
                   <p className="text-3xl lg:text-4xl font-extrabold text-white mt-1 leading-tight">{isManualQuote ? manualReviewReason.title : "Quoted via email or text"}</p>
@@ -12164,7 +12164,7 @@ export default function Home() {
                     <button
                       type="button"
                       onClick={() => window.dispatchEvent(new CustomEvent("tcc:open-chat"))}
-                      className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-[12px] font-semibold text-amber-200 cursor-pointer transition"
+                      className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-xs font-semibold text-amber-200 cursor-pointer transition"
                     >
                       <svg className="w-4 h-4 shrink-0 text-amber-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" /></svg>Get a parts-value quote in chat
                     </button>
@@ -12189,8 +12189,8 @@ export default function Home() {
             </div>
             {priceWhyOpen && !isManualQuote && !isPendingQuote && (
               <div className="max-w-md mx-auto lg:mx-0 -mt-3 mb-3 px-3.5 py-2.5 rounded-xl bg-[#00c853]/[0.08] border border-[#00c853]/35 text-left animate-[fadeIn_0.135s_ease-out]">
-                <p className="text-[12px] font-bold text-white leading-snug mb-1">How we set this price</p>
-                <p className="text-[11px] text-[#bdbdbd] leading-snug">
+                <p className="text-xs font-bold text-white leading-snug mb-1">How we set this price</p>
+                <p className="text-2xs text-[#bdbdbd] leading-snug">
                   It&apos;s based on what your device actually resells for after refurb, and it&apos;s paid in cash. No middleman, and no new device to buy.
                 </p>
               </div>
@@ -12216,7 +12216,7 @@ export default function Home() {
                     </svg>
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-bold text-white leading-tight">Recycle request received</p>
-                      <p className="text-[12px] text-[#bdbdbd] mt-1 leading-snug">
+                      <p className="text-xs text-[#bdbdbd] mt-1 leading-snug">
                         Your e-waste certificate is on its way to <span className="text-white font-semibold">{recycleEmail || email}</span>. Check your inbox within the hour (peek in spam if it doesn&apos;t arrive).
                       </p>
                     </div>
@@ -12230,7 +12230,7 @@ export default function Home() {
                       </svg>
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-bold text-white leading-tight">Don&apos;t want to wait — or it&apos;s worth nothing?</p>
-                        <p className="text-[12px] text-[#bdbdbd] mt-1 leading-snug">
+                        <p className="text-xs text-[#bdbdbd] mt-1 leading-snug">
                           Let us recycle it responsibly, free. We send you a digital e-waste certificate within an hour. No payout, no follow-up.
                         </p>
                       </div>
@@ -12362,7 +12362,7 @@ export default function Home() {
                     {recycleError && (
                       <p className="text-xs text-red-400 mt-2">{recycleError}</p>
                     )}
-                    <p className="text-[10px] text-[#888] mt-2 leading-snug">
+                    <p className="text-2xs text-[#888] mt-2 leading-snug">
                       Devices are wiped to NIST 800-88 and either refurbished for reuse or broken down for component recovery — never landfilled.
                     </p>
                   </>
@@ -12374,17 +12374,17 @@ export default function Home() {
                   this firm quote (they sit under our cap, so often less than
                   face value) — never "applied" when the number didn't move. */}
               {promoApplies && promo && !isManualQuote && !isPendingQuote && (
-                <p className={`text-[10px] inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-bold ${promoAdded > 0 ? "bg-[#00c853]/15 text-[#00c853]" : "bg-white/10 text-[#c8c8c8]"}`}><svg className="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.196-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" /></svg>{promoAdded > 0 ? `+$${promoAdded}${quantity > 1 ? " each" : ""} ${promo.flatBonus ? "bonus" : "promo"} applied` : "This week's bonus is on, but this offer is already at our top price"}</p>
+                <p className={`text-2xs inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-bold ${promoAdded > 0 ? "bg-[#00c853]/15 text-[#00c853]" : "bg-white/10 text-[#c8c8c8]"}`}><svg className="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.196-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" /></svg>{promoAdded > 0 ? `+$${promoAdded}${quantity > 1 ? " each" : ""} ${promo.flatBonus ? "bonus" : "promo"} applied` : "This week's bonus is on, but this offer is already at our top price"}</p>
               )}
               {couponLabel && couponAdded > 0 && !isManualQuote && !isPendingQuote && (
-                <p className="text-[10px] inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#00c853]/15 text-[#00c853] font-bold"><svg className="w-3.5 h-3.5 shrink-0 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" /></svg>{couponLabel} +${couponAdded}{quantity > 1 ? " each" : ""}</p>
+                <p className="text-2xs inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#00c853]/15 text-[#00c853] font-bold"><svg className="w-3.5 h-3.5 shrink-0 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" /></svg>{couponLabel} +${couponAdded}{quantity > 1 ? " each" : ""}</p>
               )}
               {/* Referral chip — shows when a friend's ?ref= code is
                   active. Same calm pill style as the promo/coupon chips.
                   The actual $10 referee bonus is applied server-side in
                   /api/lead; this just reassures the customer it's on. */}
               {referralCode && (
-                <p className="text-[10px] inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#00c853]/15 text-[#00c853] font-bold"><svg className="w-3.5 h-3.5 shrink-0 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M21 11.25v8.25a1.5 1.5 0 01-1.5 1.5H5.25a1.5 1.5 0 01-1.5-1.5v-8.25M12 4.875A2.625 2.625 0 109.375 7.5H12m0-2.625V7.5m0-2.625A2.625 2.625 0 1114.625 7.5H12m0 0V21m-8.625-9.75h18c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125h-18c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" /></svg>Referral +$10 — confirmed at submit (first trade)</p>
+                <p className="text-2xs inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#00c853]/15 text-[#00c853] font-bold"><svg className="w-3.5 h-3.5 shrink-0 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M21 11.25v8.25a1.5 1.5 0 01-1.5 1.5H5.25a1.5 1.5 0 01-1.5-1.5v-8.25M12 4.875A2.625 2.625 0 109.375 7.5H12m0-2.625V7.5m0-2.625A2.625 2.625 0 1114.625 7.5H12m0 0V21m-8.625-9.75h18c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125h-18c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" /></svg>Referral +$10 — confirmed at submit (first trade)</p>
               )}
             </div>
             {!isManualQuote && !isPendingQuote && quantity > 1 && <p className="text-[#e6e6e6] text-sm mb-2">${quote} each × {quantity}</p>}
@@ -12403,8 +12403,8 @@ export default function Home() {
               <div className="max-w-md mx-auto lg:mx-0 mb-3 px-3 py-2.5 rounded-xl bg-[#00c853]/[0.1] border border-[#00c853]/35 text-left flex items-start gap-2.5">
                 <span className="text-[#00c853] text-lg leading-none mt-0.5">✓</span>
                 <div>
-                  <p className="text-[12px] text-white font-bold leading-tight">This is your final payout</p>
-                  <p className="text-[11px] text-[#bdbdbd] mt-0.5 leading-snug">
+                  <p className="text-xs text-white font-bold leading-tight">This is your final payout</p>
+                  <p className="text-2xs text-[#bdbdbd] mt-0.5 leading-snug">
                     No surprise deductions at inspection. The number you see is the number you get.
                   </p>
                   {/* Quote assumptions — keeps the pledge honest: a device
@@ -12415,7 +12415,7 @@ export default function Home() {
                       have a dead Face ID or aftermarket parts — the sealed
                       condition definition already covers it). */}
                   {deviceType === "iphone" && condition?.id !== "sealed" && (
-                    <p className="text-[10px] text-[#8a8a8a] mt-1 leading-snug">
+                    <p className="text-2xs text-[#8a8a8a] mt-1 leading-snug">
                       Assumes no MDM / company lock, working Face ID, and original Apple parts.
                     </p>
                   )}
@@ -12423,7 +12423,7 @@ export default function Home() {
                       sealed one (owner 2026-12-04). Opened, it's worth $60-350
                       less, so the pledge above holds for sealed ones only. */}
                   {condition?.id === "sealed" && (
-                    <p className="text-[12px] text-white font-semibold mt-1.5 leading-snug">
+                    <p className="text-xs text-white font-semibold mt-1.5 leading-snug">
                       This price is only for a factory-sealed one: never opened, never activated. If it&apos;s been opened, we&apos;ll give you a new quote.
                     </p>
                   )}
@@ -12439,10 +12439,10 @@ export default function Home() {
                 surprises at handoff. Skywalker directive 2026-05-17. */}
             {!isManualQuote && !isPendingQuote && (condition?.id === "broken" || condition?.id === "fair") && (
               <div className="max-w-md mx-auto lg:mx-0 mb-3 px-3 py-2.5 rounded-xl bg-[#00c853]/[0.07] border border-[#00c853]/25 text-left">
-                <p className="text-[12px] text-white font-semibold leading-snug flex items-center gap-1.5">
+                <p className="text-xs text-white font-semibold leading-snug flex items-center gap-1.5">
                   <svg className="w-4 h-4 shrink-0 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" /><path strokeLinecap="round" strokeLinejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" /></svg>Add photos to lock in this quote
                 </p>
-                <p className="text-[11px] text-[#bdbdbd] mt-1 leading-snug">
+                <p className="text-2xs text-[#bdbdbd] mt-1 leading-snug">
                   We&apos;ll ask for photos at the next step. Photos help us confirm the condition and stick to this price. Without photos, the final offer may shift after our inspection.
                 </p>
               </div>
@@ -12460,9 +12460,9 @@ export default function Home() {
                   <span className={`w-5 h-5 rounded border-2 flex items-center justify-center text-xs font-bold transition ${accessoriesIncluded ? "bg-[#00c853] border-[#00c853] text-[#0a0a0a]" : "border-white/30 text-transparent"}`}>✓</span>
                   <div className="flex-1">
                     <p className="text-sm font-semibold text-white">All original accessories included</p>
-                    <p className="text-[11px] text-[#e6e6e6]">{deviceType === "macbook" ? "Original brick, USB-C cable, box" : `Charger, cable, original box${condition?.id === "sealed" ? ", manuals" : ""}`}</p>
+                    <p className="text-2xs text-[#e6e6e6]">{deviceType === "macbook" ? "Original brick, USB-C cable, box" : `Charger, cable, original box${condition?.id === "sealed" ? ", manuals" : ""}`}</p>
                     {accessoryWorth === 0 && (
-                      <p className="text-[10px] text-[#9a9a9a] mt-0.5">This offer is already at our top price, so it doesn&apos;t change the number.</p>
+                      <p className="text-2xs text-[#9a9a9a] mt-0.5">This offer is already at our top price, so it doesn&apos;t change the number.</p>
                     )}
                   </div>
                   {accessoryWorth > 0 && (
@@ -12505,10 +12505,10 @@ export default function Home() {
               if (!showRow && !showOemNoTradeBadge) return beatPill && <div className="mb-6 text-left">{beatPill}</div>;
               return (
                 <div className="bg-[rgba(15,15,15,0.5)] backdrop-blur-[12px] border border-white/12 rounded-2xl p-5 mb-6 text-left shadow-[inset_1px_1px_0_rgba(255,255,255,0.06),0_10px_30px_rgba(0,0,0,0.5)]">
-                  <p className="text-[10px] font-extrabold text-[#00c853] uppercase tracking-[0.18em] mb-3">How we compare</p>
+                  <p className="text-2xs font-extrabold text-[#00c853] uppercase tracking-[0.18em] mb-3">How we compare</p>
                   <div className="divide-y divide-white/[0.06]">
                     <div className="flex items-center justify-between -mx-2 px-2 py-3 rounded-lg bg-[#00c853]/10 border border-[#00c853]/30">
-                      <span className="text-[15px] font-extrabold text-white">Top Cash Cellular</span>
+                      <span className="text-base font-extrabold text-white">Top Cash Cellular</span>
                       <span className="text-xl font-extrabold text-[#00c853]">${quote * quantity}</span>
                     </div>
                     {showOemNoTradeBadge && (
@@ -12730,11 +12730,11 @@ export default function Home() {
                       <p className="text-sm text-[#e5e5e5] mb-2">Get paid your way</p>
                       <div className="flex flex-wrap gap-1.5">
                         {handoffMethod === "local" && (
-                          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-white/10 text-white text-[10px] font-bold"><svg className="w-3.5 h-3.5 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>Cash</span>
+                          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-white/10 text-white text-2xs font-bold"><svg className="w-3.5 h-3.5 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>Cash</span>
                         )}
-                        <span className="inline-flex items-center px-2 py-1 rounded-md bg-[#00d54b] text-white text-[10px] font-bold">Cash App</span>
-                        <span className="inline-flex items-center px-2 py-1 rounded-md bg-[#6D1ED4] text-white text-[10px] font-bold">Zelle</span>
-                        <span className="inline-flex items-center px-2 py-1 rounded-md bg-[#f7931a] text-white text-[10px] font-bold">₿ BTC</span>
+                        <span className="inline-flex items-center px-2 py-1 rounded-md bg-[#00d54b] text-white text-2xs font-bold">Cash App</span>
+                        <span className="inline-flex items-center px-2 py-1 rounded-md bg-[#6D1ED4] text-white text-2xs font-bold">Zelle</span>
+                        <span className="inline-flex items-center px-2 py-1 rounded-md bg-[#f7931a] text-white text-2xs font-bold">₿ BTC</span>
                       </div>
                     </div>
                   </div>
@@ -12828,7 +12828,7 @@ export default function Home() {
                     Save
                   </button>
                 </div>
-                {emailErr && <p className="text-[12px] mt-2 text-amber-300">{emailErr.message}{emailErr.suggestion && <> <button type="button" onClick={applyEmailSuggestion} className="underline font-semibold text-[#00c853] cursor-pointer">Use it</button></>}</p>}
+                {emailErr && <p className="text-xs mt-2 text-amber-300">{emailErr.message}{emailErr.suggestion && <> <button type="button" onClick={applyEmailSuggestion} className="underline font-semibold text-[#00c853] cursor-pointer">Use it</button></>}</p>}
               </div>
             ) : (
               <p className="mt-5 text-[#00c853] text-sm font-medium">Quote saved! Check your inbox.</p>
@@ -12879,7 +12879,7 @@ export default function Home() {
                 <svg className="w-5 h-5 shrink-0 text-[#00c853] leading-none mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-bold text-[#00c853] leading-tight">Austin local meetup — paid on the spot</p>
-                  <p className="text-[11px] text-[#bdbdbd] mt-1 leading-snug">
+                  <p className="text-2xs text-[#bdbdbd] mt-1 leading-snug">
                     <span className="text-white font-semibold">1. Your info</span> (you&apos;re here) → <span className="text-[#888]">2. Payout method</span> → <span className="text-[#888]">3. Set up the meetup</span>. Typical handoff wraps in under 15 minutes — cash, Zelle, Cash App, or Venmo when you walk away.
                   </p>
                 </div>
@@ -12889,7 +12889,7 @@ export default function Home() {
                 <svg className="w-5 h-5 shrink-0 text-[#00c853] leading-none mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-14L4 7m8 4v10M4 7v10l8 4" /></svg>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-bold text-[#00c853] leading-tight">Step 1 of 3 — your <FedExMark /> label generates on the final step</p>
-                  <p className="text-[11px] text-[#bdbdbd] mt-1 leading-snug">
+                  <p className="text-2xs text-[#bdbdbd] mt-1 leading-snug">
                     <span className="text-white font-semibold">1. Account</span> (you&apos;re here) → <span className="text-[#888]">2. Payment</span> → <span className="text-[#888]">3. Shipping address & submit</span>. Your prepaid label hits your inbox the moment you submit the last step — usually under 30 seconds.
                   </p>
                 </div>
@@ -12910,9 +12910,9 @@ export default function Home() {
                 setStep("payout"); pushHistory("payout");
               }} className="space-y-3 mb-4">
                 <input type="email" autoComplete="email" value={email} onChange={(e) => { setEmail(e.target.value); if (emailErr) setEmailErr(null); }} onBlur={(e) => checkEmailField(e.target.value)} required placeholder="Email" className="w-full px-4 py-3.5 tcc-input text-sm" />
-                {emailErr && <p className="text-[12px] mt-1 text-amber-300">{emailErr.message}{emailErr.suggestion && <> <button type="button" onClick={applyEmailSuggestion} className="underline font-semibold text-[#00c853] cursor-pointer">Use it</button></>}</p>}
+                {emailErr && <p className="text-xs mt-1 text-amber-300">{emailErr.message}{emailErr.suggestion && <> <button type="button" onClick={applyEmailSuggestion} className="underline font-semibold text-[#00c853] cursor-pointer">Use it</button></>}</p>}
                 <button type="submit" data-primary-cta className="tcc-button-primary w-full py-4 text-base font-extrabold">Continue As Guest →</button>
-                <p className="text-[11px] text-[#888] text-center mt-1">{!cartNeedsShip ? "Next: choose how you'd like to be paid, then set up the meetup" : <>Next: pick payment method, then enter shipping address for your free <FedExMark /> label</>}</p>
+                <p className="text-2xs text-[#888] text-center mt-1">{!cartNeedsShip ? "Next: choose how you'd like to be paid, then set up the meetup" : <>Next: pick payment method, then enter shipping address for your free <FedExMark /> label</>}</p>
               </form>
 
               <div className="flex items-center gap-3 my-3"><div className="flex-1 h-px bg-white/10" /><span className="text-[#d4d4d4] text-xs">or</span><div className="flex-1 h-px bg-white/10" /></div>
@@ -12947,12 +12947,12 @@ export default function Home() {
                 }
               }} className="space-y-3 mb-2">
                 <input type="email" autoComplete="email" value={email} onChange={(e) => { setEmail(e.target.value); if (emailErr) setEmailErr(null); }} onBlur={(e) => checkEmailField(e.target.value)} required placeholder="Email from past trade" className="w-full px-4 py-3.5 tcc-input text-sm" />
-                {emailErr && <p className="text-[12px] mt-1 text-amber-300">{emailErr.message}{emailErr.suggestion && <> <button type="button" onClick={applyEmailSuggestion} className="underline font-semibold text-[#00c853] cursor-pointer">Use it</button></>}</p>}
+                {emailErr && <p className="text-xs mt-1 text-amber-300">{emailErr.message}{emailErr.suggestion && <> <button type="button" onClick={applyEmailSuggestion} className="underline font-semibold text-[#00c853] cursor-pointer">Use it</button></>}</p>}
                 {loginError && <p className="text-[#ff5566] text-xs font-semibold">{loginError}</p>}
                 <button type="submit" disabled={loginLoading} className="w-full bg-white/10 text-white py-4 rounded-2xl text-base font-semibold cursor-pointer hover:bg-white/15 disabled:opacity-50 disabled:cursor-not-allowed transition tap-press">
                   {loginLoading ? "Verifying…" : "Look up my info"}
                 </button>
-                <p className="text-[10px] text-[#b8b8b8] text-center">We only check that the email matches a past order. No password needed.</p>
+                <p className="text-2xs text-[#b8b8b8] text-center">We only check that the email matches a past order. No password needed.</p>
               </form>
 
               <p className="text-center text-[#d4d4d4] text-xs my-2">Create An Account</p>
@@ -13033,7 +13033,7 @@ export default function Home() {
                 <svg className="w-5 h-5 shrink-0 text-[#00c853] leading-none mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-bold text-[#00c853] leading-tight">Austin local meetup — choose how you&apos;d like to be paid</p>
-                  <p className="text-[11px] text-[#bdbdbd] mt-1 leading-snug">
+                  <p className="text-2xs text-[#bdbdbd] mt-1 leading-snug">
                     <span className="text-[#888]">1. Your info ✓</span> → <span className="text-white font-semibold">2. Payout method</span> (you&apos;re here) → <span className="text-[#888]">3. Set up the meetup</span>. Cash, Zelle, Cash App, Venmo, or BTC — same-day, every option lands in minutes.
                   </p>
                 </div>
@@ -13043,7 +13043,7 @@ export default function Home() {
                 <svg className="w-5 h-5 shrink-0 text-[#00c853] leading-none mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-14L4 7m8 4v10M4 7v10l8 4" /></svg>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-bold text-[#00c853] leading-tight">Step 2 of 3 — one more step after this for your label</p>
-                  <p className="text-[11px] text-[#bdbdbd] mt-1 leading-snug">
+                  <p className="text-2xs text-[#bdbdbd] mt-1 leading-snug">
                     <span className="text-[#888]">1. Account ✓</span> → <span className="text-white font-semibold">2. Payment</span> (you&apos;re here) → <span className="text-[#888]">3. Shipping address & submit</span>. Your prepaid <FedExMark /> label generates the second you submit the next page.
                   </p>
                 </div>
@@ -13060,7 +13060,7 @@ export default function Home() {
                 user has explicitly picked local handoff, which is the
                 clearest signal possible. */}
             {!handoffMethod && (
-              <div className="mb-4 px-3 py-2 rounded-lg bg-[#00c853]/5 border border-[#00c853]/20 text-[12px] text-[#bdbdbd] leading-snug">
+              <div className="mb-4 px-3 py-2 rounded-lg bg-[#00c853]/5 border border-[#00c853]/20 text-xs text-[#bdbdbd] leading-snug">
                 <span className="text-[#00c853] font-bold">Heads up:</span> All digital methods (Cash App / Zelle / Bitcoin) land within minutes of receipt.
               </div>
             )}
@@ -13100,7 +13100,7 @@ export default function Home() {
                     }}
                     className={`flex items-center justify-center p-7 rounded-2xl cursor-pointer min-h-[88px] transition ${selected ? "border-2 border-[#00c853] bg-[#00c853]/10" : "tcc-card"}`}
                   >
-                    <p className="font-extrabold text-[17px] text-white">{p.label}{selected ? " ✓" : ""}</p>
+                    <p className="font-extrabold text-lg text-white">{p.label}{selected ? " ✓" : ""}</p>
                   </button>
                 );
               })}
@@ -13150,8 +13150,8 @@ export default function Home() {
                   {meta ? (
                     <>
                       <p className="text-sm font-bold text-white mb-1">Where should we send your {payout.label} payout?</p>
-                      <p className="text-[11px] text-[#bdbdbd] mb-3">{meta.hint} Enter it twice — we confirm it matches before paying you.</p>
-                      <label className="block text-[11px] font-bold uppercase tracking-wider text-[#888] mb-1">{meta.field}</label>
+                      <p className="text-2xs text-[#bdbdbd] mb-3">{meta.hint} Enter it twice — we confirm it matches before paying you.</p>
+                      <label className="block text-2xs font-bold uppercase tracking-wider text-[#888] mb-1">{meta.field}</label>
                       <input
                         type="text"
                         value={payoutHandle}
@@ -13171,13 +13171,13 @@ export default function Home() {
                           the IMEI live-check pattern (✓ / ✗ / warn). */}
                       <div className="min-h-[18px] mt-1 mb-2">
                         {isBtc && h.length > 0 && (btcValid
-                          ? <p className="text-[11px] font-semibold text-[#00c853]">✓ Valid Bitcoin address</p>
-                          : <p className="text-[11px] font-semibold text-red-300">✕ That&apos;s not a valid Bitcoin address — double-check it</p>)}
+                          ? <p className="text-2xs font-semibold text-[#00c853]">✓ Valid Bitcoin address</p>
+                          : <p className="text-2xs font-semibold text-red-300">✕ That&apos;s not a valid Bitcoin address — double-check it</p>)}
                         {isCashApp && h.length > 0 && cashtagFormatBad && (
-                          <p className="text-[11px] font-semibold text-red-300">✕ A Cash App handle looks like $yourname</p>
+                          <p className="text-2xs font-semibold text-red-300">✕ A Cash App handle looks like $yourname</p>
                         )}
                         {isCashApp && cashtagFormatOk && cashtagCheckState === "checking" && (
-                          <p className="text-[11px] font-semibold text-[#888] flex items-center gap-1.5">
+                          <p className="text-2xs font-semibold text-[#888] flex items-center gap-1.5">
                             <svg className="w-3 h-3 animate-spin" viewBox="0 0 24 24" fill="none">
                               <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.25" strokeWidth="3" />
                               <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
@@ -13186,16 +13186,16 @@ export default function Home() {
                           </p>
                         )}
                         {isCashApp && cashtagFormatOk && cashtagCheckState === "found" && (
-                          <p className="text-[11px] font-semibold text-[#00c853]">✓ Found this {cashtagNormalized}</p>
+                          <p className="text-2xs font-semibold text-[#00c853]">✓ Found this {cashtagNormalized}</p>
                         )}
                         {isCashApp && cashtagFormatOk && cashtagCheckState === "warn" && (
-                          <p className="text-[11px] font-semibold text-yellow-300">⚠ We couldn&apos;t find that {cashtagNormalized} — make sure it&apos;s exactly right</p>
+                          <p className="text-2xs font-semibold text-yellow-300">⚠ We couldn&apos;t find that {cashtagNormalized} — make sure it&apos;s exactly right</p>
                         )}
                         {isZelle && h.length > 0 && (zelleValid
-                          ? <p className="text-[11px] font-semibold text-[#00c853]">✓ Valid Zelle {zelleLooksLikeEmail ? "email" : "phone number"}</p>
-                          : <p className="text-[11px] font-semibold text-red-300">✕ Zelle needs an email or a 10-digit US phone number</p>)}
+                          ? <p className="text-2xs font-semibold text-[#00c853]">✓ Valid Zelle {zelleLooksLikeEmail ? "email" : "phone number"}</p>
+                          : <p className="text-2xs font-semibold text-red-300">✕ Zelle needs an email or a 10-digit US phone number</p>)}
                       </div>
-                      <label className="block text-[11px] font-bold uppercase tracking-wider text-[#888] mb-1">Confirm {meta.field}</label>
+                      <label className="block text-2xs font-bold uppercase tracking-wider text-[#888] mb-1">Confirm {meta.field}</label>
                       <input
                         type="text"
                         value={payoutHandleConfirm}
@@ -13209,8 +13209,8 @@ export default function Home() {
                       />
                       <div className="mt-2 min-h-[18px]">
                         {hc.length > 0 && (matched
-                          ? <p className="text-[11px] font-semibold text-[#00c853]">✓ Matches — you&apos;re good to go</p>
-                          : <p className="text-[11px] font-semibold text-red-300">✕ The two entries don&apos;t match yet</p>)}
+                          ? <p className="text-2xs font-semibold text-[#00c853]">✓ Matches — you&apos;re good to go</p>
+                          : <p className="text-2xs font-semibold text-red-300">✕ The two entries don&apos;t match yet</p>)}
                       </div>
                     </>
                   ) : (
@@ -13282,7 +13282,7 @@ export default function Home() {
                   <p className="text-sm font-bold text-white leading-tight mb-0.5">
                     Final step — submit covers both your shipped + local items
                   </p>
-                  <p className="text-[11px] text-[#d4d4d4] mt-1 leading-snug">
+                  <p className="text-2xs text-[#d4d4d4] mt-1 leading-snug">
                     Your cart is mixed:
                     {" "}<span className="font-semibold text-[#9fd9fb]">{cartItems.filter(it => (it.handoff ?? "local") === "ship").reduce((s, it) => s + it.quantity, 0)} ship</span>
                     {" + "}<span className="font-semibold text-[#7be8a8]">{cartItems.filter(it => (it.handoff ?? "local") === "local").reduce((s, it) => s + it.quantity, 0)} local</span>.
@@ -13297,7 +13297,7 @@ export default function Home() {
                   <p className="text-sm font-bold text-amber-200 leading-tight mb-0.5">
                     Step 3 of 3 — submit below to get your <FedExMark /> label
                   </p>
-                  <p className="text-[11px] text-[#d4d4d4] mt-1 leading-snug">
+                  <p className="text-2xs text-[#d4d4d4] mt-1 leading-snug">
                     <span className="text-[#888]">1. Account ✓</span> → <span className="text-[#888]">2. Payment ✓</span> → <span className="text-white font-semibold">3. Shipping address & submit</span>. The moment you hit submit, <FedExMark /> mints your prepaid label and we email it to you instantly — typically under 30 seconds.
                   </p>
                 </div>
@@ -13307,7 +13307,7 @@ export default function Home() {
                 <svg className="w-5 h-5 shrink-0 text-[#00c853] leading-none mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-bold text-[#00c853] leading-tight">Final step — {slotChoices.length > 0 ? "pick your meetup window" : "we'll set up the meetup with you"}</p>
-                  <p className="text-[11px] text-[#bdbdbd] mt-1 leading-snug">
+                  <p className="text-2xs text-[#bdbdbd] mt-1 leading-snug">
                     <span className="text-[#888]">1. Your info ✓</span> → <span className="text-[#888]">2. Payout method ✓</span> → <span className="text-white font-semibold">{slotChoices.length > 0 ? "3. Pick a meetup window" : "3. Your contact info"}</span>. {slotChoices.length > 0 ? "We'll text you within minutes to confirm a public spot in Austin — paid on the spot, same day." : "We'll text or email you to agree on a time and a public spot in Austin — paid on the spot."}
                   </p>
                 </div>
@@ -13323,7 +13323,7 @@ export default function Home() {
               <div className="mb-5 bg-[#00c853]/10 border border-[#00c853]/30 rounded-xl px-4 py-3 flex items-center gap-3">
                 {customerUser.picture && <img src={customerUser.picture} alt="" className="w-8 h-8 rounded-full" />}
                 <div className="flex-1 min-w-0 text-sm">
-                  <p className="text-[#00c853] text-[10px] font-bold uppercase tracking-wider">Signed in with Google</p>
+                  <p className="text-[#00c853] text-2xs font-bold uppercase tracking-wider">Signed in with Google</p>
                   <p className="text-white font-semibold truncate">{customerUser.name || customerUser.email}</p>
                 </div>
               </div>
@@ -13924,8 +13924,8 @@ export default function Home() {
                           <svg className="w-4 h-4 text-[#00c853]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M3 7h13l4 4v6a1 1 0 01-1 1h-2"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="text-white text-[13px] font-extrabold leading-tight">Ship It</p>
-                          <p className="text-[#bdbdbd] text-[11px] leading-snug">Free prepaid label</p>
+                          <p className="text-white text-sm font-extrabold leading-tight">Ship It</p>
+                          <p className="text-[#bdbdbd] text-2xs leading-snug">Free prepaid label</p>
                         </div>
                       </button>
                       <button type="button" onClick={() => chooseHandoff("local")} className="flex items-center gap-3 px-3 py-3 rounded-xl border border-white/10 cursor-pointer text-left tap-press transition" style={{ background: "rgba(255,255,255,0.03)" }}>
@@ -13933,8 +13933,8 @@ export default function Home() {
                           <svg className="w-4 h-4 text-[#00c853]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="text-white text-[13px] font-extrabold leading-tight">Local Meetup</p>
-                          <p className="text-[#bdbdbd] text-[11px] leading-snug">We come to you</p>
+                          <p className="text-white text-sm font-extrabold leading-tight">Local Meetup</p>
+                          <p className="text-[#bdbdbd] text-2xs leading-snug">We come to you</p>
                         </div>
                       </button>
                     </div>
@@ -13944,7 +13944,7 @@ export default function Home() {
                 {handoffMethod !== null && cartNeedsShip && (
                   <div className="space-y-2">
                     {cartIsMixed && (
-                      <div className="mb-2 inline-flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.15em] text-[#9fd9fb] bg-[#4fc3f7]/12 border border-[#4fc3f7]/40 rounded-full px-2.5 py-1">
+                      <div className="mb-2 inline-flex items-center gap-2 text-2xs font-extrabold uppercase tracking-[0.15em] text-[#9fd9fb] bg-[#4fc3f7]/12 border border-[#4fc3f7]/40 rounded-full px-2.5 py-1">
                         Shipping items · {cartItems.filter(it => (it.handoff ?? "local") === "ship").length}
                       </div>
                     )}
@@ -13977,7 +13977,7 @@ export default function Home() {
                               onConfirm: doSwitch,
                             });
                           }}
-                          className="text-[11px] text-[#888] hover:text-[#00c853] underline cursor-pointer"
+                          className="text-2xs text-[#888] hover:text-[#00c853] underline cursor-pointer"
                         >Switch to local meetup instead</button>
                       )}
                     </div>
@@ -14030,15 +14030,15 @@ export default function Home() {
                         their own box. We don't ship packaging kits. The
                         confirmation email's packaging checklist explains
                         what works (padded mailer, any plain box). */}
-                    <div className="mt-2 bg-white/[0.04] border border-white/10 rounded-xl px-3 py-2.5 text-[11px] text-[#bdbdbd] leading-snug">
+                    <div className="mt-2 bg-white/[0.04] border border-white/10 rounded-xl px-3 py-2.5 text-2xs text-[#bdbdbd] leading-snug">
                       <span className="text-[#00c853] font-bold inline-flex items-center gap-1 align-text-bottom"><svg className="w-4 h-4 shrink-0 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-14L4 7m8 4v10M4 7v10l8 4" /></svg>You provide the box.</span> Any plain padded mailer or small box works for phones; bigger trades use any unmarked box. We&apos;ll email packing tips with your label.
                     </div>
-                    <p className="text-[#888] text-[11px] leading-relaxed">Prepaid label hits {email || "your email"} within the hour. Drop the box at any FedEx location — we cover return shipping.</p>
+                    <p className="text-[#888] text-2xs leading-relaxed">Prepaid label hits {email || "your email"} within the hour. Drop the box at any FedEx location — we cover return shipping.</p>
                     {/* Required $100 coverage acknowledgement — liability gate
                         before the label is minted. Skywalker 2026-05-29. */}
                     <label data-validate="ship-ack" className="mt-1 flex items-start gap-2.5 bg-[#bf5af2]/[0.06] border border-[#bf5af2]/25 rounded-xl px-3 py-2.5 cursor-pointer select-none">
                       <input type="checkbox" checked={shipCoverageAck} onChange={e => setShipCoverageAck(e.target.checked)} className="mt-0.5 w-4 h-4 shrink-0 accent-[#00c853] cursor-pointer" />
-                      <span className="text-[11px] text-[#dcdcdc] leading-snug">I understand shipping coverage is limited to <strong className="text-white">$100</strong> — Top Cash Cellular does not cover the full device value in transit, and I&apos;m responsible for declaring extra insurance at FedEx if I want more. <span className="text-[#9a9db5]">(Want full protection? Choose a local Austin meetup instead.)</span></span>
+                      <span className="text-2xs text-[#dcdcdc] leading-snug">I understand shipping coverage is limited to <strong className="text-white">$100</strong> — Top Cash Cellular does not cover the full device value in transit, and I&apos;m responsible for declaring extra insurance at FedEx if I want more. <span className="text-[#9a9db5]">(Want full protection? Choose a local Austin meetup instead.)</span></span>
                     </label>
                   </div>
                 )}
@@ -14046,7 +14046,7 @@ export default function Home() {
                 {handoffMethod !== null && cartNeedsLocal && (
                   <div className="space-y-3">
                     {cartIsMixed && (
-                      <div className="mb-2 inline-flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.15em] text-[#7be8a8] bg-[#00c853]/15 border border-[#00c853]/45 rounded-full px-2.5 py-1">
+                      <div className="mb-2 inline-flex items-center gap-2 text-2xs font-extrabold uppercase tracking-[0.15em] text-[#7be8a8] bg-[#00c853]/15 border border-[#00c853]/45 rounded-full px-2.5 py-1">
                         Local items · {cartItems.filter(it => (it.handoff ?? "local") === "local").length}
                       </div>
                     )}
@@ -14079,7 +14079,7 @@ export default function Home() {
                                 onConfirm: doSwitch,
                               });
                             }}
-                            className="text-[11px] text-[#888] hover:text-[#00c853] underline cursor-pointer"
+                            className="text-2xs text-[#888] hover:text-[#00c853] underline cursor-pointer"
                           >
                             Switch to shipping
                           </button>
@@ -14100,7 +14100,7 @@ export default function Home() {
                       <div data-validate="slot">
                         <label className="block text-xs font-medium text-[#e6e6e6] mb-2 uppercase tracking-wider">Pick a meetup time</label>
                         {slotsLoading ? (
-                          <p className="text-[11px] text-[#888]">Loading available windows…</p>
+                          <p className="text-2xs text-[#888]">Loading available windows…</p>
                         ) : (
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             {slotChoices.map((s) => {
@@ -14123,15 +14123,15 @@ export default function Home() {
                                   onClick={() => { setSelectedSlot(s); setSlotError(null); }}
                                   className={`text-left px-3 py-2.5 rounded-xl border transition cursor-pointer tap-press ${isPicked ? "bg-[#00c853]/15 border-[#00c853]/60" : "bg-white/[0.05] border-white/15 hover:bg-white/[0.08] hover:border-white/25"}`}
                                 >
-                                  <p className="text-white text-[13px] font-bold leading-tight">{dateLabel} · {timeLabel}</p>
-                                  {s.label && <p className="text-[#bdbdbd] text-[11px] mt-0.5 leading-tight">{s.label}</p>}
+                                  <p className="text-white text-sm font-bold leading-tight">{dateLabel} · {timeLabel}</p>
+                                  {s.label && <p className="text-[#bdbdbd] text-2xs mt-0.5 leading-tight">{s.label}</p>}
                                 </button>
                               );
                             })}
                           </div>
                         )}
                         {slotError && (
-                          <p className="text-[11px] text-[#ff8088] mt-2">{slotError}</p>
+                          <p className="text-2xs text-[#ff8088] mt-2">{slotError}</p>
                         )}
                       </div>
                     )}
@@ -14174,8 +14174,8 @@ export default function Home() {
                 <label className="flex items-center gap-1.5 text-xs font-medium text-[#e6e6e6] mb-1.5 uppercase tracking-wider">
                   <span>
                     Phone {handoffMethod === "ship"
-                      ? <span className="normal-case text-[11px] text-[#888]">(required — FedEx prints it on your label)</span>
-                      : <span className="normal-case text-[11px] text-[#888]">(optional — we&apos;ll text you if needed)</span>}
+                      ? <span className="normal-case text-2xs text-[#888]">(required — FedEx prints it on your label)</span>
+                      : <span className="normal-case text-2xs text-[#888]">(optional — we&apos;ll text you if needed)</span>}
                   </span>
                   <button
                     type="button"
@@ -14183,12 +14183,12 @@ export default function Home() {
                     aria-label="Why we need a phone number"
                     aria-expanded={phoneInfoOpen}
                     title="Why we need a phone number"
-                    className="tap-expand inline-flex items-center justify-center w-4 h-4 rounded-full border border-[#00c853] text-[#00c853] text-[10px] font-bold leading-none hover:bg-[#00c853] hover:text-[#0a0a0a] transition cursor-pointer"
+                    className="tap-expand inline-flex items-center justify-center w-4 h-4 rounded-full border border-[#00c853] text-[#00c853] text-2xs font-bold leading-none hover:bg-[#00c853] hover:text-[#0a0a0a] transition cursor-pointer"
                   >i</button>
                 </label>
                 {phoneInfoOpen && (
-                  <div className="mb-2 rounded-lg border border-[#00c853]/30 bg-[#00c853]/[0.06] p-3 text-[11px] text-[#dcdcdc] leading-relaxed">
-                    <p className="text-[#00c853] text-[10px] font-bold uppercase tracking-[0.18em] mb-1.5">Why we need it</p>
+                  <div className="mb-2 rounded-lg border border-[#00c853]/30 bg-[#00c853]/[0.06] p-3 text-2xs text-[#dcdcdc] leading-relaxed">
+                    <p className="text-[#00c853] text-2xs font-bold uppercase tracking-[0.18em] mb-1.5">Why we need it</p>
                     {handoffMethod === "ship" ? (
                       <p>
                         FedEx prints your phone number on every shipping label and uses it if the carrier can&apos;t deliver or has a question while your package is in transit. We won&apos;t text you unless you also check the SMS box below — your number is just for FedEx&apos;s routing.
@@ -14230,7 +14230,7 @@ export default function Home() {
                       data-validate="sms-consent"
                       className="mt-0.5 w-4 h-4 shrink-0 rounded border-white/25 bg-white/5 accent-[#00c853] cursor-pointer"
                     />
-                    <span className="text-[#e6e6e6] text-[11px] leading-relaxed">
+                    <span className="text-[#e6e6e6] text-2xs leading-relaxed">
                       I agree to receive SMS updates about my trade-in from Top Cash Cellular at the number above. Msg &amp; data rates may apply, msg frequency varies, reply STOP to opt out, HELP for help. See our <a href="/privacy" className="underline hover:text-[#00c853]">privacy policy</a>.
                     </span>
                   </label>
@@ -14247,14 +14247,14 @@ export default function Home() {
               )}
               <div>
                 <label className="flex items-center gap-1.5 text-xs font-medium text-[#e6e6e6] mb-1.5 uppercase tracking-wider">
-                  <span>IMEI / Serial <span className="normal-case text-[12px]">(optional — speeds up verification)</span></span>
+                  <span>IMEI / Serial <span className="normal-case text-xs">(optional — speeds up verification)</span></span>
                   <button
                     type="button"
                     onClick={() => setImeiHelpOpen((v) => !v)}
                     aria-label="How to find your IMEI / serial number"
                     aria-expanded={imeiHelpOpen}
                     title="How to find your IMEI / serial"
-                    className="tap-expand inline-flex items-center justify-center w-4 h-4 rounded-full border border-[#00c853] text-[#00c853] text-[10px] font-bold leading-none hover:bg-[#00c853] hover:text-[#0a0a0a] transition cursor-pointer"
+                    className="tap-expand inline-flex items-center justify-center w-4 h-4 rounded-full border border-[#00c853] text-[#00c853] text-2xs font-bold leading-none hover:bg-[#00c853] hover:text-[#0a0a0a] transition cursor-pointer"
                   >i</button>
                 </label>
                 {imeiHelpOpen && (() => {
@@ -14410,18 +14410,18 @@ export default function Home() {
                     <div className="mb-2 bg-[rgba(15,15,15,0.7)] border border-[#00c853]/30 rounded-xl p-3 space-y-3 animate-[fadeIn_0.135s_ease-out]">
                       {guides.map((g, gi) => (
                         <div key={gi}>
-                          <p className="text-[11px] font-bold text-[#00c853] uppercase tracking-wider mb-1">{g.label}</p>
-                          <ol className="text-[12px] text-[#dcdcdc] leading-relaxed list-decimal list-inside space-y-0.5">
+                          <p className="text-2xs font-bold text-[#00c853] uppercase tracking-wider mb-1">{g.label}</p>
+                          <ol className="text-xs text-[#dcdcdc] leading-relaxed list-decimal list-inside space-y-0.5">
                             {g.steps.map((s, si) => <li key={si}>{s}</li>)}
                           </ol>
                         </div>
                       ))}
                       <div className="pt-2 border-t border-white/10">
-                        <p className="text-[11px] text-[#bdbdbd] mb-1.5">Still can&apos;t find it?</p>
+                        <p className="text-2xs text-[#bdbdbd] mb-1.5">Still can&apos;t find it?</p>
                         <button
                           type="button"
                           onClick={() => { setImeiHelpOpen(false); window.dispatchEvent(new CustomEvent("tcc:open-chat")); }}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#00c853]/15 hover:bg-[#00c853]/25 border border-[#00c853]/40 text-[12px] font-semibold text-[#00c853] cursor-pointer transition"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#00c853]/15 hover:bg-[#00c853]/25 border border-[#00c853]/40 text-xs font-semibold text-[#00c853] cursor-pointer transition"
                         >
                           <svg className="w-4 h-4 shrink-0 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" /></svg>Ask us in live chat
                         </button>
@@ -14454,13 +14454,13 @@ export default function Home() {
                           <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.25" strokeWidth="3" />
                           <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
                         </svg>
-                        <span className="text-[11px] text-[#cfcfcf]">Checking</span>
+                        <span className="text-2xs text-[#cfcfcf]">Checking</span>
                       </>
                     ) : "Verify"}
                   </button>
                 </div>
                 {imeiState === "checking" && (
-                  <p className="text-[11px] text-[#888] mt-1.5 flex items-center gap-1.5">
+                  <p className="text-2xs text-[#888] mt-1.5 flex items-center gap-1.5">
                     <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#00c853] animate-pulse" />
                     Checking carrier &amp; lock status — typically takes ~15 seconds.
                   </p>
@@ -14472,9 +14472,9 @@ export default function Home() {
                   <div className="mt-1.5 px-3 py-2 bg-yellow-500/10 border border-yellow-500/30 rounded-lg">
                     <p className="text-xs text-yellow-300 font-semibold mb-1 flex items-center gap-1.5"><svg className="w-4 h-4 shrink-0 text-yellow-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>Heads up{imeiResult.model ? ` — ${imeiResult.model}` : ""}</p>
                     {imeiResult.warnings.map((w, i) => (
-                      <p key={i} className="text-[11px] text-yellow-200">• {w}</p>
+                      <p key={i} className="text-2xs text-yellow-200">• {w}</p>
                     ))}
-                    <p className="text-[11px] text-[#d4d4d4] mt-1">Quote still valid — staff will work it out at handoff.</p>
+                    <p className="text-2xs text-[#d4d4d4] mt-1">Quote still valid — staff will work it out at handoff.</p>
                   </div>
                 )}
                 {imeiState === "error" && imeiResult?.error && (
@@ -14489,7 +14489,7 @@ export default function Home() {
                 <button
                   type="button"
                   onClick={() => setReachOpen(true)}
-                  className="text-[12px] font-semibold text-[#00c853] hover:text-[#00e676] cursor-pointer text-left inline-flex items-center gap-1.5"
+                  className="text-xs font-semibold text-[#00c853] hover:text-[#00e676] cursor-pointer text-left inline-flex items-center gap-1.5"
                 >
                   <svg className="w-4 h-4 shrink-0 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 002.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 01-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 00-1.091-.852H4.5A2.25 2.25 0 002.25 4.5v2.25z" /></svg>{bestContact
                     ? `Best contact: ${bestContact === "text" ? "Text" : bestContact === "call" ? "Call" : "Email"} — tap to change`
@@ -14499,9 +14499,9 @@ export default function Home() {
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
                     <label className="block text-xs font-medium text-[#e6e6e6] uppercase tracking-wider">
-                      Best way to reach you <span className="normal-case text-[11px] text-[#888]">(optional)</span>
+                      Best way to reach you <span className="normal-case text-2xs text-[#888]">(optional)</span>
                     </label>
-                    <button type="button" onClick={() => setReachOpen(false)} className="text-[11px] text-[#888] hover:text-white cursor-pointer shrink-0">▲ Hide</button>
+                    <button type="button" onClick={() => setReachOpen(false)} className="text-2xs text-[#888] hover:text-white cursor-pointer shrink-0">▲ Hide</button>
                   </div>
                   <div className="grid grid-cols-3 gap-2">
                     {([
@@ -14517,8 +14517,8 @@ export default function Home() {
                           ${bestContact === opt.id ? "bg-[#00c853]/15 border-[#00c853]/45 text-white" : "bg-white/5 border-white/10 text-[#c5c5c5] hover:bg-white/10"}`}
                       >
                         <svg className="w-5 h-5 mx-auto leading-none mb-1 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>{opt.emoji}</svg>
-                        <p className="text-[13px] font-bold leading-tight">{opt.label}</p>
-                        <p className="text-[10px] opacity-60 mt-0.5">{opt.hint}</p>
+                        <p className="text-sm font-bold leading-tight">{opt.label}</p>
+                        <p className="text-2xs opacity-60 mt-0.5">{opt.hint}</p>
                       </button>
                     ))}
                   </div>
@@ -14536,7 +14536,7 @@ export default function Home() {
                 <button
                   type="button"
                   onClick={() => setNoteOpen(true)}
-                  className="text-[12px] font-semibold text-[#00c853] hover:text-[#00e676] cursor-pointer text-left inline-flex items-center gap-1.5"
+                  className="text-xs font-semibold text-[#00c853] hover:text-[#00e676] cursor-pointer text-left inline-flex items-center gap-1.5"
                 >
                   <svg className="w-4 h-4 shrink-0 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>{customerNote ? "Note added — tap to edit" : "Anything else we should know?"}
                 </button>
@@ -14544,9 +14544,9 @@ export default function Home() {
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
                     <label className="block text-xs font-medium text-[#e6e6e6] uppercase tracking-wider">
-                      Anything else we should know? <span className="normal-case text-[11px] text-[#888]">(optional)</span>
+                      Anything else we should know? <span className="normal-case text-2xs text-[#888]">(optional)</span>
                     </label>
-                    <button type="button" onClick={() => setNoteOpen(false)} className="text-[11px] text-[#888] hover:text-white cursor-pointer shrink-0">▲ Hide</button>
+                    <button type="button" onClick={() => setNoteOpen(false)} className="text-2xs text-[#888] hover:text-white cursor-pointer shrink-0">▲ Hide</button>
                   </div>
                   <textarea
                     value={customerNote}
@@ -14558,7 +14558,7 @@ export default function Home() {
                     className="w-full px-4 py-3 tcc-input text-sm resize-none"
                   />
                   {customerNote.length > 0 && (
-                    <p className="text-[10px] text-[#888] mt-1 text-right">{customerNote.length}/500</p>
+                    <p className="text-2xs text-[#888] mt-1 text-right">{customerNote.length}/500</p>
                   )}
                 </div>
               )}
@@ -14573,7 +14573,7 @@ export default function Home() {
                   <button
                     type="button"
                     onClick={() => { setCouponInput(""); setCouponState("idle"); setCouponValid(null); setCouponMessage(""); setCouponOpen(false); }}
-                    className="text-[11px] text-[#888] hover:text-white underline shrink-0 cursor-pointer"
+                    className="text-2xs text-[#888] hover:text-white underline shrink-0 cursor-pointer"
                   >
                     Remove
                   </button>
@@ -14582,7 +14582,7 @@ export default function Home() {
                 <button
                   type="button"
                   onClick={() => setCouponOpen(true)}
-                  className="text-[12px] font-semibold text-[#00c853] hover:text-[#00e676] cursor-pointer inline-flex items-center gap-1.5"
+                  className="text-xs font-semibold text-[#00c853] hover:text-[#00e676] cursor-pointer inline-flex items-center gap-1.5"
                 >
                   <svg className="w-4 h-4 shrink-0 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" /></svg>Got a thank-you code?
                 </button>
@@ -14590,9 +14590,9 @@ export default function Home() {
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
                     <label className="block text-xs font-medium text-[#e6e6e6] uppercase tracking-wider">
-                      Thank-you code <span className="normal-case text-[11px] text-[#888]">(optional)</span>
+                      Thank-you code <span className="normal-case text-2xs text-[#888]">(optional)</span>
                     </label>
-                    <button type="button" onClick={() => setCouponOpen(false)} className="text-[11px] text-[#888] hover:text-white cursor-pointer shrink-0">▲ Hide</button>
+                    <button type="button" onClick={() => setCouponOpen(false)} className="text-2xs text-[#888] hover:text-white cursor-pointer shrink-0">▲ Hide</button>
                   </div>
                   <div className="flex gap-2">
                     <input
@@ -14641,8 +14641,8 @@ export default function Home() {
                     className={`px-3 py-3 rounded-xl border text-left transition cursor-pointer
                       ${paidOff === true ? "bg-[#00c853]/15 border-[#00c853]/45 text-white" : "bg-white/5 border-white/10 text-[#c5c5c5] hover:bg-white/10"}`}
                   >
-                    <p className="text-[13px] font-bold leading-tight">No balance owed</p>
-                    <p className="text-[11px] opacity-70 mt-0.5">Device is fully paid off</p>
+                    <p className="text-sm font-bold leading-tight">No balance owed</p>
+                    <p className="text-2xs opacity-70 mt-0.5">Device is fully paid off</p>
                   </button>
                   <button
                     type="button"
@@ -14650,13 +14650,13 @@ export default function Home() {
                     className={`px-3 py-3 rounded-xl border text-left transition cursor-pointer
                       ${paidOff === false ? "bg-amber-500/15 border-amber-500/45 text-white" : "bg-white/5 border-white/10 text-[#c5c5c5] hover:bg-white/10"}`}
                   >
-                    <p className="text-[13px] font-bold leading-tight">Balance still owed</p>
-                    <p className="text-[11px] opacity-70 mt-0.5">Financed or installment plan</p>
+                    <p className="text-sm font-bold leading-tight">Balance still owed</p>
+                    <p className="text-2xs opacity-70 mt-0.5">Financed or installment plan</p>
                   </button>
                 </div>
                 {paidOff === false && (
                   <div className="mt-2 px-3 py-2.5 rounded-lg bg-amber-500/8 border border-amber-500/25">
-                    <p className="text-[12px] text-amber-200 leading-snug">
+                    <p className="text-xs text-amber-200 leading-snug">
                       Heads up — devices with an outstanding balance can be blacklisted by the carrier, which lowers their resale value. We&apos;ll still make an offer, but it may be reduced. See our <a href="/faq" className="underline">FAQ</a> for details.
                     </p>
                   </div>
@@ -14709,7 +14709,7 @@ export default function Home() {
                 return (
                   <div className="mb-2 pb-3 border-b border-white/8">
                     <label className="block text-xs font-medium text-[#e6e6e6] mb-2 uppercase tracking-wider">
-                      Add photos for each device <span className="normal-case text-[12px]">({items.length} in cart)</span>
+                      Add photos for each device <span className="normal-case text-xs">({items.length} in cart)</span>
                     </label>
                     <div className="flex gap-1.5 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                       {items.map((it) => {
@@ -14723,8 +14723,8 @@ export default function Home() {
                             className={`shrink-0 px-3 py-2 rounded-lg border text-left transition cursor-pointer
                               ${isActive ? "bg-[#00c853]/15 border-[#00c853]/45 text-white" : "bg-white/5 border-white/10 text-[#c5c5c5] hover:bg-white/10"}`}
                           >
-                            <p className="text-[11px] font-bold leading-tight whitespace-nowrap">{it.model}</p>
-                            <p className="text-[9px] uppercase tracking-wider opacity-70 mt-0.5">
+                            <p className="text-2xs font-bold leading-tight whitespace-nowrap">{it.model}</p>
+                            <p className="text-2xs uppercase tracking-wider opacity-70 mt-0.5">
                               {cartSpecText(it) && <span className="normal-case">{cartSpecText(it)} · </span>}
                               {it.__isSealed ? "Sealed · no photos needed" : `${count}/3 photos`}
                             </p>
@@ -14734,8 +14734,8 @@ export default function Home() {
                     </div>
                     {active.__isSealed && (
                       <div className="mt-3 bg-emerald-500/8 border border-emerald-500/25 rounded-xl px-3 py-2.5">
-                        <p className="text-[12px] text-emerald-200 font-semibold flex items-center gap-1.5"><svg className="w-4 h-4 shrink-0 text-emerald-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-14L4 7m8 4v10M4 7v10l8 4" /></svg>Brand new in sealed box</p>
-                        <p className="text-[11px] text-emerald-100/70 mt-0.5">No photos needed for this device — staff verifies at handoff.</p>
+                        <p className="text-xs text-emerald-200 font-semibold flex items-center gap-1.5"><svg className="w-4 h-4 shrink-0 text-emerald-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-14L4 7m8 4v10M4 7v10l8 4" /></svg>Brand new in sealed box</p>
+                        <p className="text-2xs text-emerald-100/70 mt-0.5">No photos needed for this device — staff verifies at handoff.</p>
                       </div>
                     )}
                   </div>
@@ -14746,8 +14746,8 @@ export default function Home() {
                   {cartItems.length > 1
                     ? <>Photos for <span className="text-[#00c853]">{(cartItems.find((it) => cartLineKey(it) === activePhotoKey)?.model) || cartItems[0].model}</span></>
                     : <>Device Photos {condition?.id === "broken" || condition?.id === "fair"
-                        ? <span className="normal-case text-[12px] text-[#00c853]">— recommended for {condition?.id === "broken" ? "broken" : "worn"} devices to lock in your quote</span>
-                        : <span className="normal-case text-[12px]">(optional — up to 3, speeds up payout)</span>}</>}
+                        ? <span className="normal-case text-xs text-[#00c853]">— recommended for {condition?.id === "broken" ? "broken" : "worn"} devices to lock in your quote</span>
+                        : <span className="normal-case text-xs">(optional — up to 3, speeds up payout)</span>}</>}
                 </label>
                 {/* PHOTO CAPTURE — 3-slot grid (Front / Back / Screen On)
                     per Skywalker 2026-05-17 "lets create a nice ui for
@@ -14770,7 +14770,7 @@ export default function Home() {
                         <div key={i} className="relative aspect-square rounded-xl overflow-hidden border border-white/15">
                           <img src={url} alt={`${slot.label} photo`} className="w-full h-full object-cover" />
                           <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent px-2 py-1.5">
-                            <p className="text-[10px] uppercase tracking-wider text-white font-bold">{slot.label}</p>
+                            <p className="text-2xs uppercase tracking-wider text-white font-bold">{slot.label}</p>
                           </div>
                           <button
                             type="button"
@@ -14796,10 +14796,10 @@ export default function Home() {
                           {slot.icon === "back" && (<><rect x="6" y="3" width="12" height="18" rx="2" /><circle cx="12" cy="9" r="1.5" /><circle cx="12" cy="9" r="3" strokeDasharray="2 2" /></>)}
                           {slot.icon === "power" && (<><rect x="6" y="3" width="12" height="18" rx="2" /><path d="M10.5 9.5 V12 M13.5 9.5 V12 M9.5 14 q2.5 2 5 0" strokeLinecap="round" /></>)}
                         </svg>
-                        <p className="text-[10px] uppercase tracking-wider font-bold text-white leading-tight">{slot.label}</p>
-                        <p className="text-[9px] text-[#a8a8a8] mt-0.5 leading-tight">{slot.hint}</p>
+                        <p className="text-2xs uppercase tracking-wider font-bold text-white leading-tight">{slot.label}</p>
+                        <p className="text-2xs text-[#a8a8a8] mt-0.5 leading-tight">{slot.hint}</p>
                         {isNextUp && !uploading && !isLocked && (
-                          <span className="absolute top-1.5 left-1.5 text-[8px] uppercase tracking-wider font-bold text-[#00c853] bg-[#00c853]/15 px-1.5 py-0.5 rounded">Tap</span>
+                          <span className="absolute top-1.5 left-1.5 text-2xs uppercase tracking-wider font-bold text-[#00c853] bg-[#00c853]/15 px-1.5 py-0.5 rounded">Tap</span>
                         )}
                         <input
                           type="file"
@@ -14860,11 +14860,11 @@ export default function Home() {
                   required
                   className="mt-0.5 w-4 h-4 shrink-0 rounded border-white/25 bg-white/5 accent-[#00c853] cursor-pointer"
                 />
-                <span className="text-[#e6e6e6] text-[11px] leading-relaxed">
+                <span className="text-[#e6e6e6] text-2xs leading-relaxed">
                   I confirm I&apos;m 18 or older and the legal owner of this device, with the right to sell it. It isn&apos;t lost or stolen, any balance owed is current, and I understand activation locks (Find My / Google FRP / Samsung account) must be removed before payout. See our <a href="/?page=terms" className="underline hover:text-[#00c853]">terms</a>.
                 </span>
               </label>
-              <p className="text-[#c5c5c5] text-[11px] text-center leading-relaxed">By submitting, you agree that the quoted price is an estimate. Final offer confirmed at inspection based on device condition.</p>
+              <p className="text-[#c5c5c5] text-2xs text-center leading-relaxed">By submitting, you agree that the quoted price is an estimate. Final offer confirmed at inspection based on device condition.</p>
               <button
                 type="submit"
                 data-primary-cta
@@ -14883,7 +14883,7 @@ export default function Home() {
                 free number is the same Twilio line that handles inbound
                 SMS + voice (see /api/twilio/sms-incoming + voice-incoming). */}
             <div className="mt-6 pt-6 border-t border-white/8 text-center">
-              <p className="text-[#888] text-[11px] uppercase tracking-[0.14em] font-semibold mb-2">Need help?</p>
+              <p className="text-[#888] text-2xs uppercase tracking-[0.14em] font-semibold mb-2">Need help?</p>
               <a
                 href="mailto:support@topcashcellular.com"
                 className="inline-flex items-center gap-2 text-[#00c853] hover:text-[#00e676] transition text-base font-bold"
@@ -14893,7 +14893,7 @@ export default function Home() {
                 </svg>
                 support@topcashcellular.com
               </a>
-              <p className="text-[#666] text-[10px] mt-2">
+              <p className="text-[#666] text-2xs mt-2">
                 We reply within ~1 hour · Mon–Sat · Austin, TX
               </p>
             </div>
@@ -14940,7 +14940,7 @@ export default function Home() {
                 if (isWeekend || hour < 9 || hour >= 21) avg = "1–2 hrs";
                 else if (hour >= 12 && hour < 14) avg = "25 min";
                 return (
-                  <div className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#00c853]/[0.1] border border-[#00c853]/30 text-[11px] font-semibold text-[#00c853]">
+                  <div className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#00c853]/[0.1] border border-[#00c853]/30 text-2xs font-semibold text-[#00c853]">
                     <span className="relative flex h-1.5 w-1.5"><span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#00c853] opacity-75"></span><span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-[#00c853]"></span></span>
                     In our queue · avg response {avg}
                   </div>
@@ -14957,8 +14957,8 @@ export default function Home() {
               {submittedDevices && submittedDevices.length > 1 ? (
                 <>
                   <div className="flex items-center justify-between mb-3">
-                    <p className="text-[10px] uppercase tracking-[0.18em] text-[#00c853] font-bold">Quoted · {submittedDevices.length} devices</p>
-                    <p className="text-[10px] uppercase tracking-[0.18em] text-[#888] font-bold">Payout · {payout.label}</p>
+                    <p className="text-2xs uppercase tracking-[0.18em] text-[#00c853] font-bold">Quoted · {submittedDevices.length} devices</p>
+                    <p className="text-2xs uppercase tracking-[0.18em] text-[#888] font-bold">Payout · {payout.label}</p>
                   </div>
                   <div className="divide-y divide-white/10">
                     {submittedDevices.map((d, i) => (
@@ -14969,15 +14969,15 @@ export default function Home() {
                             : <svg className="w-5 h-5 opacity-40 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3" /></svg>}
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="text-white text-[13px] font-bold leading-tight truncate">{d.model}</p>
-                          <p className="text-[#b8b8b8] text-[11px] leading-tight truncate">{[d.storage, d.condition].filter(Boolean).join(" · ")}{d.quantity > 1 ? ` · ×${d.quantity}` : ""}</p>
+                          <p className="text-white text-sm font-bold leading-tight truncate">{d.model}</p>
+                          <p className="text-[#b8b8b8] text-2xs leading-tight truncate">{[d.storage, d.condition].filter(Boolean).join(" · ")}{d.quantity > 1 ? ` · ×${d.quantity}` : ""}</p>
                         </div>
-                        <p className="text-[#00c853] font-extrabold text-[14px] shrink-0">${d.price * d.quantity}</p>
+                        <p className="text-[#00c853] font-extrabold text-sm shrink-0">${d.price * d.quantity}</p>
                       </div>
                     ))}
                   </div>
                   <div className="mt-3 pt-3 border-t border-white/15 flex items-baseline justify-between">
-                    <span className="text-[12px] uppercase tracking-wider text-[#e6e6e6] font-bold">Total payout</span>
+                    <span className="text-xs uppercase tracking-wider text-[#e6e6e6] font-bold">Total payout</span>
                     <span className="text-[#00c853] font-extrabold text-2xl lg:text-3xl">
                       ${submittedDevices.reduce((s, d) => s + d.price * d.quantity, 0)}
                     </span>
@@ -15009,12 +15009,12 @@ export default function Home() {
                     return (
                       <div className="flex items-start justify-between gap-3 lg:gap-4 mb-4">
                         <div className="min-w-0 flex-1">
-                          <p className="text-[10px] uppercase tracking-[0.18em] text-[#00c853] font-bold mb-1">Quoted</p>
-                          <p className="font-extrabold text-[16px] lg:text-[18px] text-white leading-tight break-words">{lbl}</p>
-                          <p className="text-[#d4d4d4] text-[11px] lg:text-xs mt-1 break-words">{sub} · {payout.label}{qty > 1 ? ` · ×${qty}` : ''}</p>
+                          <p className="text-2xs uppercase tracking-[0.18em] text-[#00c853] font-bold mb-1">Quoted</p>
+                          <p className="font-extrabold text-base lg:text-lg text-white leading-tight break-words">{lbl}</p>
+                          <p className="text-[#d4d4d4] text-2xs lg:text-xs mt-1 break-words">{sub} · {payout.label}{qty > 1 ? ` · ×${qty}` : ''}</p>
                         </div>
                         <div className="text-right shrink-0">
-                          <p className="text-[10px] uppercase tracking-[0.18em] text-[#888] font-bold mb-1">Payout</p>
+                          <p className="text-2xs uppercase tracking-[0.18em] text-[#888] font-bold mb-1">Payout</p>
                           {isManualQuote || isPendingQuote
                             ? <p className="text-white font-extrabold text-lg leading-none">Custom quote</p>
                             : <p className="text-[#00c853] font-extrabold text-2xl lg:text-3xl leading-none">${price}</p>
@@ -15043,7 +15043,7 @@ export default function Home() {
             <div className="tcc-card rounded-2xl p-5 mb-6">
               {handoffMethod === "ship" ? (
                 <>
-                  <p className="text-[10px] uppercase tracking-[0.18em] text-[#00c853] font-bold mb-2">Shipping</p>
+                  <p className="text-2xs uppercase tracking-[0.18em] text-[#00c853] font-bold mb-2">Shipping</p>
                   {submittedLabel ? (
                     <>
                       <p className="text-white text-base font-bold mb-1 flex items-center gap-1.5"><svg className="w-5 h-5 shrink-0 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-14L4 7m8 4v10M4 7v10l8 4" /></svg>Your prepaid <FedExMark /> label is ready</p>
@@ -15058,7 +15058,7 @@ export default function Home() {
                             <p className="text-amber-100 text-sm font-bold mb-1">
                               Pack ALL {submittedDevices.length} devices in ONE box
                             </p>
-                            <p className="text-amber-200/90 text-[11px] leading-relaxed">
+                            <p className="text-amber-200/90 text-2xs leading-relaxed">
                               One label covers the entire package — you don&apos;t need {submittedDevices.length} separate boxes or labels. Wrap each device in bubble wrap or clothing, drop them all in a single padded box, tape this label on top. Up to ~15 phones, ~5 tablets, or ~2 laptops fit comfortably in a medium FedEx box.
                             </p>
                           </div>
@@ -15071,15 +15071,15 @@ export default function Home() {
                       {(!submittedDevices || submittedDevices.length <= 1) && (
                         <div className="bg-white/[0.04] border border-white/10 rounded-xl p-3 mb-3 flex items-start gap-2.5">
                           <svg className="w-5 h-5 shrink-0 text-[#00c853] mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-14L4 7m8 4v10M4 7v10l8 4" /></svg>
-                          <p className="text-[#c8c8c8] text-[11px] leading-relaxed flex-1 min-w-0">
+                          <p className="text-[#c8c8c8] text-2xs leading-relaxed flex-1 min-w-0">
                             <span className="text-white font-semibold">Selling more than one device?</span> Quote them all in one order next time and we&apos;ll send a single label — ship everything in one box, one trip. Got more to add to this one? Email <a href="mailto:support@topcashcellular.com" className="text-[#00c853] hover:underline">support@topcashcellular.com</a> before you ship and we&apos;ll combine them.
                           </p>
                         </div>
                       )}
                       <div className="bg-[#00c853]/10 border border-[#00c853]/30 rounded-xl p-3 mb-3">
-                        <p className="text-[10px] uppercase tracking-wider text-[#00c853] font-bold mb-1">Tracking</p>
+                        <p className="text-2xs uppercase tracking-wider text-[#00c853] font-bold mb-1">Tracking</p>
                         <p className="text-white font-mono font-bold text-sm break-all">{submittedLabel.tracking}</p>
-                        <p className="text-[11px] text-[#a8a8a8] mt-0.5">{submittedLabel.service.replace(/_/g, " ")}</p>
+                        <p className="text-2xs text-[#a8a8a8] mt-0.5">{submittedLabel.service.replace(/_/g, " ")}</p>
                       </div>
                       <a
                         href={submittedLabel.url}
@@ -15090,14 +15090,14 @@ export default function Home() {
                         Download label PDF
                         <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path strokeLinecap="round" strokeLinejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
                       </a>
-                      <p className="text-[10px] text-[#888] mt-2 text-center">Also sent to {email || "your inbox"}</p>
+                      <p className="text-2xs text-[#888] mt-2 text-center">Also sent to {email || "your inbox"}</p>
                     </>
                   ) : submittedLabelError?.kind === "ADDRESS_INVALID" ? (
                     <>
                       <p className="text-white text-base font-bold mb-1 flex items-center gap-1.5"><svg className="w-5 h-5 shrink-0 text-amber-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>We couldn&apos;t print your label yet</p>
                       <p className="text-[#bdbdbd] text-xs leading-relaxed mb-3">{submittedLabelError.hint}</p>
                       <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 mb-3">
-                        <p className="text-[10px] uppercase tracking-wider text-amber-300 font-bold mb-1">Address you entered</p>
+                        <p className="text-2xs uppercase tracking-wider text-amber-300 font-bold mb-1">Address you entered</p>
                         <p className="text-white text-xs leading-snug">{shipStreet}{shipUnit ? `, ${shipUnit}` : ""}<br/>{shipCity}, {shipState} {shipZip}</p>
                       </div>
                       <a
@@ -15119,18 +15119,18 @@ export default function Home() {
                     </>
                   )}
                   {(shipStreet || shipCity) && (
-                    <p className="text-[#888] text-[11px] leading-snug mt-3">Ship from: {shipStreet}{shipUnit ? `, ${shipUnit}` : ""}, {shipCity}, {shipState} {shipZip}</p>
+                    <p className="text-[#888] text-2xs leading-snug mt-3">Ship from: {shipStreet}{shipUnit ? `, ${shipUnit}` : ""}, {shipCity}, {shipState} {shipZip}</p>
                   )}
                 </>
               ) : handoffMethod === "local" ? (
                 <>
-                  <p className="text-[10px] uppercase tracking-[0.18em] text-[#00c853] font-bold mb-2">Local Meetup</p>
+                  <p className="text-2xs uppercase tracking-[0.18em] text-[#00c853] font-bold mb-2">Local Meetup</p>
                   <p className="text-white text-base font-bold mb-1">We&apos;ll set up the meetup</p>
                   <p className="text-[#bdbdbd] text-xs leading-relaxed">Expect a text or email within the hour to coordinate a time and a public spot in Austin you&apos;re comfortable with (coffee shop, parking lot, your office, etc).</p>
                 </>
               ) : (
                 <>
-                  <p className="text-[10px] uppercase tracking-[0.18em] text-[#00c853] font-bold mb-2">Next Steps</p>
+                  <p className="text-2xs uppercase tracking-[0.18em] text-[#00c853] font-bold mb-2">Next Steps</p>
                   <p className="text-white text-base font-bold mb-1">We&apos;ll reach out shortly</p>
                   <p className="text-[#bdbdbd] text-xs leading-relaxed">Expect a text or email within the hour to set up the handoff.</p>
                 </>
@@ -15153,7 +15153,7 @@ export default function Home() {
                 border: "1px solid rgba(0,200,83,0.45)",
                 boxShadow: "inset 0 1px 0 rgba(255,255,255,0.08)",
               }}>
-                <p className="text-[10px] uppercase tracking-[0.18em] text-[#00c853] font-bold mb-2">Your offer page</p>
+                <p className="text-2xs uppercase tracking-[0.18em] text-[#00c853] font-bold mb-2">Your offer page</p>
                 <p className="text-white text-lg font-extrabold mb-1 flex items-center justify-center gap-1.5"><svg className="w-5 h-5 shrink-0 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>Offer #{formatOfferNumber(submittedLeadId)}</p>
                 <p className="text-[#dcdcdc] text-xs leading-relaxed mb-4 max-w-md mx-auto">
                   {handoffMethod === "ship"
@@ -15170,10 +15170,10 @@ export default function Home() {
                     <><svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>Open my offer page →</>
                   )}
                 </a>
-                <p className="text-[10px] text-[#888] mt-3">
+                <p className="text-2xs text-[#888] mt-3">
                   Bookmark this — same link is in the email we just sent.
                 </p>
-                <div className="mt-4 pt-4 border-t border-white/10 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-[11px]">
+                <div className="mt-4 pt-4 border-t border-white/10 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-2xs">
                   <a href="/account" className="text-[#dcdcdc] hover:text-white">All my trades</a>
                   <span className="text-[#666]">·</span>
                   <a href="/faq" target="_blank" className="text-[#dcdcdc] hover:text-white inline-flex items-center gap-1"><svg className="w-3.5 h-3.5 shrink-0 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>FAQ</a>
@@ -15187,7 +15187,7 @@ export default function Home() {
               // path. Should only fire when MC was down at submit time.
               (phone || email) && (
                 <div className="tcc-card rounded-2xl p-5 mb-6">
-                  <p className="text-[10px] uppercase tracking-[0.18em] text-[#00c853] font-bold mb-2">Find my trade</p>
+                  <p className="text-2xs uppercase tracking-[0.18em] text-[#00c853] font-bold mb-2">Find my trade</p>
                   <p className="text-[#bdbdbd] text-xs leading-relaxed mb-3">
                     Look up your trade by phone or email anytime.
                   </p>
@@ -15250,29 +15250,29 @@ export default function Home() {
             <div className="max-w-lg md:max-w-3xl lg:max-w-3xl mx-auto px-4">
               <details className="group bg-white/5 border border-white/10 rounded-2xl overflow-hidden hover:border-[#00c853]/30 transition reveal">
                 <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden px-4 py-3 flex items-center gap-3">
-                  <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#00c853] shrink-0">The math</span>
-                  <span className="flex-1 text-white text-[13px] sm:text-sm font-bold leading-tight">Why cash beats carrier trade-in</span>
+                  <span className="text-2xs font-bold uppercase tracking-[0.18em] text-[#00c853] shrink-0">The math</span>
+                  <span className="flex-1 text-white text-sm sm:text-sm font-bold leading-tight">Why cash beats carrier trade-in</span>
                   <svg className="w-4 h-4 text-[#00c853] flex-shrink-0 group-open:rotate-180 transition-transform duration-[270ms]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M19 9l-7 7-7-7" /></svg>
                 </summary>
                 <div className="px-4 pb-4 pt-1 border-t border-white/[0.06] grid grid-cols-1 md:grid-cols-2 gap-2.5">
                   <div className="bg-[#ff5566]/[0.06] border border-[#ff5566]/20 rounded-xl p-3">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#ff8088] mb-0.5">Carrier Trade-In</p>
+                    <p className="text-2xs font-bold uppercase tracking-wider text-[#ff8088] mb-0.5">Carrier Trade-In</p>
                     <p className="text-white text-base font-bold mb-1.5">36-Month Drip</p>
-                    <ul className="text-[#e6e6e6] text-[12px] leading-snug space-y-0.5 list-disc list-inside">
+                    <ul className="text-[#e6e6e6] text-xs leading-snug space-y-0.5 list-disc list-inside">
                       <li>High on paper, paid over 3 years</li>
                       <li>Locked to that carrier</li>
                     </ul>
                   </div>
                   <div className="bg-[#00c853]/[0.10] border border-[#00c853]/35 rounded-xl p-3">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#00c853] mb-0.5">Top Cash</p>
+                    <p className="text-2xs font-bold uppercase tracking-wider text-[#00c853] mb-0.5">Top Cash</p>
                     <p className="text-[#00c853] text-base font-bold mb-1.5">Instant Cash</p>
-                    <ul className="text-white text-[12px] leading-snug space-y-0.5 list-disc list-inside">
+                    <ul className="text-white text-xs leading-snug space-y-0.5 list-disc list-inside">
                       <li>Fair, competitive pricing</li>
                       <li>{handoffMethod === "local" ? "Cash on the spot" : "Same-day after inspect"}</li>
                     </ul>
                   </div>
                 </div>
-                <p className="text-[#e6e6e6] text-[11px] text-center px-4 pb-3">Compare anywhere · we&apos;ll match or beat ({NO_PRICE_MATCH} not included).</p>
+                <p className="text-[#e6e6e6] text-2xs text-center px-4 pb-3">Compare anywhere · we&apos;ll match or beat ({NO_PRICE_MATCH} not included).</p>
               </details>
             </div>
           </section>
@@ -15323,7 +15323,7 @@ export default function Home() {
                   <div key={p.title} className="rounded-2xl p-5 border bg-white/5 border-white/10">
                     <div className="flex items-center justify-between gap-2 mb-1.5">
                       <p className="text-white text-sm font-bold">{p.title}</p>
-                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#00c853]/15 text-[#00c853] whitespace-nowrap">{p.time}</span>
+                      <span className="text-2xs font-semibold px-2 py-0.5 rounded-full bg-[#00c853]/15 text-[#00c853] whitespace-nowrap">{p.time}</span>
                     </div>
                     <p className="text-[#e6e6e6] text-xs leading-snug">{p.desc}</p>
                   </div>
@@ -15365,8 +15365,8 @@ export default function Home() {
                     className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-white/[0.05] hover:bg-[#00c853]/[0.12] border border-white/10 hover:border-[#00c853]/45 transition cursor-pointer tap-press"
                   >
                     <svg className="w-4 h-4 shrink-0 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
-                    <span className="text-[12px] text-white">10+ devices?</span>
-                    <span className="text-[12px] text-[#00c853] font-bold whitespace-nowrap">Bulk trade-in →</span>
+                    <span className="text-xs text-white">10+ devices?</span>
+                    <span className="text-xs text-[#00c853] font-bold whitespace-nowrap">Bulk trade-in →</span>
                   </button>
                 </div>
               </div>
@@ -15398,7 +15398,7 @@ export default function Home() {
                     <span className="text-white text-xs font-semibold">{pill.label}</span>
                     {/* Mobile tap cue — desktop reveals on hover, no cue needed. */}
                     <svg className={`w-3 h-3 text-[#00c853] shrink-0 transition-transform duration-[180ms] lg:hidden ${open ? "rotate-180" : ""}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" /></svg>
-                    <span className={`absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-52 max-w-[70vw] z-20 bg-[#0f0f0f] border border-[#00c853]/30 rounded-xl px-3 py-2 text-[11px] leading-snug font-medium text-[#e6e6e6] shadow-xl pointer-events-none transition-all duration-[180ms] ${open ? "opacity-100 visible translate-y-0" : "opacity-0 invisible translate-y-1"} lg:opacity-0 lg:invisible lg:translate-y-1 lg:group-hover:opacity-100 lg:group-hover:visible lg:group-hover:translate-y-0`}>
+                    <span className={`absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-52 max-w-[70vw] z-20 bg-[#0f0f0f] border border-[#00c853]/30 rounded-xl px-3 py-2 text-2xs leading-snug font-medium text-[#e6e6e6] shadow-xl pointer-events-none transition-all duration-[180ms] ${open ? "opacity-100 visible translate-y-0" : "opacity-0 invisible translate-y-1"} lg:opacity-0 lg:invisible lg:translate-y-1 lg:group-hover:opacity-100 lg:group-hover:visible lg:group-hover:translate-y-0`}>
                       {pill.detail}
                     </span>
                   </button>
@@ -15472,7 +15472,7 @@ export default function Home() {
               <h2 className="text-xl font-bold mb-4">Stop the sketchy meetup</h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-8">
                 <div className="bg-red-500/[0.05] border border-red-500/25 rounded-2xl p-5">
-                  <p className="text-[10px] uppercase tracking-[0.18em] text-red-300 font-bold mb-3 flex items-center gap-2">
+                  <p className="text-2xs uppercase tracking-[0.18em] text-red-300 font-bold mb-3 flex items-center gap-2">
                     <svg className="w-4 h-4 shrink-0 text-red-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg> The OfferUp way
                   </p>
                   <ul className="space-y-2 text-sm text-[#dcdcdc]">
@@ -15483,7 +15483,7 @@ export default function Home() {
                   </ul>
                 </div>
                 <div className="bg-[#00c853]/[0.06] border border-[#00c853]/35 rounded-2xl p-5">
-                  <p className="text-[10px] uppercase tracking-[0.18em] text-[#00c853] font-bold mb-3 flex items-center gap-2">
+                  <p className="text-2xs uppercase tracking-[0.18em] text-[#00c853] font-bold mb-3 flex items-center gap-2">
                     <svg className="w-4 h-4 shrink-0 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg> The Top Cash way
                   </p>
                   <ul className="space-y-2 text-sm text-[#dcdcdc]">
@@ -15867,7 +15867,7 @@ export default function Home() {
             <p className="nl-err hidden text-xs text-[#ff6b6b] mt-2 max-w-sm mx-auto" role="status" aria-live="polite"></p>
             <div className="nl-ok hidden bg-[#00c853]/10 border border-[#00c853]/30 rounded-xl px-4 py-3 max-w-sm mx-auto">
               <p className="text-[#00c853] text-sm font-bold">You're on the list. Check your inbox.</p>
-              <p className="text-[#9a9a9a] text-[11px] mt-1">If it isn't there in a minute, peek in spam — first emails from new senders sometimes land there.</p>
+              <p className="text-[#9a9a9a] text-2xs mt-1">If it isn't there in a minute, peek in spam — first emails from new senders sometimes land there.</p>
             </div>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-3 gap-6 mb-6">
@@ -15923,30 +15923,30 @@ export default function Home() {
               className="w-full flex items-center justify-center gap-2 sm:gap-3 flex-wrap text-center bg-white/[0.04] hover:bg-[#00c853]/[0.08] border border-white/10 hover:border-[#00c853]/35 rounded-full px-4 py-2.5 transition cursor-pointer tap-press"
             >
               <svg className="w-4 h-4 shrink-0 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
-              <span className="text-[12px] text-[#cfcfcf]">10+ devices? Office, school, or fleet refresh?</span>
-              <span className="text-[12px] text-[#00c853] font-bold whitespace-nowrap">Get a bulk quote →</span>
+              <span className="text-xs text-[#cfcfcf]">10+ devices? Office, school, or fleet refresh?</span>
+              <span className="text-xs text-[#00c853] font-bold whitespace-nowrap">Get a bulk quote →</span>
             </button>
           </div>
 
           <div className="border-t border-[#00c853]/15 pt-6 mb-6 text-center">
-            <p className="text-[10px] uppercase tracking-[0.18em] text-[#00c853] font-bold mb-2">Customer Service</p>
+            <p className="text-2xs uppercase tracking-[0.18em] text-[#00c853] font-bold mb-2">Customer Service</p>
             <a href={EMAIL_HREF} className="inline-flex items-center gap-2 text-sm text-white hover:text-[#00c853] transition font-semibold bg-white/[0.12] border border-white/10 rounded-full px-4 py-2">
               <svg className="w-4 h-4 shrink-0 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
               support@topcashcellular.com
             </a>
-            <p className="text-[11px] text-[#9a9a9a] mt-2">We usually reply within 1 business hour · Mon–Sat 8 AM–8 PM CT · next business day after hours</p>
+            <p className="text-2xs text-[#9a9a9a] mt-2">We usually reply within 1 business hour · Mon–Sat 8 AM–8 PM CT · next business day after hours</p>
           </div>
           <div className="border-t border-[#00c853]/15 pt-6 text-center">
-            <p className="text-[11px] text-[#cfcfcf]/70 mb-3">© 2026 {BRAND}</p>
+            <p className="text-2xs text-[#cfcfcf]/70 mb-3">© 2026 {BRAND}</p>
             <div className="flex items-center justify-center gap-4 flex-wrap">
-              <a href="https://atxgadgetfix.com" target="_blank" rel="noopener noreferrer" className="text-[11px] text-[#cfcfcf] hover:text-[#00c853] transition">
+              <a href="https://atxgadgetfix.com" target="_blank" rel="noopener noreferrer" className="text-2xs text-[#cfcfcf] hover:text-[#00c853] transition">
                 Need a repair? ATX Gadget Fix →
               </a>
-              <span className="text-[#cfcfcf]/30 text-[10px]">·</span>
+              <span className="text-[#cfcfcf]/30 text-2xs">·</span>
               {/* Staff sign-in — discreet link to the leads dashboard. The
                   /admin route is gated by Google OAuth, so customers who
                   click this just see a "sign in" prompt. */}
-              <a href="/admin" className="text-[11px] text-[#cfcfcf]/50 hover:text-[#00c853] transition">
+              <a href="/admin" className="text-2xs text-[#cfcfcf]/50 hover:text-[#00c853] transition">
                 Staff
               </a>
             </div>
@@ -16019,7 +16019,7 @@ export default function Home() {
                   {chatMode === "chat" ? (
                     <div className="leading-tight">
                       <p className="text-white font-semibold text-sm">Theot</p>
-                      <p className="text-white/80 text-[11px] flex items-center gap-1"><span className="inline-block w-1.5 h-1.5 rounded-full bg-white" />Top Cash team · online</p>
+                      <p className="text-white/80 text-2xs flex items-center gap-1"><span className="inline-block w-1.5 h-1.5 rounded-full bg-white" />Top Cash team · online</p>
                     </div>
                   ) : (
                     <p className="text-white font-semibold text-sm">Top Cash Cellular</p>
@@ -16172,7 +16172,7 @@ export default function Home() {
               {/* HEADER */}
               <div className="px-6 py-5 short:py-3 flat:py-2 border-b border-white/10 flex items-start justify-between gap-4">
                 <div className="min-w-0">
-                  <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#00c853]">Your Offer</p>
+                  <p className="text-2xs font-extrabold uppercase tracking-[0.18em] text-[#00c853]">Your Offer</p>
                   <h2 className="text-white text-2xl font-extrabold leading-tight mt-0.5">{itemCount === 0 ? "Empty" : `${itemCount} ${itemCount === 1 ? "device" : "devices"}`}</h2>
                 </div>
                 <button onClick={() => closeCart()} aria-label="Close cart" className="w-9 h-9 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center cursor-pointer tap-press shrink-0">
@@ -16192,7 +16192,7 @@ export default function Home() {
                   away and shaves a click off the checkout flow. */}
               {cartItems.length > 0 && handoffMethod === null && (
                 <div id="handoff-picker" className={`mx-6 mt-4 rounded-2xl bg-white/[0.04] border p-3 transition ${handoffNudge ? "handoff-nudge border-[#00c853]" : "border-white/12"}`}>
-                  <p className="text-white text-[12px] font-extrabold mb-2 flex items-center gap-1.5">
+                  <p className="text-white text-xs font-extrabold mb-2 flex items-center gap-1.5">
                     <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#00c853] animate-pulse"></span>
                     {handoffNudge ? "Pick one to continue 👇" : "How are you handing off?"}
                   </p>
@@ -16202,16 +16202,16 @@ export default function Home() {
                       onClick={() => chooseHandoff("ship")}
                       className="flex flex-col items-start gap-0.5 p-2.5 rounded-xl border border-white/10 bg-white/[0.03] hover:bg-white/[0.07] cursor-pointer text-left tap-press transition"
                     >
-                      <span className="text-white text-[12px] font-extrabold">Ship It</span>
-                      <span className="text-[#bdbdbd] text-[10px]">Free prepaid label</span>
+                      <span className="text-white text-xs font-extrabold">Ship It</span>
+                      <span className="text-[#bdbdbd] text-2xs">Free prepaid label</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => chooseHandoff("local")}
                       className="flex flex-col items-start gap-0.5 p-2.5 rounded-xl border border-[#00c853]/35 bg-[#00c853]/[0.08] hover:bg-[#00c853]/[0.14] cursor-pointer text-left tap-press transition"
                     >
-                      <span className="text-white text-[12px] font-extrabold">Local Meetup</span>
-                      <span className="text-[#bdbdbd] text-[10px]">We come to you</span>
+                      <span className="text-white text-xs font-extrabold">Local Meetup</span>
+                      <span className="text-[#bdbdbd] text-2xs">We come to you</span>
                     </button>
                   </div>
                 </div>
@@ -16225,7 +16225,7 @@ export default function Home() {
                   href="/bulk"
                   className="block mx-6 mt-4 rounded-2xl bg-[#00c853]/15 border border-[#00c853]/40 px-4 py-3 transition hover:bg-[#00c853]/22"
                 >
-                  <p className="text-[#00c853] text-[10px] font-extrabold uppercase tracking-[0.18em]">Looks like a bulk sell</p>
+                  <p className="text-[#00c853] text-2xs font-extrabold uppercase tracking-[0.18em]">Looks like a bulk sell</p>
                   <p className="text-white text-sm font-extrabold leading-tight mt-1">{itemCount} devices in your offer — consider our bulk program</p>
                   <p className="text-[#e6e6e6] text-xs mt-1 leading-snug">Higher volume can mean expedited processing and a dedicated rep. Tap to explore →</p>
                 </a>
@@ -16254,8 +16254,8 @@ export default function Home() {
                       const tier = lineCount <= 1 ? "lg" : lineCount <= 3 ? "md" : "sm";
                       const pad   = tier === "lg" ? "p-4"   : tier === "md" ? "p-3"   : "p-2.5";
                       const imgW  = tier === "lg" ? "w-14 h-14" : tier === "md" ? "w-12 h-12" : "w-10 h-10";
-                      const titleSz = tier === "lg" ? "text-[15px]" : tier === "md" ? "text-[14px]" : "text-[13px]";
-                      const subSz   = tier === "lg" ? "text-[12px]" : "text-[11px]";
+                      const titleSz = tier === "lg" ? "text-base" : tier === "md" ? "text-sm" : "text-sm";
+                      const subSz   = tier === "lg" ? "text-xs" : "text-2xs";
                       const priceSz = tier === "lg" ? "text-xl"  : tier === "md" ? "text-lg" : "text-base";
                       const qtyBtn  = "w-9 h-9 text-base lg:w-7 lg:h-7 lg:text-sm";
                       const lookupImage = (modelId: string): string | undefined => {
@@ -16353,7 +16353,7 @@ export default function Home() {
 
                       const groupHeader = (label: string, count: number, kind: "local" | "ship") => (
                         <div className="flex items-center gap-2 pt-1">
-                          <span className={`inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.15em] px-2 py-0.5 rounded-full border ${
+                          <span className={`inline-flex items-center gap-1.5 text-2xs font-extrabold uppercase tracking-[0.15em] px-2 py-0.5 rounded-full border ${
                             kind === "local"
                               ? "bg-[#00c853]/15 border-[#00c853]/45 text-[#7be8a8]"
                               : "bg-[#4fc3f7]/12 border-[#4fc3f7]/40 text-[#9fd9fb]"
@@ -16399,8 +16399,8 @@ export default function Home() {
                 <div className="tcc-cart-footer border-t border-white/10 px-6 py-3 flat:pt-2 flat:flex flat:items-center flat:gap-5 bg-[rgba(40,40,46,0.98)]">
                   <div className="flex items-center justify-between mb-2.5 flat:mb-0 flat:shrink-0">
                     <div>
-                      <p className="text-[#b8b8b8] text-[10px] font-bold uppercase tracking-wider">Total payout</p>
-                      <p className="text-[#00c853] font-extrabold text-[28px] leading-none mt-0.5">${total}</p>
+                      <p className="text-[#b8b8b8] text-2xs font-bold uppercase tracking-wider">Total payout</p>
+                      <p className="text-[#00c853] font-extrabold text-3xl leading-none mt-0.5">${total}</p>
                     </div>
                     {/* Trailing perk matches the chosen handoff — "Free shipping"
                         was showing on local-meetup carts where it's meaningless. */}
@@ -16446,7 +16446,7 @@ export default function Home() {
                       mirror the chosen handoff method; the null/default
                       case keeps the local copy since that's what the
                       hero copy upstream promises by default. */}
-                  <div className="mt-2 flex flat:hidden flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-[#9a9a9a] text-[10px] font-semibold leading-tight">
+                  <div className="mt-2 flex flat:hidden flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-[#9a9a9a] text-2xs font-semibold leading-tight">
                     {handoffMethod === "ship" ? (
                       <><span>Same-day after inspect</span><span className="text-white/20">·</span><span>Insured + tracked</span></>
                     ) : (
@@ -16469,7 +16469,7 @@ export default function Home() {
       {cookieConsent === null && (
         <div className="fixed bottom-0 left-0 right-0 z-50 bg-[#111]/95 backdrop-blur-sm border-t border-white/10 px-3 pt-2 consent-bar-ios animate-[fadeIn_0.27s_ease-out]">
           <div className="max-w-lg md:max-w-3xl lg:max-w-7xl mx-auto flex flex-wrap items-center gap-x-3 gap-y-2">
-            <p className="text-white/80 text-[11px] flex-1 min-w-[180px]">
+            <p className="text-white/80 text-2xs flex-1 min-w-[180px]">
               {/* One-liner on phones — the full sentence wrapped to 3-4 lines and
                   ate a big slice of the first mobile screen ad visitors land on. */}
               <span className="sm:hidden">Essential cookies run the site; analytics only with your OK.{" "}</span>
@@ -16484,7 +16484,7 @@ export default function Home() {
                   const w = window as unknown as { gtag?: (...a: unknown[]) => void };
                   w.gtag?.("consent", "update", { ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied", analytics_storage: "denied" });
                 }}
-                className="border border-white/25 text-white px-3 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer hover:bg-white/10 transition whitespace-nowrap"
+                className="border border-white/25 text-white px-3 py-1.5 rounded-lg text-2xs font-semibold cursor-pointer hover:bg-white/10 transition whitespace-nowrap"
               >
                 Decline
               </button>
@@ -16496,7 +16496,7 @@ export default function Home() {
                   w.gtag?.("consent", "update", { ad_storage: "granted", ad_user_data: "granted", ad_personalization: "granted", analytics_storage: "granted" });
                   w.tccLoadClarity?.();
                 }}
-                className="bg-[#00c853] text-[#0a0a0a] px-3 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer hover:bg-[#00e676] transition whitespace-nowrap"
+                className="bg-[#00c853] text-[#0a0a0a] px-3 py-1.5 rounded-lg text-2xs font-semibold cursor-pointer hover:bg-[#00e676] transition whitespace-nowrap"
               >
                 Accept
               </button>

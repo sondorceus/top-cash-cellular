@@ -448,7 +448,7 @@ export default function AccountPage() {
             Continue with Google
           </button>
 
-          <p className="text-[11px] text-[#888] text-center mt-4">
+          <p className="text-2xs text-[#888] text-center mt-4">
             New customer? <a href="/" className="text-[#00c853] hover:underline">Get a quote</a> to start your first trade.
           </p>
         </div>
@@ -525,7 +525,7 @@ export default function AccountPage() {
                   <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d={t.icon} /></svg>
                   <span>{t.label}</span>
                   {t.count !== undefined && t.count > 0 && (
-                    <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded ${active ? "bg-[#00c853]/20 text-[#00c853]" : "bg-white/[0.08] text-[#888]"}`}>{t.count}</span>
+                    <span className={`text-2xs font-bold px-1.5 py-0.5 rounded ${active ? "bg-[#00c853]/20 text-[#00c853]" : "bg-white/[0.08] text-[#888]"}`}>{t.count}</span>
                   )}
                 </button>
               );
@@ -556,12 +556,12 @@ export default function AccountPage() {
 
             <div className="bg-white/5 border border-white/10 rounded-2xl p-5">
               <div className="flex items-center justify-between mb-3">
-                <p className="text-[10px] uppercase tracking-[0.18em] text-[#00c853] font-bold">Account info</p>
+                <p className="text-2xs uppercase tracking-[0.18em] text-[#00c853] font-bold">Account info</p>
                 {!editing && (
                   <button
                     type="button"
                     onClick={startEdit}
-                    className="text-[11px] font-semibold text-[#00c853] hover:text-[#00e676] px-2.5 py-1 rounded-lg bg-[#00c853]/10 border border-[#00c853]/30 transition cursor-pointer inline-flex items-center gap-1"
+                    className="text-2xs font-semibold text-[#00c853] hover:text-[#00e676] px-2.5 py-1 rounded-lg bg-[#00c853]/10 border border-[#00c853]/30 transition cursor-pointer inline-flex items-center gap-1"
                   >
                     <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg> Edit
                   </button>
@@ -575,7 +575,7 @@ export default function AccountPage() {
               {editing ? (
                 <div className="space-y-3">
                   <div>
-                    <label className="text-[10px] uppercase tracking-wider text-[#888] font-bold mb-1 block">Name</label>
+                    <label className="text-2xs uppercase tracking-wider text-[#888] font-bold mb-1 block">Name</label>
                     <input
                       type="text"
                       value={editName}
@@ -586,7 +586,7 @@ export default function AccountPage() {
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] uppercase tracking-wider text-[#888] font-bold mb-1 block">Phone</label>
+                    <label className="text-2xs uppercase tracking-wider text-[#888] font-bold mb-1 block">Phone</label>
                     <input
                       type="tel"
                       value={editPhone}
@@ -603,17 +603,17 @@ export default function AccountPage() {
                       placeholder="(512) 555-0000"
                       className="w-full px-3 py-2.5 bg-black/40 border border-white/15 rounded-lg text-sm text-white placeholder:text-[#888] focus:outline-none focus:border-[#00c853]"
                     />
-                    <p className="text-[10px] text-[#888] mt-1">Pre-fills your next trade so you don&apos;t re-type it.</p>
+                    <p className="text-2xs text-[#888] mt-1">Pre-fills your next trade so you don&apos;t re-type it.</p>
                   </div>
                   <div>
-                    <label className="text-[10px] uppercase tracking-wider text-[#888] font-bold mb-1 block">Email</label>
+                    <label className="text-2xs uppercase tracking-wider text-[#888] font-bold mb-1 block">Email</label>
                     <input
                       type="email"
                       value={data.email || ""}
                       disabled
                       className="w-full px-3 py-2.5 bg-white/[0.03] border border-white/10 rounded-lg text-sm text-[#888] cursor-not-allowed"
                     />
-                    <p className="text-[10px] text-[#888] mt-1">Email is your account ID — to change it, email support.</p>
+                    <p className="text-2xs text-[#888] mt-1">Email is your account ID — to change it, email support.</p>
                   </div>
                   {profileError && <p className="text-[#ff5566] text-xs font-semibold">{profileError}</p>}
                   <div className="flex gap-2">
@@ -639,19 +639,19 @@ export default function AccountPage() {
                 <>
                   <div className="space-y-3 text-sm">
                     <div>
-                      <p className="text-[10px] uppercase tracking-wider text-[#888] font-bold mb-0.5">Name</p>
+                      <p className="text-2xs uppercase tracking-wider text-[#888] font-bold mb-0.5">Name</p>
                       <p className="text-white">{data.name || <span className="text-[#888] italic">Not set — tap Edit to add</span>}</p>
                     </div>
                     <div>
-                      <p className="text-[10px] uppercase tracking-wider text-[#888] font-bold mb-0.5">Phone</p>
+                      <p className="text-2xs uppercase tracking-wider text-[#888] font-bold mb-0.5">Phone</p>
                       <p className="text-white">{data.phone || <span className="text-[#888] italic">Not set — tap Edit to add</span>}</p>
                     </div>
                     <div>
-                      <p className="text-[10px] uppercase tracking-wider text-[#888] font-bold mb-0.5">Email</p>
+                      <p className="text-2xs uppercase tracking-wider text-[#888] font-bold mb-0.5">Email</p>
                       <p className="text-white">{data.email}</p>
                     </div>
                     <div>
-                      <p className="text-[10px] uppercase tracking-wider text-[#888] font-bold mb-0.5">Sign-in method</p>
+                      <p className="text-2xs uppercase tracking-wider text-[#888] font-bold mb-0.5">Sign-in method</p>
                       {data.via === "google" ? (
                         <p className="text-white flex items-center gap-2">
                           <svg className="w-4 h-4" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8c-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4C12.955 4 4 12.955 4 24s8.955 20 20 20s20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"/><path fill="#FF3D00" d="M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4C16.318 4 9.656 8.337 6.306 14.691z"/><path fill="#4CAF50" d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238A11.91 11.91 0 0 1 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"/><path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303a12.04 12.04 0 0 1-4.087 5.571l.003-.002l6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"/></svg>
@@ -668,15 +668,15 @@ export default function AccountPage() {
 
             <div className="grid grid-cols-3 gap-3">
               <div className="bg-white/5 border border-white/10 rounded-2xl p-4">
-                <p className="text-[10px] text-[#888] uppercase tracking-wider font-bold mb-1">Trades</p>
+                <p className="text-2xs text-[#888] uppercase tracking-wider font-bold mb-1">Trades</p>
                 <p className="text-2xl font-extrabold">{data.tradesUnavailable ? "—" : summary.total}</p>
               </div>
               <div className="bg-white/5 border border-white/10 rounded-2xl p-4">
-                <p className="text-[10px] text-[#888] uppercase tracking-wider font-bold mb-1">Paid out</p>
+                <p className="text-2xs text-[#888] uppercase tracking-wider font-bold mb-1">Paid out</p>
                 <p className="text-2xl font-extrabold text-[#00c853]">{data.tradesUnavailable ? "—" : `$${summary.paid.toLocaleString()}`}</p>
               </div>
               <div className="bg-white/5 border border-white/10 rounded-2xl p-4">
-                <p className="text-[10px] text-[#888] uppercase tracking-wider font-bold mb-1">Open</p>
+                <p className="text-2xs text-[#888] uppercase tracking-wider font-bold mb-1">Open</p>
                 <p className="text-2xl font-extrabold">{data.tradesUnavailable ? "—" : summary.openCount}</p>
               </div>
             </div>
@@ -705,11 +705,11 @@ export default function AccountPage() {
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-bold">{a.street}{a.unit ? `, ${a.unit}` : ""}</p>
-                        <p className="text-[12px] text-[#bdbdbd] mt-0.5">{a.city}, {a.state} {a.zip}</p>
-                        <p className="text-[10px] text-[#888] mt-1.5">Last used {timeAgo(a.lastUsed)} · {a.tradeCount} {a.tradeCount === 1 ? "trade" : "trades"}</p>
+                        <p className="text-xs text-[#bdbdbd] mt-0.5">{a.city}, {a.state} {a.zip}</p>
+                        <p className="text-2xs text-[#888] mt-1.5">Last used {timeAgo(a.lastUsed)} · {a.tradeCount} {a.tradeCount === 1 ? "trade" : "trades"}</p>
                       </div>
                       {i === 0 && (
-                        <span className="px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-[#00c853]/15 text-[#00c853] border border-[#00c853]/40 shrink-0">Most recent</span>
+                        <span className="px-2 py-0.5 rounded text-2xs font-bold uppercase tracking-wider bg-[#00c853]/15 text-[#00c853] border border-[#00c853]/40 shrink-0">Most recent</span>
                       )}
                     </div>
                   </div>
@@ -734,8 +734,8 @@ export default function AccountPage() {
               <div className="space-y-4">
                 {/* Share-link card — matches the Account Info card style. */}
                 <div className="bg-white/5 border border-white/10 rounded-2xl p-5">
-                  <p className="text-[10px] uppercase tracking-[0.18em] text-[#00c853] font-bold mb-3">Your referral link</p>
-                  <p className="text-[13px] text-[#bdbdbd] leading-snug mb-3">
+                  <p className="text-2xs uppercase tracking-[0.18em] text-[#00c853] font-bold mb-3">Your referral link</p>
+                  <p className="text-sm text-[#bdbdbd] leading-snug mb-3">
                     Share this link with a friend. They get <span className="text-[#00c853] font-bold">$10 added</span> to
                     their first offer — and once their trade completes, <span className="text-[#00c853] font-bold">you earn $10</span>.
                   </p>
@@ -759,7 +759,7 @@ export default function AccountPage() {
                       {referralCopied ? "Copied!" : "Copy"}
                     </button>
                   </div>
-                  <p className="text-[10px] text-[#888] mt-2">
+                  <p className="text-2xs text-[#888] mt-2">
                     Referral code: <span className="text-[#bdbdbd] font-mono font-bold">{referral.code}</span>
                   </p>
                 </div>
@@ -767,16 +767,16 @@ export default function AccountPage() {
                 {/* Two stat tiles — dollars earned + friends referred. */}
                 <div className="grid grid-cols-2 gap-3">
                   <div className="bg-white/5 border border-white/10 rounded-2xl p-4">
-                    <p className="text-[10px] text-[#888] uppercase tracking-wider font-bold mb-1">Earned</p>
+                    <p className="text-2xs text-[#888] uppercase tracking-wider font-bold mb-1">Earned</p>
                     <p className="text-2xl font-extrabold text-[#00c853]">${(referral.earned || 0).toLocaleString()}</p>
                   </div>
                   <div className="bg-white/5 border border-white/10 rounded-2xl p-4">
-                    <p className="text-[10px] text-[#888] uppercase tracking-wider font-bold mb-1">Friends referred</p>
+                    <p className="text-2xs text-[#888] uppercase tracking-wider font-bold mb-1">Friends referred</p>
                     <p className="text-2xl font-extrabold">{referral.referralCount || 0}</p>
                   </div>
                 </div>
 
-                <p className="text-[11px] text-[#888] leading-snug">
+                <p className="text-2xs text-[#888] leading-snug">
                   Rewards are credited automatically once your friend&apos;s trade is paid or completed in person.
                 </p>
               </div>
@@ -806,11 +806,11 @@ export default function AccountPage() {
                         <p className="text-xs text-[#bdbdbd]">
                           {[t.storage, t.condition].filter(Boolean).join(" · ") || ""}
                         </p>
-                        <p className="text-[11px] text-[#888] mt-1">Submitted {timeAgo(t.timestamp)}</p>
+                        <p className="text-2xs text-[#888] mt-1">Submitted {timeAgo(t.timestamp)}</p>
                       </div>
                       <div className="text-right">
                         {t.quote && <p className="text-lg font-extrabold text-[#00c853]">{t.quote}</p>}
-                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border ${meta.tone} mt-1`}>
+                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-2xs font-bold uppercase tracking-wider border ${meta.tone} mt-1`}>
                           <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d={meta.emoji} /></svg> {meta.label}
                         </span>
                       </div>
@@ -839,11 +839,11 @@ export default function AccountPage() {
                     <a href={t.offerPath ?? `/offer/${encodeURIComponent(t.id)}`} className="flex items-center justify-between gap-3 hover:opacity-80 transition">
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-bold truncate">{t.model || t.device || "Device"}</p>
-                        <p className="text-[11px] text-[#888]">{[t.storage, t.condition].filter(Boolean).join(" · ")} · {timeAgo(t.timestamp)}</p>
+                        <p className="text-2xs text-[#888]">{[t.storage, t.condition].filter(Boolean).join(" · ")} · {timeAgo(t.timestamp)}</p>
                       </div>
                       <div className="text-right shrink-0">
                         {t.quote && <p className="text-sm font-bold">{t.quote}</p>}
-                        <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider border ${meta.tone} mt-0.5`}>
+                        <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-2xs font-bold uppercase tracking-wider border ${meta.tone} mt-0.5`}>
                           <svg className="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d={meta.emoji} /></svg> {meta.label}
                         </span>
                       </div>
@@ -851,7 +851,7 @@ export default function AccountPage() {
                     {/* Payout receipt — proof the transfer went out, so the
                         customer can self-confirm without contacting us. */}
                     {t.payoutProof && (
-                      <p className="mt-1.5 text-[11px] text-[#9fdfb5]">
+                      <p className="mt-1.5 text-2xs text-[#9fdfb5]">
                         ✓ Sent{t.payoutProof.amount != null ? ` $${t.payoutProof.amount.toLocaleString()}` : ""} via {payoutMethodLabel(t.payoutProof.method)}
                         {t.payoutProof.reference ? <> · ref <span className="font-mono text-[#bdbdbd] break-all">{t.payoutProof.reference}</span></> : null}
                       </p>
@@ -864,7 +864,7 @@ export default function AccountPage() {
                       <button
                         type="button"
                         onClick={() => sellAnotherLikeThis(t)}
-                        className="mt-2 text-[11px] text-[#00c853] hover:underline font-semibold cursor-pointer"
+                        className="mt-2 text-2xs text-[#00c853] hover:underline font-semibold cursor-pointer"
                       >
                         + Sell another like this →
                       </button>

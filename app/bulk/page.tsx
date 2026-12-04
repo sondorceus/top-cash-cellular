@@ -76,8 +76,8 @@ export default function BulkPage() {
               </span>
             </span>
             <div className="flex flex-col leading-none">
-              <span className="text-[14px] font-extrabold tracking-tight text-white">TOP CASH</span>
-              <span className="text-[10px] font-bold tracking-[0.2em] text-[#00c853] uppercase">Cellular</span>
+              <span className="text-sm font-extrabold tracking-tight text-white">TOP CASH</span>
+              <span className="text-2xs font-bold tracking-[0.2em] text-[#00c853] uppercase">Cellular</span>
             </div>
           </Link>
           <div className="flex items-center justify-end gap-3 min-w-0">
@@ -100,17 +100,17 @@ export default function BulkPage() {
         <div className="grid grid-cols-3 gap-2 mb-8">
           <div className="bg-white/5 border border-white/10 rounded-xl p-4 text-center">
             <svg className="w-6 h-6 text-[#00c853] mx-auto mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-14L4 7m8 4v10M4 7v10l8 4" /></svg>
-            <p className="text-[10px] font-bold text-[#dcdcdc] uppercase">Free pickup</p>
+            <p className="text-2xs font-bold text-[#dcdcdc] uppercase">Free pickup</p>
             <p className="text-xs text-white mt-1">Austin metro area</p>
           </div>
           <div className="bg-white/5 border border-white/10 rounded-xl p-4 text-center">
             <svg className="w-6 h-6 text-[#00c853] mx-auto mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
-            <p className="text-[10px] font-bold text-[#dcdcdc] uppercase">24-hr payout</p>
+            <p className="text-2xs font-bold text-[#dcdcdc] uppercase">24-hr payout</p>
             <p className="text-xs text-white mt-1">After verification</p>
           </div>
           <div className="bg-white/5 border border-white/10 rounded-xl p-4 text-center">
             <svg className="w-6 h-6 text-[#00c853] mx-auto mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
-            <p className="text-[10px] font-bold text-[#dcdcdc] uppercase">Data wipe</p>
+            <p className="text-2xs font-bold text-[#dcdcdc] uppercase">Data wipe</p>
             <p className="text-xs text-white mt-1">NIST 800-88</p>
           </div>
         </div>
@@ -124,18 +124,18 @@ export default function BulkPage() {
           <div className="grid grid-cols-3 gap-2">
             <div className="bg-white/5 border border-white/10 rounded-xl px-3 py-3 text-center">
               <p className="text-2xl font-extrabold text-white">+5%</p>
-              <p className="text-[11px] text-[#dcdcdc] mt-0.5 leading-tight">10+ devices</p>
+              <p className="text-2xs text-[#dcdcdc] mt-0.5 leading-tight">10+ devices</p>
             </div>
             <div className="bg-[#00c853]/10 border border-[#00c853]/30 rounded-xl px-3 py-3 text-center">
               <p className="text-2xl font-extrabold text-[#00c853]">+10%</p>
-              <p className="text-[11px] text-[#d4d4d4] mt-0.5 leading-tight">50+ devices</p>
+              <p className="text-2xs text-[#d4d4d4] mt-0.5 leading-tight">50+ devices</p>
             </div>
             <div className="bg-white/5 border border-white/10 rounded-xl px-3 py-3 text-center">
               <p className="text-lg font-extrabold text-white leading-none mt-1">Custom</p>
-              <p className="text-[11px] text-[#dcdcdc] mt-1 leading-tight">100+ devices · we&apos;ll call you</p>
+              <p className="text-2xs text-[#dcdcdc] mt-1 leading-tight">100+ devices · we&apos;ll call you</p>
             </div>
           </div>
-          <p className="text-[11px] text-[#dcdcdc] text-center mt-3 leading-relaxed">Bonus stacks on top of your base per-device quote. Mixed device types qualify together.</p>
+          <p className="text-2xs text-[#dcdcdc] text-center mt-3 leading-relaxed">Bonus stacks on top of your base per-device quote. Mixed device types qualify together.</p>
         </div>
 
         {submitted ? (
@@ -162,7 +162,7 @@ export default function BulkPage() {
                   onChange={(e) => setSmsOptIn(e.target.checked)}
                   className="mt-0.5 w-4 h-4 shrink-0 rounded border-white/25 bg-white/5 accent-[#00c853] cursor-pointer"
                 />
-                <span className="text-[#dcdcdc] text-[11px] leading-relaxed">
+                <span className="text-[#dcdcdc] text-2xs leading-relaxed">
                   I agree to receive SMS updates about my trade-in from Top Cash Cellular at the number above. Msg &amp; data rates may apply, msg frequency varies, reply STOP to opt out, HELP for help. See our <a href="/privacy" className="underline hover:text-[#00c853]">privacy policy</a>.
                 </span>
               </label>

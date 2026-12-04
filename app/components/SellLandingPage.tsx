@@ -85,8 +85,8 @@ export default function SellLandingPage({ config }: { config: LandingConfig }) {
         <div className="max-w-lg mx-auto px-4 py-3 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2">
             <div className="flex flex-col leading-none">
-              <span className="text-[13px] font-extrabold tracking-tight text-white">TOP CASH</span>
-              <span className="text-[9px] font-semibold tracking-[0.15em] text-[#00c853] uppercase">Cellular</span>
+              <span className="text-sm font-extrabold tracking-tight text-white">TOP CASH</span>
+              <span className="text-2xs font-semibold tracking-[0.15em] text-[#00c853] uppercase">Cellular</span>
             </div>
           </Link>
           <div className="flex items-center gap-3">

@@ -36,8 +36,8 @@ export default function ItadPage() {
               </span>
             </span>
             <div className="flex flex-col leading-none">
-              <span className="text-[14px] font-extrabold tracking-tight text-white">TOP CASH</span>
-              <span className="text-[10px] font-bold tracking-[0.2em] text-[#00c853] uppercase">Cellular</span>
+              <span className="text-sm font-extrabold tracking-tight text-white">TOP CASH</span>
+              <span className="text-2xs font-bold tracking-[0.2em] text-[#00c853] uppercase">Cellular</span>
             </div>
           </Link>
           <div className="flex items-center justify-end gap-3 min-w-0">
@@ -56,17 +56,17 @@ export default function ItadPage() {
         <div className="grid grid-cols-3 gap-2 mb-8">
           <div className="bg-white/5 border border-white/10 rounded-xl p-4 text-center">
             <svg className="w-6 h-6 text-[#00c853] mx-auto mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
-            <p className="text-[10px] font-bold text-[#dcdcdc] uppercase">Secure wipe</p>
+            <p className="text-2xs font-bold text-[#dcdcdc] uppercase">Secure wipe</p>
             <p className="text-xs text-white mt-1">NIST 800-88–aligned</p>
           </div>
           <div className="bg-white/5 border border-white/10 rounded-xl p-4 text-center">
             <svg className="w-6 h-6 text-[#00c853] mx-auto mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
-            <p className="text-[10px] font-bold text-[#dcdcdc] uppercase">Chain of custody</p>
+            <p className="text-2xs font-bold text-[#dcdcdc] uppercase">Chain of custody</p>
             <p className="text-xs text-white mt-1">Every serial logged</p>
           </div>
           <div className="bg-white/5 border border-white/10 rounded-xl p-4 text-center">
             <svg className="w-6 h-6 text-[#00c853] mx-auto mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-            <p className="text-[10px] font-bold text-[#dcdcdc] uppercase">Certificate</p>
+            <p className="text-2xs font-bold text-[#dcdcdc] uppercase">Certificate</p>
             <p className="text-xs text-white mt-1">Of data destruction</p>
           </div>
         </div>

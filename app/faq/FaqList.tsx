@@ -45,7 +45,7 @@ export default function FaqList({ faq, categories }: { faq: FaqItem[]; categorie
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search FAQs — shipping, payment, insurance…"
+          placeholder="Search the FAQ"
           aria-label="Search frequently asked questions"
           className="w-full pl-12 pr-10 py-3.5 bg-white/[0.06] border border-white/12 rounded-2xl text-white placeholder:text-[#888] focus:outline-none focus:border-[#00c853]/60 focus:bg-white/[0.08] transition"
         />
@@ -58,7 +58,7 @@ export default function FaqList({ faq, categories }: { faq: FaqItem[]; categorie
 
       {/* Keyword suggestion chips */}
       <div className="flex flex-wrap gap-2 mb-10">
-        <span className="text-[11px] text-[#888] uppercase tracking-wider font-bold self-center mr-1">Popular</span>
+        <span className="text-2xs text-[#888] uppercase tracking-wider font-bold self-center mr-1">Popular</span>
         {KEYWORDS.map((k) => {
           const active = q === k.toLowerCase();
           return (

@@ -128,16 +128,16 @@ export default async function ListingPage({ params }: Props) {
 
           <div>
             <div className="flex flex-wrap items-center gap-2 mb-3">
-              <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold border text-[#00c853] border-[#00c853]/40 bg-[#00c853]/10">
+              <span className="inline-flex items-center px-2.5 py-1 rounded-full text-2xs font-bold border text-[#00c853] border-[#00c853]/40 bg-[#00c853]/10">
                 {GRADE_LABEL[l.grade]}
               </span>
               {l.carrier && (
-                <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold border text-[#dcdcdc] border-white/15 bg-white/5">
+                <span className="inline-flex items-center px-2.5 py-1 rounded-full text-2xs font-bold border text-[#dcdcdc] border-white/15 bg-white/5">
                   {l.carrier}
                 </span>
               )}
               {l.photos.length > 0 && (
-                <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold border text-[#dcdcdc] border-white/15 bg-white/5">
+                <span className="inline-flex items-center px-2.5 py-1 rounded-full text-2xs font-bold border text-[#dcdcdc] border-white/15 bg-white/5">
                   Actual photos
                 </span>
               )}

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import localFont from "next/font/local";
+import { Figtree } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import Script from "next/script";
 import MetaPixel from "./components/MetaPixel";
@@ -8,14 +8,10 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import { DEVICES } from "./data/sell-catalog";
 import "./globals.css";
 
-// Cabinet Grotesk Variable — single brand font for the entire site.
-// Self-hosted woff2 (41 KB), ITF Free Font License (commercial use OK).
-const cabinet = localFont({
-  src: "../public/fonts/CabinetGrotesk-Variable.woff2",
-  variable: "--font-cabinet",
-  weight: "100 900",
-  display: "swap",
-});
+// Figtree, the one font of the whole site (2026-12-04, was Cabinet Grotesk). next/font
+// downloads it at build time and serves it from our own domain, and its stand-in font
+// is sized to match, so text doesn't jump when it loads.
+const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree", display: "swap" });
 
 export const viewport: Viewport = {
   themeColor: "#00c853",
@@ -101,7 +97,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       "description": `Sell your ${d.name} for up to $${d.price}`,
     }));
   return (
-    <html lang="en" className={`h-full antialiased ${cabinet.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`h-full antialiased ${figtree.variable}`} suppressHydrationWarning>
       <head>
         {/* Theme init — set data-theme BEFORE paint so there's no flash.
             Indigo glass ('light') is now the default everyone sees; dark
@@ -192,7 +188,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           }}
         />
       </head>
-      <body className="min-h-full flex flex-col font-[-apple-system,BlinkMacSystemFont,'SF_Pro_Display','Helvetica_Neue',Helvetica,Arial,sans-serif]">
+      <body className="min-h-full flex flex-col">
         {children}
         {/* Site-wide chat: the /go overlay behind a floating button (see components/SiteChat) */}
         <SiteChat />

@@ -16,9 +16,21 @@
 @custom-variant short (@media (max-width: 1023px) and (max-height: 625px));
 @custom-variant flat (@media (max-width: 1023px) and (max-height: 480px));
 
-/* Cabinet Grotesk is the brand-wide font, applied via CSS variable
-   from next/font/local in layout.tsx. Set once on body so every
-   component inherits — no per-element font overrides needed. */
+/* TYPE (2026-12-04). One font, Figtree (layout.tsx), and one set of sizes. Use these,
+   not text-[13px] and the like:
+     text-2xs 11  badges, small caps labels     text-xl  20  card titles
+     text-xs  12  captions, fine print          text-2xl 24  page titles on phones
+     text-sm  14  secondary text, card labels   text-3xl 30  page titles, big prices
+     text-base 16 body copy, inputs             text-4xl 36 and up: the homepage headline
+     text-lg  18  lead copy, main buttons
+   Weights: 450 body, 600 buttons and labels, 700 headings, 800 prices and headline. */
+@theme inline {
+  --font-sans: var(--font-figtree), -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  --text-2xs: 0.6875rem;
+  --text-xs--line-height: 1.45;
+  --text-sm--line-height: 1.5;
+}
+
 @keyframes slideInRight {
   from { transform: translateX(100%); }
   to { transform: translateX(0); }
@@ -264,22 +276,19 @@ body {
      iOS at all. A fixed pseudo-element is composited once and just stays —
      smooth, no repaint. Body stays transparent so the ::before shows. */
   background-color: transparent;
-  font-family: var(--font-cabinet), -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', Helvetica, Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
-  /* Body copy sits at 450, not 600. Cabinet Grotesk is a 100-900 variable
-     face, and the old base put EVERY paragraph at semibold: 71 of 77 long
-     text blocks on the home page rendered >=600, the same weight as the
+  /* Body copy sits at 450, not 600. The font is variable, and the old base
+     put EVERY paragraph at semibold: 71 of 77 long text blocks on the home page rendered >=600, the same weight as the
      headings above them. Nothing could stand out, and long copy read as a
      wall of bold. Headings, buttons, prices and badges all set their own
      weight with a class, so they are untouched by this — only text that
      never asked for a weight (i.e. actual body copy) gets lighter, which is
      exactly where the contrast was missing. */
   font-weight: 450;
-  font-size: 17px;
+  font-size: 16px;
   line-height: 1.55;
-  letter-spacing: -0.005em;
 }
 /* GLASS theme = frosted glass over an Apple-style "liquid glass" mesh
    gradient — NO photo. The image backdrop fought mobile (a 16:9 photo
@@ -442,15 +451,14 @@ html[data-theme="light"] .tcc-admin .bg-\[\#0a0a0a\]\/95 {
   -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
 }
 
-/* Cabinet Grotesk renders better with slight tracking adjustments
-   per size band — tighter on display, looser on small. */
+/* Tighter on headings, a touch looser on the smallest text. */
 h1, h2, h3 { letter-spacing: -0.02em; }
 /* Interactive labels keep their weight. Body copy dropped to 450 (see the
    body rule) and buttons/labels inherit it, which left funnel CTAs reading
    thin — the one place on this site where the text must feel pressable.
    Bare element selectors, so any explicit font-* utility still wins. */
 button, label, select, summary { font-weight: 600; }
-.text-xs, .text-\[10px\], .text-\[11px\] { letter-spacing: 0.01em; }
+.text-xs, .text-2xs, .text-\[10px\], .text-\[11px\] { letter-spacing: 0.01em; }
 
 button, a, [role="button"] {
   -webkit-tap-highlight-color: transparent;
@@ -664,53 +672,16 @@ body:not(.at-top) nav.sticky { box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35); }
   .tcc-brand-card:hover { transform: none; }
 }
 
-/* Brand-icon tile — uniform chrome around the per-brand SVG glyphs on
-   the brand-selector buttons. Modernizes the look of the existing
-   circle-based brand logos without rewriting each SVG: a rounded-2xl
-   frame with subtle rim light + ambient shadow + a soft white highlight
-   gradient overlay. All brand icons now read the same size & weight. */
-.tcc-brand-tile {
-  position: relative;
-  display: inline-flex;
+/* Brand picker: the space a brand's mark sits in (components/brand-icons.tsx). One
+   height for all of them, so the names under them line up. */
+.tcc-brand-mark {
+  display: flex;
   align-items: center;
   justify-content: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.12),
-    0 6px 14px rgba(0, 0, 0, 0.45);
-  overflow: hidden;
-  transition: transform 225ms ease, border-color 225ms ease, box-shadow 225ms ease;
-}
-.tcc-brand-tile::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0) 45%);
-  pointer-events: none;
-  border-radius: 14px;
-}
-.tcc-brand-tile > svg {
-  width: 38px;
-  height: 38px;
-}
-button:hover > .tcc-brand-tile {
-  transform: translateY(-1px);
-  /* Crisp green border only — NO green glow bloom. The glow made the tile
-     "pop" green when the brand grid mounted under a stationary cursor on a
-     step transition (the persistent desktop green flash), and a glow
-     violates the green-accent-only rule. */
-  border-color: rgba(0, 200, 83, 0.4);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.12),
-    0 10px 20px rgba(0, 0, 0, 0.5);
-}
-@media (prefers-reduced-motion: reduce) {
-  .tcc-brand-tile { transition: none; }
-  button:hover > .tcc-brand-tile { transform: none; }
+  flex-shrink: 0;
+  height: 42px;
+  margin-bottom: 8px;
+  color: #fff;
 }
 
 .tcc-card {
@@ -753,13 +724,6 @@ html.tcc-nav-settling .tcc-card:hover {
 }
 html.tcc-nav-settling .tcc-brand-card:hover {
   border-color: rgba(255, 255, 255, 0.26);
-}
-/* Brand-icon tile too — its green hover border + lift would otherwise
-   "pop" on the brand step when the grid mounts under a stationary cursor
-   (the persistent desktop green flash after device selection). */
-html.tcc-nav-settling button:hover > .tcc-brand-tile {
-  border-color: rgba(255, 255, 255, 0.18);
-  transform: none;
 }
 
 /* Animated gradient ring — slow-rotating green-cyan conic gradient that
@@ -975,7 +939,7 @@ img[loading="lazy"] {
   border-radius: 0 0 14px 14px !important;
   box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55) !important;
   padding: 4px 0 !important;
-  font-family: var(--font-cabinet), -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Helvetica, Arial, sans-serif !important;
+  font-family: var(--font-figtree), -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif !important;
   margin-top: 2px;
 }
 .pac-item {
@@ -1011,7 +975,7 @@ img[loading="lazy"] {
 gmp-place-autocomplete {
   display: block;
   width: 100%;
-  font-family: var(--font-cabinet), -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-family: inherit;
 }
 
 /* Pill accent — the exact rounded grey capsule the nav uses (the

@@ -247,8 +247,8 @@ export default function FAQPage() {
               </span>
             </span>
             <div className="flex flex-col leading-none">
-              <span className="text-[14px] font-extrabold tracking-tight text-white">TOP CASH</span>
-              <span className="text-[10px] font-bold tracking-[0.2em] text-[#00c853] uppercase">Cellular</span>
+              <span className="text-sm font-extrabold tracking-tight text-white">TOP CASH</span>
+              <span className="text-2xs font-bold tracking-[0.2em] text-[#00c853] uppercase">Cellular</span>
             </div>
           </Link>
           <div className="flex items-center gap-3">

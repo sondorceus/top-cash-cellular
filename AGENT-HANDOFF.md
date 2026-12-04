@@ -141,6 +141,11 @@ Read the `tcc-pricing` skill before touching any of this.
   header rows must work at 594x368 and 951x585 too. Use the `short:` / `flat:` /
   `squat:` variants at the top of `app/globals.css`, `tcc-help-modal` for a
   popup, and `safe-bottom` or `cta-bar-ios` for a bottom bar.
+- **Type and logos (2026-12-04):** one font, Figtree, loaded in `app/layout.tsx`,
+  and one set of sizes, listed at the TYPE comment in `app/globals.css`
+  (`text-2xs` to `text-4xl`). No `text-[13px]` on customer pages. Brand marks live
+  in `app/components/brand-icons.tsx`: each brand's real shape, white, no disc or
+  tile, shown in a `tcc-brand-mark` box. Don't redraw or restyle a brand's logo.
 - Rate limits and a quote-tamper guard are in place. Don't loosen them to fix
   a UX complaint.
 

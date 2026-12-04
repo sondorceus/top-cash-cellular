@@ -143,7 +143,7 @@ function NewReviewInner() {
 
       {gate.kind === "valid" && (
         <section className="px-4 sm:px-6 py-8 sm:py-12 max-w-xl mx-auto">
-          <div className="inline-flex items-center gap-2 bg-[#00c853]/15 border border-[#00c853]/40 text-[#7be8a8] rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wider mb-3">
+          <div className="inline-flex items-center gap-2 bg-[#00c853]/15 border border-[#00c853]/40 text-[#7be8a8] rounded-full px-3 py-1 text-2xs font-bold uppercase tracking-wider mb-3">
             <svg className="w-4 h-4 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg> Verified seller link
           </div>
           <h1 className="text-3xl sm:text-4xl font-bold mb-2">Leave a review</h1>
@@ -243,7 +243,7 @@ function NewReviewInner() {
               {submitting ? "Submitting…" : "Submit review"}
             </button>
 
-            <p className="text-[11px] text-[#888] text-center leading-relaxed">
+            <p className="text-2xs text-[#888] text-center leading-relaxed">
               Single-use review link — once you submit, this link won&apos;t work again. We&apos;ll send a fresh one if you trade with us again.
             </p>
           </form>
