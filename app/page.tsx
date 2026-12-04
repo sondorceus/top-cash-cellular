@@ -16,6 +16,7 @@ import NextImage from "next/image";
 import { CARRIER_DEDUCTIONS, carrierGapForCondition, sealedColorAdd, sealedColorOptions, type SealedColor, PRICE_TABLE, MIN_OFFER, MACBOOK_SPECS, type MacSpec, type MacSpecOption } from "./data/prices";
 import { macSheetDelta } from "./lib/mac-offers";
 import { cellularTerms } from "./lib/ipad-cellular";
+import { NO_PRICE_MATCH, noPriceMatch } from "./lib/price-match";
 import { deductionAmount } from "./data/deductions";
 import { CATALOG_PRICE_BY_MODEL_ID } from "./data/catalog-prices";
 
@@ -12367,9 +12368,8 @@ export default function Home() {
               // (don't volunteer info that hurts us; the customer can
               // still price-match via the pill below).
               const showRow = hasComp && savings > 0;
-              // No "beat it by $25" on MacBooks (owner 2026-12-02): they sit
-              // $300-450 under the buyer's sheet, so others often pay more.
-              const beatPill = deviceType !== "macbook" && (
+              // No "beat it by $25" on MacBooks or iPhone 16s: see price-match.ts.
+              const beatPill = deviceType !== "macbook" && !noPriceMatch(model?.label) && (
                 <a href={`mailto:offers@topcashcellular.com?subject=Price%20Match%20Request&body=Model%3A%20${encodeURIComponent(model?.label || '')}%0AStorage%3A%20${encodeURIComponent(storageText || '')}%0ACondition%3A%20${encodeURIComponent(condition?.label || '')}%0ACompetitor%20URL%3A%20%0ACompetitor%20offer%3A%20%24`} className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-[#00c853]/10 border border-[#00c853]/30 hover:bg-[#00c853]/15 text-[#00c853] text-xs font-bold transition"><svg className="w-4 h-4 shrink-0 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>Got a higher offer? We&apos;ll beat it by $25</a>
               );
               // Nothing to compare with: just the pill, no box around our own price.
@@ -15143,7 +15143,7 @@ export default function Home() {
                     </ul>
                   </div>
                 </div>
-                <p className="text-[#e6e6e6] text-[11px] text-center px-4 pb-3">Compare anywhere · we&apos;ll match or beat (MacBooks not included).</p>
+                <p className="text-[#e6e6e6] text-[11px] text-center px-4 pb-3">Compare anywhere · we&apos;ll match or beat ({NO_PRICE_MATCH} not included).</p>
               </details>
             </div>
           </section>

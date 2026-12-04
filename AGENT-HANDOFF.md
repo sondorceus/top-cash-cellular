@@ -63,9 +63,10 @@ authorization.
     The offers are `MAC_OFFERS` in `app/lib/mac-offers.ts`; `macSheetDelta` moves
     the chip/RAM/storage math onto them in BOTH `macbook-quote.ts` and the
     homepage. Editing a `MACBOOK_SPECS` adj no longer moves a listed config.
-    We don't price-match MacBooks: no "We'll beat it by $25" on the quote
-    (`showBeatPill`, homepage), no form on an all-MacBook offer page
-    (`onlyMacBooks`), and `/best-price-guarantee` says so.
+    We don't price-match MacBooks or, since 2026-12-03, iPhone 16s
+    (`app/lib/price-match.ts`): no "We'll beat it by $25" on the quote
+    (`beatPill`, homepage), no form on an offer page with only those
+    (`onlyNoMatch`), and `/best-price-guarantee` says so.
 - 2026-12-02: no Apple Trade-In comparison anywhere on the site (owner: it
   "hasn't helped our business"), and no estimated competitor prices on the
   quote page (they were a percentage of our own quote). Only published Samsung

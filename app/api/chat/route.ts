@@ -12,6 +12,7 @@ import { appendChatMsg, readChat, takeoverStale, validSession, validGoSession } 
 import { needsBinding, setOwnerCookie } from "../../lib/go-owner";
 import { sendCapiLead, isTestConversion } from "../../lib/meta-capi";
 import { normalizeStorage, canonicalCarrier, canonicalCondition } from "../../lib/quote";
+import { NO_PRICE_MATCH } from "../../lib/price-match";
 import { boxFor, boxRoom, isBoxClosed, joinable, openBox, openRoom } from "../../lib/go-box";
 
 const MC_API = "https://missioncontrolsdjg-production.up.railway.app";
@@ -614,7 +615,7 @@ async function handleTurn(req: NextRequest, payload: ChatPayload): Promise<NextR
   if (/\b(financ|installment|still (owe|paying)|payment plan|not paid off)\b/i.test(msgText)) linkHints.push("financed phones: https://topcashcellular.com/sell-financed-phone");
   if (/\b(carrier.?lock|sim.?lock|locked to (at&?t|verizon|t-?mobile)|network lock)\b/i.test(msgText)) linkHints.push("carrier-locked iPhones: https://topcashcellular.com/sell-locked-iphone");
   if (/\b(bulk|wholesale|whole lot|\d{2,}\s*(phones|devices|iphones))\b/i.test(msgText)) linkHints.push("bulk / lots: https://topcashcellular.com/bulk");
-  if (/\b(best price|price match|beat (that|the) (price|offer)|guarantee)\b/i.test(msgText)) linkHints.push("best price guarantee: https://topcashcellular.com/best-price-guarantee");
+  if (/\b(best price|price match|beat (that|the) (price|offer)|guarantee)\b/i.test(msgText)) linkHints.push(`best price guarantee (${NO_PRICE_MATCH} are NOT included): https://topcashcellular.com/best-price-guarantee`);
   if (/\b(how (does|do) (it|this|you) work|process|what happens (next|after))\b/i.test(msgText)) linkHints.push("how it works: https://topcashcellular.com/how-it-works");
   // The widget the client should render under this reply.
   // A console / iPad / MacBook named on the /go page (or the site-wide chat,
