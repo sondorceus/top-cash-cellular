@@ -12,6 +12,8 @@ import { emailFieldError } from "./lib/email-format";
 import { SlideOnScrollNav } from "./components/SlideOnScrollNav";
 import { HeaderSearch } from "./components/HeaderSearch";
 import Pic from "./components/Pic";
+import ColorShots, { shotFade } from "./components/ColorShots";
+import { colorImage } from "./data/color-images";
 import NextImage from "next/image";
 import { CARRIER_DEDUCTIONS, SHEET_LOCKED_OFFERS, carrierGapForCondition, sealedColorAdd, sealedColorOptions, type SealedColor, PRICE_TABLE, MIN_OFFER, MACBOOK_SPECS, type MacSpec, type MacSpecOption } from "./data/prices";
 import { macSheetDelta } from "./lib/mac-offers";
@@ -4248,6 +4250,7 @@ export default function Home() {
   const [storage, setStorage] = useState<typeof ALL_STORAGES[0] | null>(null);
   const [condition, setCondition] = useState<typeof CONDITIONS[0] | null>(null);
   const [color, setColor] = useState<SealedColor | null>(null);
+  const [colorPeek, setColorPeek] = useState<string | null>(null);
   const [page, setPage] = useState<"home" | "about" | "privacy" | "terms" | "grading" | "shipping" | "affiliate" | "itad" | "blog" | "cookies" | "accessibility">("home");
   const [model, setModel] = useState<{ id: string; label: string; base?: number; image?: string } | null>(null);
   const [helpTopic, setHelpTopic] = useState<"storage" | "carrier" | null>(null);
@@ -4340,6 +4343,12 @@ export default function Home() {
   const colorOptions = colorsFor(carrier?.id, carrierLock?.id === "yes");
   const asksColor = colorOptions.length > 0;
   const activeColor = colorOptions.find((c) => c.id === color?.id) ?? null;
+  // The picture follows the color, for the models that have one per color (color-images).
+  // The mouse on a color shows it too, only as long as it stays there.
+  const colorShots = colorOptions.flatMap((c) => { const src = colorImage(model?.id, c.id); return src ? [{ id: c.id, src }] : []; });
+  const shownColor = (step === "color" && colorPeek) || activeColor?.id;
+  const shownShot = colorShots.some((s) => s.id === shownColor) ? shownColor : null;
+  const modelImage = colorImage(model?.id, activeColor?.id) ?? model?.image;
   // "256 GB (Silver)" — how the color reaches the cart, lead and offer page.
   const storageText = storage && activeColor ? `${storage.label} (${activeColor.label})` : storage?.label;
   // Phones (non-Verizon): condition -> storage -> carrier -> quote (4)
@@ -7126,9 +7135,12 @@ export default function Home() {
             and the current funnel step, so we keep this hero tight to
             leave room for the actual step content below) */}
         <div className="flex items-center gap-3 flat:max-w-[60%]">
-          <div className="w-12 h-12 rounded-lg bg-[rgba(15,15,15,0.5)] border border-white/12 flex items-center justify-center shrink-0 overflow-hidden shadow-[inset_1px_1px_0_rgba(255,255,255,0.08),0_4px_10px_rgba(0,0,0,0.45)]">
+          <div className={`relative ${step === "quote" && shownShot ? "w-20 h-24 short:w-12 short:h-12" : "w-12 h-12"} rounded-lg bg-[rgba(15,15,15,0.5)] border border-white/12 flex items-center justify-center shrink-0 overflow-hidden shadow-[inset_1px_1px_0_rgba(255,255,255,0.08),0_4px_10px_rgba(0,0,0,0.45)]`}>
             {model.image ? (
-              <Pic src={model.image} alt="" className="max-w-full max-h-full object-contain" style={{ filter: "drop-shadow(0 4px 8px rgba(0,0,0,0.5))" }} />
+              <>
+                <Pic src={model.image} alt="" className="max-w-full max-h-full object-contain" style={{ filter: "drop-shadow(0 4px 8px rgba(0,0,0,0.5))", ...(colorShots.length ? shotFade(!shownShot) : null) }} />
+                <ColorShots shots={colorShots} shown={shownShot} className="inset-0 w-full h-full p-0.5" style={{ filter: "drop-shadow(0 4px 8px rgba(0,0,0,0.5))" }} />
+              </>
             ) : (
               <svg className="w-5 h-5 opacity-50 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3" /></svg>
             )}
@@ -7288,9 +7300,12 @@ export default function Home() {
   const selectionPanel = model && (
     <aside className="hidden lg:block lg:w-[330px] shrink-0">
       <div className="sticky top-24 bg-[rgba(15,15,15,0.7)] backdrop-blur-[12px] border border-white/10 rounded-2xl p-5 shadow-[0_20px_50px_rgba(0,0,0,0.8)]">
-        <div className="bg-[rgba(15,15,15,0.5)] backdrop-blur-[12px] border border-white/10 rounded-2xl mb-4 h-72 flex items-center justify-center overflow-hidden shadow-[0_10px_30px_rgba(0,0,0,0.5)] p-3">
+        <div className="relative bg-[rgba(15,15,15,0.5)] backdrop-blur-[12px] border border-white/10 rounded-2xl mb-4 h-72 flex items-center justify-center overflow-hidden shadow-[0_10px_30px_rgba(0,0,0,0.5)] p-3">
           {model.image ? (
-            <Pic src={model.image} alt={model.label} size={640} sizes="300px" loading="eager" className="w-full h-full object-contain" style={{ filter: "drop-shadow(0 18px 22px rgba(0,0,0,0.55)) drop-shadow(0 4px 8px rgba(0,0,0,0.35))" }} />
+            <>
+              <Pic src={model.image} alt={model.label} size={640} sizes="300px" loading="eager" className="w-full h-full object-contain" style={{ filter: "drop-shadow(0 18px 22px rgba(0,0,0,0.55)) drop-shadow(0 4px 8px rgba(0,0,0,0.35))", ...(colorShots.length ? shotFade(!shownShot) : null) }} />
+              <ColorShots shots={colorShots} shown={shownShot} size={640} sizes="300px" className="inset-0 w-full h-full p-3" style={{ filter: "drop-shadow(0 18px 22px rgba(0,0,0,0.55)) drop-shadow(0 4px 8px rgba(0,0,0,0.35))" }} />
+            </>
           ) : (
             <svg className="w-14 h-14 opacity-30 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3" /></svg>
           )}
@@ -7388,7 +7403,7 @@ export default function Home() {
           sub: [storageText, conditionText].filter(Boolean).join(" · "),
           price: quote,
           quantity,
-          image: model.image,
+          image: modelImage,
           isPending: isPendingQuote,
         }]
       : [];
@@ -12083,23 +12098,37 @@ export default function Home() {
               <p className="text-[#b8b8b8] text-xs mb-3">A sealed one is priced by color. It&apos;s printed on the box.</p>
               {stepProgress}
               <div className="tcc-selection-frame">
-                <div className="space-y-2">
+                <div className={colorShots.length === colorOptions.length ? "grid grid-cols-2 sm:grid-cols-4 short:grid-cols-4 gap-2 md:gap-3" : "space-y-2"}>
                   {colorOptions.map((c) => (
                     <button
                       key={c.id}
+                      onPointerEnter={() => setColorPeek(c.id)}
+                      onPointerLeave={() => setColorPeek(null)}
+                      onFocus={() => setColorPeek(c.id)}
+                      onBlur={() => setColorPeek(null)}
                       onClick={() => {
                         setColor(c);
                         popThenRun(`color-${c.id}`, () => {
+                          setColorPeek(null);
                           setShowConfetti(true);
                           setTimeout(() => setShowConfetti(false), 3000);
                           setStep("quote"); pushHistory("quote");
                         });
                       }}
-                      className={`tcc-card group w-full flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer text-left tap-press ${funnelPop === `color-${c.id}` ? "tap-confirm" : ""}`}
+                      className={`tcc-card group w-full flex items-center rounded-xl cursor-pointer tap-press ${colorShots.length === colorOptions.length ? "flex-col gap-1.5 p-2.5 text-center" : "gap-3 px-4 py-3 text-left"} ${funnelPop === `color-${c.id}` ? "tap-confirm" : ""}`}
                     >
-                      <span aria-hidden="true" className="w-6 h-6 rounded-full border border-white/40 shrink-0" style={{ background: c.hex }} />
-                      <p className="font-extrabold text-base text-white flex-1 leading-tight">{c.label}</p>
-                      <svg className="w-4 h-4 text-[#e6e6e6] flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
+                      {colorShots.length === colorOptions.length ? (
+                        <>
+                          <Pic src={colorImage(model.id, c.id)} alt="" loading="eager" className="h-24 sm:h-32 lg:h-40 short:h-20 w-full object-contain" />
+                          <p className="font-extrabold text-base text-white leading-tight">{c.label}</p>
+                        </>
+                      ) : (
+                        <>
+                          <span aria-hidden="true" className="w-6 h-6 rounded-full border border-white/40 shrink-0" style={{ background: c.hex }} />
+                          <p className="font-extrabold text-base text-white flex-1 leading-tight">{c.label}</p>
+                          <svg className="w-4 h-4 text-[#e6e6e6] flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
+                        </>
+                      )}
                     </button>
                   ))}
                 </div>
@@ -12627,7 +12656,7 @@ export default function Home() {
                       promoCodeAdded: !isManualQuote && couponAdded > 0 ? couponAdded : undefined,
                       weeklyPromo: !isManualQuote && promoAdded > 0 ? true : undefined,
                       quantity: 1,
-                      image: model.image,
+                      image: modelImage,
                       carrier: carrier?.label,
                       connectivity: connectivity?.label,
                       processor: processor?.label,
@@ -13876,7 +13905,7 @@ export default function Home() {
                     // quantity (a ×2 order was rendering quantity² $).
                     price: quote,
                     quantity,
-                    image: model.image,
+                    image: modelImage,
                   }]);
                 }
                 // Wipe cart + session after submission. Previously only the

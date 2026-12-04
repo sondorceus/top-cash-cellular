@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import dynamic from "next/dynamic";
 import { imageForModel } from "../../lib/device-images";
+import { colorImageByLabel } from "../../data/color-images";
 import { formatOfferNumber } from "../../lib/offer-number";
 import { NO_PRICE_MATCH, noPriceMatch } from "../../lib/price-match";
 import type { EditItem } from "./EditItem";
@@ -201,9 +202,9 @@ function deviceIcon(model: string): string {
 
 // Device thumbnail — real product photo from the catalog when we have
 // one, gracefully falling back to the category glyph.
-function DeviceThumb({ model }: { model: string }) {
+function DeviceThumb({ model, storage }: { model: string; storage?: string }) {
   const [broken, setBroken] = useState(false);
-  const img = imageForModel(model);
+  const img = colorImageByLabel(model, storage) ?? imageForModel(model);
   return (
     <div className="w-12 h-12 rounded-lg bg-[rgba(15,15,15,0.6)] border border-white/10 flex items-center justify-center overflow-hidden shrink-0">
       {img && !broken
@@ -865,7 +866,7 @@ export default function OfferPage({ params }: { params: Promise<{ leadId: string
               return (
                 <div key={i} className="bg-white/[0.03] border border-white/10 rounded-xl p-3">
                   <div className="flex items-center gap-3">
-                    <DeviceThumb model={it.model} />
+                    <DeviceThumb model={it.model} storage={it.storage} />
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-bold">{it.model}{it.quantity > 1 ? ` ×${it.quantity}` : ""}</p>
                       <p className="text-2xs text-[#bdbdbd]">{[it.storage, it.condition].filter(Boolean).join(" · ") || "—"}</p>

@@ -146,6 +146,12 @@ Read the `tcc-pricing` skill before touching any of this.
   (`text-2xs` to `text-4xl`). No `text-[13px]` on customer pages. Brand marks live
   in `app/components/brand-icons.tsx`: each brand's real shape, white, no disc or
   tile, shown in a `tcc-brand-mark` box. Don't redraw or restyle a brand's logo.
+- **Pictures by color (2026-12-04, 18 Pro Max first):** once a color is picked, the
+  phone's picture changes to it. Our own drawings, made by
+  `node scripts/phone-art/draw.mjs` and listed in `app/data/color-images.ts`. Add a
+  model or color in those two places and nothing else; one that isn't listed keeps its
+  usual picture. `scripts/check-color-images.ts` (prebuild) checks the files and that a
+  color still pays the same.
 - Rate limits and a quote-tamper guard are in place. Don't loosen them to fix
   a UX complaint.
 
