@@ -17,6 +17,7 @@ import { CARRIER_DEDUCTIONS, SHEET_LOCKED_OFFERS, carrierGapForCondition, sealed
 import { macSheetDelta } from "./lib/mac-offers";
 import { cellularTerms } from "./lib/ipad-cellular";
 import { NO_PRICE_MATCH, noPriceMatch } from "./lib/price-match";
+import { isGalaxyPhone } from "./lib/galaxy";
 import { displayChoices, foldableHandQuote, isFlip, isFoldable, withBrokenDisplay, type BrokenDisplay } from "./lib/foldables";
 import { deductionAmount } from "./data/deductions";
 import { CATALOG_PRICE_BY_MODEL_ID } from "./data/catalog-prices";
@@ -4533,6 +4534,8 @@ export default function Home() {
   // lead and the offer page inside the condition text.
   const [brokenDisplay, setBrokenDisplay] = useState<BrokenDisplay | null>(null);
   const foldable = !!model && (isFoldable(model.id) || isFoldable(model.label));
+  // Atlas prices a cracked Galaxy with a clean picture; burn-in and the like is "ask".
+  const galaxy = !!model && (isGalaxyPhone(model.id) || isGalaxyPhone(model.label));
   const conditionText = condition?.id === "broken" && foldable ? withBrokenDisplay(condition.label, brokenDisplay) : condition?.label;
   // The custom-device form asks it inline, once "Broken" is picked.
   const asksInquiryDisplay = foldable && condition?.id === "broken" && !brokenDisplay;
@@ -11772,7 +11775,7 @@ export default function Home() {
                   <svg className="w-8 h-8 shrink-0 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                   <div className="flex-1">
                     <p className="font-extrabold text-[15px] text-white">Yes — still works</p>
-                    <p className="text-[#b8b8b8] text-xs mt-0.5">Screen cracked, dents, or cosmetic damage — but touchscreen, cameras, speakers, and buttons all work</p>
+                    <p className="text-[#b8b8b8] text-xs mt-0.5">Screen cracked, dents, or cosmetic damage — but {galaxy ? "the picture is clean, and the touchscreen" : "touchscreen"}, cameras, speakers, and buttons all work</p>
                   </div>
                 </button>
                 <button
@@ -11788,7 +11791,7 @@ export default function Home() {
                 >
                   <svg className="w-8 h-8 shrink-0 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                   <div className="flex-1">
-                    <p className="font-extrabold text-[15px] text-white">No — not functional</p>
+                    <p className="font-extrabold text-[15px] text-white">{galaxy ? "No — or the screen has burn-in, lines or spots" : "No — not functional"}</p>
                     <p className="text-[#b8b8b8] text-xs mt-0.5">Won&apos;t power on, dead screen, non-responsive touch, water damage, or major hardware failure</p>
                   </div>
                 </button>

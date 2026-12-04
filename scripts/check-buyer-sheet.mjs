@@ -48,6 +48,11 @@
 //      the unlocked offer, nothing more on a broken one or on any other carrier.
 //  13. (2026-12-04) Sealed Galaxys and Pixels: the same $90 / $80 under the sheet
 //      where that raised the offer, else what they paid before.
+//  14. (2026-12-04) Used Galaxys off Atlas (ATLAS_GALAXY): $120 or more under it
+//      unlocked, $125 locked, $225 on small carriers, or half of what the owner gets
+//      (small carriers 25%) leaving $40. Every size has the same limit. Broken is the
+//      Cracked / Good LCD column, $60 / $70 under. Same order rules as the iPhones.
+//      Where Atlas is NOT BUYING (unlocked A and B) only the order is checked.
 //
 // Grade map: mint→A, good→B(+), fair→C, broken→D. Sheet prices use the
 // LOWEST color. Update SHEET when a new quotation lands.
@@ -80,7 +85,7 @@ const { quoteMacBook } = await import("../app/lib/macbook-quote.ts");
 const { MAC_OFFERS } = await import("../app/lib/mac-offers.ts");
 const { cellularTerms } = await import("../app/lib/ipad-cellular.ts");
 const { MACBOOK_SPECS } = await import("../app/data/prices.ts");
-const { SHEET, SEALED_UN_1125, SEALED_BY_COLOR, MAC_SEALED_1125, IPAD_SEALED_1125, SEALED_OTHER_1125, WATCH_SEALED_1125, ATLAS_16, ATLAS_USED, PAID_16PLUS_128_SEALED } = await import("./buyer-sheet-data.mjs");
+const { SHEET, SEALED_UN_1125, SEALED_BY_COLOR, MAC_SEALED_1125, IPAD_SEALED_1125, SEALED_OTHER_1125, WATCH_SEALED_1125, ATLAS_16, ATLAS_GALAXY, ATLAS_USED, PAID_16PLUS_128_SEALED } = await import("./buyer-sheet-data.mjs");
 const { sealedOffers, sealedOthers, sealedIpads, roomUnder, tmobileLimit, PAID_UNDER, LEAST_LEFT } = await import("./sealed-offers.mjs");
 
 // A sealed T-Mobile one he can unlock may pay this much over the locked price.
@@ -439,6 +444,35 @@ for (const [big, small, gap] of BETTER) if (ATLAS_USED.has(small) && (ATLAS_USED
   });
 }
 console.log(`used iPhones off Atlas: ${used} checks ok`);
+
+// Rule 14: used Galaxys off Atlas. Columns A, B, B/C, Cracked = mint, good, fair, broken.
+const GALAXY_ROOM = { unlocked: [120, 60, 0.5], tmobile: [125, 70, 0.5], att: [125, 70, 0.5], verizon: [125, 70, 0.5], other: [225, 170, 0.25] };
+const SKU = (await import("../app/data/sku-labels.json", { with: { type: "json" } })).default;
+const qGalaxy = (modelId, storage, condition, carrier) => quoteDeviceSync({ modelId, modelLabel: SKU[modelId], storage, condition, brokenDisplay: "outer", carrier, carrierLocked: carrier !== "unlocked", isPhone: true }, EMPTY_OVERRIDES).offer;
+const phonesSoFar = used;
+for (const [id, sides] of Object.entries(ATLAS_GALAXY)) for (const carrier of CARRIERS) Object.keys(PRICE_TABLE[id]).forEach((st) => {
+  const prices = sides[carrier === "unlocked" ? 0 : 1], [room, broken, share] = GALAXY_ROOM[carrier], offers = ["sealed", ...CONDS].map((x) => qGalaxy(id, st, x, carrier));
+  CONDS.forEach((cond, i) => {
+    const o = offers[i + 1], at = `${id} ${st} ${cond} ${carrier}`, p = i === 1 && prices[1] != null ? Math.min(prices[0], prices[1]) : prices[i];
+    if (p != null) {
+      const pays = p - (carrier === "unlocked" ? 10 : 25);
+      under(at, o, Math.max(p - (i === 3 ? broken : room), Math.min(floor5(pays * share), pays - 40)), `Atlas lists $${p}`);
+    }
+    const better = offers.slice(0, i + 1).filter((x) => x != null);
+    if (better.length) under(at, o, Math.min(...better) - 1, "a better condition");
+    if (carrier !== "unlocked") under(at, o, qGalaxy(id, st, cond, carrier === "att" ? "unlocked" : "att"), "an easier carrier");
+    const sizes = Object.keys(PRICE_TABLE[id]).sort((a, b) => parseInt(a) * (a.endsWith("tb") ? 1024 : 1) - parseInt(b) * (b.endsWith("tb") ? 1024 : 1)), up = sizes[sizes.indexOf(st) + 1];
+    if (up) under(at, o, qGalaxy(id, up, cond, carrier), "the bigger size");
+  });
+});
+// The lesser Galaxy never pays more than the better one, listed at Atlas or not.
+for (const [big, small, gap] of [["gs26u", "gs26p", 10], ["gs26p", "gs26", 5], ["gs25u", "gs25p", 10], ["gs25u", "gs25edge", 10], ["gs25p", "gs25edge", 0], ["gs25edge", "gs25", 0], ["gs25p", "gs25", 5], ["gs25", "gs25fe", 5], ["gs24u", "gs24p", 10], ["gs24p", "gs24", 5], ["gs24", "gs24fe", 5], ["gs23u", "gs23p", 10], ["gs23p", "gs23", 5], ["gs23", "gs23fe", 5], ["gs22u", "gs22p", 10], ["gs22p", "gs22", 5], ["gs21u", "gs21p", 5], ["gs21p", "gs21", 5], ["gs21", "gs21fe", 0], ["gs20u", "gs20p", 5], ["gs20p", "gs20", 5], ["gs20", "gs20fe", 0], ["gnote10p", "gnote10", 5], ["gnote10p5g", "gnote10p", 0], ["gzfold8u", "gzfold8", 10], ["gzflip7", "gzflip7fe", 5]]) {
+  for (const st of Object.keys(PRICE_TABLE[small])) for (const carrier of CARRIERS) CONDS.forEach((cond, i) => {
+    const b = qGalaxy(big, PRICE_TABLE[big][st] ? st : Object.keys(PRICE_TABLE[big])[0], cond, carrier);
+    if (b != null && (PRICE_TABLE[big][st] || !ATLAS_GALAXY[small])) under(`${small} ${st} ${cond} ${carrier}`, qGalaxy(small, st, cond, carrier), b - (i === 3 || b - gap < 26 ? 0 : gap), `${big} pays $${b}`);
+  });
+}
+console.log(`used Galaxys off Atlas: ${used - phonesSoFar} checks ok`);
 
 console.log(`\nbuyer-sheet check: ${ok} ok, ${accepted} accepted exceptions, ${warns} warnings, ${fails} FAILURES`);
 process.exit(fails > 0 ? 1 : 0);

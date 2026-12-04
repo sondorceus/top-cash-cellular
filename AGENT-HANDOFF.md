@@ -67,6 +67,15 @@ authorization.
   the July rules above no longer apply to those models. What inspection takes off
   for a cracked back, lens or battery on them is Atlas's too (`ATLAS_DAMAGE` in
   `app/data/deductions.ts`).
+- 2026-12-04, USED GALAXYS: the Samsung tab of the Atlas sheet (`ATLAS_GALAXY` in
+  `scripts/buyer-sheet-data.mjs`), $120 under it unlocked, $125 locked, at most half of
+  what the owner gets on cheap ones. One price per model there, so a bigger size has the
+  same limit. Only down, nothing sealed. Many cheap locked ones are hand quotes now.
+  Atlas is NOT BUYING unlocked A and B on the S26s, Fold 7 / 8 / 8 Ultra and Flip 7 / 8:
+  their Excellent and Good are still the old ItsWorthMore - 10% offers. FEs and the Note 9
+  aren't on it: they only stay at or under the better Galaxy. Burn-in, lines or spots on
+  a Galaxy is a hand quote (homepage, `/go`, chat), and Galaxys aren't price-matched.
+  Rule 14 of the sheet check.
 - 2026-12-04, OTHER NEW DEVICES: sealed Galaxys, Pixels, iPads and Watch Ultra 2 / 3
   follow the same $90 / $80 under the 2026-11-25 sheet (`sealedOthers()` and
   `sealedIpads()` in `scripts/sealed-offers.mjs`), only where that raised the offer.

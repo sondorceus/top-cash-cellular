@@ -39,6 +39,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { BoardRow, GoStep } from "./board";
 import { isFoldable } from "../lib/foldables";
+import { isGalaxyPhone } from "../lib/galaxy";
 import { pixelTrack, pixelTrackCustom, fbCookies } from "../components/MetaPixel";
 
 export type GoReviews = {
@@ -104,7 +105,13 @@ const MAC_EXTRAS: { key: string; label: string }[] = [
   { key: "chrg", label: "no charger" },
   { key: "both", label: "battery warning + no charger" },
 ];
-const conditionsFor = (r: BoardRow) => r.conditions === 4 ? CONDITIONS4 : isFoldable(r.id) ? CONDITIONS_FOLD : CONDITIONS;
+// A Galaxy with burn-in, lines or spots is priced by hand too (the buyer says "ask").
+const PARTS_GALAXY = "won\u2019t turn on / burn-in, lines or spots on screen";
+const conditionsFor = (r: BoardRow) => {
+  if (r.conditions === 4) return CONDITIONS4;
+  const list = isFoldable(r.id) ? CONDITIONS_FOLD : CONDITIONS;
+  return isGalaxyPhone(r.id) ? list.map((o) => o.key === "parts" ? { ...o, label: PARTS_GALAXY } : o) : list;
+};
 // Picker groups: phones split by brand; iPads, consoles and MacBooks by category.
 type Group = "ip" | "gs" | "ipad" | "console" | "macbook";
 // The thread as the seller saw it, as turns the chat brain can read: typed
@@ -1599,10 +1606,10 @@ export default function GoClient({ rows, src, reviews, variant = "std", mode = "
   // so this never gets an engine number — straight to the hand-quote form.
   // The lead carries the flag; Sonny prices it from the lead.
   function partsPath(userLine: string) {
-    logNote("chose condition won\u2019t turn on / parts (hand quote)");
+    logNote(`chose condition won\u2019t turn on / parts (hand quote): ${userLine}`);
     pushMsgs(
       { from: "user", text: userLine, tap: true },
-      { from: "bot", text: `we still buy those \u2014 one that won\u2019t turn on gets priced by hand. drop your number and ${isDay ? "we\u2019ll text you a real offer shortly." : "we\u2019ll text you a real offer first thing in the morning."}` },
+      { from: "bot", text: `we still buy those \u2014 that one gets priced by hand. drop your number and ${isDay ? "we\u2019ll text you a real offer shortly." : "we\u2019ll text you a real offer first thing in the morning."}` },
       { from: "bot", kind: "lockform", manual: true },
     );
   }

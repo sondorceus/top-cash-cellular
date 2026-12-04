@@ -49,6 +49,7 @@ import { resolveGoSpec, goQuote, type GoSpec } from "../../../go/spec";
 import { leadSourceLine } from "../../../lib/lead-source";
 import { clientGeo, AREA_WORDS } from "../../../lib/geo";
 import { MANUAL_REVIEW_DEVICES } from "../../../data/prices";
+import { isGalaxyPhone } from "../../../lib/galaxy";
 
 const MC_API = "https://missioncontrolsdjg-production.up.railway.app";
 const MC_KEY = process.env.MC_API_KEY || "";
@@ -226,8 +227,9 @@ async function handleLock(req: NextRequest, body: Record<string, unknown>, ip: s
     return NextResponse.json({ ok: false, error: "too many tries — give it a minute" }, { status: 429 });
   }
 
-  const PARTS_LABEL = "Won't turn on / parts";
-  const specLine = parts ? spec.specLine.replace(/\bbroken\b/, "won't turn on / parts") : spec.specLine;
+  // On a Galaxy that chip also takes burn-in, lines and spots.
+  const PARTS_LABEL = isGalaxyPhone(body.model) ? "Won't turn on, or burn-in / lines / spots on the screen (parts)" : "Won't turn on / parts";
+  const specLine = parts ? spec.specLine.replace(/\bbroken\b/, PARTS_LABEL.toLowerCase()) : spec.specLine;
   // The session's notes, read once: the same-lock guard below, the IMEI
   // lookups the chat ran (they ride on the lead) and whether a GEO note is
   // already on file.
@@ -363,7 +365,7 @@ async function handleLock(req: NextRequest, body: Record<string, unknown>, ip: s
     `Device: ${spec.deviceType} — ${spec.entry.label}`,
     `Storage: ${spec.display.storage}`,
     spec.display.secondaryKey ? `${spec.display.secondaryKey}: ${spec.display.secondaryValue}` : null,
-    `Condition: ${parts ? `${PARTS_LABEL} — hand quote (the engine prices only devices that power on)` : spec.display.condition}`,
+    `Condition: ${parts ? `${PARTS_LABEL} — hand quote (no automatic price for these)` : spec.display.condition}`,
     spec.display.notes ? `Notes: ${spec.display.notes}` : null,
     ...imeiFacts,
     offer != null ? `Quote: $${offer}` : `Quote: TBD (custom)`,
