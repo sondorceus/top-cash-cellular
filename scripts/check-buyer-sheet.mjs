@@ -15,11 +15,11 @@
 //   3. (gone 2026-12-04: the 17 Pro Max's own window; used ones follow rule 11)
 //   4. Open-box: Excellent (mint) unlocked offers must stay under the
 //      sheet's open-activated prices (sealed − open deduction).
-//   5. (2026-12-02) The owner is paid $50 UNDER the 2026-11-25 sheet, so every
-//      SEALED price it lists needs our offer $150-170 under it, and it must clear
-//      the opened price (after that $50), so an opened one never loses money.
-//      T-Mobile Duo / 18 Pro Max / 17 Pro Max may run 180 / 100 / 80 higher:
-//      he unlocks those.
+//   5. (2026-12-04) SEALED: exactly what scripts/sealed-offers.mjs says ($90 / $80
+//      under the 2026-11-25 sheet, Duo $170, unlocked 16s $70 / $80 under Atlas),
+//      so each leaves $30 or more of what the owner is paid. T-Mobile more only
+//      where unlocking it or selling it locked leaves $50 (Duo $130). Under $200
+//      on the sheet: $150 or more under it, as before.
 //   6. (2026-12-02) Sealed 18 / 17 Pro Max pay by color: the color's own sheet
 //      price, with the same room under it as the cheapest color. Asked only
 //      where the colors really differ, and only on sealed.
@@ -33,9 +33,8 @@
 //      stays under sealed, and a better Mac never pays less than a lesser one.
 //   9. (2026-12-03) 16 series in order: Pro and Plus $10 or more under the same
 //      Pro Max, Plus under the Pro, 16 under the Plus, 16e under the 16.
-//  10. (2026-12-03) Used and sealed unlocked 16s off the Atlas sheet: $110 or
-//      more under it unlocked, $125 T-Mobile, $145 AT&T; broken $60 / $70 / $75
-//      under Grade D. Offers of $60 or less only need $90.
+//  10. (2026-12-03) Used 16s off the Atlas sheet: $110 or more under it unlocked,
+//      $125 T-Mobile, $145 AT&T; broken $60 / $70 / $75 under Grade D. Offers of $60 or less only need $90.
 //  11. (2026-12-04) Used iPhones in ATLAS_USED go by the Atlas A/B/C/D columns,
 //      with the same room as the 16s. Cheap ones: at most half of what the owner
 //      gets (AT&T 42%, small carriers 25%), always leaving $40. A better condition,
@@ -77,6 +76,7 @@ const { MAC_OFFERS } = await import("../app/lib/mac-offers.ts");
 const { cellularTerms } = await import("../app/lib/ipad-cellular.ts");
 const { MACBOOK_SPECS } = await import("../app/data/prices.ts");
 const { SHEET, SEALED_UN_1125, SEALED_BY_COLOR, MAC_SEALED_1125, IPAD_SEALED_1125, ATLAS_16, ATLAS_USED, PAID_16PLUS_128_SEALED } = await import("./buyer-sheet-data.mjs");
+const { sealedOffers, tmobileLimit, PAID_UNDER, LEAST_LEFT } = await import("./sealed-offers.mjs");
 
 // T-Mobile he can unlock, so it's worth this much more to him (2026-12-02).
 const TMO_UNLOCK = { ipduo: 180, ip18pm: 100, ip17pm: 80 };
@@ -204,43 +204,45 @@ for (const [id, sh] of Object.entries(SHEET)) {
   }
 }
 
-// Rule 5: the 2026-11-25 sheet minus $150-170, through the real quote engine.
-const NET = 50; // the owner is paid this much under the sheet
-// Lower on purpose, as `${id} ${st} ${cond} ${carrier}`:
-const UNDER_BAND = new Set([
-  // Locked can't beat the owner's $600 unlocked 16 Pro Max pin.
-  "ip16pm 1tb sealed att", "ip16pm 1tb sealed tmobile",
-  // Off the owner's own $350 payout, not the sheet's $410 - 50.
-  "ip16plus 128 sealed att",
-]);
-// A 17 Air 1TB can't quote under the 512, so an opened one loses $20.
-const OPEN_OK = new Set(["ip17air 1tb"]);
+// Rule 5: sealed phones, through the real quote engine.
 let band = 0;
-function checkBand(id, st, cond, carrier, sheet) {
-  const r = quoteDeviceSync({ modelId: id, modelLabel: LABELS[id], storage: st, condition: cond, carrier, isPhone: true }, EMPTY_OVERRIDES);
-  if (r.offer == null) return; // manual review
-  const extra = carrier === "tmobile" ? TMO_UNLOCK[id] ?? 0 : 0;
-  sheet += extra;
-  if (extra) {
-    const un = quoteDeviceSync({ modelId: id, modelLabel: LABELS[id], storage: st, condition: cond, carrier: "unlocked", isPhone: true }, EMPTY_OVERRIDES);
-    if (un.offer != null && r.offer > un.offer) fail(`${id} ${st} ${cond} T-Mobile $${r.offer} beats unlocked $${un.offer}`);
+const SEALED = sealedOffers();
+const sealedAt = (id, st, carrier) => quoteDeviceSync({ modelId: id, modelLabel: LABELS[id], storage: st, condition: "sealed", carrier, carrierLocked: carrier !== "unlocked", isPhone: true }, EMPTY_OVERRIDES).offer;
+for (const [id, sizes] of Object.entries(SEALED)) {
+  for (const [st, want] of Object.entries(sizes)) {
+    const got = Object.fromEntries(["unlocked", "tmobile", "att", "verizon", "other"].map((k) => [k, sealedAt(id, st, k)]));
+    const at = `${id} ${st} sealed`, lk = SHEET[id].sealedLk?.[st];
+    for (const [k, v] of Object.entries({ ...want, ...(want.att ? { verizon: want.att } : {}) })) {
+      if (got[k] !== v) fail(`${at} ${k}: $${got[k]}, scripts/sealed-offers.mjs says $${v}`);
+      else band++;
+    }
+    const paid = ATLAS_16[id] ? ATLAS_16[id].unlocked[st][0] - 10 : SHEET[id].sealedUn?.[st] - PAID_UNDER;
+    if (want.unlocked && paid - got.unlocked < LEAST_LEFT) fail(`${at} unlocked: $${got.unlocked} leaves $${paid - got.unlocked}`);
+    if (want.att && lk - PAID_UNDER - got.att < LEAST_LEFT) fail(`${at} AT&T: $${got.att} leaves $${lk - PAID_UNDER - got.att}`);
+    if (got.other != null && got.other > got.att) fail(`${at}: a small carrier pays $${got.other}, AT&T $${got.att}`);
+    const locked = Math.max(...["tmobile", "att", "verizon", "other"].map((k) => got[k] ?? 0));
+    if (got.unlocked != null && locked > got.unlocked) fail(`${at}: locked pays $${locked}, unlocked $${got.unlocked}`);
+    const sts = Object.keys(sizes), up = sts[sts.indexOf(st) + 1];
+    if (up) for (const k of Object.keys(got)) { const b = sealedAt(id, up, k); if (b != null && got[k] > b) fail(`${at} ${k}: $${got[k]} beats the ${up} at $${b}`); }
+    // Sealed always pays more than Excellent.
+    for (const k of Object.keys(got)) { const m = quoteDeviceSync({ modelId: id, modelLabel: LABELS[id], storage: st, condition: "mint", carrier: k, carrierLocked: k !== "unlocked", isPhone: true }, EMPTY_OVERRIDES).offer; if (m != null && got[k] != null && m > got[k] - 10) fail(`${at} ${k}: $${got[k]}, Excellent pays $${m}`); }
   }
-  const under = sheet - r.offer;
-  const open = carrier === "unlocked" ? SHEET[id].openDeduct?.[st] ?? 0 : 0;
-  // Lowest the buffers can push it; the $1100 Duo cap goes lower.
-  const floor = Math.min(sheet - 170, sheet - open - 60);
-  const low = (id === "ipduo" && carrier !== "unlocked") || UNDER_BAND.has(`${id} ${st} ${cond} ${carrier}`);
-  const at = `${id} ${st} ${cond} ${carrier}: $${r.offer}`;
-  if (under < 150) fail(`${at} is only $${under} under sheet $${sheet} (need 150)`);
-  else if (open && r.offer > sheet - open - NET && !OPEN_OK.has(`${id} ${st}`)) fail(`${at} loses money if it was opened ($${sheet - open} - ${NET})`);
-  else if (r.offer < floor && !low) fail(`${at} is $${under} under sheet $${sheet}, lower than the rules ask ($${floor})`);
+}
+for (const [id, sh] of Object.entries(SHEET)) for (const [st, p] of Object.entries(sh.sealedLk ?? {})) if (!SEALED[id]?.[st]?.att) for (const k of ["att", "tmobile"]) {
+  const o = sealedAt(id, st, k);
+  if (o != null && p - o < 150) fail(`${id} ${st} sealed ${k}: $${o} is only $${p - o} under sheet $${p} (need 150)`);
   else band++;
 }
-for (const [id, sh] of Object.entries(SHEET)) {
-  if (SEALED_UN_1125.has(id)) for (const [st, p] of Object.entries(sh.sealedUn)) checkBand(id, st, "sealed", "unlocked", p);
-  for (const [st, p] of Object.entries(sh.sealedLk ?? {})) ["att", "tmobile"].forEach((k) => checkBand(id, st, "sealed", k, p));
+// The better (or newer) phone pays more, where the sheet does too.
+const SEALED_ORDER = [["ip18pm", "ip18p"], ["ip17pm", "ip17p"], ["ip17p", "ip17air"], ["ip17p", "ip17"], ["ip17", "ip17e"], ["ip17air", "ip17e"], ["ip18pm", "ip17pm"], ["ip18p", "ip17p"], ["ip17pm", "ip16pm"], ["ip17p", "ip16p"], ["ip17", "ip16"], ["ip17e", "ip16e"], ["ip16pm", "ip15pm"], ["ip16p", "ip15p"], ["ip16plus", "ip15plus"], ["ip16", "ip15"], ["ip15pm", "ip15p"], ["ip15pm", "ip15plus"], ["ip15plus", "ip15"]];
+for (const [big, small] of SEALED_ORDER) for (const st of Object.keys(SEALED[small])) for (const k of ["unlocked", "att", "tmobile"]) {
+  const col = k === "unlocked" ? "sealedUn" : "sealedLk", [bp, sp] = [big, small].map((id) => SHEET[id][col]?.[st]);
+  if (bp == null || sp == null || bp < sp) continue; // not on the sheet, or the sheet itself pays more for the lesser one
+  const [b, o] = [big, small].map((id) => sealedAt(id, st, k));
+  if (b != null && o != null && o > b) fail(`${small} ${st} sealed ${k} $${o} beats ${big} $${b}`);
+  else band++;
 }
-console.log(`2026-11-25 sheet band: ${band} offers $150-170 under (or lower on purpose)`);
+console.log(`sealed phones: ${band} checks ok`);
 
 // Rule 6: color, through the real engine (the color rides in the storage label).
 let colors = 0;
@@ -258,8 +260,9 @@ for (const [id, kinds] of Object.entries(SEALED_BY_COLOR)) for (const [kind, sts
     for (const [color, price] of Object.entries(row)) {
       const label = `${/tb/.test(st) ? st.replace("tb", " TB") : `${st} GB`} (${color[0].toUpperCase()}${color.slice(1)})`;
       const offer = quoteAt(id, label, "sealed", carrier);
-      if (offer !== plain + price - low) fail(`${id} ${label} sealed ${carrier}: $${offer}, expected $${plain + price - low}`);
-      else if (price + (carrier === "tmobile" ? TMO_UNLOCK[id] : 0) - offer < 150) fail(`${id} ${label} sealed ${carrier}: only $${price - offer} under sheet $${price} (need 150)`);
+      // A T-Mobile one stops where unlocking it leaves too little; unlocked, every color pays the same.
+      const want = carrier === "tmobile" ? Math.min(plain + price - low, Math.max(plain, tmobileLimit(id, st, price), id === "ip17pm" ? price - 70 : 0)) : plain + price - low;
+      if (offer !== want) fail(`${id} ${label} sealed ${carrier}: $${offer}, expected $${want}`);
       else colors++;
       for (const c of CONDS) if (quoteAt(id, label, c, carrier) !== quoteAt(id, st, c, carrier)) fail(`${id} ${label} ${c} ${carrier}: color changes a used price`);
     }
@@ -323,7 +326,7 @@ for (const [big, small, gap] of [["ip16pm", "ip16p", 10], ["ip16pm", "ip16plus",
   }
 }
 const ROOM_16 = { unlocked: [110, 60], tmobile: [125, 70], att: [145, 75], verizon: [145, 75], other: [145, 75] }; // [used, broken]
-for (const [id, sides] of Object.entries(ATLAS_16)) for (const [side, sizes] of Object.entries(sides)) for (const [st, [sealed, open, , a, b, , c, d]] of Object.entries(sizes)) {
+for (const [id, sides] of Object.entries(ATLAS_16)) for (const [side, sizes] of Object.entries(sides)) for (const [st, [, , , a, b, , c, d]] of Object.entries(sizes)) {
   for (const carrier of side === "unlocked" ? ["unlocked"] : ["tmobile", "att", "verizon", "other"]) {
     for (const [condition, price] of [["mint", a], ["good", b], ["fair", c], ["broken", d]]) {
       const o = q16(id, st, condition, carrier);
@@ -332,16 +335,11 @@ for (const [id, sides] of Object.entries(ATLAS_16)) for (const [side, sizes] of 
       if (price - o < need) fail(`${id} ${st} ${condition} ${carrier}: $${o} is only $${price - o} under Atlas $${price} (need ${need})`);
       else atlas++;
     }
-    if (side !== "unlocked") continue;
-    const o = q16(id, st, "sealed", carrier);
-    if (sealed - o < 110) fail(`${id} ${st} sealed: $${o} is only $${sealed - o} under Atlas $${sealed} (need 110)`);
-    else if (open - 10 - o < 70) fail(`${id} ${st} sealed: $${o} leaves under $70 if it was opened (Atlas $${open} - 10)`);
-    else atlas++;
   }
 }
 for (const [carrier, paid] of [["unlocked", PAID_16PLUS_128_SEALED.unlocked], ["tmobile", PAID_16PLUS_128_SEALED.locked], ["att", PAID_16PLUS_128_SEALED.locked]]) {
   const o = q16("ip16plus", "128", "sealed", carrier);
-  if (paid - o < 100) fail(`ip16plus 128 sealed ${carrier}: $${o} leaves under $100 of the $${paid} the owner is paid`);
+  if (paid - o < LEAST_LEFT) fail(`ip16plus 128 sealed ${carrier}: $${o} leaves $${paid - o} of the $${paid} the owner is paid`);
   else atlas++;
 }
 console.log(`16 series: ${under16} offers in order, ${atlas} with their room under Atlas`);

@@ -233,8 +233,7 @@ export type NetPayout = {
   basis?: "good";
   // Owner-stated ceiling on what we PAY (an offer, not an exit) — applied
   // to every condition so the ladder can't invert above it.
-  // sealedUnlocked replaces the unlocked one on a sealed unit only.
-  maxOffer?: { unlocked?: number; locked?: number; sealedUnlocked?: number };
+  maxOffer?: { unlocked?: number; locked?: number };
 };
 export const NET_PAYOUTS: Record<string, NetPayout> = {
   // Owner 2026-08-20: "we pay 443 but i get paid 470 … update what i get
@@ -243,10 +242,9 @@ export const NET_PAYOUTS: Record<string, NetPayout> = {
   // … new should 600" → good-basis exits (unlocked 670, locked 470), good
   // unlocked caps at 670 × 0.75 = $502 (a bit under the IWM −10% rule, his
   // margin), sealed/mint pinned at $600.
-  // Owner 2026-12-03: sealed unlocked may go past $600 (they said yes to $650 /
-  // $700 / $750 by storage; Atlas pays $830 / $940 / $1,000). The 25% margin cap
-  // above still holds it, at $628. The $600 stays for every other condition.
-  ip16pm: { unlocked: 670, locked: 470, basis: "good", maxOffer: { unlocked: 600, sealedUnlocked: 750 } },
+  // Sealed ones don't come here since 2026-12-04: the buyers' sealed prices rule
+  // them (marginCapFor, step 0).
+  ip16pm: { unlocked: 670, locked: 470, basis: "good", maxOffer: { unlocked: 600 } },
 };
 
 /**
@@ -325,12 +323,14 @@ export function marginCapFor(opts: {
   const condMult = resellMultiplierForCondition(opts.condition ?? undefined, opts.brokenGlass);
   const locked = isLockedCarrier(opts.carrier, opts.carrierLocked);
   const caps: number[] = [];
-  // 0. Sealed + locked exits through the buyer sheet: the approved offer is the
-  // cap (a resell comp or a used-unit payout says nothing about it).
-  if (locked && opts.modelId && opts.storage && iwmCondKey(opts.condition) === "sealed") {
-    const sheet = SHEET_LOCKED_OFFERS[opts.modelId]?.[opts.storage]?.sealed;
+  // 0. A sealed one off a buyer's sheet: the approved offer is the cap (a resell
+  // comp or a used-unit payout says nothing about it).
+  if (opts.modelId && iwmCondKey(opts.condition) === "sealed") {
+    const sheet = opts.storage ? SHEET_LOCKED_OFFERS[opts.modelId]?.[opts.storage]?.sealed : undefined;
     const c = (opts.carrier || "").toLowerCase();
-    const offer = sheet && (c === "tmobile" ? sheet.tmobile : c === "other" ? sheet.other : sheet.att);
+    const offer = locked
+      ? sheet && (c === "tmobile" ? sheet.tmobile : c === "other" ? sheet.other : sheet.att)
+      : sheetUnlockedOffer(opts.modelId, opts.storage, "sealed");
     if (offer) return offer;
   }
   // 1. The owner's real exit (NET_PAYOUTS) — beats every comp.
@@ -339,8 +339,7 @@ export function marginCapFor(opts: {
     const base = locked ? net.locked : net.unlocked;
     const rel = net.basis === "good" ? condMult / resellMultiplierForCondition("good") : condMult;
     caps.push(Math.round(base * rel * MARGIN_FLOOR_MULT));
-    const pin = locked ? net.maxOffer?.locked
-      : (iwmCondKey(opts.condition) === "sealed" ? net.maxOffer?.sealedUnlocked : undefined) ?? net.maxOffer?.unlocked;
+    const pin = locked ? net.maxOffer?.locked : net.maxOffer?.unlocked;
     if (pin != null) caps.push(pin);
   }
   // 2. Resell comp × 0.75 — for models with no owner exit AND no IWM grid
@@ -364,6 +363,14 @@ export function marginCapFor(opts: {
     }
   }
   return caps.length ? Math.min(...caps) : null;
+}
+/** The unlocked offer of a condition priced off a buyer's sheet (SHEET_UNLOCKED_CONDS),
+ *  else null. No storage = the model's best cell. */
+function sheetUnlockedOffer(modelId: string, storage: string | null | undefined, cond: string): number | null {
+  if (!SHEET_UNLOCKED_CONDS[modelId]?.includes(cond)) return null;
+  const row = PRICE_TABLE[modelId] ?? {};
+  const cell = storage ? row[storage]?.[cond] : Math.max(...Object.values(row).map((x) => x[cond] ?? 0));
+  return cell ? cell + POPULAR_PHONE_BONUS : null;
 }
 /**
  * THE RULE — Sonny pays ~10% under ItsWorthMore. The final ceiling on every
@@ -390,12 +397,9 @@ export function iwmRuleCeiling(opts: {
   // which is not what he asked for.
   if (cond === "broken") return null;
   // Priced off the buyer sheet (owner 2026-12-02): the approved cell is the
-  // ceiling, above or below IWM. No storage = the model's best cell.
-  if (SHEET_UNLOCKED_CONDS[opts.modelId]?.includes(cond)) {
-    const row = PRICE_TABLE[opts.modelId] ?? {};
-    const cell = opts.storage ? row[opts.storage]?.[cond] : Math.max(...Object.values(row).map((x) => x[cond] ?? 0));
-    if (cell) return cell + POPULAR_PHONE_BONUS;
-  }
+  // ceiling, above or below IWM.
+  const sheet = sheetUnlockedOffer(opts.modelId, opts.storage, cond);
+  if (sheet) return sheet;
   const r = iwmCeiling(opts.modelId, opts.storage, cond);
   // IWM's grid is UNLOCKED, and we have no locked grid from them — our own
   // carrier gap is a bigger cut than theirs, so subtracting it flattened

@@ -1641,15 +1641,18 @@ export default function GoClient({ rows, src, reviews, variant = "std", mode = "
         // non-lockers become a retargeting audience (Lead still fires only
         // on lock).
         pixelTrack("InitiateCheckout", { content_name: row.label, value: d.offer, currency: "USD" });
+        const note = [
+          // Sealed offers sit close to the buyer's price; opened, it's worth less.
+          spec.condition === "sealed" ? "only for a factory-sealed one, never opened or activated. if it's been opened, we'll give you a new quote." : "",
+          spec.carrier === "unknown" ? "priced as carrier-locked. unlocked, at&t or t-mobile: this holds or goes up at inspection. prepaid carriers (cricket, metro, boost) come in lower. tip: settings → general → about → carrier lock." : "",
+        ].filter(Boolean).join(" ");
         pushMsgs(
           {
             from: "bot",
             kind: "quote",
             label: quoteLabel(row, storageKey),
             offer: d.offer,
-            ...(spec.carrier === "unknown"
-              ? { note: "priced as carrier-locked. unlocked, at&t or t-mobile: this holds or goes up at inspection. prepaid carriers (cricket, metro, boost) come in lower. tip: settings → general → about → carrier lock." }
-              : {}),
+            ...(note ? { note } : {}),
           },
           { from: "bot", kind: "lockform", manual: false },
         );

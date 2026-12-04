@@ -41,20 +41,23 @@ authorization.
 - After ANY iPhone price edit, run `node scripts/check-buyer-sheet.mjs`.
 - Owner rules encoded in the sheet: unlocked may go slightly over, locked
   stays under, T-Mobile +25 / AT&T −35 on 14 and newer.
-- 2026-12-02: every SEALED price the 11/25 sheet lists (unlocked 17s, 18s and Duo,
-  locked 11-18 and Duo) sits $150-170 under it, because the owner is paid $50 UNDER
-  the sheet, and clears the opened price.
-  T-Mobile Duo / 18 Pro Max / 17 Pro Max pay 180 / 100 / 80 more (he unlocks
-  them). Sealed 18 / 17 Pro Max ask the color (SEALED_COLOR_ADDS); the answer
-  rides in the storage label, "256 GB (Silver)". Locked
-  offers live in `SHEET_LOCKED_OFFERS`. Used iPhones: the next two.
-- 2026-12-03, iPhone 16 / 16e / 16 Plus / 16 Pro / 16 Pro Max: new locked ones
-  follow the 11/25 sheet, used ones and new unlocked ones the Atlas Mobile sheet
-  (`ATLAS_16` in `scripts/buyer-sheet-data.mjs`). Atlas pays the owner about $10
-  under its sheet unlocked and $25 locked; offers sit $120 / $125 / $145 under it
-  (unlocked / T-Mobile / AT&T), broken $60-75 under Grade D. The better 16 always
-  pays more. The $600 16 Pro Max limit no longer holds sealed unlocked ones; the
-  25% margin cap does, at $628.
+- 2026-12-04, SEALED iPhones: the amounts are in `scripts/sealed-offers.mjs` and
+  nowhere else. $90 under the 11/25 sheet at $500 and up, $80 from $200, the Duo
+  $170, new unlocked 16s $70 / $80 under Atlas. The owner is paid $50 UNDER the
+  sheet, so that leaves $30-40. Change an amount or a sheet price, then
+  `node scripts/sealed-offers.mjs --write`, `npx tsx scripts/regen-up-to.ts --write`
+  and the sheet check (rule 5 wants exactly those offers). No other margin rule
+  holds these down (`marginCapFor` step 0, `iwmRuleCeiling`).
+  An OPENED one loses money at this price, so the quote page, `/go` and the chat say
+  it is for a factory-sealed one only. T-Mobile pays more (he unlocks them for
+  $100) while that leaves $50, $130 on a Duo. Sealed 18 / 17 Pro Max ask the color
+  (SEALED_COLOR_ADDS); the answer rides in the storage label, "256 GB (Silver)".
+  Locked offers live in `SHEET_LOCKED_OFFERS`. Used iPhones: the next two.
+- 2026-12-03, USED iPhone 16 / 16e / 16 Plus / 16 Pro / 16 Pro Max: the Atlas
+  Mobile sheet (`ATLAS_16` in `scripts/buyer-sheet-data.mjs`). Atlas pays the owner
+  about $10 under its sheet unlocked and $25 locked; offers sit $120 / $125 / $145
+  under it (unlocked / T-Mobile / AT&T), broken $60-75 under Grade D. The better 16
+  always pays more.
 - 2026-12-04, USED iPhones only, every model in `ATLAS_USED`
   (`scripts/buyer-sheet-data.mjs`): same Atlas sheet, same room. On cheap phones at
   most half of what the owner gets, always leaving $40; under $26 is a hand quote.

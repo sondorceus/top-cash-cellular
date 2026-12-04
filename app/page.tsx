@@ -13,7 +13,7 @@ import { SlideOnScrollNav } from "./components/SlideOnScrollNav";
 import { HeaderSearch } from "./components/HeaderSearch";
 import Pic from "./components/Pic";
 import NextImage from "next/image";
-import { CARRIER_DEDUCTIONS, carrierGapForCondition, sealedColorAdd, sealedColorOptions, type SealedColor, PRICE_TABLE, MIN_OFFER, MACBOOK_SPECS, type MacSpec, type MacSpecOption } from "./data/prices";
+import { CARRIER_DEDUCTIONS, SHEET_LOCKED_OFFERS, carrierGapForCondition, sealedColorAdd, sealedColorOptions, type SealedColor, PRICE_TABLE, MIN_OFFER, MACBOOK_SPECS, type MacSpec, type MacSpecOption } from "./data/prices";
 import { macSheetDelta } from "./lib/mac-offers";
 import { cellularTerms } from "./lib/ipad-cellular";
 import { NO_PRICE_MATCH, noPriceMatch } from "./lib/price-match";
@@ -11471,7 +11471,10 @@ export default function Home() {
                           const storMult = (s as { multiplier?: number }).multiplier ?? 1;
                           const estPrice = PRICE_TABLE[model.id]?.[s.id]?.[condition?.id ?? ""] ??
                             Math.round((model.base ?? 0) * storMult * (condition?.multiplier ?? 1));
-                          const skipCarrier = !(foldable && condition?.id === "broken") && (isPhone && estPrice > 0 ? estPrice + 25 : estPrice) < MIN_OFFER;
+                          // A sealed Duo 2TB has a price only when locked (unlocked is a
+                          // hand quote), so it is asked too.
+                          const lockedOffers = Object.values(SHEET_LOCKED_OFFERS[model.id]?.[s.id]?.[condition?.id ?? ""] ?? {});
+                          const skipCarrier = !(foldable && condition?.id === "broken") && (isPhone && estPrice > 0 ? estPrice + 25 : estPrice) < MIN_OFFER && !lockedOffers.some((o) => o >= MIN_OFFER);
                           // iPads NEVER route to carrier (owner 2026-07-14:
                           // no carrier deduction exists for iPads — same
                           // price across carriers; IWM doesn't ask either;
@@ -12407,6 +12410,14 @@ export default function Home() {
                   {deviceType === "iphone" && condition?.id !== "sealed" && (
                     <p className="text-[10px] text-[#8a8a8a] mt-1 leading-snug">
                       Assumes no MDM / company lock, working Face ID, and original Apple parts.
+                    </p>
+                  )}
+                  {/* Sealed offers sit close to what the buyer pays for a
+                      sealed one (owner 2026-12-04). Opened, it's worth $60-350
+                      less, so the pledge above holds for sealed ones only. */}
+                  {condition?.id === "sealed" && (
+                    <p className="text-[12px] text-white font-semibold mt-1.5 leading-snug">
+                      This price is only for a factory-sealed one: never opened, never activated. If it&apos;s been opened, we&apos;ll give you a new quote.
                     </p>
                   )}
                 </div>

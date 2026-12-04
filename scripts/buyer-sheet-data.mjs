@@ -151,6 +151,13 @@ export const ATLAS_USED = new Set([
 // Models whose sealedUn column comes from the 2026-11-25 sheet. All sealedLk do.
 export const SEALED_UN_1125 = new Set(["ipduo", "ip18pm", "ip18p", "ip17pm", "ip17p", "ip17air", "ip17", "ip17e"]);
 
+// "carrier-unlock not-activate" on the 2026-11-25 sheet: a carrier's phone that
+// was unlocked, still sealed. Listed for the 18s only.
+export const SEALED_CARRIER_UNLOCK = {
+  ip18pm: { "256": 1175, "512": 1375, "1tb": 1735, "2tb": 2035 },
+  ip18p: { "256": 1035, "512": 1225, "1tb": 1505, "2tb": 1735 },
+};
+
 // Sealed prices by COLOR, 2026-11-25 sheet. TCC asks the color only for these
 // two (owner 2026-12-02); every other sealed price uses the cheapest color.
 export const SEALED_BY_COLOR = {
