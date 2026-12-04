@@ -276,10 +276,10 @@ export const CARRIER_GAPS_BY_COND: Record<string, CondCarrierGaps> = {
 // (carrierGapForCondition), so its broken cells are 0.
 export const SHEET_LOCKED_OFFERS: Record<string, Record<string, Record<string, { tmobile: number; att: number; other: number }>>> = {
   ipduo: {
-    "256": { sealed: { tmobile: 1280, att: 1080, other: 980 }, mint: { tmobile: 990, att: 790, other: 690 }, good: { tmobile: 945, att: 745, other: 645 }, fair: { tmobile: 760, att: 560, other: 460 }, broken: { tmobile: 0, att: 0, other: 0 } },
-    "512": { sealed: { tmobile: 1280, att: 1080, other: 980 }, mint: { tmobile: 1060, att: 860, other: 760 }, good: { tmobile: 1010, att: 810, other: 710 }, fair: { tmobile: 810, att: 610, other: 510 }, broken: { tmobile: 0, att: 0, other: 0 } },
-    "1tb": { sealed: { tmobile: 1280, att: 1080, other: 980 }, mint: { tmobile: 1135, att: 935, other: 835 }, good: { tmobile: 1060, att: 860, other: 760 }, fair: { tmobile: 860, att: 660, other: 560 }, broken: { tmobile: 0, att: 0, other: 0 } },
-    "2tb": { sealed: { tmobile: 1280, att: 1080, other: 980 }, mint: { tmobile: 1185, att: 985, other: 885 }, good: { tmobile: 1110, att: 910, other: 810 }, fair: { tmobile: 910, att: 710, other: 610 }, broken: { tmobile: 0, att: 0, other: 0 } },
+    "256": { sealed: { tmobile: 1280, att: 1080, other: 980 }, mint: { tmobile: 910, att: 710, other: 610 }, good: { tmobile: 865, att: 665, other: 565 }, fair: { tmobile: 680, att: 480, other: 380 }, broken: { tmobile: 0, att: 0, other: 0 } },
+    "512": { sealed: { tmobile: 1280, att: 1080, other: 980 }, mint: { tmobile: 980, att: 780, other: 680 }, good: { tmobile: 930, att: 730, other: 630 }, fair: { tmobile: 730, att: 530, other: 430 }, broken: { tmobile: 0, att: 0, other: 0 } },
+    "1tb": { sealed: { tmobile: 1280, att: 1080, other: 980 }, mint: { tmobile: 1055, att: 855, other: 755 }, good: { tmobile: 980, att: 780, other: 680 }, fair: { tmobile: 780, att: 580, other: 480 }, broken: { tmobile: 0, att: 0, other: 0 } },
+    "2tb": { sealed: { tmobile: 1280, att: 1080, other: 980 }, mint: { tmobile: 1105, att: 905, other: 805 }, good: { tmobile: 1030, att: 830, other: 730 }, fair: { tmobile: 830, att: 630, other: 530 }, broken: { tmobile: 0, att: 0, other: 0 } },
   },
   ip18pm: {
     "256": { sealed: { tmobile: 840, att: 720, other: 620 }, mint: { tmobile: 760, att: 640, other: 540 }, good: { tmobile: 670, att: 550, other: 450 }, fair: { tmobile: 470, att: 350, other: 250 }, broken: { tmobile: 270, att: 250, other: 150 } },
@@ -748,11 +748,12 @@ export const PRICE_TABLE: Record<string, Record<string, Record<string, number>>>
   ipduo: {
     // Sealed: buyer sheet 2026-11-25 minus $150-170 (owner 2026-12-02: he nets $50
     // under the sheet), never over the opened price - 60. Used: Atlas, see the note
-    // above SHEET_LOCKED_OFFERS. cell = offer - $25 bonus.
-    "256": { broken: 0, fair: 870, good: 1050, mint: 1110, sealed: 1625 },
-    "512": { broken: 0, fair: 960, good: 1115, mint: 1180, sealed: 1895 },
-    "1tb": { broken: 0, fair: 1010, good: 1190, mint: 1285, sealed: 2225 },
-    "2tb": { broken: 0, fair: 1060, good: 1255, mint: 1385, sealed: 0 } },
+    // above SHEET_LOCKED_OFFERS, less $80 (owner 2026-12-04: "leave maybe extra 80
+    // dollar room on duo prices drop fast"). cell = offer - $25 bonus.
+    "256": { broken: 0, fair: 790, good: 970, mint: 1030, sealed: 1625 },
+    "512": { broken: 0, fair: 880, good: 1035, mint: 1100, sealed: 1895 },
+    "1tb": { broken: 0, fair: 930, good: 1110, mint: 1205, sealed: 2225 },
+    "2tb": { broken: 0, fair: 980, good: 1175, mint: 1305, sealed: 0 } },
   gzfold8u: {
     // TEMPORARY (Sonny 2026-09-14): IWM × 0.90 − 25 — replace with Sonny's numbers.
     "256": { broken: 110, fair: 605, good: 718, mint: 853, sealed: 920 },

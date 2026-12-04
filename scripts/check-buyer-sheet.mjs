@@ -42,7 +42,8 @@
 //      bigger size or better model never pays less, locked never more than
 //      unlocked, and an older model not more than the same newer one unless Atlas
 //      pays more for it. Sealed is not part of this. Duo: 25% of what the owner
-//      gets where that is more than $120, and a broken one is a hand quote.
+//      gets where that is more than $120, and $80 more on top (its prices drop
+//      fast). A broken one is a hand quote.
 //
 // Grade map: mint→A, good→B(+), fair→C, broken→D. Sheet prices use the
 // LOWEST color. Update SHEET when a new quotation lands.
@@ -346,13 +347,14 @@ for (const [carrier, paid] of [["unlocked", PAID_16PLUS_128_SEALED.unlocked], ["
 console.log(`16 series: ${under16} offers in order, ${atlas} with their room under Atlas`);
 
 // Rule 11: used phones off Atlas. Columns A, B, C, D = mint, good, fair, broken.
+const DUO_EXTRA = 80; // owner 2026-12-04: Duo prices drop fast
 const USED_ROOM = { unlocked: [120, 60, 0.5], tmobile: [125, 70, 0.5], att: [145, 75, 0.42], verizon: [145, 75, 0.42], other: [245, 175, 0.25] };
 const CARRIERS = Object.keys(USED_ROOM), floor5 = (x) => Math.floor(x / 5) * 5;
 const listed = (id, st, i, carrier) => ATLAS_16[id] ? ATLAS_16[id][carrier === "unlocked" ? "unlocked" : "locked"][st]?.[[3, 4, 6, 7][i]] : SHEET[id]?.[carrier === "unlocked" ? "un" : "lk"][st]?.[i];
 function mostUsed(id, st, i, carrier) {
   const p = listed(id, st, i, carrier), [room, broken, share] = USED_ROOM[carrier], pays = p - (carrier === "unlocked" ? 10 : 25);
   // Duo: 25% more often than $120, and nothing automatic on a broken one.
-  if (id === "ipduo") return i === 3 ? -1 : floor5(Math.min(p - room, pays * 0.75 - (carrier === "other" ? 120 : room === 145 ? 20 : 0)) + (carrier === "tmobile" ? TMO_UNLOCK.ipduo : 0));
+  if (id === "ipduo") return i === 3 ? -1 : floor5(Math.min(p - room, pays * 0.75 - (carrier === "other" ? 120 : room === 145 ? 20 : 0)) + (carrier === "tmobile" ? TMO_UNLOCK.ipduo : 0)) - DUO_EXTRA;
   return Math.max(p + (carrier === "tmobile" && i < 3 ? TMO_UNLOCK[id] ?? 0 : 0) - (i === 3 ? broken : room), Math.min(floor5(pays * share), pays - 40));
 }
 let used = 0;

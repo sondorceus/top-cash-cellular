@@ -58,8 +58,8 @@ authorization.
 - 2026-12-04, USED iPhones only, every model in `ATLAS_USED`
   (`scripts/buyer-sheet-data.mjs`): same Atlas sheet, same room. On cheap phones at
   most half of what the owner gets, always leaving $40; under $26 is a hand quote.
-  Locked 18s count on Black ($30 under the sheet's Burgundy). A used Duo keeps 25%,
-  and a damaged one is always a hand quote (`carrierGapForCondition`).
+  Locked 18s count on Black ($30 under the sheet's Burgundy). A used Duo keeps 25%
+  and $80 more (its prices drop fast), and a damaged one is always a hand quote (`carrierGapForCondition`).
   No offer went up, no sealed price moved. Rule 11 of the sheet check holds it, and
   the July rules above no longer apply to those models. What inspection takes off
   for a cracked back, lens or battery on them is Atlas's too (`ATLAS_DAMAGE` in
