@@ -222,7 +222,7 @@ const ENGINE_UP_TO: Record<string, number> = {
   ipadpro129g6: 708,
   ipadpro13m4: 1025,
   ipadpro13m5: 1195,
-  ipduo: 2320,
+  ipduo: 2250,
   macminim1: 338,
   macminim2: 382,
   macminim4: 652,
