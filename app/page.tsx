@@ -11384,11 +11384,14 @@ export default function Home() {
                             return;
                           }
                           const isPhone = deviceType === "iphone" || deviceType === "android" || deviceType === "pixel";
-                          // Check if price would be below minimum — if so skip carrier
+                          // A phone we won't auto-price even unlocked skips the carrier.
+                          // The estimate counts the +$25 every phone offer gets: without
+                          // it a $26-49 offer skipped the question, and a locked phone
+                          // was shown the unlocked price (2026-12-04).
                           const storMult = (s as { multiplier?: number }).multiplier ?? 1;
                           const estPrice = PRICE_TABLE[model.id]?.[s.id]?.[condition?.id ?? ""] ??
                             Math.round((model.base ?? 0) * storMult * (condition?.multiplier ?? 1));
-                          const skipCarrier = estPrice < MIN_OFFER;
+                          const skipCarrier = (isPhone && estPrice > 0 ? estPrice + 25 : estPrice) < MIN_OFFER;
                           // iPads NEVER route to carrier (owner 2026-07-14:
                           // no carrier deduction exists for iPads — same
                           // price across carriers; IWM doesn't ask either;
