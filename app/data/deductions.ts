@@ -74,6 +74,12 @@ const ERA_SCHEDULES: Record<string, EraSchedule> = {
   ipse: { mdm: 20, faceid: 20, parts_msg: 0, battery: 40, camera: 40, two_cameras: 60, charge_port: 0, cam_lens: 20, back_crack: 20, genuine_msg: 0, radio_button: 30 },
 };
 
+// Used iPhones go to Atlas since 2026-12-04, so these three are what its sheet
+// takes off: [cracked back, camera lens, battery]. Laid over the era's amounts.
+const ATLAS_DAMAGE: Record<string, [number, number, number]> = {
+  ip15pm: [80, 60, 50], ip15p: [70, 50, 50], ip15plus: [60, 40, 40], ip15: [60, 40, 40],
+};
+
 // PRICE_TABLE model id → era key. Anything unmapped returns null (not an
 // iPhone we hold a schedule for) and callers skip deductions entirely.
 const MODEL_ERA: Record<string, string> = {
@@ -90,8 +96,9 @@ const MODEL_ERA: Record<string, string> = {
 /** Full schedule for a PRICE_TABLE model id, or null when we hold none. */
 export function deductionScheduleForModelId(modelId: string | undefined | null): EraSchedule | null {
   if (!modelId) return null;
-  const era = MODEL_ERA[modelId];
-  return era ? ERA_SCHEDULES[era] : null;
+  const era = MODEL_ERA[modelId], atlas = ATLAS_DAMAGE[modelId];
+  if (!era) return null;
+  return atlas ? { ...ERA_SCHEDULES[era], back_crack: atlas[0], cam_lens: atlas[1], battery: atlas[2] } : ERA_SCHEDULES[era];
 }
 
 /** Single-item amount (0 when the sheet doesn't price it for the era). */

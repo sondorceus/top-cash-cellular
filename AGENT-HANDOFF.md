@@ -56,6 +56,13 @@ authorization.
   (unlocked / T-Mobile / AT&T), broken $60-75 under Grade D. The better 16 always
   pays more. The $600 16 Pro Max limit no longer holds sealed unlocked ones; the
   25% margin cap does, at $628.
+- 2026-12-04, USED iPhones only, every model in `ATLAS_USED`
+  (`scripts/buyer-sheet-data.mjs`): same Atlas sheet, same room. On cheap phones at
+  most half of what the owner gets, always leaving $40; under $26 is a hand quote.
+  No offer went up, no sealed price moved. Rule 11 of the sheet check holds it, and
+  the July rules above no longer apply to those models. What inspection takes off
+  for a cracked back, lens or battery on them is Atlas's too (`ATLAS_DAMAGE` in
+  `app/data/deductions.ts`).
 - 2026-12-02, the rest of that sheet. Only new items it has at about $500 and up
   go to that buyer; used and cheap ones are held or follow ItsWorthMore - 10%.
   - MacBooks: sealed $300-450 under the sheet (more risk), at most $25 over

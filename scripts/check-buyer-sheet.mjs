@@ -38,6 +38,12 @@
 //  10. (2026-12-03) Used and sealed unlocked 16s off the Atlas sheet: $110 or
 //      more under it unlocked, $125 T-Mobile, $145 AT&T; broken $60 / $70 / $75
 //      under Grade D. Offers of $60 or less only need $90.
+//  11. (2026-12-04) Used iPhones in ATLAS_USED go by the Atlas A/B/C/D columns,
+//      with the same room as the 16s. Cheap ones: at most half of what the owner
+//      gets (AT&T 42%, small carriers 25%), always leaving $40. A better condition,
+//      bigger size or better model never pays less, locked never more than
+//      unlocked, and an older model not more than the same newer one unless Atlas
+//      pays more for it. Sealed is not part of this.
 //
 // Grade map: mint→A, good→B(+), fair→C, broken→D. Sheet prices use the
 // LOWEST color. Update SHEET when a new quotation lands.
@@ -70,7 +76,7 @@ const { quoteMacBook } = await import("../app/lib/macbook-quote.ts");
 const { MAC_OFFERS } = await import("../app/lib/mac-offers.ts");
 const { cellularTerms } = await import("../app/lib/ipad-cellular.ts");
 const { MACBOOK_SPECS } = await import("../app/data/prices.ts");
-const { SHEET, USED_1125, SEALED_UN_1125, SEALED_BY_COLOR, MAC_SEALED_1125, IPAD_SEALED_1125, ATLAS_16, PAID_16PLUS_128_SEALED } = await import("./buyer-sheet-data.mjs");
+const { SHEET, USED_1125, SEALED_UN_1125, SEALED_BY_COLOR, MAC_SEALED_1125, IPAD_SEALED_1125, ATLAS_16, ATLAS_USED, PAID_16PLUS_128_SEALED } = await import("./buyer-sheet-data.mjs");
 
 // T-Mobile he can unlock, so it's worth this much more to him (2026-12-02).
 const TMO_UNLOCK = { ipduo: 180, ip18pm: 100, ip17pm: 80 };
@@ -363,6 +369,47 @@ for (const [carrier, paid] of [["unlocked", PAID_16PLUS_128_SEALED.unlocked], ["
   else atlas++;
 }
 console.log(`16 series: ${under16} offers in order, ${atlas} with their room under Atlas`);
+
+// Rule 11: used phones off Atlas. Columns A, B, C, D = mint, good, fair, broken.
+const USED_ROOM = { unlocked: [120, 60, 0.5], tmobile: [125, 70, 0.5], att: [145, 75, 0.42], verizon: [145, 75, 0.42], other: [245, 175, 0.25] };
+const CARRIERS = Object.keys(USED_ROOM), floor5 = (x) => Math.floor(x / 5) * 5;
+const listed = (id, st, i, carrier) => ATLAS_16[id] ? ATLAS_16[id][carrier === "unlocked" ? "unlocked" : "locked"][st]?.[[3, 4, 6, 7][i]] : SHEET[id]?.[carrier === "unlocked" ? "un" : "lk"][st]?.[i];
+function mostUsed(id, st, i, carrier) {
+  const p = listed(id, st, i, carrier), [room, broken, share] = USED_ROOM[carrier], pays = p - (carrier === "unlocked" ? 10 : 25);
+  return Math.max(p + (carrier === "tmobile" && i < 3 ? TMO_UNLOCK[id] ?? 0 : 0) - (i === 3 ? broken : room), Math.min(floor5(pays * share), pays - 40));
+}
+let used = 0;
+const under = (what, o, limit, why) => { if (o != null && limit != null && o > limit) fail(`${what} $${o} is over $${limit} (${why})`); else used++; };
+for (const id of ATLAS_USED) for (const carrier of CARRIERS) Object.keys(PRICE_TABLE[id]).forEach((st) => {
+  const sizes = Object.keys(SHEET[id].un), bigger = sizes[sizes.indexOf(st) + 1];
+  const offers = ["sealed", ...CONDS].map((c) => q16(id, st, c, carrier));
+  CONDS.forEach((c, i) => {
+    const o = offers[i + 1], at = `${id} ${st} ${c} ${carrier}`;
+    under(at, o, mostUsed(id, st, i, carrier), `Atlas lists $${listed(id, st, i, carrier)}`);
+    const better = offers.slice(0, i + 1).filter((x) => x != null);
+    if (better.length) under(at, o, Math.min(...better) - 5, "a better condition");
+    if (bigger) under(at, o, q16(id, bigger, c, carrier), "the bigger size");
+    if (carrier !== "unlocked") under(at, o, q16(id, st, c, carrier === "other" || carrier === "verizon" ? "att" : carrier === "att" ? "tmobile" : "unlocked"), "an easier carrier");
+  });
+});
+const GEN = (n, names) => names.map((v) => `ip${n}${v}`);
+const BETTER = [ // [better, lesser, least gap]
+  ["ip18pm", "ip18p", 10], ["ip17pm", "ip17p", 10], ["ip17p", "ip17", 5], ["ip17p", "ip17air", 5], ["ip17", "ip17e", 5], ["ip17air", "ip17e", 5],
+  ...[15, 14].flatMap((n) => { const [pm, p, plus, base] = GEN(n, ["pm", "p", "plus", ""]); return [[pm, p, 10], [pm, plus, 10], [p, plus, 5], [plus, base, 5]]; }),
+  ...[13, 12].flatMap((n) => { const [pm, p, base, mini] = GEN(n, ["pm", "p", "", "mini"]); return [[pm, p, 10], [p, base, 5], [base, mini, 5]]; }),
+  ["ip11pm", "ip11p", 10], ["ip11p", "ip11", 5],
+  // Same model, a year newer: only where Atlas pays at least as much for it.
+  ["ip18pm", "ip17pm"], ["ip18p", "ip17p"],
+  ...[[16, 15, ["pm", "p", "plus", ""]], [15, 14, ["pm", "p", "plus", ""]], [14, 13, ["pm", "p", ""]], [13, 12, ["pm", "p", "", "mini"]], [12, 11, ["pm", "p", ""]]].flatMap(([a, b, v]) => v.map((x) => [`ip${a}${x}`, `ip${b}${x}`])),
+];
+for (const [big, small, gap] of BETTER) if (ATLAS_USED.has(small) && (ATLAS_USED.has(big) || ATLAS_16[big])) {
+  for (const st of Object.keys(PRICE_TABLE[small])) for (const carrier of CARRIERS) CONDS.forEach((c, i) => {
+    const b = q16(big, st, c, carrier), theirs = listed(big, st, i, carrier);
+    if (b == null || (gap == null && theirs != null && theirs < listed(small, st, i, carrier))) return;
+    under(`${small} ${st} ${c} ${carrier}`, q16(small, st, c, carrier), b - (gap ?? 0), `${big} pays $${b}`);
+  });
+}
+console.log(`used iPhones off Atlas: ${used} checks ok`);
 
 console.log(`\nbuyer-sheet check: ${ok} ok, ${accepted} accepted exceptions, ${warns} warnings, ${fails} FAILURES`);
 process.exit(fails > 0 ? 1 : 0);
