@@ -42,6 +42,8 @@ export const DEDUCTION_ITEMS: DeductionItem[] = [
 type EraSchedule = Record<string, number>;
 
 const ERA_SCHEDULES: Record<string, EraSchedule> = {
+  // 18 Pro / Pro Max: only what Atlas lists (ATLAS_DAMAGE below)
+  ip18pro: { mdm: 0, faceid: 0, parts_msg: 0, battery: 0, camera: 0, two_cameras: 0, charge_port: 0, cam_lens: 0, back_crack: 0, genuine_msg: 0, radio_button: 0 },
   // 17 Pro / Pro Max
   ip17pro: { mdm: 150, faceid: 250, parts_msg: 80, battery: 50, camera: 100, two_cameras: 200, charge_port: 100, cam_lens: 60, back_crack: 60, genuine_msg: 40, radio_button: 0 },
   // 17 / 17 Air / 17e
@@ -75,8 +77,11 @@ const ERA_SCHEDULES: Record<string, EraSchedule> = {
 };
 
 // Used iPhones go to Atlas since 2026-12-04, so these are what its sheet
-// takes off: [cracked back, camera lens, battery]. Laid over the era's amounts.
-const ATLAS_DAMAGE: Record<string, [number, number, number]> = {
+// takes off: [cracked back, camera lens, battery]. Laid over the era's amounts (no
+// battery amount listed = the era's stays).
+const ATLAS_DAMAGE: Record<string, [number, number, number?]> = {
+  ip18pm: [140, 80], ip18p: [120, 80],
+  ip17pm: [140, 80], ip17p: [120, 80], ip17air: [120, 80], ip17: [80, 60], ip17e: [80, 60],
   ip15pm: [80, 60, 50], ip15p: [70, 50, 50], ip15plus: [60, 40, 40], ip15: [60, 40, 40],
   ip14pm: [70, 50, 50], ip14p: [60, 50, 50], ip14plus: [50, 40, 40], ip14: [50, 40, 40],
 };
@@ -84,6 +89,7 @@ const ATLAS_DAMAGE: Record<string, [number, number, number]> = {
 // PRICE_TABLE model id → era key. Anything unmapped returns null (not an
 // iPhone we hold a schedule for) and callers skip deductions entirely.
 const MODEL_ERA: Record<string, string> = {
+  ip18pm: "ip18pro", ip18p: "ip18pro",
   ip17pm: "ip17pro", ip17p: "ip17pro", ip17air: "ip17", ip17: "ip17", ip17e: "ip17",
   ip16pm: "ip16pro", ip16p: "ip16pro", ip16plus: "ip16", ip16: "ip16", ip16e: "ip16",
   ip15pm: "ip15pro", ip15p: "ip15pro", ip15plus: "ip15", ip15: "ip15",
@@ -99,7 +105,7 @@ export function deductionScheduleForModelId(modelId: string | undefined | null):
   if (!modelId) return null;
   const era = MODEL_ERA[modelId], atlas = ATLAS_DAMAGE[modelId];
   if (!era) return null;
-  return atlas ? { ...ERA_SCHEDULES[era], back_crack: atlas[0], cam_lens: atlas[1], battery: atlas[2] } : ERA_SCHEDULES[era];
+  return atlas ? { ...ERA_SCHEDULES[era], back_crack: atlas[0], cam_lens: atlas[1], battery: atlas[2] ?? ERA_SCHEDULES[era].battery } : ERA_SCHEDULES[era];
 }
 
 /** Single-item amount (0 when the sheet doesn't price it for the era). */
@@ -114,7 +120,7 @@ export function modelIdFromLabel(label: string | undefined | null): string | nul
   if (!label) return null;
   const t = label.toLowerCase().replace(/\s+/g, " ");
   if (!t.includes("iphone")) return null;
-  const m = t.match(/iphone\s*(se\s*3|se\s*2|se|17|16|15|14|13|12|11)\s*(e)?\s*(pro\s*max|pro|plus|air|mini)?/);
+  const m = t.match(/iphone\s*(se\s*3|se\s*2|se|18|17|16|15|14|13|12|11)\s*(e)?\s*(pro\s*max|pro|plus|air|mini)?/);
   if (!m) return null;
   const gen = m[1].replace(/\s/g, "");
   if (gen.startsWith("se")) return "ipse2";

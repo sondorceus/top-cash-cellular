@@ -40,15 +40,14 @@ authorization.
 - Phone "broken" pricing is `target − 25` by convention. That is not a bug.
 - After ANY iPhone price edit, run `node scripts/check-buyer-sheet.mjs`.
 - Owner rules encoded in the sheet: unlocked may go slightly over, locked
-  stays under, 17PM is sheet − 80, T-Mobile +25 / AT&T −35 on 14 and newer.
-- 2026-12-02: everything the 11/25 sheet lists (18s, Duo, sealed 17s, sealed
-  locked 11-17) sits $150-170 under it, because the owner is paid $50 UNDER the
-  sheet. Excellent also clears the B grade and sealed the opened price.
+  stays under, T-Mobile +25 / AT&T −35 on 14 and newer.
+- 2026-12-02: every SEALED price the 11/25 sheet lists (unlocked 17s, 18s and Duo,
+  locked 11-18 and Duo) sits $150-170 under it, because the owner is paid $50 UNDER
+  the sheet, and clears the opened price.
   T-Mobile Duo / 18 Pro Max / 17 Pro Max pay 180 / 100 / 80 more (he unlocks
   them). Sealed 18 / 17 Pro Max ask the color (SEALED_COLOR_ADDS); the answer
   rides in the storage label, "256 GB (Silver)". Locked
-  offers live in `SHEET_LOCKED_OFFERS`; used 17 and older still follow the
-  July rules above (that sheet had no used prices for them), except the 16s:
+  offers live in `SHEET_LOCKED_OFFERS`. Used iPhones: the next two.
 - 2026-12-03, iPhone 16 / 16e / 16 Plus / 16 Pro / 16 Pro Max: new locked ones
   follow the 11/25 sheet, used ones and new unlocked ones the Atlas Mobile sheet
   (`ATLAS_16` in `scripts/buyer-sheet-data.mjs`). Atlas pays the owner about $10
@@ -59,6 +58,8 @@ authorization.
 - 2026-12-04, USED iPhones only, every model in `ATLAS_USED`
   (`scripts/buyer-sheet-data.mjs`): same Atlas sheet, same room. On cheap phones at
   most half of what the owner gets, always leaving $40; under $26 is a hand quote.
+  Locked 18s count on Black ($30 under the sheet's Burgundy). A used Duo keeps 25%,
+  and a damaged one is always a hand quote (`carrierGapForCondition`).
   No offer went up, no sealed price moved. Rule 11 of the sheet check holds it, and
   the July rules above no longer apply to those models. What inspection takes off
   for a cracked back, lens or battery on them is Atlas's too (`ATLAS_DAMAGE` in
