@@ -29,6 +29,7 @@ import { fetchCommsRead, invalidateCommsMemo } from "../../../../lib/mc-comms";
 import { offerKeyValid } from "../../../../lib/offer-link";
 import { notifyOwnerSms } from "../../../../lib/owner-sms";
 import { authoritativeLineCap } from "../../../../lib/server-quote-cap";
+import { foldableHandQuote } from "../../../../lib/foldables";
 // Last-good overrides (2026-09-26): a failed Blob read used to cap every line
 // off the code table and flag honest edits on overridden models.
 import { cachedOverrides } from "../../../../lib/overrides-cache";
@@ -152,6 +153,8 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ leadId: st
   const unmatched = [...current];
   const sameText = (a: string | undefined, b: string | undefined) => (a ?? "") === (b ?? "");
   for (const d of devices) {
+    // A review line skips the ceiling below; these may not carry a figure.
+    if (d.needsReview && foldableHandQuote(d.model, d.condition)) d.quote = 0;
     if (d.needsReview || d.quote <= 0) continue;
     const cap = await authoritativeLineCap(
       { model: d.model, storage: d.storage, condition: d.condition, carrier: d.carrier || leadCarrier },

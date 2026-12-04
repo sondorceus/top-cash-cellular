@@ -19,6 +19,7 @@ import { PRICE_TABLE } from "../data/prices";
 import { notifyOwnerSms } from "./owner-sms";
 import { lookupImei } from "./imei-lookup";
 import { rateLimit } from "./rate-limit";
+import { brokenDisplayFromText, foldableHandQuote, isFlip, type BrokenDisplay } from "./foldables";
 
 const have = (slug: string): boolean => !!PRICE_TABLE[slug];
 
@@ -181,6 +182,8 @@ export type QuoteToolInput = {
   carrier?: string;
   mdm_locked?: boolean;
   faceid_broken?: boolean;
+  // Foldables: which display is broken. Read from `condition` when absent.
+  broken_display?: string;
 };
 
 export type QuoteToolResult = {
@@ -199,6 +202,20 @@ export type QuoteToolResult = {
 export async function runQuote(input: QuoteToolInput): Promise<QuoteToolResult> {
   const hit = nameToSlug(input.model || "");
   if (!hit) return { ok: false, reason: "not in the instant catalog (or newer than it) — a TEAM QUOTE: we still buy it, the team texts a number. Never say it doesn't exist or that we don't buy it; ask for the IMEI (*#06#) + their number and call notify_team." };
+  // Broken foldables: only outer-display damage has a price (foldables.ts).
+  // Say which of the two cases it is, so the model asks instead of giving up.
+  const asked = ["outer", "inner", "both", "none"].find((d) => d === input.broken_display) as BrokenDisplay | undefined;
+  const brokenDisplay = asked ?? brokenDisplayFromText(input.condition);
+  if (foldableHandQuote(hit.slug, input.condition, brokenDisplay)) {
+    return {
+      ok: false,
+      device: hit.label,
+      slug: hit.slug,
+      reason: brokenDisplay
+        ? `a broken ${hit.label} with ${brokenDisplay === "both" ? "both displays" : brokenDisplay === "inner" ? "the inner (folding) display" : "this damage"} is always a TEAM QUOTE: we still buy it, the team texts a real number. No instant number for it in any storage or carrier — put which display is broken in the notify_team summary.`
+        : `the ${hit.label} folds, so it depends on WHICH display is broken: ask 'is it the outer ${isFlip(hit.slug) ? "cover screen" : "screen"}, the inner folding one, or both?' (or neither, if both screens are fine), then call get_quote again with broken_display. Give no number before that.`,
+    };
+  }
   // Off-tier storage guard: a storage we don't carry a price row for must
   // never be silently routed to "team will quote it" as if the config were
   // real — the live bot accepted "17 Pro Max 128gb" (2026-08-19). But
@@ -242,6 +259,7 @@ export async function runQuote(input: QuoteToolInput): Promise<QuoteToolResult> 
     // unit instead of surprising the owner at inspection.
     mdmLocked: !!input.mdm_locked,
     faceIdBroken: !!input.faceid_broken,
+    brokenDisplay,
   };
   // The same 60 s overrides memo the /go board and chip flow use — without
   // it every chat quote paid its own Blob list + fetch mid-reply.
@@ -330,6 +348,7 @@ export const SELL_TOOLS = [
         },
         carrier: { type: "string", enum: ["unlocked", "att", "tmobile", "verizon", "other"], description: "The carrier the phone is LOCKED to. 'verizon' means locked to Verizon — if they say it's a Verizon phone but unlocked/paid off, use 'unlocked'." },
         mdm_locked: { type: "boolean", description: "true ONLY if the customer said the phone has an MDM / company / school management lock. Never ask about it unprompted." },
+        broken_display: { type: "string", enum: ["outer", "inner", "both", "none"], description: "Folding phones only (Galaxy Z Fold / Z Flip, Pixel Fold, iPhone Duo), and required for them when condition is 'broken': which display is cracked or not working. outer = the cover screen on the outside; inner = the big folding screen; none = both displays are fine and the damage is somewhere else. Ask the seller, never assume." },
         faceid_broken: { type: "boolean", description: "true ONLY if the customer said Face ID / Touch ID doesn't work. Never ask about it unprompted." },
       },
       required: ["model", "condition"],

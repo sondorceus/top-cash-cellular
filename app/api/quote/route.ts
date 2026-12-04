@@ -23,6 +23,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { safeEqual } from "../../lib/admin-auth";
 import { quoteDevice, canonicalCondition, canonicalCarrier, normalizeStorage, type QuoteSpec } from "../../lib/quote";
+import { brokenDisplayFromText } from "../../lib/foldables";
 import { runQuote, type QuoteToolInput } from "../../lib/sell-tools";
 import { resellViewFor } from "../../lib/resell-view";
 // Last-good overrides (2026-09-26): a failed Blob read used to quote the whole
@@ -85,7 +86,7 @@ export async function POST(req: NextRequest) {
   }
 
   // Free-text batch (2026-10-14): { items: [{ model, storage?, carrier?,
-  // condition?, mdm_locked?, faceid_broken? }] } — devices the way a person
+  // condition?, mdm_locked?, faceid_broken?, broken_display? }] } — devices the way a person
   // writes them ("iPhone 16 pro max", "1tb", "cricket"). Parsed by the same
   // code the site chat uses (sell-tools.runQuote: nameToSlug +
   // normalizeStorage + canonicalCarrier), so the number is the one the chat
@@ -110,6 +111,8 @@ export async function POST(req: NextRequest) {
           carrier: typeof it.carrier === "string" ? it.carrier : undefined,
           mdm_locked: it.mdm_locked === true,
           faceid_broken: it.faceid_broken === true,
+          // "cracked inner screen" — canonicalCondition above keeps only "broken".
+          broken_display: (typeof it.broken_display === "string" && it.broken_display) || brokenDisplayFromText(it.condition) || undefined,
         };
         // What the engine actually priced, echoed back so the caller can say
         // "cricket → AT&T" instead of guessing how the text was read.

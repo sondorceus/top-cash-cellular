@@ -17,6 +17,7 @@ import { CARRIER_DEDUCTIONS, carrierGapForCondition, sealedColorAdd, sealedColor
 import { macSheetDelta } from "./lib/mac-offers";
 import { cellularTerms } from "./lib/ipad-cellular";
 import { NO_PRICE_MATCH, noPriceMatch } from "./lib/price-match";
+import { displayChoices, foldableHandQuote, isFlip, isFoldable, withBrokenDisplay, type BrokenDisplay } from "./lib/foldables";
 import { deductionAmount } from "./data/deductions";
 import { CATALOG_PRICE_BY_MODEL_ID } from "./data/catalog-prices";
 
@@ -318,6 +319,27 @@ function BrokenGlassIllustration({ id, className = "" }: { id: BrokenGlassId; cl
         </g>
         {crackPattern(32, 58)}
       </g>
+    </svg>
+  );
+}
+
+// The same idea for a folding phone: closed shows the outer display, open shows
+// the inner one with its fold line. `flip` folds across instead of down.
+function FoldIllustration({ id, flip }: { id: BrokenDisplay; flip: boolean }) {
+  const crack = (x: number, y: number) => (
+    <path className="text-red-400" stroke="currentColor" strokeWidth={4} d={`M${x} ${y}l-11 -15M${x} ${y}l13 -12M${x} ${y}l-13 11M${x} ${y}l9 16`} />
+  );
+  const closed = flip
+    ? <g><rect x="10" y="24" width="48" height="48" rx="8" /><rect x="18" y="32" width="32" height="24" rx="3" /></g>
+    : <g><rect x="14" y="10" width="40" height="76" rx="7" /><rect x="20" y="17" width="28" height="62" rx="3" /></g>;
+  const open = flip
+    ? <g><rect x="76" y="6" width="44" height="84" rx="8" /><line x1="76" y1="48" x2="120" y2="48" strokeDasharray="7 6" /></g>
+    : <g><rect x="70" y="10" width="56" height="76" rx="7" /><line x1="98" y1="10" x2="98" y2="86" strokeDasharray="7 6" /></g>;
+  return (
+    <svg viewBox="0 0 136 96" className="w-12 h-8" fill="none" stroke="currentColor" strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {closed}{open}
+      {(id === "outer" || id === "both") && crack(34, flip ? 45 : 50)}
+      {(id === "inner" || id === "both") && crack(98, 48)}
     </svg>
   );
 }
@@ -4507,6 +4529,15 @@ export default function Home() {
   // always know when theirs is broken — so this one IS worth an upfront
   // question, unlike the inspection-only issues (MDM, parts messages).
   const [brokenFaceId, setBrokenFaceId] = useState<"yes" | "no" | null>(null);
+  // Folding phones answer this instead of "which glass": a broken inner display
+  // is always a hand quote (lib/foldables.ts). The answer reaches the cart, the
+  // lead and the offer page inside the condition text.
+  const [brokenDisplay, setBrokenDisplay] = useState<BrokenDisplay | null>(null);
+  const foldable = !!model && (isFoldable(model.id) || isFoldable(model.label));
+  const conditionText = condition?.id === "broken" && foldable ? withBrokenDisplay(condition.label, brokenDisplay) : condition?.label;
+  // The custom-device form asks it inline, once "Broken" is picked.
+  const asksInquiryDisplay = foldable && condition?.id === "broken" && !brokenDisplay;
+  const foldHandQuote = foldable && foldableHandQuote(isFoldable(model.id) ? model.id : model.label, condition?.id, brokenDisplay);
   // Phones we sell whose back is NOT glass — asking "back glass cracked?"
   // would be nonsensical. Auto-skip the broken-glass step on these and
   // assume any damage is on the front (display). Researched 2026-05-17:
@@ -5700,7 +5731,7 @@ export default function Home() {
     setProcessor(null); setMemory(null); setGraphics(null); setDisplayResolution(null); setDisplayGlass(null);
     setBatteryHealth(null); setCharger(null);
     setExtras({}); setExtrasIndex(0);
-    setBrokenFunctional(null); setBrokenGlass(null); setBrokenFaceId(null);
+    setBrokenFunctional(null); setBrokenGlass(null); setBrokenDisplay(null); setBrokenFaceId(null);
     setAccessoriesIncluded(false); setPaidOff(null); setQuantity(1);
     setImeiInput(""); setImeiState("idle"); setImeiResult(null);
   };
@@ -5719,7 +5750,7 @@ export default function Home() {
   // same handler inline 11×). Additive devices (MacBook/PC laptop) enter at
   // their first spec step; everything else goes straight to condition.
   const selectModel = (m: { id: string; label: string; base?: number; image?: string }) => {
-    setModel(m);
+    setModel(m); setBrokenDisplay(null);
     popThenRun(`model-${m.id}`, async () => {
       // Same wait as goToCatalogModel: a quick tap can beat the spec file.
       if (PC_SPEC_TYPES.includes(deviceType)) await loadPcSpecs();
@@ -5858,6 +5889,10 @@ export default function Home() {
             ...it,
             lineId: it.lineId ?? newLineId(),
             handoff: target,
+            // A broken foldable carted before we asked which display (2026-12-04).
+            ...(it.price > 0 && foldableHandQuote(it.modelId, it.condition)
+              ? { price: 0, promoCode: undefined, promoCodePercent: undefined, promoCodeAdded: undefined, weeklyPromo: undefined }
+              : {}),
           }));
           setCartItems(migrated);
           // Re-write the migrated payload so a later hydrate doesn't have
@@ -6089,6 +6124,7 @@ export default function Home() {
       // check dropped it, so a dead device came back auto-priced. (bug fix)
       if (typeof s.brokenFunctional === "boolean") setBrokenFunctional(s.brokenFunctional);
       if (s.brokenGlass) setBrokenGlass(s.brokenGlass);
+      if (s.brokenDisplay) setBrokenDisplay(s.brokenDisplay);
       if (s.brokenFaceId) setBrokenFaceId(s.brokenFaceId);
       if (s.extras) setExtras(s.extras);
       if (typeof s.extrasIndex === "number") setExtrasIndex(s.extrasIndex);
@@ -6136,11 +6172,11 @@ export default function Home() {
         // additive MacBooks/PC laptops collapse to the base floor. (bug fix)
         connectivity, carrierLock, color, processor, memory, graphics,
         displayResolution, displayGlass, batteryHealth, charger,
-        brokenFunctional, brokenGlass, brokenFaceId, extras, extrasIndex,
+        brokenFunctional, brokenGlass, brokenDisplay, brokenFaceId, extras, extrasIndex,
         ts: Date.now(),
       }));
     } catch {}
-  }, [step, deviceType, selectedSeries, model, storage, condition, carrier, quantity, email, handoffMethod, shipStreet, shipUnit, shipCity, shipState, shipZip, shipHasBox, payout, payoutHandle, payoutHandleConfirm, name, phone, connectivity, carrierLock, color, processor, memory, graphics, displayResolution, displayGlass, batteryHealth, charger, brokenFunctional, brokenGlass, brokenFaceId, extras, extrasIndex]);
+  }, [step, deviceType, selectedSeries, model, storage, condition, carrier, quantity, email, handoffMethod, shipStreet, shipUnit, shipCity, shipState, shipZip, shipHasBox, payout, payoutHandle, payoutHandleConfirm, name, phone, connectivity, carrierLock, color, processor, memory, graphics, displayResolution, displayGlass, batteryHealth, charger, brokenFunctional, brokenGlass, brokenDisplay, brokenFaceId, extras, extrasIndex]);
 
   const storageMultiplier = storage?.multiplier ?? 1;
   const carrierMultiplier = carrierMultiplierFor(carrier?.id, carrierLock?.id);
@@ -6455,6 +6491,7 @@ export default function Home() {
     ? sealedColorAdd({ modelId: model.id, storage: storage?.id, condition: condition?.id, carrier: carrier?.id, carrierLocked: carrierLock?.id === "yes", color: activeColor?.id })
     : 0;
   const priceWith = (x: QuoteExtras): number => {
+    if (foldHandQuote) return 0;
     const rawQuote = rawQuoteWith(x);
     // Apply cap silently if base quote exceeds it.
     const quoteAfterCap = (marginCap != null && rawQuote > marginCap) ? marginCap : rawQuote;
@@ -6542,7 +6579,7 @@ export default function Home() {
   // is the TOP config's price. Those steps were blank until 2026-12-02, so no
   // used one was ever auto-quoted; staff quote it once they know the config.
   const isUnspecdPcLaptop = isPcLaptopFlow && !useAdditive && !!condition && condition.id !== "sealed";
-  const isManualQuote = isBelowMinimum || isBrokenNonFunctional || isUnpricedBroken || isUnpricedAdditiveBroken || isReviewSpec || needsMarginReview || isSealedLockedPremium || isUnspecdPcLaptop;
+  const isManualQuote = foldHandQuote || isBelowMinimum || isBrokenNonFunctional || isUnpricedBroken || isUnpricedAdditiveBroken || isReviewSpec || needsMarginReview || isSealedLockedPremium || isUnspecdPcLaptop;
 
   // Add-to-order mode: append the currently-priced device to an existing offer.
   // NOTE: the append route wants `quote` as the LINE TOTAL (price × qty), and
@@ -6557,7 +6594,7 @@ export default function Home() {
       const devices = [{
         model: model.label,
         storage: storageText,
-        condition: condition.label,
+        condition: conditionText ?? condition.label,
         // Per-line carrier so the append route caps THIS device against
         // its own carrier's ceiling, not the original lead's — adding an
         // unlocked phone onto an AT&T lead used to false-flag the line.
@@ -6598,7 +6635,16 @@ export default function Home() {
   // Skywalker 2026-05-19 — generic "below threshold" was confusing for
   // broken-non-functional devices and Pixel/Galaxy models we just haven't
   // priced yet.
-  const manualReviewReason: { title: string; body: string } = isBrokenNonFunctional
+  const manualReviewReason: { title: string; body: string } = foldHandQuote
+    ? {
+        title: "We price this one by hand",
+        body: brokenDisplay === "inner" || brokenDisplay === "both"
+          ? "The inner display is the costly part of a folding phone, so a person prices every one of these. We still buy it. Add it to your box and we'll text you a custom quote within the hour."
+          : brokenDisplay
+          ? "A person prices every broken folding phone like yours. We still buy it. Add it to your box and we'll text you a custom quote within the hour."
+          : "The price of a broken folding phone depends on which display is broken. Go back and pick it, or add the phone to your box and we'll text you a custom quote within the hour.",
+      }
+    : isBrokenNonFunctional
     ? {
         title: "Non-working device — we still want it",
         // Soft-advertise parts iPhones without saying "iCloud locked"
@@ -6855,8 +6901,8 @@ export default function Home() {
       }
     }
     else if (step === "broken-functional") { setStep("condition"); setCondition(null); setBrokenFunctional(null); }
-    else if (step === "broken-glass") { setStep("broken-functional"); setBrokenFunctional(null); setBrokenGlass(null); }
-    else if (step === "broken-faceid") { setStep("broken-glass"); setBrokenGlass(null); setBrokenFaceId(null); }
+    else if (step === "broken-glass") { setStep("broken-functional"); setBrokenFunctional(null); setBrokenGlass(null); setBrokenDisplay(null); }
+    else if (step === "broken-faceid") { setStep("broken-glass"); setBrokenGlass(null); setBrokenDisplay(null); setBrokenFaceId(null); }
     else if (step === "carrier") { setStep("storage"); setStorage(null); }
     else if (step === "carrier-lock") { setStep("carrier"); setCarrier(null); }
     else if (step === "color") {
@@ -6877,6 +6923,8 @@ export default function Home() {
       else if (carrier) { setStep("carrier"); setCarrier(null); }
       else if (storage) { setStep("storage"); setStorage(null); }
       else if (connectivity) { setStep("connectivity"); setConnectivity(null); }
+      // A dead foldable comes here straight from the display question.
+      else if (foldable && condition?.id === "broken" && brokenFunctional === false) { setStep("broken-glass"); setBrokenGlass(null); setBrokenDisplay(null); }
       else { setStep("condition"); setCondition(null); }
     }
     else if (step === "checkout") setStep("quote");
@@ -6932,7 +6980,7 @@ export default function Home() {
     // device's promo + accessories/broken-glass state onto the next quote,
     // silently inflating or distorting it.
     setCouponCode(""); setCouponPercent(0); setCouponLabel("");
-    setAccessoriesIncluded(false); setBrokenFunctional(null); setBrokenGlass(null); setBrokenFaceId(null);
+    setAccessoriesIncluded(false); setBrokenFunctional(null); setBrokenGlass(null); setBrokenDisplay(null); setBrokenFaceId(null);
   };
 
   // Brand → flat variant lists (the series intermediate step was removed
@@ -7043,10 +7091,11 @@ export default function Home() {
   // with a pencil edit button that jumps back to that step so the user
   // can change a choice without resetting the whole flow. Heavy 3D outline:
   // outer border + inset top-left highlight + deep drop shadow.
-  const editRow = (target: "storage" | "condition" | "carrier" | "connectivity" | "carrier-lock" | "color" | "processor" | "memory" | "displayglass" | "batteryhealth" | "charger") => () => {
+  const editRow = (target: "storage" | "condition" | "carrier" | "connectivity" | "carrier-lock" | "color" | "processor" | "memory" | "displayglass" | "batteryhealth" | "charger" | "broken-glass") => () => {
     setStep(target);
     pushHistory(target);
   };
+  const displayPicked = foldable && condition?.id === "broken" ? displayChoices(model.label).find((d) => d.id === brokenDisplay)?.title : undefined;
   const selectionPanelMobile = model && (
     <>
       {/* Mobile progress chip — lives OUTSIDE the picture box, top-right of page.
@@ -7119,6 +7168,15 @@ export default function Home() {
                 <span className="text-[#b8b8b8] text-xs">Condition</span>
                 <button onClick={editRow("condition")} className="inline-flex items-center gap-1.5 text-white text-xs font-extrabold cursor-pointer hover:text-[#00c853] transition">
                   {getConditionLabel(condition, deviceType).label}
+                  <svg className="w-3 h-3 text-[#b8b8b8]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+                </button>
+              </div>
+            )}
+            {displayPicked && (
+              <div className="flex items-center justify-between py-1.5">
+                <span className="text-[#b8b8b8] text-xs">Broken display</span>
+                <button onClick={editRow("broken-glass")} className="inline-flex items-center gap-1.5 text-white text-xs font-extrabold cursor-pointer hover:text-[#00c853] transition">
+                  {displayPicked}
                   <svg className="w-3 h-3 text-[#b8b8b8]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
                 </button>
               </div>
@@ -7240,6 +7298,7 @@ export default function Home() {
             { label: "Storage",      value: storage?.label,      active: step === "storage",      helpId: "storage" as const, onJump: editRow("storage"),      show: !isNoStorageDevice && macSpecFlow },
             { label: "Display",      value: displayGlass?.label, active: step === "displayglass", helpId: null as null,       onJump: editRow("displayglass"), show: macSpecFlow && macHasGlassStep },
             { label: "Condition",    value: condition ? getConditionLabel(condition, deviceType).label : undefined, active: step === "condition", helpId: null as null, onJump: editRow("condition"), show: true },
+            { label: "Broken display", value: displayPicked, active: step === "broken-glass", helpId: null as null, onJump: editRow("broken-glass"), show: foldable && condition?.id === "broken" },
             // Battery + Charger rows hide on sealed — those steps are
             // skipped in the funnel so showing them as "—" is just noise.
             { label: "Battery",      value: batteryHealth?.label, active: step === "batteryhealth", helpId: null as null,      onJump: editRow("batteryhealth"), show: (macSpecFlow || isPcLaptopFlow) && condition?.id !== "sealed" },
@@ -7319,7 +7378,7 @@ export default function Home() {
       : model
       ? [{
           label: model.label,
-          sub: [storageText, condition?.label].filter(Boolean).join(" · "),
+          sub: [storageText, conditionText].filter(Boolean).join(" · "),
           price: quote,
           quantity,
           image: model.image,
@@ -9686,7 +9745,7 @@ export default function Home() {
                         // call site (~line 10143).
                         setCondition(c);
                         setBrokenFunctional(null);
-                        setBrokenGlass(null);
+                        setBrokenGlass(null); setBrokenDisplay(null);
                         setBrokenFaceId(null);
                       }}
                       className="w-full flex items-center gap-4 px-4 py-3.5 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 hover:border-[#00c853]/30 cursor-pointer transition text-left tap-press"
@@ -9703,14 +9762,33 @@ export default function Home() {
               </>
             )}
 
+            {/* Step 2b: a broken folding phone says which display */}
+            {model && condition && asksInquiryDisplay && !inquirySent && (
+              <>
+                <p className="text-[#e6e6e6] text-sm mb-6">Which display is broken?</p>
+                <div className="space-y-2">
+                  {displayChoices(model.label).map((d) => (
+                    <button key={d.id} type="button" onClick={() => setBrokenDisplay(d.id)} className="w-full flex items-center gap-4 px-4 py-3.5 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 hover:border-[#00c853]/30 cursor-pointer transition text-left tap-press">
+                      <span className="w-14 shrink-0 text-[#00c853] flex justify-center"><FoldIllustration id={d.id} flip={isFlip(model.label)} /></span>
+                      <span className="flex-1">
+                        <span className="block font-semibold text-sm">{d.title}</span>
+                        <span className="block text-[#e6e6e6] text-xs">{d.sub}</span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                <button type="button" onClick={() => setCondition(null)} className="mt-4 text-[#e6e6e6] text-sm cursor-pointer hover:text-white transition">← Change condition</button>
+              </>
+            )}
+
             {/* Step 3: Contact + Submit (replaces checkout for custom devices) */}
-            {model && condition && !inquirySent && (
+            {model && condition && !asksInquiryDisplay && !inquirySent && (
               <>
                 <p className="text-[#e6e6e6] text-sm mb-2">Almost done! We&apos;ll review your device and send you a quote.</p>
                 <div className="bg-white/5 border border-white/10 rounded-2xl p-4 mb-6">
                   <p className="text-xs text-[#e6e6e6] uppercase tracking-wider font-medium mb-2">Your device</p>
                   <p className="text-white font-semibold text-sm">{model.label}</p>
-                  <p className="text-[#e6e6e6] text-xs mt-1">Condition: {condition.label} ({condition.desc})</p>
+                  <p className="text-[#e6e6e6] text-xs mt-1">Condition: {foldable && condition.id === "broken" ? conditionText : `${condition.label} (${condition.desc})`}</p>
                 </div>
                 <form onSubmit={async (e) => {
                   e.preventDefault();
@@ -9729,7 +9807,7 @@ export default function Home() {
                       // The server records the ship/local preference and skips the
                       // FedEx label mint until a price is agreed and an address is
                       // collected (renderShipBlock no-address branch in /api/lead).
-                      body: JSON.stringify({ name, phone, email, device: inquiryCategory, model: model.label, storage: "N/A", condition: condition.label, quote: 0, payout: "TBD", handoff: { method: inquiryHandoff }, notes: "Custom device - full flow submission", photos: photoUrls, smsOptIn, attribution: readAttribution() }),
+                      body: JSON.stringify({ name, phone, email, device: inquiryCategory, model: model.label, storage: "N/A", condition: conditionText ?? condition.label, quote: 0, payout: "TBD", handoff: { method: inquiryHandoff }, notes: "Custom device - full flow submission", photos: photoUrls, smsOptIn, attribution: readAttribution() }),
                     });
                     if (!res.ok) {
                       const d = await res.json().catch(() => ({})) as { error?: unknown; suggestion?: unknown };
@@ -11387,11 +11465,13 @@ export default function Home() {
                           // A phone we won't auto-price even unlocked skips the carrier.
                           // The estimate counts the +$25 every phone offer gets: without
                           // it a $26-49 offer skipped the question, and a locked phone
-                          // was shown the unlocked price (2026-12-04).
+                          // was shown the unlocked price (2026-12-04). A broken
+                          // foldable is always asked: whoever prices it by hand
+                          // needs the carrier.
                           const storMult = (s as { multiplier?: number }).multiplier ?? 1;
                           const estPrice = PRICE_TABLE[model.id]?.[s.id]?.[condition?.id ?? ""] ??
                             Math.round((model.base ?? 0) * storMult * (condition?.multiplier ?? 1));
-                          const skipCarrier = (isPhone && estPrice > 0 ? estPrice + 25 : estPrice) < MIN_OFFER;
+                          const skipCarrier = !(foldable && condition?.id === "broken") && (isPhone && estPrice > 0 ? estPrice + 25 : estPrice) < MIN_OFFER;
                           // iPads NEVER route to carrier (owner 2026-07-14:
                           // no carrier deduction exists for iPads — same
                           // price across carriers; IWM doesn't ask either;
@@ -11451,7 +11531,7 @@ export default function Home() {
                   onClick={() => {
                     setCondition(c);
                     setBrokenFunctional(null); // reset for both broken + non-broken paths
-                    setBrokenGlass(null);
+                    setBrokenGlass(null); setBrokenDisplay(null);
                     setBrokenFaceId(null);
                     popThenRun(`cond-${c.id}`, () => {
                       // Broken: ask functional question before continuing
@@ -11646,7 +11726,7 @@ export default function Home() {
                           setBrokenGlass("front");
                           // Fall through to the normal post-glass routing below
                         } else {
-                          setBrokenGlass(null);
+                          setBrokenGlass(null); setBrokenDisplay(null);
                           setStep("broken-glass" as Step); pushHistory("broken-glass" as Step);
                           return;
                         }
@@ -11691,8 +11771,11 @@ export default function Home() {
                 <button
                   onClick={() => {
                     setBrokenFunctional(false);
-                    // Non-functional → go straight to quote (will show manual review)
-                    popThenRun(`bfunc-no`, () => { setStep("quote"); pushHistory("quote"); });
+                    setBrokenGlass(null); setBrokenDisplay(null);
+                    // Non-functional → go straight to quote (will show manual review).
+                    // A foldable says which display first.
+                    const next: Step = foldable ? "broken-glass" : "quote";
+                    popThenRun(`bfunc-no`, () => { setStep(next); pushHistory(next); });
                   }}
                   className={`tcc-card group w-full flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer text-left tap-press ${funnelPop === `bfunc-no` ? "tap-confirm" : ""}`}
                 >
@@ -11722,12 +11805,37 @@ export default function Home() {
               Back
             </button>
             {selectionPanelMobile}
-            <h2 className="text-xl lg:text-3xl font-extrabold mb-2">Which glass is cracked?</h2>
-            <p className="text-[#b8b8b8] text-sm mb-4">Back-only damage hurts resale less than a cracked display, so we want to know exactly what's going on.</p>
+            <h2 className="text-xl lg:text-3xl font-extrabold mb-2">{foldable ? "Which display is broken?" : "Which glass is cracked?"}</h2>
+            <p className="text-[#b8b8b8] text-sm mb-4">{foldable ? "Cracked, black, or not answering your touch. Open and close the phone to check both." : "Back-only damage hurts resale less than a cracked display, so we want to know exactly what's going on."}</p>
             {stepProgress}
             <div className="tcc-selection-frame">
               <div className="space-y-2">
-                {([
+                {foldable ? displayChoices(model.label).map(d => (
+                  <button
+                    key={d.id}
+                    onClick={() => {
+                      setBrokenDisplay(d.id);
+                      popThenRun(`bdisplay-${d.id}`, () => {
+                        if (brokenFunctional === false) { setStep("quote"); pushHistory("quote"); return; }
+                        if (deviceType === "iphone") {
+                          setBrokenFaceId(null);
+                          setStep("broken-faceid" as Step); pushHistory("broken-faceid" as Step);
+                          return;
+                        }
+                        setStep("storage"); pushHistory("storage");
+                      });
+                    }}
+                    className={`tcc-card group w-full flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer text-left tap-press ${funnelPop === `bdisplay-${d.id}` ? "tap-confirm" : ""}`}
+                  >
+                    <div className="w-14 h-9 shrink-0 rounded-lg bg-white/5 border border-white/10 text-white flex items-center justify-center overflow-hidden">
+                      <FoldIllustration id={d.id} flip={isFlip(model.label)} />
+                    </div>
+                    <div className="flex-1">
+                      <p className="font-extrabold text-[15px] text-white">{d.title}</p>
+                      <p className="text-[#b8b8b8] text-xs mt-0.5">{d.sub}</p>
+                    </div>
+                  </button>
+                )) : ([
                   { id: "front", title: "Front (display) only", sub: "Front screen is cracked. Back is intact." },
                   { id: "back", title: "Back only", sub: "Back glass is cracked. Front display is clean." },
                   { id: "both", title: "Both front and back", sub: "Both sides are cracked." },
@@ -12144,7 +12252,7 @@ export default function Home() {
                                 device: deviceType,
                                 model: model?.label,
                                 storage: storageText,
-                                condition: condition?.label,
+                                condition: conditionText,
                                 carrier: carrier?.label,
                               }),
                             });
@@ -12188,7 +12296,7 @@ export default function Home() {
                                 device: deviceType,
                                 model: model?.label,
                                 storage: storageText,
-                                condition: condition?.label,
+                                condition: conditionText,
                                 carrier: carrier?.label,
                               }),
                             });
@@ -12486,7 +12594,7 @@ export default function Home() {
                       model: model.label,
                       modelId: model.id,
                       storage: storageText || "N/A",
-                      condition: condition.label,
+                      condition: conditionText ?? condition.label,
                       // Manual-review items carry no price so the cart and
                       // checkout don't lie about value. The backend lead
                       // body still includes condition + specs so staff
@@ -12696,7 +12804,7 @@ export default function Home() {
                     if (!quoteEmail) return;
                     const err = emailFieldError(quoteEmail);
                     if (err) { setEmailErr(err); return; }
-                    try { await fetch("/api/lead", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ previewSave: true, name: "", phone: "", email: quoteEmail, device: deviceType, model: model?.label, storage: storageText, condition: condition?.label, carrier: carrier?.label, quote, payout: "TBD" }) }); } catch {}
+                    try { await fetch("/api/lead", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ previewSave: true, name: "", phone: "", email: quoteEmail, device: deviceType, model: model?.label, storage: storageText, condition: conditionText, carrier: carrier?.label, quote, payout: "TBD" }) }); } catch {}
                     setQuoteSaved(true);
                   }} className="bg-white/10 text-white px-4 py-2.5 rounded-xl text-sm font-semibold cursor-pointer hover:bg-white/15 transition tap-press">
                     Save
@@ -12780,7 +12888,7 @@ export default function Home() {
               <form onSubmit={(e) => {
                 e.preventDefault();
                 if (!email) return;
-                fetch("/api/lead", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ previewSave: true, name: "Guest", phone: "", email, device: deviceType, model: model?.label, storage: storageText, condition: condition?.label, carrier: carrier?.label, quote: quote * quantity, payout: "TBD", quantity, brokenGlass: (condition?.id === "broken" && isPhoneFlow) ? brokenGlass : undefined, brokenFunctional: condition?.id === "broken" ? brokenFunctional : undefined, brokenFaceId: (condition?.id === "broken" && deviceType === "iphone") ? brokenFaceId : undefined, photos: photoUrls.length ? photoUrls : undefined }) }).catch(() => {});
+                fetch("/api/lead", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ previewSave: true, name: "Guest", phone: "", email, device: deviceType, model: model?.label, storage: storageText, condition: conditionText, carrier: carrier?.label, quote: quote * quantity, payout: "TBD", quantity, brokenGlass: (condition?.id === "broken" && isPhoneFlow) ? brokenGlass : undefined, brokenFunctional: condition?.id === "broken" ? brokenFunctional : undefined, brokenFaceId: (condition?.id === "broken" && deviceType === "iphone") ? brokenFaceId : undefined, photos: photoUrls.length ? photoUrls : undefined }) }).catch(() => {});
                 setStep("payout"); pushHistory("payout");
               }} className="space-y-3 mb-4">
                 <input type="email" autoComplete="email" value={email} onChange={(e) => { setEmail(e.target.value); if (emailErr) setEmailErr(null); }} onBlur={(e) => checkEmailField(e.target.value)} required placeholder="Email" className="w-full px-4 py-3.5 tcc-input text-sm" />
@@ -12812,7 +12920,7 @@ export default function Home() {
                   // the lead, the FedEx label and the payout record).
                   // No account cookie from here: a typed email isn't proof of
                   // ownership. /account signs customers in by emailed link.
-                  await fetch("/api/lead", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ previewSave: true, name: d.name || "Returning Customer", phone: "", email, device: deviceType, model: model?.label, storage: storageText, condition: condition?.label, carrier: carrier?.label, quote: quote * quantity, payout: "TBD", quantity, brokenGlass: (condition?.id === "broken" && isPhoneFlow) ? brokenGlass : undefined, brokenFunctional: condition?.id === "broken" ? brokenFunctional : undefined, brokenFaceId: (condition?.id === "broken" && deviceType === "iphone") ? brokenFaceId : undefined, photos: photoUrls.length ? photoUrls : undefined }) }).catch(() => {});
+                  await fetch("/api/lead", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ previewSave: true, name: d.name || "Returning Customer", phone: "", email, device: deviceType, model: model?.label, storage: storageText, condition: conditionText, carrier: carrier?.label, quote: quote * quantity, payout: "TBD", quantity, brokenGlass: (condition?.id === "broken" && isPhoneFlow) ? brokenGlass : undefined, brokenFunctional: condition?.id === "broken" ? brokenFunctional : undefined, brokenFaceId: (condition?.id === "broken" && deviceType === "iphone") ? brokenFaceId : undefined, photos: photoUrls.length ? photoUrls : undefined }) }).catch(() => {});
                   setStep("payout"); pushHistory("payout");
                 } catch {
                   setLoginError("Couldn't verify — try again or use Guest Checkout above.");
@@ -12842,7 +12950,7 @@ export default function Home() {
                   const gName = (payload.name as string) || "Google User";
                   if (gEmail && !email) setEmail(gEmail);
                   if (gName) setName(gName);
-                  fetch("/api/lead", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ previewSave: true, name: gName, phone: "", email: gEmail, device: deviceType, model: model?.label, storage: storageText, condition: condition?.label, carrier: carrier?.label, quote: quote * quantity, payout: "TBD", quantity, brokenGlass: (condition?.id === "broken" && isPhoneFlow) ? brokenGlass : undefined, brokenFunctional: condition?.id === "broken" ? brokenFunctional : undefined, brokenFaceId: (condition?.id === "broken" && deviceType === "iphone") ? brokenFaceId : undefined, photos: photoUrls.length ? photoUrls : undefined }) }).catch(() => {});
+                  fetch("/api/lead", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ previewSave: true, name: gName, phone: "", email: gEmail, device: deviceType, model: model?.label, storage: storageText, condition: conditionText, carrier: carrier?.label, quote: quote * quantity, payout: "TBD", quantity, brokenGlass: (condition?.id === "broken" && isPhoneFlow) ? brokenGlass : undefined, brokenFunctional: condition?.id === "broken" ? brokenFunctional : undefined, brokenFaceId: (condition?.id === "broken" && deviceType === "iphone") ? brokenFaceId : undefined, photos: photoUrls.length ? photoUrls : undefined }) }).catch(() => {});
                   setStep("payout"); pushHistory("payout");
                 }}
               />
@@ -13613,12 +13721,12 @@ export default function Home() {
                   if (d?.fedexError) setSubmittedLabelError(d.fedexError);
                   if (d?.leadId) { setSubmittedLeadId(d.leadId); setSubmittedOfferPath(typeof d.offerPath === "string" ? d.offerPath : null); leadIdLocal = d.leadId; }
                 } else {
-                  const singleKey = model && condition ? `${model.id}-${storageText || 'N/A'}-${condition.label}` : "";
+                  const singleKey = model && condition ? `${model.id}-${storageText || 'N/A'}-${conditionText}` : "";
                   const singlePhotos = (singleKey && liveMap[singleKey]) || photoUrls;
                   const res = await fetch("/api/lead", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ name, phone, email, device: deviceType, model: model?.label, storage: storageText, condition: condition?.label, carrier: carrier?.label, carrierLock: carrierLock?.label, accessoriesIncluded: (showAccessoryQuestion && accessoryBonusAmount > 0) ? accessoriesIncluded : undefined, accessoryBonus: (showAccessoryQuestion && accessoryBonusAmount > 0 && accessoriesIncluded) ? accessoryAdded : undefined, quote: quote * quantity, payout: payoutValue, quantity, photos: singlePhotos, imei: imeiInput.replace(/\D/g, "") || undefined, imeiWarnings: imeiState === "warn" ? imeiResult?.warnings : undefined, handoff: handoffPayload, brokenGlass: (condition?.id === "broken" && isPhoneFlow) ? brokenGlass : undefined, brokenFunctional: condition?.id === "broken" ? brokenFunctional : undefined, brokenFaceId: (condition?.id === "broken" && deviceType === "iphone") ? brokenFaceId : undefined, processor: processor?.label, memory: memory?.label, graphics: graphics?.label, displayResolution: displayResolution?.label, displayGlass: displayGlass?.label, batteryHealth: batteryHealth?.label, charger: charger?.label, connectivity: connectivity?.label, extras: Object.values(extras).map((x) => x.label).filter(Boolean), paidOff, bestContact, notes: customerNote.trim() || undefined, smsOptIn, attribution: readAttribution(), couponCode: couponValid?.code || (couponInput.trim() ? couponInput.trim().toUpperCase() : undefined), promoCode: couponAdded > 0 ? couponLabel : undefined, weeklyPromo: promoAdded > 0 ? true : undefined, referralCode: referralCode || undefined, attestation: complianceAttested, priceStamp: priceOverrides?.updatedAt ?? undefined }),
+                    body: JSON.stringify({ name, phone, email, device: deviceType, model: model?.label, storage: storageText, condition: conditionText, carrier: carrier?.label, carrierLock: carrierLock?.label, accessoriesIncluded: (showAccessoryQuestion && accessoryBonusAmount > 0) ? accessoriesIncluded : undefined, accessoryBonus: (showAccessoryQuestion && accessoryBonusAmount > 0 && accessoriesIncluded) ? accessoryAdded : undefined, quote: quote * quantity, payout: payoutValue, quantity, photos: singlePhotos, imei: imeiInput.replace(/\D/g, "") || undefined, imeiWarnings: imeiState === "warn" ? imeiResult?.warnings : undefined, handoff: handoffPayload, brokenGlass: (condition?.id === "broken" && isPhoneFlow) ? brokenGlass : undefined, brokenFunctional: condition?.id === "broken" ? brokenFunctional : undefined, brokenFaceId: (condition?.id === "broken" && deviceType === "iphone") ? brokenFaceId : undefined, processor: processor?.label, memory: memory?.label, graphics: graphics?.label, displayResolution: displayResolution?.label, displayGlass: displayGlass?.label, batteryHealth: batteryHealth?.label, charger: charger?.label, connectivity: connectivity?.label, extras: Object.values(extras).map((x) => x.label).filter(Boolean), paidOff, bestContact, notes: customerNote.trim() || undefined, smsOptIn, attribution: readAttribution(), couponCode: couponValid?.code || (couponInput.trim() ? couponInput.trim().toUpperCase() : undefined), promoCode: couponAdded > 0 ? couponLabel : undefined, weeklyPromo: promoAdded > 0 ? true : undefined, referralCode: referralCode || undefined, attestation: complianceAttested, priceStamp: priceOverrides?.updatedAt ?? undefined }),
                   });
                   if (!res.ok) throw await leadFailure(res);
                   const d = await res.json().catch(() => ({}));
@@ -13729,7 +13837,7 @@ export default function Home() {
                   // line to the locked ceiling in the email.
                   const confirmBody = submitViaCart
                     ? { name, phone, email, carrier: cartItems.length === 1 ? cartItems[0].carrier : carrier?.label, payout: payoutValue, devices: cartItems.map((it) => ({ model: it.model, storage: it.storage, condition: it.condition, carrier: it.carrier, quote: it.price * it.quantity, quantity: it.quantity, handoff: it.handoff ?? "local", promoCode: it.promoCode, weeklyPromo: it.weeklyPromo })), handoffMethod: cartHandoffMode, fedexLabel: leadLabel, couponBonus: couponValid?.value, leadId: leadIdLocal ?? undefined, smsOptIn }
-                    : { name, phone, email, model: model?.label, storage: storageText, condition: condition?.label, carrier: carrier?.label, quote: quote * quantity, payout: payoutValue, quantity, promoCode: couponAdded > 0 ? couponLabel : undefined, weeklyPromo: promoAdded > 0 ? true : undefined, handoffMethod, fedexLabel: leadLabel, couponBonus: couponValid?.value, leadId: leadIdLocal ?? undefined, smsOptIn };
+                    : { name, phone, email, model: model?.label, storage: storageText, condition: conditionText, carrier: carrier?.label, quote: quote * quantity, payout: payoutValue, quantity, promoCode: couponAdded > 0 ? couponLabel : undefined, weeklyPromo: promoAdded > 0 ? true : undefined, handoffMethod, fedexLabel: leadLabel, couponBonus: couponValid?.value, leadId: leadIdLocal ?? undefined, smsOptIn };
                   fetch("/api/confirm", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
@@ -13745,7 +13853,7 @@ export default function Home() {
                   setSubmittedDevices([{
                     model: model.label,
                     storage: storageText || "N/A",
-                    condition: condition.label,
+                    condition: conditionText ?? condition.label,
                     // Per-UNIT price — the done screen multiplies by
                     // quantity (a ×2 order was rendering quantity² $).
                     price: quote,

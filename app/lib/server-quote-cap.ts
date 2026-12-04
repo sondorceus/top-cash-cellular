@@ -24,6 +24,7 @@ import { PRICE_TABLE, MANUAL_REVIEW_DEVICES, type MacSpecOption } from "../data/
 import { macIsAutoQuotable, macOptions, quoteMacBook } from "./macbook-quote";
 import { BOARD_MODELS } from "../go/board";
 import { iwmRuleCeiling } from "./resell-estimates";
+import { brokenDisplayFromText, foldableHandQuote, isBrokenFoldable } from "./foldables";
 
 const SKU_LABELS = skuLabelsJson as Record<string, string>;
 
@@ -79,7 +80,10 @@ export type LeadLineSpec = {
  */
 export async function authoritativeLineCap(line: LeadLineSpec, overrides: PriceOverrides): Promise<number | null> {
   const id = resolveModelIdFromLabel(line.model);
-  if (!id) return null;
+  // Foldables first: a tier the row lacks, or a model with no row at all
+  // (Pixel 10 Pro Fold), must not lead past the hand-quote rule.
+  if (foldableHandQuote(id ?? line.model, line.condition)) return 0;
+  if (!id) return isBrokenFoldable(line.model, line.condition) ? 0 : null;
   if (MANUAL_REVIEW_DEVICES.has(id)) return null;
   // Additively priced MacBooks: the homepage (useAdditive) and /go price
   // chip + RAM + storage, but their PRICE_TABLE rows are stale BASE-CHIP
@@ -104,6 +108,7 @@ export async function authoritativeLineCap(line: LeadLineSpec, overrides: PriceO
     // inside the headroom, and it can never false-flag an honest quote.
     isPhone: true,
     brokenGlass: glass,
+    brokenDisplay: brokenDisplayFromText(line.condition),
   }, overrides).catch(() => null);
   const storageTxt = typeof line.storage === "string" && line.storage.trim() ? line.storage : undefined;
   const r = await quoteAt(storageTxt);

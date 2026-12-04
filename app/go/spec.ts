@@ -17,6 +17,7 @@ import { cachedOverrides } from "../lib/overrides-cache";
 import { PRICE_TABLE, MIN_OFFER } from "../data/prices";
 import { BOARD_BY_ID, DIGITAL_MULT, type BoardModel } from "./board";
 import { cellularTerms } from "../lib/ipad-cellular";
+import { isFoldable, withBrokenDisplay } from "../lib/foldables";
 import { quoteMacBook, macOptions, type MacBattery, type MacCharger } from "../lib/macbook-quote";
 
 export const GO_CONDITIONS = new Set(["sealed", "mint", "good", "fair", "broken"]);
@@ -77,9 +78,11 @@ export function resolveGoSpec(input: GoSpecInput): { ok: true; spec: GoSpec } | 
   const entry = BOARD_BY_ID.get(model);
   if (!entry) return { ok: false, error: "unknown model" };
   const storage = String(input.storage || "");
-  const condition = String(input.condition || "");
-  if (!GO_CONDITIONS.has(condition)) return { ok: false, error: "bad spec" };
-  const condDisplay = CONDITION_DISPLAY[condition] || condition;
+  // A foldable's cracked chips name the display: "broken-inner".
+  const [condition, part] = String(input.condition || "").split("-");
+  const brokenDisplay = condition === "broken" && isFoldable(model) ? (["outer", "inner", "both", "none"] as const).find((d) => d === part) ?? null : null;
+  if (!GO_CONDITIONS.has(condition) || (part && !brokenDisplay)) return { ok: false, error: "bad spec" };
+  const condDisplay = brokenDisplay ? withBrokenDisplay("Broken", brokenDisplay) : CONDITION_DISPLAY[condition] || condition;
 
   if (entry.cat === "macbook") {
     const o = macOptions(model);
@@ -141,10 +144,11 @@ export function resolveGoSpec(input: GoSpecInput): { ok: true; spec: GoSpec } | 
           // "locked to a carrier" answered "verizon" = a Verizon-locked phone.
           carrierLocked: carrier === "verizon",
           isPhone: true,
+          brokenDisplay,
         },
         mult: 1,
         bonus: 0,
-        specLine: `${entry.label} ${storage} ${condition} ${carrier}`,
+        specLine: `${entry.label} ${storage} ${withBrokenDisplay(condition, brokenDisplay)} ${carrier}`,
         display: { storage: storageDisplay, condition: condDisplay, secondaryKey: "Carrier", secondaryValue: CARRIER_DISPLAY[carrier] || carrier },
         deviceType: model.startsWith("ip") ? "iphone" : model.startsWith("px") ? "pixel" : "android",
       },

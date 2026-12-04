@@ -38,7 +38,7 @@ const k = (id: string, st: string, c: string, car: string) => `${id}|${st}|${c}|
   // ---- price every phone cell through the engine
   for (const id of phoneIds) {
     for (const st of Object.keys(PRICE_TABLE[id])) for (const c of CONDS) for (const [car, locked] of CARRIERS) {
-      const r = await quoteDevice({ modelId: id, modelLabel: lbl(id), storage: st, condition: c, carrier: car, carrierLocked: locked, isPhone: true }, ov);
+      const r = await quoteDevice({ modelId: id, modelLabel: lbl(id), storage: st, condition: c, carrier: car, carrierLocked: locked, isPhone: true, brokenDisplay: "outer" }, ov);
       cells.set(k(id, st, c, car), { offer: r.offer ?? null, cap: r.breakdown?.marginCap ?? null, capped: !!r.breakdown?.capped, raw: r.breakdown?.rawQuote ?? 0, resell: r.breakdown?.resellEstimate ?? null });
     }
   }

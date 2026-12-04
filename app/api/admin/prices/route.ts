@@ -403,7 +403,7 @@ function buildEffectiveOffers(
         if (MANUAL_REVIEW_DEVICES.has(sku)) {
           offer = tableOfferIgnoringReviewFlag(sku, stor, cond, isPhone, { overrides: ov, label: SKU_LABELS[sku] });
         } else {
-          const r = quoteDeviceSync({ modelId: sku, modelLabel: SKU_LABELS[sku], storage: stor, condition: cond, carrier: isPhone ? "unlocked" : undefined, isPhone }, ov);
+          const r = quoteDeviceSync({ modelId: sku, modelLabel: SKU_LABELS[sku], storage: stor, condition: cond, carrier: isPhone ? "unlocked" : undefined, isPhone, brokenDisplay: "outer" }, ov);
           offer = r.manualReview ? null : r.offer;
         }
         ((out[sku] ??= {})[stor] ??= {})[cond] = { offer, raw };

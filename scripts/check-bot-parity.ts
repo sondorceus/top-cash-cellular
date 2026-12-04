@@ -30,13 +30,18 @@
 //    and never maps a funnel label to a DIFFERENT device (Galaxy S25 Edge
 //    once quoted as an S25, Note 20 as an S20, a Duo laptop as the iPhone
 //    Duo). No match (a team quote) is allowed for a funnel label.
+//  - FOLDABLES: a folding phone with a broken inner display, both displays or
+//    no answer never gets an automatic price, from the engine, the chat or the
+//    server's cap on a posted lead (app/lib/foldables.ts). The sweep above
+//    prices broken foldables as outer-display damage, the one kind that has one.
 
 import { readFileSync } from "fs";
 import { PRICE_TABLE, MIN_OFFER, carrierGapForCondition, CARRIER_DEDUCTIONS, MANUAL_REVIEW_DEVICES } from "../app/data/prices";
 import { marginCapFor, applyGalaxyDrop, iwmRuleCeiling } from "../app/lib/resell-estimates";
 import { quoteDevice, type PriceOverrides } from "../app/lib/quote";
-import { resolveModelIdFromLabel } from "../app/lib/server-quote-cap";
-import { nameToSlug, slugToDisplay } from "../app/lib/sell-tools";
+import { authoritativeLineCap, resolveModelIdFromLabel } from "../app/lib/server-quote-cap";
+import { nameToSlug, runQuote, slugToDisplay } from "../app/lib/sell-tools";
+import { isFoldable, withBrokenDisplay } from "../app/lib/foldables";
 import { BOARD_MODELS } from "../app/go/board";
 import skuLabelsJson from "../app/data/sku-labels.json";
 
@@ -102,6 +107,40 @@ function chatGate(): string[] {
   return [...new Set(out)];
 }
 
+async function foldGate(): Promise<{ fails: string[]; n: number }> {
+  const fails: string[] = [];
+  let n = 0;
+  const must = (ok: boolean, what: string) => { n++; if (!ok) fails.push(what); };
+  const price = (modelId: string, storage: string, condition: string, brokenDisplay?: "outer" | "inner" | "both" | "none") =>
+    quoteDevice({ modelId, modelLabel: SKU_LABELS[modelId], storage, condition, carrier: "unlocked", isPhone: true, brokenDisplay }, EMPTY).then((r) => (r.manualReview ? null : r.offer));
+  const folds = Object.keys(PRICE_TABLE).filter(isFoldable);
+  must(folds.length >= 18, `only ${folds.length} foldable rows recognized`);
+  for (const { id, label } of FUNNEL) if (/^(gz|ipduo|px\w*fold)/.test(id)) must(isFoldable(id) && isFoldable(label), `"${label}" (${id}) is not recognized as a foldable`);
+  for (const id of folds) {
+    for (const st of Object.keys(PRICE_TABLE[id])) {
+      for (const condition of ["Broken", withBrokenDisplay("Broken", "inner"), withBrokenDisplay("Broken", "both"), withBrokenDisplay("Good", "inner")]) {
+        const cap = await authoritativeLineCap({ model: SKU_LABELS[id], storage: st, condition, carrier: "Unlocked" }, EMPTY);
+        must(cap === 0, `${id} ${st} ${condition}: the server would accept $${cap}`);
+      }
+      for (const d of ["inner", "both", undefined] as const) must((await price(id, st, "broken", d)) == null, `${id} ${st} broken, display ${d}: the engine gives a price`);
+      for (const d of ["outer", "none"] as const) {
+        const [offer, cap] = [await price(id, st, "broken", d), await authoritativeLineCap({ model: SKU_LABELS[id], storage: st, condition: withBrokenDisplay("Broken", d), carrier: "Unlocked" }, EMPTY)];
+        must(id === "ipduo" ? offer == null && cap === 0 : offer == null || (cap != null && cap >= offer), `${id} ${st} broken, ${d}: offer $${offer}, server ceiling $${cap}`);
+      }
+    }
+  }
+  // A tier the row lacks, a model with no row, and the chat's own wording.
+  for (const [model, storage, condition] of [["Galaxy Z Fold 7", "2 TB", "Broken"], ["Galaxy Z Flip 6", "", "Broken (inner display)"], ["Pixel 10 Pro Fold", "256 GB", "Broken (outer display)"], ["Galaxy Z TriFold", "512 GB", "Broken (both displays)"]])
+    must((await authoritativeLineCap({ model, storage, condition }, EMPTY)) === 0, `${model} ${storage} ${condition}: the server has no refusal`);
+  for (const condition of ["broken", "cracked inner screen", "outer cracked, inner fine"]) must(!(await runQuote({ model: "Galaxy Z Fold 7", storage: "256", condition, carrier: "unlocked" })).ok, `chat prices a Fold 7 "${condition}"`);
+  // Phones that don't fold ignore all of it.
+  for (const id of ["ip15pm", "gs25u", "px9p"]) {
+    const plain = await price(id, "256", "broken");
+    must(plain != null && plain === (await price(id, "256", "broken", "inner")) && ((await authoritativeLineCap({ model: SKU_LABELS[id], storage: "256 GB", condition: "Broken", carrier: "Unlocked" }, EMPTY)) ?? 0) >= plain, `${id}: a normal phone's broken price changed`);
+  }
+  return { fails, n };
+}
+
 const CONDS = ["sealed", "mint", "good", "fair", "broken"] as const;
 const CARRIERS = [
   { id: "unlocked", locked: false },
@@ -159,7 +198,7 @@ async function main() {
           if (exp == null) continue;
           const bot = await quoteDevice({
             modelId: id, modelLabel: label, storage: st, condition: cond,
-            carrier: c.id, carrierLocked: c.locked, isPhone: true,
+            carrier: c.id, carrierLocked: c.locked, isPhone: true, brokenDisplay: "outer",
           }, EMPTY);
           checked++;
           const botOffer = bot.manualReview ? null : bot.offer;
@@ -181,7 +220,11 @@ async function main() {
   for (const f of chatFails) console.log("  CHAT " + f);
   console.log(`chat get_quote name → row: ${chatFails.length === 0 ? "CLEAN" : chatFails.length + " FAILURES"}`);
 
-  process.exit(mismatches.length + labelFails.length + chatFails.length > 0 ? 1 : 0);
+  const fold = await foldGate();
+  for (const f of fold.fails.slice(0, 20)) console.log("  FOLD " + f);
+  console.log(`broken foldables: ${fold.fails.length === 0 ? "CLEAN" : fold.fails.length + " FAILURES"} (${fold.n} checks)`);
+
+  process.exit(mismatches.length + labelFails.length + chatFails.length + fold.fails.length > 0 ? 1 : 0);
 }
 
 main();

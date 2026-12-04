@@ -937,6 +937,7 @@ async function handleLead(req: NextRequest, held: { dedupKey: string | null }) {
     let acc = 0;
     let anyKnown = false;
     let allKnown = true;
+    let refused = 0;
     for (const d of devs) {
       const cap = await lineCap(d);
       if (cap != null) {
@@ -950,6 +951,7 @@ async function handleLead(req: NextRequest, held: { dedupKey: string | null }) {
         // below still governs what we'd pay.
         if (typeof d.quote === "number" && d.quote > lineAllowed + SERVER_QUOTE_TOLERANCE) {
           console.warn(`[lead] Line tamper: ${String(d.model).slice(0, 60)} submitted=$${d.quote} lineCap=$${lineAllowed} — line clamped.`);
+          if (cap === 0) refused += d.quote;
           d.quote = lineAllowed;
         }
       } else {
@@ -958,7 +960,10 @@ async function handleLead(req: NextRequest, held: { dedupKey: string | null }) {
     }
     // Only clamp the TOTAL when every device is priceable — a partial sum
     // would false-flag an honest cart containing one unpriceable device.
-    serverQuoteCap = (anyKnown && allKnown) ? acc : null;
+    // A hand-quote line's figure (cap 0) comes out of the total either way:
+    // the other lines' spare room under their ceilings must not pay for it.
+    const ceiling = (anyKnown && allKnown) ? acc : null;
+    serverQuoteCap = refused > 0 ? Math.min(ceiling ?? Infinity, Math.max(0, submittedQuoteNum - refused)) : ceiling;
   } else {
     // Single device: per-unit ceiling × quantity. The old code never
     // multiplied by quantity, so every honest ×2+ submission was falsely

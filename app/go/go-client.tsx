@@ -38,6 +38,7 @@
 // a darker well inside the card; placeholder 6.2:1 there, 5.2:1 in dark.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { BoardRow, GoStep } from "./board";
+import { isFoldable } from "../lib/foldables";
 import { pixelTrack, pixelTrackCustom, fbCookies } from "../components/MetaPixel";
 
 export type GoReviews = {
@@ -72,6 +73,14 @@ const CARRIERS: { key: string; label: string }[] = [
   { key: "other", label: "other carrier (cricket, metro, boost…)" },
   { key: "unknown", label: "not sure" },
 ];
+// Folding phones (the iPhone Duo): the cracked chip says which display, because
+// a broken inner one is always a hand quote (app/lib/foldables.ts).
+const CONDITIONS_FOLD = CONDITIONS.flatMap((o) => o.key !== "broken" ? [o] : [
+  { key: "broken-outer", label: "outer display broken" },
+  { key: "broken-inner", label: "inner (folding) display broken" },
+  { key: "broken-both", label: "both displays broken" },
+  { key: "broken-none", label: "damaged \u2014 both displays are fine" },
+]);
 // Consoles use the homepage's 4-tier ladder (no "like new" chip).
 const CONDITIONS4: { key: string; label: string }[] = [
   { key: "sealed", label: "sealed in box" },
@@ -95,6 +104,7 @@ const MAC_EXTRAS: { key: string; label: string }[] = [
   { key: "chrg", label: "no charger" },
   { key: "both", label: "battery warning + no charger" },
 ];
+const conditionsFor = (r: BoardRow) => r.conditions === 4 ? CONDITIONS4 : isFoldable(r.id) ? CONDITIONS_FOLD : CONDITIONS;
 // Picker groups: phones split by brand; iPads, consoles and MacBooks by category.
 type Group = "ip" | "gs" | "ipad" | "console" | "macbook";
 // The thread as the seller saw it, as turns the chat brain can read: typed
@@ -1559,12 +1569,13 @@ export default function GoClient({ rows, src, reviews, variant = "std", mode = "
       if (prefill.disc && r.steps.includes("disc")) spec.disc = prefill.disc;
     }
     setGRow(r);
-    setGSpec(spec);
     pixelTrack("ViewContent", { content_name: r.label, content_category: "chat" });
-    const conds = r.conditions === 4 ? CONDITIONS4 : CONDITIONS;
+    // "cracked" typed for a foldable doesn't say which display — still ask.
+    if (spec.condition && !conditionsFor(r).some((o) => o.key === spec.condition)) delete spec.condition;
+    setGSpec(spec);
     const bits = [
       spec.storage ? storageLabel(r, spec.storage) : "",
-      spec.condition ? conds.find((c) => c.key === spec.condition)?.label ?? "" : "",
+      spec.condition ? conditionsFor(r).find((c) => c.key === spec.condition)?.label ?? "" : "",
       spec.carrier ? CARRIERS.find((c) => c.key === spec.carrier)?.label ?? "" : "",
       spec.connectivity ? CONNECTIVITY.find((c) => c.key === spec.connectivity)?.label ?? "" : "",
       spec.disc ? DISC_OPTIONS.find((c) => c.key === spec.disc)?.label ?? "" : "",
@@ -1680,7 +1691,7 @@ export default function GoClient({ rows, src, reviews, variant = "std", mode = "
       case "extras":
         return { from: "bot", kind: "chips", q: "anything off with it?", dim: "extras", options: MAC_EXTRAS };
       case "condition":
-        return { from: "bot", kind: "chips", q: "what kind of shape is it in?", dim: "condition", options: r.conditions === 4 ? CONDITIONS4 : CONDITIONS };
+        return { from: "bot", kind: "chips", q: "what kind of shape is it in?", dim: "condition", options: conditionsFor(r) };
       case "carrier":
         // Financed/carrier-locked sellers arrive believing they can't sell
         // (Swappa refuses them) — say the opposite here, at the exact chip

@@ -14,6 +14,7 @@ import { REQUOTE_CONDITIONS, REQUOTE_STORAGE, matchTier, requote } from "../../l
 import { PRICE_TABLE, sealedColorTag } from "../../data/prices";
 import skuLabelsJson from "../../data/sku-labels.json";
 import { quoteDeviceSync, EMPTY_OVERRIDES, normalizeStorage, canonicalCondition, canonicalCarrier } from "../../lib/quote-engine";
+import { brokenDisplayFromText, displayChoices, foldableHandQuote, isFoldable, withBrokenDisplay, type BrokenDisplay } from "../../lib/foldables";
 
 // A device row in the editable Offer-items list (normalized from the
 // offer's multi-device array or its single-device fields).
@@ -67,6 +68,7 @@ function tableRequote(
       carrier,
       carrierLocked: locked,
       isPhone: phone,
+      brokenDisplay: brokenDisplayFromText(conditionLabel),
     }, EMPTY_OVERRIDES);
     return !r.manualReview && r.offer != null && r.offer > 0 ? r.offer : null;
   };
@@ -120,6 +122,12 @@ export default function EditItemPanel({ item: it, index, lead, saving, error, on
   // still works (auto-priced), false = won't power on (manual review),
   // null = not yet answered.
   const [draftFunctional, setDraftFunctional] = useState<boolean | null>(null);
+  // A broken folding phone also says which display, inside the condition text.
+  const foldable = isFoldable(it.model);
+  const [draftDisplay, setDraftDisplay] = useState<BrokenDisplay | null>(() => brokenDisplayFromText(it.condition));
+  const draftBroken = matchTier(REQUOTE_CONDITIONS, draftCondition)?.id === "broken";
+  const conditionOut = draftBroken && foldable ? withBrokenDisplay(draftCondition, draftDisplay) : draftCondition;
+  const asksDisplay = draftBroken && foldable && !draftDisplay;
 
   // Prefer the engine step from this line's own offer (see tableRequote);
   // fall back to ratio scaling when the engine can't answer. Carrier = the
@@ -130,7 +138,7 @@ export default function EditItemPanel({ item: it, index, lead, saving, error, on
       lead,
       { storage: it.storage, condition: it.condition, perUnit: it.quote / (it.quantity > 0 ? it.quantity : 1) },
       storageOut,
-      draftCondition,
+      conditionOut,
     );
     if (perUnit != null) return Math.round(perUnit * draftQuantity);
     return Math.round(requote({
@@ -139,9 +147,10 @@ export default function EditItemPanel({ item: it, index, lead, saving, error, on
       fromStorage: it.storage, toStorage: draftStorage,
     }) * (it.quantity > 0 ? draftQuantity / it.quantity : 1));
   })();
-  const draftBroken = matchTier(REQUOTE_CONDITIONS, draftCondition)?.id === "broken";
-  // Broken + not functional → no auto price, goes to manual review.
-  const draftNeedsReview = draftBroken && draftFunctional === false;
+  // Broken + not functional → no auto price, goes to manual review. So does a
+  // folding phone with a broken inner display.
+  const foldReview = draftBroken && foldableHandQuote(it.model, conditionOut);
+  const draftNeedsReview = (draftBroken && draftFunctional === false) || foldReview;
   const condOpts = (() => {
     const labels = REQUOTE_CONDITIONS.map((t) => t.label);
     return draftCondition && !labels.includes(draftCondition) ? [draftCondition, ...labels] : labels;
@@ -195,6 +204,25 @@ export default function EditItemPanel({ item: it, index, lead, saving, error, on
           </div>
         </div>
       )}
+      {draftBroken && foldable && (
+        <div className="mb-3" role="group" aria-label="Which display is broken?">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-[#888] mb-1">Which display is broken?</p>
+          <div className="grid grid-cols-2 gap-2">
+            {displayChoices(it.model).map((d) => (
+              <button
+                key={d.id}
+                type="button"
+                title={d.sub}
+                aria-pressed={draftDisplay === d.id}
+                onClick={() => setDraftDisplay(d.id)}
+                className={`px-2.5 py-2 rounded-lg border text-xs font-bold transition cursor-pointer ${draftDisplay === d.id ? "bg-[#00c853]/15 border-[#00c853]/50 text-white" : "bg-black/40 border-white/15 text-[#bdbdbd] hover:bg-white/5"}`}
+              >
+                {d.title}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       {!!it.storage && (
         <>
           <label htmlFor={storeId} className="block text-[10px] font-bold uppercase tracking-wider text-[#888] mb-1">Storage</label>
@@ -227,14 +255,14 @@ export default function EditItemPanel({ item: it, index, lead, saving, error, on
         </>
       )}
       <p className="text-[10px] text-[#888] mb-3">Adding units? Use <span className="text-[#00c853] font-semibold">+ Add another device</span> below — an edit here can only lower the estimate.</p>
-      {draftBroken && draftFunctional === null ? (
+      {draftBroken && (draftFunctional === null || asksDisplay) ? (
         <div className="bg-white/[0.04] border border-white/10 rounded-lg px-3 py-2.5 mb-3">
-          <p className="text-[11px] text-[#bdbdbd]">Tell us whether the device still works above to see your estimate.</p>
+          <p className="text-[11px] text-[#bdbdbd]">{draftFunctional === null ? "Tell us whether the device still works above to see your estimate." : "Pick which display is broken above to see your estimate."}</p>
         </div>
       ) : draftNeedsReview ? (
         <div className="bg-amber-500/10 border border-amber-500/40 rounded-lg px-3 py-2.5 mb-3">
           <p className="text-amber-200 text-[11px] leading-relaxed">
-            <span className="font-bold">A device that won&apos;t power on can&apos;t be auto-quoted.</span> We inspect these by hand — saving flags your offer for a manual re-quote, and your price is confirmed after we check the device.
+            <span className="font-bold">{foldReview ? "A folding phone with this damage can't be auto-quoted." : "A device that won't power on can't be auto-quoted."}</span> We inspect these by hand — saving flags your offer for a manual re-quote, and your price is confirmed after we check the device.
           </p>
         </div>
       ) : (
@@ -249,8 +277,8 @@ export default function EditItemPanel({ item: it, index, lead, saving, error, on
       <div className="flex gap-2">
         <button
           type="button"
-          disabled={saving || (draftBroken && draftFunctional === null)}
-          onClick={() => onSave({ ...it, condition: draftCondition, storage: storageOut, quantity: draftQuantity, quote: draftNeedsReview ? 0 : liveQuote, needsReview: draftNeedsReview })}
+          disabled={saving || (draftBroken && (draftFunctional === null || asksDisplay))}
+          onClick={() => onSave({ ...it, condition: conditionOut, storage: storageOut, quantity: draftQuantity, quote: draftNeedsReview ? 0 : liveQuote, needsReview: draftNeedsReview })}
           className="flex-1 px-3 py-2 bg-[#00c853] hover:bg-[#00e676] text-[#0a0a0a] rounded-lg text-xs font-extrabold cursor-pointer disabled:opacity-50 transition"
         >
           {saving ? "Saving…" : draftNeedsReview ? "Request manual review" : "Save changes"}

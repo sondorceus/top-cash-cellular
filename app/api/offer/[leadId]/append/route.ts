@@ -34,6 +34,7 @@ import { fetchCommsRead, invalidateCommsMemo } from "../../../../lib/mc-comms";
 import { offerKeyValid, offerPath } from "../../../../lib/offer-link";
 import { getResellEstimate, resellMultiplierForCondition, EBAY_FEE_MULT } from "../../../../lib/resell-estimates";
 import { authoritativeLineCap, macSpecUnclaimed } from "../../../../lib/server-quote-cap";
+import { foldableHandQuote } from "../../../../lib/foldables";
 // Last-good overrides (2026-09-26): a failed Blob read used to cap every added
 // line off the code table and flag honest adds on overridden models.
 import { cachedOverrides } from "../../../../lib/overrides-cache";
@@ -256,6 +257,8 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ leadId: st
   const leadCarrier = field(leadMsg.body, "Carrier");
   const capOverrides = await cachedOverrides();
   for (const [i, d] of added.entries()) {
+    // A review line skips the ceiling below; these may not carry a figure.
+    if (foldableHandQuote(d.model, d.condition)) { d.quote = 0; d.needsReview = true; }
     if (d.needsReview || d.quote <= 0) continue;
     const line = { model: d.model, storage: d.storage, condition: d.condition, carrier: d.carrier || leadCarrier, ...specs[i] };
     const unitCap = (await authoritativeLineCap(line, capOverrides)) ?? computeUnitCap(d.model, d.condition);

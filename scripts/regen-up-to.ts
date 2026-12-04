@@ -44,7 +44,7 @@ for (const id of Object.keys(PRICE_TABLE)) {
   const isPhone = PHONE_ID.test(id);
   for (const [storage, row] of Object.entries(PRICE_TABLE[id])) {
     for (const condition of Object.keys(row)) {
-      const r = quoteDeviceSync({ modelId: id, modelLabel: SKU_LABELS[id], storage, condition, carrier: isPhone ? "unlocked" : undefined, isPhone }, EMPTY_OVERRIDES);
+      const r = quoteDeviceSync({ modelId: id, modelLabel: SKU_LABELS[id], storage, condition, carrier: isPhone ? "unlocked" : undefined, isPhone, brokenDisplay: "outer" }, EMPTY_OVERRIDES);
       if (r.source !== "price-table") continue;
       cells++;
       const engine = r.manualReview ? null : r.offer;

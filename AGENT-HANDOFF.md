@@ -64,6 +64,16 @@ authorization.
   the July rules above no longer apply to those models. What inspection takes off
   for a cracked back, lens or battery on them is Atlas's too (`ATLAS_DAMAGE` in
   `app/data/deductions.ts`).
+- 2026-12-04, FOLDING PHONES (`app/lib/foldables.ts`: Duo, Z Fold / Flip /
+  TriFold, Pixel Fold, Razr): a broken one is asked which display. Inner or both is
+  ALWAYS a hand quote (owner: the inner one is too expensive to guess), and so is a
+  broken one with no answer and every broken Duo. Outer, or neither, keeps the
+  broken price. The answer rides in the condition text, "Broken (inner display)",
+  so every price path sees it: engine, `server-quote-cap`, `/api/lead`, offer edits,
+  `/go`, site chat, `/api/quote`. `check-bot-parity.ts` holds it on every build.
+- 2026-12-04: every phone offer is table + $25, and the homepage now counts that $25
+  before it skips the carrier question. Cheap locked phones used to get the unlocked
+  price.
 - 2026-12-02, the rest of that sheet. Only new items it has at about $500 and up
   go to that buyer; used and cheap ones are held or follow ItsWorthMore - 10%.
   - MacBooks: sealed $300-450 under the sheet (more risk), at most $25 over

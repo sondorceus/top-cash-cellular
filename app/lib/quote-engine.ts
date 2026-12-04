@@ -7,6 +7,7 @@
 // quote.ts re-exports the engine, helpers and types — server code imports
 // them from there.
 
+import { brokenDisplayFromText, foldableHandQuote, type BrokenDisplay } from "./foldables";
 import {
   PRICE_TABLE,
   CARRIER_DEDUCTIONS,
@@ -67,6 +68,9 @@ export type QuoteSpec = {
   isPhone?: boolean;
   // Extra −$30 when a phone is broken with BOTH front + back glass cracked.
   brokenGlass?: "front" | "back" | "both" | null;
+  // Foldables only: which display is broken. Read from the condition text
+  // ("Broken (inner display)") when absent — see foldables.ts.
+  brokenDisplay?: BrokenDisplay | null;
   // Issue flags the seller VOLUNTEERED (bot conversations, admin quotes).
   // Deduct the buyer-sheet schedule amounts (app/data/deductions.ts) so a
   // known-MDM / dead-Face-ID device quotes honestly upfront instead of
@@ -168,6 +172,12 @@ export function quoteDeviceSync(spec: QuoteSpec, ov: PriceOverrides): QuoteResul
   // Devices we never auto-quote regardless of path (vintage/odd SKUs).
   if (MANUAL_REVIEW_DEVICES.has(id)) {
     return { ok: true, offer: null, manualReview: true, reason: "model is flagged manual-review in prices.ts", source: "unmatched", modelId: id };
+  }
+
+  // Broken foldables: inner display, both, or no answer is a hand quote.
+  // "price-table" makes the server cap refuse any figure posted for one.
+  if (foldableHandQuote(id, spec.condition, spec.brokenDisplay ?? brokenDisplayFromText(spec.condition))) {
+    return { ok: true, offer: null, manualReview: true, reason: "broken foldable: only outer-display damage has an automatic price", source: "price-table", modelId: id };
   }
 
   // Additively priced MacBooks (chip adj in MACBOOK_SPECS) — their
