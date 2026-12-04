@@ -7513,6 +7513,7 @@ export default function Home() {
         return (
           <div
             data-nav-results={fromHeader || undefined}
+            data-search-results
             // Keep the cursor in the header box while a result is tapped. Safari
             // gives buttons no focus, so on a squat screen the row (shown only
             // while typed in) vanished before the tap landed.
@@ -7552,6 +7553,7 @@ export default function Home() {
         value={searchQuery}
         onChange={(e) => setSearchQuery(e.target.value)}
         onKeyDown={(e) => { if (e.key === "Escape") setSearchQuery(""); }}
+        data-chat-clear
         placeholder="Search iPhone, Galaxy, MacBook..."
         className="w-full pl-10 pr-10 py-3 bg-white/[0.07] border border-white/20 rounded-2xl text-sm text-white placeholder:text-[#a0a0a0] focus:outline-none focus:bg-white/[0.10] focus:border-[#00c853] focus:ring-4 focus:ring-[#00c853]/15 transition shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]"
       />

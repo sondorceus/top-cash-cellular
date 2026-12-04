@@ -15,6 +15,10 @@
 // On a closed foldable, or an open one with a bottom bar up, the words go and
 // only the icon stays: the full pill sat on the quote price, the coupon's Apply
 // button and "I'm Shipping" (short: / flat: in globals.css).
+// It also keeps off anything marked data-chat-clear (the big search box): while
+// that is where the pill sits, the pill slides up to just above it, at every
+// scroll position. On a phone it is only the icon then: with the words it sat on
+// the tags above the box.
 import { useEffect, useRef, useState } from "react";
 
 export default function ChatFab({ onOpen, onPrefetch, busy = false }: {
@@ -78,16 +82,61 @@ export default function ChatFab({ onOpen, onPrefetch, busy = false }: {
       if (raf) cancelAnimationFrame(raf);
     };
   }, [fabPos]);
+  // Scrolling moves the search box under the pill, so this one follows the scroll.
+  // A transform, not `bottom`: it costs no layout and does not count as a page jump.
+  const [fabDodge, setFabDodge] = useState(0);
+  useEffect(() => {
+    if (fabPos) return;
+    let raf = 0;
+    const measure = () => {
+      raf = 0;
+      const pill = fabRef.current;
+      if (!pill) return;
+      const vw = document.documentElement.clientWidth, vh = window.innerHeight, gap = 10;
+      // One height for both looks, or the pill could flicker between them.
+      const tall = 48;
+      // Where the pill rests, so without the transform it may have now.
+      const css = getComputedStyle(pill);
+      const bottom = vh - (parseFloat(css.bottom) || 16), top = bottom - tall;
+      const left = vw - (parseFloat(css.right) || 16) - pill.offsetWidth;
+      let up = 0;
+      document.querySelectorAll<HTMLElement>("[data-chat-clear]").forEach((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.height <= 0 || r.top >= vh || r.right <= left || r.left >= vw) return;
+        if (r.bottom <= top - 4 || r.top >= bottom + 4) return;
+        // No room above it (a squat screen, under the header): stay put.
+        if (r.top - gap - tall < 90) return;
+        up = Math.max(up, Math.ceil(bottom - r.top + gap));
+      });
+      setFabDodge(up);
+    };
+    const schedule = () => { if (!raf) raf = requestAnimationFrame(measure); };
+    schedule();
+    // The steps of the funnel swap the box in and out without a scroll.
+    let timer = 0;
+    const mo = new MutationObserver(() => { if (!timer) timer = window.setTimeout(() => { timer = 0; schedule(); }, 150); });
+    mo.observe(document.body, { childList: true, subtree: true });
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      mo.disconnect();
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      clearTimeout(timer);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, [fabPos, fabLift]);
+  const dodge = fabPos ? 0 : fabDodge; // a pill the seller put somewhere is the full one
   return (
     <button
       ref={fabRef}
       type="button"
       aria-label="Chat with us — get a real number and a text from our team. Drag to move."
       aria-busy={busy || undefined}
-      className={`tcc-chat-fab fixed z-40 flex items-center gap-2 rounded-full bg-[#00c853] text-[#0a0a0a] font-bold text-base pl-4 pr-5 py-3 ${fabLift ? "short:px-3 sm:max-md:px-3" : "max-sm:short:px-3 flat:px-3"} shadow-[0_6px_24px_rgba(0,0,0,0.45)] select-none`}
+      className={`tcc-chat-fab fixed z-40 flex items-center gap-2 rounded-full bg-[#00c853] text-[#0a0a0a] font-bold text-base pl-4 pr-5 py-3 ${fabLift ? "short:px-3 sm:max-md:px-3" : "max-sm:short:px-3 flat:px-3"} ${dodge ? "max-sm:p-3.5" : ""} shadow-[0_6px_24px_rgba(0,0,0,0.45)] select-none`}
       style={fabPos
         ? { left: fabPos.x, top: fabPos.y, touchAction: "none", cursor: fabDrag.current?.moved ? "grabbing" : "grab" }
-        : { right: "max(16px, env(safe-area-inset-right))", bottom: fabLift ? `${fabLift + 12}px` : "max(16px, env(safe-area-inset-bottom))", touchAction: "none", cursor: "grab" }}
+        : { right: "max(16px, env(safe-area-inset-right))", bottom: fabLift ? `${fabLift + 12}px` : "max(16px, env(safe-area-inset-bottom))", touchAction: "none", cursor: "grab", transform: dodge ? `translateY(-${dodge}px)` : undefined, transition: "transform .18s ease-out" }}
       // Keyboard / screen-reader activation (Enter, Space) arrives as a
       // click with detail 0 — the pointer handlers below never see it.
       // A real tap opens on pointerup and its click (detail ≥ 1) is ignored.
@@ -120,7 +169,7 @@ export default function ChatFab({ onOpen, onPrefetch, busy = false }: {
       onPointerCancel={() => { fabDrag.current = null; }}
     >
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden><path strokeLinecap="round" strokeLinejoin="round" d="M4 5h16v11H8l-4 4V5z" /></svg>
-      <span className={fabLift ? "short:hidden sm:max-md:hidden" : "max-sm:short:hidden flat:hidden"}>{busy ? "opening…" : "get my number"}</span>
+      <span className={`${fabLift ? "short:hidden sm:max-md:hidden" : "max-sm:short:hidden flat:hidden"} ${dodge ? "max-sm:hidden" : ""}`}>{busy ? "opening…" : "get my number"}</span>
     </button>
   );
 }
