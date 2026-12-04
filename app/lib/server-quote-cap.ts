@@ -164,7 +164,8 @@ export async function authoritativeLineCap(line: LeadLineSpec, overrides: PriceO
   const headroom = id.startsWith("ipad")
     ? Math.round(offer * (IPAD_FUNNEL_STACK - 1)) + 1
     : Math.round(offer * 0.10);
-  return offer + Math.max(60, headroom);
+  // A sealed Watch Ultra 2 with the metal band pays $100 more (the homepage asks).
+  return offer + Math.max(id === "awu2" && cond === "sealed" ? 100 : 60, headroom);
 }
 
 // Top of the iPad funnel's multiplier stack: cellular × Apple Pencil Pro.

@@ -166,7 +166,7 @@ export function resolveGoSpec(input: GoSpecInput): { ok: true; spec: GoSpec } | 
         // isPhone false: the cellular dollars go on in goQuote, AFTER the mult, the
         // homepage's order (multiplier, then popular-device bonus, then cap).
         quote: { ...base, isPhone: false },
-        ...(cellular ? cellularTerms(model, condition) : { mult: 1, bonus: 0 }),
+        ...(cellular ? cellularTerms(model, condition, storage) : { mult: 1, bonus: 0 }),
         specLine: `${entry.label} ${storage} ${condition} ${secondary}`,
         display: { storage: storageDisplay, condition: condDisplay, secondaryKey: "Connectivity", secondaryValue: cellular ? "Wi-Fi + Cellular" : "Wi-Fi only" },
         deviceType: "ipad",

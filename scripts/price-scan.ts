@@ -123,8 +123,8 @@ const k = (id: string, st: string, c: string, car: string) => `${id}|${st}|${c}|
   for (const m of BOARD_MODELS) {
     if (m.cat === "macbook") { const u = macCeiling(m.id, ov); say(`| ${m.label} | $${u} | — | — |`); continue; }
     let upTo = 0, raw = 0;
-    const cell = cellularTerms(m.id, "sealed");
     for (const st of storageKeysFor(m.id)) {
+      const cell = cellularTerms(m.id, "sealed", st);
       const r = await quoteDevice({ modelId: m.id, modelLabel: m.label, storage: st, condition: "sealed", carrier: m.cat === "phone" ? "unlocked" : undefined, isPhone: m.cat === "phone" }, ov);
       const o = r.offer == null ? 0 : m.cat === "ipad" ? Math.round(r.offer * cell.mult) + cell.bonus : r.offer;
       const rw = (r.breakdown?.rawQuote ?? 0) + (r.breakdown?.sealedPremium ?? 0);

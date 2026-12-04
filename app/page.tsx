@@ -1720,7 +1720,8 @@ type AppleWatchSpec = {
   sizes?: { id: string; label: string; adj: number }[];
   cellularAdj?: number;
   noBandAdj?: number;
-  ultraBands?: { id: string; label: string; adj: number }[];
+  // sealedAdj: what the band adds on a sealed one (the 2026-11-25 sheet).
+  ultraBands?: { id: string; label: string; adj: number; sealedAdj?: number }[];
   accAdj?: number;
 };
 const APPLE_WATCH_SPECS: Record<string, AppleWatchSpec> = {
@@ -1728,13 +1729,13 @@ const APPLE_WATCH_SPECS: Record<string, AppleWatchSpec> = {
     { id: "alpine", label: "Alpine Loop", adj: 0 },
     { id: "trail", label: "Trail Loop", adj: 0 },
     { id: "ocean", label: "Ocean Band", adj: 0 },
-    { id: "titanium_milanese", label: "Titanium Milanese Loop", adj: 26 },
+    { id: "titanium_milanese", label: "Titanium Milanese Loop", adj: 26, sealedAdj: 0 },
   ]},
   awu2: { noBandAdj: -21, accAdj: 5, ultraBands: [
     { id: "alpine", label: "Alpine Loop", adj: 0 },
     { id: "trail", label: "Trail Loop", adj: 0 },
     { id: "ocean", label: "Ocean Band", adj: 0 },
-    { id: "titanium_milanese", label: "Titanium Milanese Loop", adj: 21 },
+    { id: "titanium_milanese", label: "Titanium Milanese Loop", adj: 21, sealedAdj: 100 },
   ]},
   awu1: { noBandAdj: -21, accAdj: 8, ultraBands: [
     { id: "alpine", label: "Alpine Loop", adj: 0 },
@@ -3629,14 +3630,12 @@ const buildAppleWatchExtras = (modelId?: string | null): BrandExtra[] => {
       { id: "no",  label: "No (no band or 3rd-party only)", multiplier: 1.00, adj: spec.noBandAdj ?? -18 },
     ]});
   if (isUltra && spec.ultraBands?.length) {
-    qs.push({ id: "band", question: "Which band shipped with it?",
-      // Sealed watches skip the bandIncluded question (a sealed box always
-      // has its band), which left this showIf false and never asked WHICH
-      // band — a sealed Ultra with a Titanium Milanese band lost its
-      // premium (deferred bug hunt, fixed 2026-07-14). Sealed asks band
-      // type directly; used units still require bandIncluded === yes.
-      showIf: (extras, condition) => (condition?.id === "sealed" || extras.bandIncluded?.id === "yes") && works(extras),
-      options: spec.ultraBands.map(b => ({ id: b.id, label: b.adj > 0 ? `${b.label} (+$${b.adj})` : b.label, multiplier: 1.00, adj: b.adj })) });
+    // Sealed watches skip the bandIncluded question (a sealed box always has its
+    // band), so they're asked which band directly; used ones only when it's included.
+    // Two questions because the band is worth a different amount on each.
+    for (const sealed of [false, true]) qs.push({ id: sealed ? "sealedBand" : "band", question: "Which band shipped with it?",
+      showIf: (extras, condition) => (condition?.id === "sealed") === sealed && (sealed || extras.bandIncluded?.id === "yes") && works(extras),
+      options: spec.ultraBands.map(b => { const adj = (sealed ? b.sealedAdj : undefined) ?? b.adj; return { id: b.id, label: adj > 0 ? `${b.label} (+$${adj})` : b.label, multiplier: 1.00, adj }; }) });
   }
   if (spec.accAdj) {
     const accAdj = spec.accAdj;
@@ -6180,7 +6179,7 @@ export default function Home() {
 
   const storageMultiplier = storage?.multiplier ?? 1;
   const carrierMultiplier = carrierMultiplierFor(carrier?.id, carrierLock?.id);
-  const ipadCellular = isIpadCellular ? cellularTerms(model?.id, condition?.id) : null;
+  const ipadCellular = isIpadCellular ? cellularTerms(model?.id, condition?.id, storage?.id) : null;
 
   type Promo = { active: boolean; text: string; percent: number; appliesTo: string; minQuantity?: number; flatBonus?: number };
   const [promo, setPromo] = useState<Promo | null>(null);
@@ -6354,10 +6353,15 @@ export default function Home() {
   // S Pen, Type Cover, etc.) work without forcing them into the full
   // additive-spec flow used for laptops.
   const extrasAdjSum = Object.values(_visibleExtras).reduce((acc, opt) => acc + ((opt as ExtraOption | undefined)?.adj ?? 0), 0);
-  const extrasMultOnly = Object.values(_visibleExtras).reduce((acc, opt) => {
+  const allExtrasMult = Object.values(_visibleExtras).reduce((acc, opt) => {
     const o = opt as ExtraOption | undefined;
     return acc * ((o?.adj != null) ? 1 : (o?.multiplier ?? 1));
   }, 1);
+  // A sealed iPad's offer sits $30-40 under what we get, so the Pencil with it adds
+  // its percentage only up to $50 (the buyer pays $25-80 for one).
+  const sealedIpad = deviceType === "ipad" && condition?.id === "sealed" && lookupPrice != null;
+  const extrasMultOnly = sealedIpad ? 1 : allExtrasMult;
+  const pencilAdd = sealedIpad ? Math.min(50, Math.round(lookupPrice * (allExtrasMult - 1))) : 0;
   // Quote-step extras: the weekly promo, the % coupon and the accessory
   // bonus. They stay INSIDE the margin cap and IWM rule (owner 2026-09-16:
   // no paying above the rule), so they often add less than face value, or
@@ -6421,7 +6425,7 @@ export default function Home() {
           return withPromoFlat(Math.max(0, Math.round(iwm * 0.90 * promoOnly) + sheet));
         })()
       : useDirectPricing
-        ? withPromoFlat(Math.max(0, Math.round((lookupPrice - totalCarrierDeduction) * nonCarrierMultiplier + extrasAdjSum)))
+        ? withPromoFlat(Math.max(0, Math.round((lookupPrice - totalCarrierDeduction) * nonCarrierMultiplier + extrasAdjSum + pencilAdd)))
         : (() => {
             // model.base via admin override (baseOverrides[id]) if present —
             // covers VR, drones, Garmin, any other simple-base device. Falls
@@ -8852,7 +8856,7 @@ export default function Home() {
               </div>
               <div>
                 <p className="text-white font-extrabold mb-1">Why it matters for your quote</p>
-                <p className="text-[#e8e8e8] leading-snug">Cellular iPads include an LTE/5G modem and a real GPS chip — they hold more resale value, so you get a higher payout.</p>
+                <p className="text-[#e8e8e8] leading-snug">Cellular and Wi-Fi iPads have their own prices, so pick the one you have.</p>
               </div>
             </div>
           </div>

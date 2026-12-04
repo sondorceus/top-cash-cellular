@@ -67,6 +67,13 @@ authorization.
   the July rules above no longer apply to those models. What inspection takes off
   for a cracked back, lens or battery on them is Atlas's too (`ATLAS_DAMAGE` in
   `app/data/deductions.ts`).
+- 2026-12-04, OTHER NEW DEVICES: sealed Galaxys, Pixels, iPads and Watch Ultra 2 / 3
+  follow the same $90 / $80 under the 2026-11-25 sheet (`sealedOthers()` and
+  `sealedIpads()` in `scripts/sealed-offers.mjs`), only where that raised the offer.
+  Not MacBooks, not under $200 on the sheet, not used ones, small carriers as before.
+  Cellular iPads go by the lower of the 5G and Verizon price (no funnel asks the
+  carrier), so they are often under the Wi-Fi one. A Pencil in with a sealed iPad adds
+  $50 at most. Rules 7 and 13 of the sheet check.
 - 2026-12-04, USED T-MOBILE iPhones: up to $100 more on the 17s and 18s and $50 more
   on the 13s to 16s (16s too), because the owner unlocks them for $100. Cut where the
   better of unlocking it and selling it locked leaves under $50. It replaced the older

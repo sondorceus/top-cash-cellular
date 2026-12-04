@@ -110,7 +110,7 @@ function cellOffer(modelId: string, storage: string, condition: string, opts: Op
   // then the margin cap, then the minimum check.
   const b = r.breakdown;
   if (!b) return null;
-  const cell = cellularTerms(modelId, condition);
+  const cell = cellularTerms(modelId, condition, storage);
   const pre = Math.max(b.rawQuote, Math.round(b.rawQuote * cell.mult) + cell.bonus);
   const capped = b.marginCap != null ? Math.min(pre, b.marginCap) : pre;
   const final = capped + (b.sealedPremium || 0);

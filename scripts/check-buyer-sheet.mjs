@@ -23,10 +23,9 @@
 //   6. (2026-12-02) Sealed 18 / 17 Pro Max pay by color: the color's own sheet
 //      price, with the same room under it as the cheapest color. Asked only
 //      where the colors really differ, and only on sealed.
-//   7. (2026-12-02) Sealed iPad Pro M4/M5 and Air M3/M4: $150 or more under the
-//      sheet on Wi-Fi ($125 on the cheapest 11" Air M3). Cellular still clears
-//      $45, even a Verizon one, at the better of this buyer (after his $50) and
-//      ItsWorthMore.
+//   7. (2026-12-04) Sealed iPads on the sheet and Watch Ultra 2 / 3: $90 / $80 under
+//      it like the phones. No funnel asks an iPad's carrier, so a cellular one goes
+//      by the lower of the 5G and the Verizon price.
 //   8. (2026-12-02) MacBooks: sealed $300 or more under the sheet, or under
 //      ItsWorthMore where that pays more. The M3 Airs and 14" M3s the sheet has
 //      under $1000 only follow ItsWorthMore ($100 or more under it). Excellent
@@ -47,6 +46,8 @@
 //      up to $50 more on the 13s to 16s, on top of rules 10 and 11, because he
 //      unlocks them for $100, while $50 is left either way he sells it. Never over
 //      the unlocked offer, nothing more on a broken one or on any other carrier.
+//  13. (2026-12-04) Sealed Galaxys and Pixels: the same $90 / $80 under the sheet
+//      where that raised the offer, else what they paid before.
 //
 // Grade map: mint→A, good→B(+), fair→C, broken→D. Sheet prices use the
 // LOWEST color. Update SHEET when a new quotation lands.
@@ -79,8 +80,8 @@ const { quoteMacBook } = await import("../app/lib/macbook-quote.ts");
 const { MAC_OFFERS } = await import("../app/lib/mac-offers.ts");
 const { cellularTerms } = await import("../app/lib/ipad-cellular.ts");
 const { MACBOOK_SPECS } = await import("../app/data/prices.ts");
-const { SHEET, SEALED_UN_1125, SEALED_BY_COLOR, MAC_SEALED_1125, IPAD_SEALED_1125, ATLAS_16, ATLAS_USED, PAID_16PLUS_128_SEALED } = await import("./buyer-sheet-data.mjs");
-const { sealedOffers, tmobileLimit, PAID_UNDER, LEAST_LEFT } = await import("./sealed-offers.mjs");
+const { SHEET, SEALED_UN_1125, SEALED_BY_COLOR, MAC_SEALED_1125, IPAD_SEALED_1125, SEALED_OTHER_1125, WATCH_SEALED_1125, ATLAS_16, ATLAS_USED, PAID_16PLUS_128_SEALED } = await import("./buyer-sheet-data.mjs");
+const { sealedOffers, sealedOthers, sealedIpads, roomUnder, tmobileLimit, PAID_UNDER, LEAST_LEFT } = await import("./sealed-offers.mjs");
 
 // A sealed T-Mobile one he can unlock may pay this much over the locked price.
 const TMO_UNLOCK = { ipduo: 180, ip18pm: 100, ip17pm: 80 };
@@ -248,6 +249,33 @@ for (const [big, small] of SEALED_ORDER) for (const st of Object.keys(SEALED[sma
 }
 console.log(`sealed phones: ${band} checks ok`);
 
+// Rule 13: sealed Galaxys and Pixels, through the real quote engine.
+let others = 0;
+const OTHERS = sealedOthers(), KINDS = ["unlocked", "tmobile", "att", "verizon", "other"];
+const sheetOf = (id, st, k) => SEALED_OTHER_1125[id][st][0]?.[k === "unlocked" ? 0 : k === "att" ? 1 : 2];
+for (const [id, sizes] of Object.entries(OTHERS)) for (const [st, want] of Object.entries(sizes)) KINDS.forEach((k, i) => {
+  const got = sealedAt(id, st, k), at = `${id} ${st} sealed ${k}`, before = SEALED_OTHER_1125[id][st][1][i], sheet = sheetOf(id, st, k);
+  const sts = Object.keys(sizes), up = sts[sts.indexOf(st) + 1];
+  const mint = quoteDeviceSync({ modelId: id, modelLabel: LABELS[id], storage: st, condition: "mint", carrier: k, carrierLocked: k !== "unlocked", isPhone: true }, EMPTY_OVERRIDES).offer;
+  if (got !== want[k]) fail(`${at}: $${got}, scripts/sealed-offers.mjs says $${want[k]}`);
+  else if (got < before) fail(`${at}: $${got} is under the $${before} it paid before`);
+  else if (got > before && sheet != null && sheet - PAID_UNDER - got < LEAST_LEFT) fail(`${at}: $${got} leaves $${sheet - PAID_UNDER - got}`);
+  else if (got > sealedAt(id, st, "unlocked")) fail(`${at}: $${got} beats the unlocked one`);
+  else if (up && got > sealedAt(id, up, k)) fail(`${at}: $${got} beats the ${up}`);
+  else if (mint != null && mint > got) fail(`${at}: $${got}, Excellent pays $${mint}`);
+  else others++;
+});
+// None that went up beats the better model.
+const OTHER_ORDER = [["gs26u", "gs26p"], ["gs26p", "gs26"], ["gs25u", "gs25p"], ["gs25p", "gs25edge"], ["gs25p", "gs25"], ["gs24u", "gs24p"], ["gs24p", "gs24"], ["gs26u", "gs25u"], ["gs26p", "gs25p"], ["gs26", "gs25"], ["gs25u", "gs24u"], ["gs25p", "gs24p"], ["gs25", "gs24"],
+  ["gzfold8", "gzfold7"], ["gzfold7", "gzfold6"], ["gzfold6", "gzfold5"], ["gzflip8", "gzflip7"], ["gzflip7", "gzflip6"], ["gzflip6", "gzflip5"], ["px10pxl", "px10p"], ["px10p", "px10"], ["px10", "px10a"], ["px10pxl", "px9pxl"], ["px10p", "px9p"], ["px10", "px9"], ["px9pxl", "px9p"], ["px9p", "px9"], ["px9p", "px8p"], ["px8p", "px8"]];
+for (const [big, small] of OTHER_ORDER) for (const st of Object.keys(OTHERS[small] ?? {})) for (const k of ["unlocked", "att", "tmobile"]) {
+  if (OTHERS[small][st][k] === SEALED_OTHER_1125[small][st][1][KINDS.indexOf(k)]) continue;
+  const [b, o] = [big, small].map((id) => (PRICE_TABLE[id][st] ? sealedAt(id, st, k) : null));
+  if (b != null && o != null && o > b) fail(`${small} ${st} sealed ${k} $${o} beats ${big} $${b}`);
+  else others++;
+}
+console.log(`sealed Galaxys and Pixels: ${others} checks ok`);
+
 // Rule 6: color, through the real engine (the color rides in the storage label).
 let colors = 0;
 const quoteAt = (id, storage, condition, carrier) => quoteDeviceSync({ modelId: id, modelLabel: LABELS[id], storage, condition, carrier, isPhone: true }, EMPTY_OVERRIDES).offer;
@@ -274,21 +302,28 @@ for (const [id, kinds] of Object.entries(SEALED_BY_COLOR)) for (const [kind, sts
 }
 console.log(`sealed by color: ${colors} offers match the color's own sheet price`);
 
-// Rule 7: sealed iPads
+// Rule 7: sealed iPads and Watch Ultras
 let ipads = 0;
-for (const [id, sizes] of Object.entries(IPAD_SEALED_1125)) {
-  for (const [st, [wifi, fiveG, verizon, iwmWifi, iwmCell]] of Object.entries(sizes)) {
+for (const [id, sizes] of Object.entries(sealedIpads())) {
+  for (const [st, want] of Object.entries(sizes)) {
+    const [wifi, fiveG, verizon, before] = IPAD_SEALED_1125[id][st];
     const cell = PRICE_TABLE[id][st].sealed;
-    const at = (condition) => { const t = cellularTerms(id, condition); return Math.round(PRICE_TABLE[id][st][condition] * t.mult) + t.bonus; };
-    const offer = at("sealed"), used = at("mint");
-    const bad = [];
-    if (cell > wifi - (id === "ipadair11m3" && st === "128" ? 125 : 150) || cell > iwmWifi + 25) bad.push(`Wi-Fi $${cell} vs sheet $${wifi}, ItsWorthMore $${iwmWifi}`);
-    const cheapest = Math.min(fiveG, verizon); // no funnel asks the carrier
-    if (offer > Math.max(cheapest - 50, iwmCell) - 45) bad.push(`cellular $${offer} vs sheet $${cheapest}, ItsWorthMore $${iwmCell}`);
-    if (offer <= used) bad.push(`cellular $${offer} is no better than Excellent $${used}`);
+    const at = (condition, size = st) => { const t = cellularTerms(id, condition, size); return Math.round(PRICE_TABLE[id][size][condition] * t.mult) + t.bonus; };
+    const offer = at("sealed"), used = at("mint"), bad = [], cheapest = Math.min(fiveG, verizon); // no funnel asks the carrier
+    const sts = Object.keys(sizes), up = sts[sts.indexOf(st) + 1];
+    if (cell !== want.wifi || offer !== want.cellular) bad.push(`$${cell} / $${offer}, scripts/sealed-offers.mjs says $${want.wifi} / $${want.cellular}`);
+    if (wifi - PAID_UNDER - cell < LEAST_LEFT) bad.push(`Wi-Fi $${cell} leaves $${wifi - PAID_UNDER - cell}`);
+    if (offer > before && cheapest - PAID_UNDER - offer < LEAST_LEFT) bad.push(`cellular $${offer} leaves $${cheapest - PAID_UNDER - offer}`);
+    if (offer <= used || cell <= PRICE_TABLE[id][st].mint) bad.push(`$${cell} / $${offer} is no better than Excellent $${PRICE_TABLE[id][st].mint} / $${used}`);
+    if (up && (cell > PRICE_TABLE[id][up].sealed || offer > at("sealed", up))) bad.push(`beats the ${up}`);
     bad.forEach((b) => fail(`${id} ${st} sealed ${b}`));
     if (!bad.length) ipads++;
   }
+}
+for (const [id, sheet] of Object.entries(WATCH_SEALED_1125)) {
+  const cell = PRICE_TABLE[id].base.sealed;
+  if (cell !== sheet - roomUnder(sheet)) fail(`${id} sealed $${cell}, the sheet's $${sheet} less $${roomUnder(sheet)} is $${sheet - roomUnder(sheet)}`);
+  else ipads++;
 }
 
 // Rule 8: MacBooks
@@ -314,7 +349,7 @@ for (const [id, configs] of Object.entries(MAC_SEALED_1125)) {
     for (const b of all) if (a.parts.every((x, i) => x >= b.parts[i]) && a.o.some((x, i) => x < b.o[i])) fail(`${id} ${a.key} (${a.o}) pays less than ${b.key} (${b.o})`);
   }
 }
-console.log(`\nsealed iPads: ${ipads} sizes ok; MacBooks on the sheet: ${macs} ok`);
+console.log(`\nsealed iPads and Watch Ultras: ${ipads} ok; MacBooks on the sheet: ${macs} ok`);
 
 const listed = (id, st, i, carrier) => ATLAS_16[id] ? ATLAS_16[id][carrier === "unlocked" ? "unlocked" : "locked"][st]?.[[3, 4, 6, 7][i]] : SHEET[id]?.[carrier === "unlocked" ? "un" : "lk"][st]?.[i];
 // Rule 12: what a used T-Mobile iPhone pays on top, and the most it may pay so that

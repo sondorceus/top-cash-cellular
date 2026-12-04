@@ -1,8 +1,8 @@
-// WHAT WE PAY FOR A FACTORY-SEALED PHONE: the buyer's price less ROOM. The one
-// place the amounts live. check-buyer-sheet.mjs (rule 5) holds the site to them.
+// WHAT WE PAY FOR A FACTORY-SEALED DEVICE: the buyer's price less ROOM. The one
+// place the amounts live. check-buyer-sheet.mjs (rules 5, 7, 13) holds the site to them.
 //
 //   node scripts/sealed-offers.mjs           every sealed offer and what it leaves
-//   node scripts/sealed-offers.mjs --write   put them in app/data/prices.ts
+//   node scripts/sealed-offers.mjs --write   put them in app/data/prices.ts and app/lib/ipad-cellular.ts
 //   then: npx tsx scripts/regen-up-to.ts --write, node scripts/check-buyer-sheet.mjs
 //
 // Owner, 2026-12-04:
@@ -14,13 +14,16 @@
 //  - new unlocked 16s go by Atlas, which pays $10 under its sheet: $70 / $80 under.
 //  - opened phones do NOT hold these down any more. They lose money at this price,
 //    so the quote page says an opened one gets a new quote.
-// T-Mobile: he unlocks them for $100, so more than AT&T where the better of
+//  - the same $90 / $80 for new Galaxys, Pixels, iPads and Watch Ultras, and only
+//    where it raises the offer ("before" in buyer-sheet-data.mjs is the floor).
+//    MacBooks keep their own bigger room.
+// T-Mobile iPhones: he unlocks them for $100, so more than AT&T where the better of
 // unlocking it and selling it locked still leaves NEED. Small carriers stay as
 // they were (the Duo's: $100 under AT&T).
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { SHEET, SEALED_UN_1125, SEALED_CARRIER_UNLOCK, ATLAS_16, PAID_16PLUS_128_SEALED } from "./buyer-sheet-data.mjs";
+import { SHEET, SEALED_UN_1125, SEALED_CARRIER_UNLOCK, ATLAS_16, PAID_16PLUS_128_SEALED, SEALED_OTHER_1125, IPAD_SEALED_1125 } from "./buyer-sheet-data.mjs";
 
 export const ROOM = { big: 90, small: 80, duo: 170, atlasBig: 70, atlasSmall: 80 };
 export const PAID_UNDER = 50; // the owner is paid this much under the sheet
@@ -72,6 +75,35 @@ export function sealedOffers() {
   return out;
 }
 
+const ruled = (p) => (p == null || roomUnder(p) == null ? 0 : p - roomUnder(p));
+/** Galaxys and Pixels: { [model]: { [size]: { unlocked, tmobile, att, verizon, other } } }. */
+export function sealedOthers() {
+  const out = {};
+  for (const [id, sizes] of Object.entries(SEALED_OTHER_1125)) {
+    let prev = [];
+    for (const [st, [sheet, before]] of Object.entries(sizes)) {
+      const [un, att, rest] = sheet ?? [];
+      const want = [un, rest, att, rest].map(ruled);
+      // A bigger size the sheet doesn't list pays what the smaller one does.
+      const o = before.map((b, i) => (i === 4 ? b : Math.max(b, want[i], prev[i] ?? 0)));
+      // The sheet pays $10 more for a 10a than for a 10.
+      if (id === "px10a") Object.values(out.px10[st]).forEach((x, i) => { o[i] = Math.max(before[i], Math.min(o[i], x)); });
+      for (const i of [1, 2, 3]) o[i] = Math.min(o[i], o[0]); // locked never over unlocked
+      prev = o;
+      (out[id] ??= {})[st] = { unlocked: o[0], tmobile: o[1], att: o[2], verizon: o[3], other: o[4] };
+    }
+  }
+  return out;
+}
+/** iPads: { [model]: { [size]: { wifi, cellular } } }. No funnel asks the carrier, and
+ *  the sheet pays less for a Verizon one, so cellular goes by the lower of the two. */
+export function sealedIpads() {
+  return Object.fromEntries(Object.entries(IPAD_SEALED_1125).map(([id, sizes]) => [id, Object.fromEntries(Object.entries(sizes).map(([st, [wifi, fiveG, verizon, before]]) => [st, { wifi: ruled(wifi), cellular: Math.max(before, ruled(Math.min(fiveG, verizon))) }]))]));
+}
+// S23 to S26 and Fold / Flip 5 to 7 lose $75 after their price is looked up
+// (applyGalaxyDrop in app/lib/resell-estimates.ts), so they're written $75 high.
+const undrop = (id, offer) => (offer >= 250 && /^gs2[3-6]|^gz(flip|fold)[5-7]$/.test(id) ? offer + 75 : offer);
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const file = new URL("../app/data/prices.ts", import.meta.url);
   const lines = readFileSync(file, "utf8").split("\n");
@@ -87,10 +119,19 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     if (hits.length !== 1) throw new Error(`prices.ts: ${id} ${st} (${first}) found ${hits.length} times`);
     return hits[0];
   };
-  for (const [id, sizes] of Object.entries(sealedOffers())) for (const [st, o] of Object.entries(sizes)) {
+  const cell = (id, st, sealed) => { const i = row(id, st, "broken"); lines[i] = lines[i].replace(/sealed: \d+/, `sealed: ${sealed}`); };
+  for (const [id, sizes] of Object.entries({ ...sealedOffers(), ...sealedOthers() })) for (const [st, o] of Object.entries(sizes)) {
     console.log(id, st, JSON.stringify(o));
-    if (o.unlocked != null) { const i = row(id, st, "broken"); lines[i] = lines[i].replace(/sealed: \d+/, `sealed: ${o.unlocked - 25}`); }
-    if (o.att != null) { const i = row(id, st, "sealed"); lines[i] = lines[i].replace(/sealed: \{ tmobile: \d+, att: \d+, other: (\d+) \}/, (_, other) => `sealed: { tmobile: ${o.tmobile}, att: ${o.att}, other: ${o.other ?? other} }`); }
+    const at = (x) => undrop(id, x);
+    if (o.unlocked != null) cell(id, st, at(o.unlocked) - 25);
+    if (o.att != null) { const i = row(id, st, "sealed"); lines[i] = lines[i].replace(/sealed: \{ tmobile: \d+, att: \d+,(?: verizon: \d+,)? other: (\d+) \}/, (_, other) => `sealed: { tmobile: ${at(o.tmobile)}, att: ${at(o.att)},${o.verizon ? ` verizon: ${at(o.verizon)},` : ""} other: ${o.other ? at(o.other) : other} }`); }
   }
-  if (process.argv.includes("--write")) { writeFileSync(file, lines.join("\n")); console.log("wrote app/data/prices.ts"); }
+  const ipadFile = new URL("../app/lib/ipad-cellular.ts", import.meta.url);
+  let ipad = readFileSync(ipadFile, "utf8");
+  for (const [id, sizes] of Object.entries(sealedIpads())) {
+    console.log(id, JSON.stringify(sizes));
+    for (const [st, o] of Object.entries(sizes)) cell(id, st, o.wifi);
+    ipad = ipad.replace(new RegExp(`  ${id}: \\{ "[^}]*\\}`), `  ${id}: { ${Object.entries(sizes).map(([st, o]) => `"${st}": ${o.cellular - o.wifi}`).join(", ")} }`);
+  }
+  if (process.argv.includes("--write")) { writeFileSync(file, lines.join("\n")); writeFileSync(ipadFile, ipad); console.log("wrote app/data/prices.ts and app/lib/ipad-cellular.ts"); }
 }

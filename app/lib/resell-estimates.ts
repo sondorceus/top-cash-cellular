@@ -329,7 +329,7 @@ export function marginCapFor(opts: {
     const sheet = opts.storage ? SHEET_LOCKED_OFFERS[opts.modelId]?.[opts.storage]?.sealed : undefined;
     const c = (opts.carrier || "").toLowerCase();
     const offer = locked
-      ? sheet && (c === "tmobile" ? sheet.tmobile : c === "other" ? sheet.other : sheet.att)
+      ? sheet && (c === "tmobile" ? sheet.tmobile : c === "other" ? sheet.other : (c === "verizon" ? sheet.verizon : null) ?? sheet.att)
       : sheetUnlockedOffer(opts.modelId, opts.storage, "sealed");
     if (offer) return offer;
   }
