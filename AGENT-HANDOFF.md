@@ -87,6 +87,12 @@ authorization.
   on the 13s to 16s (16s too), because the owner unlocks them for $100. Cut where the
   better of unlocking it and selling it locked leaves under $50. It replaced the older
   T-Mobile extras; the used Duo keeps its $180. Rule 12 of the sheet check.
+- 2026-12-04, SEARCH: `app/lib/catalog-search.ts` is the one search for the header box and
+  the box on the home, brand and model steps. The exact text comes first, as always. If it
+  finds nothing: spaces left out ("iphone16"), then word by word with the maker's name
+  ("samsung s24", "macbook air m2"). "+" and "Plus" are the same, also in the box where a
+  seller describes a device (`catNorm` in page.tsx). `scripts/check-search.ts` runs in
+  `prebuild`; add a search there when a seller's way of typing finds nothing.
 - 2026-12-04, OTHER / PREPAID: $40 under what AT&T and a locked Verizon pay (the lower of
   the two), a third under on offers below $120. Owner: "like 40 less not 100". Every phone,
   new and used; nothing else moved and nothing went down. Three sealed ones keep the old

@@ -23,6 +23,7 @@ import { isGalaxyPhone } from "./lib/galaxy";
 import { displayChoices, foldableHandQuote, isFlip, isFoldable, withBrokenDisplay, type BrokenDisplay } from "./lib/foldables";
 import { deductionAmount } from "./data/deductions";
 import { CATALOG_PRICE_BY_MODEL_ID } from "./data/catalog-prices";
+import { searchCatalog } from "./lib/catalog-search";
 
 import { BRAND, EMAIL, EMAIL_HREF } from "./lib/constants";
 
@@ -3805,7 +3806,8 @@ type DeviceType = "iphone" | "android" | "pixel" | "macbook" | "samsung_pc" | "l
 // One catalog-wide match used by BOTH the homepage search dropdown and the
 // inquiry "did you mean — get an instant offer" interceptor, so the two can
 // never drift. `match` runs against every priced model label; callers supply
-// the predicate (substring for search, token/normalized for the interceptor).
+// the predicate (everything for search, which app/lib/catalog-search.ts then
+// narrows down; normalized for the interceptor).
 type CatCategory = "phones" | "tablets" | "computers" | "desktops" | "consoles" | "watches" | "drones" | "vr";
 type CatalogHit = { label: string; deviceType: DeviceType; seriesId: string; modelId: string; category: CatCategory; base: number; image: string };
 function collectCatalogHits(match: (label: string) => boolean): CatalogHit[] {
@@ -3923,7 +3925,9 @@ function collectCatalogHits(match: (label: string) => boolean): CatalogHit[] {
 //   exact: the full model+storage string appears → jump straight to the model
 //   line:  the model line (storage stripped) appears → send to the brand's
 //          model picker so they choose the storage variant themselves
-const catNorm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+// A "+" right after a name counts as "plus". It used to be dropped, so "Galaxy S24" and
+// "Galaxy S24+" read the same and a plain S24 was sent to the S24+ price.
+const catNorm = (s: string) => s.toLowerCase().replace(/([a-z0-9])\+/g, "$1plus").replace(/[^a-z0-9]/g, "");
 const catStripStorage = (label: string) => label.replace(/\s*\([^)]*\)\s*$/, "").replace(/\b\d+\s?(gb|tb)\b/gi, "");
 // catNorm drops the spaces, so "Switch 2019" / "Switch 256GB" contained
 // "switch2" and matched the Switch 2. A label ending in a digit only counts
@@ -3932,7 +3936,8 @@ function catTextIndex(text: string): { norm: string; digitAfter: boolean[] } {
   let norm = "";
   const digitAfter: boolean[] = [];
   for (let k = 0; k < text.length; k++) {
-    for (const ch of text[k].toLowerCase()) {
+    const plus = text[k] === "+" && /[a-z0-9]/i.test(text[k - 1] ?? "");
+    for (const ch of plus ? "plus" : text[k].toLowerCase()) {
       if (!/[a-z0-9]/.test(ch)) continue;
       norm += ch;
       digitAfter.push(/[0-9]/.test(text[k + 1] ?? ""));
@@ -7493,12 +7498,7 @@ export default function Home() {
   // and its blur does nothing inside the nav (which has a blur of its own).
   const searchResults = (query: string, popPrefix: string, fromHeader: boolean) => {
         if (query.trim().length < 2) return null;
-        const q = query.toLowerCase().trim();
-        // The exact name first: only 12 show, and "Galaxy Book" sat behind a
-        // dozen longer names that contain it.
-        const found = collectCatalogHits((label) => label.toLowerCase().includes(q));
-        const isExact = (h: CatalogHit) => h.label.toLowerCase() === q;
-        const hits = [...found.filter(isExact), ...found.filter((h) => !isExact(h))];
+        const hits = searchCatalog(collectCatalogHits(() => true), query);
         const catFallback = (cat: typeof category): React.ReactNode => ({
           phones: <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3" />,
           tablets: <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 18.75a.75.75 0 000 1.5h3a.75.75 0 000-1.5h-3zM8.625.75A3.375 3.375 0 005.25 4.125v15.75a3.375 3.375 0 003.375 3.375h6.75a3.375 3.375 0 003.375-3.375V4.125A3.375 3.375 0 0015.375.75h-6.75z" />,
