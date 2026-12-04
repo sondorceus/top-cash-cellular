@@ -33,10 +33,10 @@
 //   9. (2026-12-03) 16 series in order: Pro and Plus $10 or more under the same
 //      Pro Max, Plus under the Pro, 16 under the Plus, 16e under the 16.
 //  10. (2026-12-03) Used 16s off the Atlas sheet: $110 or more under it unlocked,
-//      $125 T-Mobile, $145 AT&T; broken $60 / $70 / $75 under Grade D. Offers of $60 or less only need $90.
+//      $125 T-Mobile, $145 AT&T, small carriers $40 more; broken $60 / $70 / $75 under Grade D. Offers of $60 or less only need $90.
 //  11. (2026-12-04) Used iPhones in ATLAS_USED go by the Atlas A/B/C/D columns,
 //      with the same room as the 16s. Cheap ones: at most half of what the owner
-//      gets (AT&T 42%, small carriers 25%), always leaving $40. A better condition,
+//      gets (AT&T 42%), always leaving $40. Small carriers: rule 15. A better condition,
 //      bigger size or better model never pays less, locked never more than
 //      unlocked, and an older model not more than the same newer one unless Atlas
 //      pays more for it. Sealed is not part of this. Duo: 25% of what the owner
@@ -49,10 +49,14 @@
 //  13. (2026-12-04) Sealed Galaxys and Pixels: the same $90 / $80 under the sheet
 //      where that raised the offer, else what they paid before.
 //  14. (2026-12-04) Used Galaxys off Atlas (ATLAS_GALAXY): $120 or more under it
-//      unlocked, $125 locked, $225 on small carriers, or half of what the owner gets
-//      (small carriers 25%) leaving $40. Every size has the same limit. Broken is the
+//      unlocked, $125 locked (small carriers: rule 15), or half of what the owner gets
+//      leaving $40. Every size has the same limit. Broken is the
 //      Cracked / Good LCD column, $60 / $70 under. Same order rules as the iPhones.
 //      Where Atlas is NOT BUYING (unlocked A and B) only the order is checked.
+//  15. (2026-12-04) Other / Prepaid, every phone, new and used: $40 under what AT&T and a
+//      locked Verizon pay, a third under on most offers below $120 (prepaidOffer in
+//      sealed-offers.mjs), so rules 5, 11 and 14 hold it too. A few dollars more where
+//      the order between models or conditions needs it. PREPAID_LOW lists the rest.
 //
 // Grade map: mint→A, good→B(+), fair→C, broken→D. Sheet prices use the
 // LOWEST color. Update SHEET when a new quotation lands.
@@ -78,7 +82,7 @@ registerHooks({
   },
 });
 
-const { PRICE_TABLE, CARRIER_DEDUCTIONS, carrierGapForCondition, sealedColorOptions } = await import("../app/data/prices.ts");
+const { PRICE_TABLE, CARRIER_DEDUCTIONS, SHEET_LOCKED_OFFERS, carrierGapForCondition, sealedColorOptions } = await import("../app/data/prices.ts");
 const { RESELL_ESTIMATES, MARGIN_FLOOR_MULT, EBAY_FEE_MULT } = await import("../app/lib/resell-estimates.ts");
 const { quoteDeviceSync, EMPTY_OVERRIDES } = await import("../app/lib/quote-engine.ts");
 const { quoteMacBook } = await import("../app/lib/macbook-quote.ts");
@@ -86,7 +90,7 @@ const { MAC_OFFERS } = await import("../app/lib/mac-offers.ts");
 const { cellularTerms } = await import("../app/lib/ipad-cellular.ts");
 const { MACBOOK_SPECS } = await import("../app/data/prices.ts");
 const { SHEET, SEALED_UN_1125, SEALED_BY_COLOR, MAC_SEALED_1125, IPAD_SEALED_1125, SEALED_OTHER_1125, WATCH_SEALED_1125, ATLAS_16, ATLAS_GALAXY, ATLAS_USED, PAID_16PLUS_128_SEALED } = await import("./buyer-sheet-data.mjs");
-const { sealedOffers, sealedOthers, sealedIpads, roomUnder, tmobileLimit, PAID_UNDER, LEAST_LEFT } = await import("./sealed-offers.mjs");
+const { sealedOffers, sealedOthers, sealedIpads, roomUnder, tmobileLimit, prepaidOffer, PAID_UNDER, LEAST_LEFT } = await import("./sealed-offers.mjs");
 
 // A sealed T-Mobile one he can unlock may pay this much over the locked price.
 const TMO_UNLOCK = { ipduo: 180, ip18pm: 100, ip17pm: 80 };
@@ -403,12 +407,13 @@ console.log(`16 series: ${under16} offers in order, ${atlas} with their room und
 
 // Rule 11: used phones off Atlas. Columns A, B, C, D = mint, good, fair, broken.
 const DUO_EXTRA = 80; // owner 2026-12-04: Duo prices drop fast
-const USED_ROOM = { unlocked: [120, 60, 0.5], tmobile: [125, 70, 0.5], att: [145, 75, 0.42], verizon: [145, 75, 0.42], other: [245, 175, 0.25] };
-const CARRIERS = Object.keys(USED_ROOM), floor5 = (x) => Math.floor(x / 5) * 5;
+const USED_ROOM = { unlocked: [120, 60, 0.5], tmobile: [125, 70, 0.5], att: [145, 75, 0.42], verizon: [145, 75, 0.42] };
+const CARRIERS = [...Object.keys(USED_ROOM), "other"], floor5 = (x) => Math.floor(x / 5) * 5;
 function mostUsed(id, st, i, carrier) {
+  if (carrier === "other") return prepaidOffer(mostUsed(id, st, i, "att"));
   const p = listed(id, st, i, carrier), [room, broken, share] = USED_ROOM[carrier], pays = p - (carrier === "unlocked" ? 10 : 25);
   // Duo: 25% more often than $120, and nothing automatic on a broken one.
-  if (id === "ipduo") return i === 3 ? -1 : floor5(Math.min(p - room, pays * 0.75 - (carrier === "other" ? 120 : room === 145 ? 20 : 0)) + (carrier === "tmobile" ? TMO_UNLOCK.ipduo : 0)) - DUO_EXTRA;
+  if (id === "ipduo") return i === 3 ? -1 : floor5(Math.min(p - room, pays * 0.75 - (room === 145 ? 20 : 0)) + (carrier === "tmobile" ? TMO_UNLOCK.ipduo : 0)) - DUO_EXTRA;
   const most = Math.max(p - (i === 3 ? broken : room), Math.min(floor5(pays * share), pays - 40));
   return carrier === "tmobile" && i < 3 ? tmoMost(id, st, i, most) : most;
 }
@@ -446,17 +451,18 @@ for (const [big, small, gap] of BETTER) if (ATLAS_USED.has(small) && (ATLAS_USED
 console.log(`used iPhones off Atlas: ${used} checks ok`);
 
 // Rule 14: used Galaxys off Atlas. Columns A, B, B/C, Cracked = mint, good, fair, broken.
-const GALAXY_ROOM = { unlocked: [120, 60, 0.5], tmobile: [125, 70, 0.5], att: [125, 70, 0.5], verizon: [125, 70, 0.5], other: [225, 170, 0.25] };
+const GALAXY_ROOM = { unlocked: [120, 60, 0.5], tmobile: [125, 70, 0.5], att: [125, 70, 0.5], verizon: [125, 70, 0.5] };
 const SKU = (await import("../app/data/sku-labels.json", { with: { type: "json" } })).default;
 const qGalaxy = (modelId, storage, condition, carrier) => quoteDeviceSync({ modelId, modelLabel: SKU[modelId], storage, condition, brokenDisplay: "outer", carrier, carrierLocked: carrier !== "unlocked", isPhone: true }, EMPTY_OVERRIDES).offer;
 const phonesSoFar = used;
 for (const [id, sides] of Object.entries(ATLAS_GALAXY)) for (const carrier of CARRIERS) Object.keys(PRICE_TABLE[id]).forEach((st) => {
-  const prices = sides[carrier === "unlocked" ? 0 : 1], [room, broken, share] = GALAXY_ROOM[carrier], offers = ["sealed", ...CONDS].map((x) => qGalaxy(id, st, x, carrier));
+  const prices = sides[carrier === "unlocked" ? 0 : 1], [room, broken, share] = GALAXY_ROOM[carrier] ?? GALAXY_ROOM.att, offers = ["sealed", ...CONDS].map((x) => qGalaxy(id, st, x, carrier));
   CONDS.forEach((cond, i) => {
     const o = offers[i + 1], at = `${id} ${st} ${cond} ${carrier}`, p = i === 1 && prices[1] != null ? Math.min(prices[0], prices[1]) : prices[i];
     if (p != null) {
       const pays = p - (carrier === "unlocked" ? 10 : 25);
-      under(at, o, Math.max(p - (i === 3 ? broken : room), Math.min(floor5(pays * share), pays - 40)), `Atlas lists $${p}`);
+      const most = Math.max(p - (i === 3 ? broken : room), Math.min(floor5(pays * share), pays - 40));
+      under(at, o, carrier === "other" ? prepaidOffer(most) : most, `Atlas lists $${p}`);
     }
     const better = offers.slice(0, i + 1).filter((x) => x != null);
     if (better.length) under(at, o, Math.min(...better) - 1, "a better condition");
@@ -473,6 +479,23 @@ for (const [big, small, gap] of [["gs26u", "gs26p", 10], ["gs26p", "gs26", 5], [
   });
 }
 console.log(`used Galaxys off Atlas: ${used - phonesSoFar} checks ok`);
+
+// Rule 15: Other / Prepaid against AT&T and locked Verizon, every phone that has a price.
+// Sealed ones the sheet pays less for on a small carrier keep what they paid before (and
+// the Excellent Pixel 8 Pro with them, so it stays under the sealed one).
+const PREPAID_LOW = new Set(["gs24p 256 sealed", "px9p 256 sealed", "px8p 128 sealed", "px8p 128 mint"]);
+let prepaid = 0;
+for (const id of Object.keys(PRICE_TABLE)) if (CARRIER_DEDUCTIONS[id]) for (const st of Object.keys(PRICE_TABLE[id])) for (const cond of ["sealed", ...CONDS]) {
+  const [att, vzw, oth] = ["att", "verizon", "other"].map((k) => qGalaxy(id, st, cond, k)), at = `${id} ${st} ${cond}`;
+  if (att == null || vzw == null) { if (oth != null) fail(`${at}: Other / Prepaid $${oth}, AT&T or Verizon is a hand quote`); continue; }
+  const locked = Math.min(att, vzw), slack = locked >= 120 ? 1 : 8;
+  // Cells priced by one flat gap per model (CARRIER_DEDUCTIONS) take the full $40 on cheap ones too.
+  const want = SHEET_LOCKED_OFFERS[id]?.[st]?.[cond] ? prepaidOffer(locked) : locked - 40;
+  if (oth != null && oth > locked) fail(`${at}: Other / Prepaid $${oth} is over locked $${locked}`);
+  else if (want >= 26 + slack && (oth ?? 0) < want - slack && !PREPAID_LOW.has(at)) fail(`${at}: Other / Prepaid $${oth}, should be about $${want} (locked $${locked})`);
+  else prepaid++;
+}
+console.log(`Other / Prepaid: ${prepaid} offers checked against AT&T and Verizon`);
 
 console.log(`\nbuyer-sheet check: ${ok} ok, ${accepted} accepted exceptions, ${warns} warnings, ${fails} FAILURES`);
 process.exit(fails > 0 ? 1 : 0);

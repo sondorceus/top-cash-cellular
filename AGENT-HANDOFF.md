@@ -79,7 +79,7 @@ authorization.
 - 2026-12-04, OTHER NEW DEVICES: sealed Galaxys, Pixels, iPads and Watch Ultra 2 / 3
   follow the same $90 / $80 under the 2026-11-25 sheet (`sealedOthers()` and
   `sealedIpads()` in `scripts/sealed-offers.mjs`), only where that raised the offer.
-  Not MacBooks, not under $200 on the sheet, not used ones, small carriers as before.
+  Not MacBooks, not under $200 on the sheet, not used ones.
   Cellular iPads go by the lower of the 5G and Verizon price (no funnel asks the
   carrier), so they are often under the Wi-Fi one. A Pencil in with a sealed iPad adds
   $50 at most. Rules 7 and 13 of the sheet check.
@@ -87,6 +87,12 @@ authorization.
   on the 13s to 16s (16s too), because the owner unlocks them for $100. Cut where the
   better of unlocking it and selling it locked leaves under $50. It replaced the older
   T-Mobile extras; the used Duo keeps its $180. Rule 12 of the sheet check.
+- 2026-12-04, OTHER / PREPAID: $40 under what AT&T and a locked Verizon pay (the lower of
+  the two), a third under on offers below $120. Owner: "like 40 less not 100". Every phone,
+  new and used; nothing else moved and nothing went down. Three sealed ones keep the old
+  price because the sheet pays small carriers less (S24 Plus 256, Pixel 9 Pro 256, Pixel 8
+  Pro 128). It is `prepaidOffer()` in `scripts/sealed-offers.mjs`; rule 15 of the sheet
+  check holds every offer to it, so move the AT&T price and `other` has to move too.
 - 2026-12-04, FOLDING PHONES (`app/lib/foldables.ts`: Duo, Z Fold / Flip /
   TriFold, Pixel Fold, Razr): a broken one is asked which display. Inner or both is
   ALWAYS a hand quote (owner: the inner one is too expensive to guess), and so is a

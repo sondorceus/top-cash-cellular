@@ -50,6 +50,11 @@ export function tmobileLimit(id, st, locked) {
   return Math.max(unlockedFor(id, st) - UNLOCK_COST, locked - PAID_UNDER) - (NEED[id] ?? NEED_REST);
 }
 
+/** Other / Prepaid, from what AT&T and a locked Verizon pay (the lower one): $40 less,
+ *  a third less on offers under $120 (owner 2026-12-04, "like 40 less not 100"). New and
+ *  used, every phone. Under $26 = a hand quote. Rule 15 of check-buyer-sheet.mjs. */
+export const prepaidOffer = (locked) => (locked >= 120 ? locked - 40 : Math.floor((locked * 2) / 3));
+
 /** { [model]: { [size]: { unlocked?, att?, tmobile?, other? } } }, cheapest color. */
 export function sealedOffers() {
   const out = {};
@@ -69,7 +74,7 @@ export function sealedOffers() {
       let tmobile = Math.max(att, Math.min(att + (TMO_OVER_ATT[id] ?? TMO_REST), tmobileLimit(id, st, p)));
       // The 17 Pro Max already pays this since 2026-12-02 ("17 pro maxes extra 80").
       if (id === "ip17pm") tmobile = Math.max(tmobile, p + 80 - 150);
-      put(st, { att, tmobile: Math.min(tmobile, un), ...(duo ? { other: att - 100 } : {}) });
+      put(st, { att, tmobile: Math.min(tmobile, un), other: prepaidOffer(att) });
     }
   }
   return out;
@@ -89,6 +94,8 @@ export function sealedOthers() {
       // The sheet pays $10 more for a 10a than for a 10.
       if (id === "px10a") Object.values(out.px10[st]).forEach((x, i) => { o[i] = Math.max(before[i], Math.min(o[i], x)); });
       for (const i of [1, 2, 3]) o[i] = Math.min(o[i], o[0]); // locked never over unlocked
+      // Never more than the sheet's small-carrier price leaves room for.
+      o[4] = Math.max(o[4], Math.min(prepaidOffer(Math.min(o[2], o[3])), rest == null ? Infinity : rest - PAID_UNDER - LEAST_LEFT));
       prev = o;
       (out[id] ??= {})[st] = { unlocked: o[0], tmobile: o[1], att: o[2], verizon: o[3], other: o[4] };
     }
