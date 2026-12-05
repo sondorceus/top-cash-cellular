@@ -1,7 +1,9 @@
-// Pictures by color: the "What color is it?" question and the phone's picture after it.
+// Pictures by color: the "What color is it?" question and the device's picture after it.
 //
 // For every model listed here the site asks the color on each quote, in any condition,
-// and shows our own drawing of that phone in that color (scripts/phone-art/draw.mjs).
+// and shows our own drawing of it in that color (scripts/phone-art/draw.mjs). Phones are
+// asked last, before the offer; iPads and MacBooks (`first`) right after the model, so
+// the picture is the right color through every question after it.
 // The color is only a picture: every color gets the same offer, except on the sealed
 // phones the buyer pays by color (SEALED_COLOR_ADDS in app/data/prices.ts), which ask
 // with the same ids and names. A model that isn't listed asks nothing new and keeps its
@@ -12,7 +14,7 @@
 import { sealedColorOptions, type SealedColor } from "./prices";
 
 export type DeviceColor = SealedColor & { src: string };
-type ColorSet = { label: string; colors: DeviceColor[] };
+type ColorSet = { label: string; colors: DeviceColor[]; first?: true };
 const set = (label: string, file: string, colors: [id: string, name: string, hex: string][]): ColorSet =>
   ({ label, colors: colors.map(([id, name, hex]) => ({ id, label: name, hex, src: `/devices/${file}-${id}.webp` })) });
 
@@ -20,6 +22,20 @@ const PRO_17 = (label: string, file: string) => set(label, file, [["blue", "Blue
 const PRO_16 = (label: string, file: string) => set(label, file, [["black-titanium", "Black Titanium", "#323234"], ["white-titanium", "White Titanium", "#efeeea"], ["natural-titanium", "Natural Titanium", "#c6c0b5"], ["desert-titanium", "Desert Titanium", "#d2b598"]]);
 const PRO_15 = (label: string, file: string) => set(label, file, [["black-titanium", "Black Titanium", "#343538"], ["white-titanium", "White Titanium", "#efeeeb"], ["blue-titanium", "Blue Titanium", "#4a5467"], ["natural-titanium", "Natural Titanium", "#c3bdb2"]]);
 const PRO_14 = (label: string, file: string) => set(label, file, [["space-black", "Space Black", "#3c3b3a"], ["silver", "Silver", "#ecebe8"], ["gold", "Gold", "#f1e3c6"], ["deep-purple", "Deep Purple", "#5e5268"]]);
+
+// iPads and MacBooks: the same color names Apple sells them in.
+const first = (s: ColorSet): ColorSet => ({ ...s, first: true });
+const MAC: Record<string, [id: string, name: string, hex: string]> = {
+  "space-black": ["space-black", "Space Black", "#2f2f32"], silver: ["silver", "Silver", "#d9dadd"], "space-gray": ["space-gray", "Space Gray", "#7b7c80"],
+  midnight: ["midnight", "Midnight", "#2b3340"], starlight: ["starlight", "Starlight", "#e1d9ca"], "sky-blue": ["sky-blue", "Sky Blue", "#b9cbdb"], gold: ["gold", "Gold", "#e4cab5"],
+};
+const mac = (label: string, file: string, colors: string[]) => first(set(label, file, colors.map((c) => MAC[c])));
+const MBP = (label: string) => mac(label, "macbook-pro", ["space-black", "silver"]);
+const MBP_GRAY = (label: string) => mac(label, "macbook-pro", ["space-gray", "silver"]);
+const AIR_M4 = (label: string) => mac(label, "macbook-air", ["sky-blue", "silver", "starlight", "midnight"]);
+const AIR_M2 = (label: string) => mac(label, "macbook-air", ["midnight", "starlight", "space-gray", "silver"]);
+const IPAD_M4 = (label: string, file: string) => mac(label, file, ["space-black", "silver"]);
+const IPAD_2022 = (label: string, file: string) => mac(label, file, ["space-gray", "silver"]);
 
 // The top 20 phones by orders and chats (Dec 2026), and the 18 Pro Max that came first.
 export const COLOR_IMAGES: Record<string, ColorSet> = {
@@ -44,7 +60,36 @@ export const COLOR_IMAGES: Record<string, ColorSet> = {
   ip11: set("iPhone 11", "iphone-11", [["black", "Black", "#1e1f20"], ["white", "White", "#f7f7f5"], ["green", "Green", "#c3e7d6"], ["yellow", "Yellow", "#fde68a"], ["purple", "Purple", "#d8d3e6"], ["red", "Red", "#c00d2e"]]),
   gs25u: set("Galaxy S25 Ultra", "galaxy-s25-ultra", [["titanium-silverblue", "Titanium Silverblue", "#b4c0d1"], ["titanium-black", "Titanium Black", "#2a2c2f"], ["titanium-gray", "Titanium Gray", "#9b9995"], ["titanium-whitesilver", "Titanium Whitesilver", "#e8e8e6"]]),
   px10a: set("Pixel 10a", "pixel-10a", [["obsidian", "Obsidian", "#2f3032"], ["fog", "Fog", "#e4e6e4"], ["lavender", "Lavender", "#cac1e4"], ["berry", "Berry", "#bd4a72"]]),
+  // The iPads and MacBooks quoted most after phones: the whole iPad Pro row, and every
+  // Apple-chip MacBook Pro and Air.
+  ipadpro13m5: IPAD_M4("iPad Pro 13\" M5", "ipad-pro-13"),
+  ipadpro11m5: IPAD_M4("iPad Pro 11\" M5", "ipad-pro-11"),
+  ipadpro13m4: IPAD_M4("iPad Pro 13\" M4", "ipad-pro-13"),
+  ipadpro11m4: IPAD_M4("iPad Pro 11\" M4", "ipad-pro-11"),
+  ipadpro129g6: IPAD_2022("iPad Pro 12.9\" 6th Gen", "ipad-pro-12-9"),
+  ipadpro11g4: IPAD_2022("iPad Pro 11\" 4th Gen", "ipad-pro-11-4g"),
+  mbp16_m5pmax_2026: MBP("MacBook Pro 16\" M5 (2026)"),
+  mbp14_m5pmax_2026: MBP("MacBook Pro 14\" M5 (2026)"),
+  mbp14_m5_2025: MBP("MacBook Pro 14\" M5 (2025)"),
+  mbp16m4: MBP("MacBook Pro 16\" M4 (2024)"),
+  mbp14m4: MBP("MacBook Pro 14\" M4 (2024)"),
+  mbp16m3: MBP("MacBook Pro 16\" M3 (2023)"),
+  // The plain M3 came in Space Gray, the M3 Pro and Max in Space Black.
+  mbp14m3: mac("MacBook Pro 14\" M3 (2023)", "macbook-pro", ["space-black", "space-gray", "silver"]),
+  mbp16m2: MBP_GRAY("MacBook Pro 16\" M2 (2023)"),
+  mbp14m2: MBP_GRAY("MacBook Pro 14\" M2 (2023)"),
+  mbp13m1: mac("MacBook Pro 13\" M1 (2020)", "macbook-pro-13-m1", ["space-gray", "silver"]),
+  mba_m5_2026: AIR_M4("MacBook Air M5 (13\" & 15\", 2026)"),
+  mba_m4_2025: AIR_M4("MacBook Air M4 (13\" & 15\", 2025)"),
+  mba15m3: AIR_M2("MacBook Air 15\" M3 (2024)"),
+  mba13m3: AIR_M2("MacBook Air 13\" M3 (2024)"),
+  mba15m2: AIR_M2("MacBook Air 15\" M2 (2023)"),
+  mba13m2: AIR_M2("MacBook Air 13\" M2 (2022)"),
+  mba13m1: mac("MacBook Air 13\" M1 (2020)", "macbook-air-m1", ["space-gray", "gold", "silver"]),
 };
+
+/** iPads and MacBooks ask the color right after the model; phones ask it last. */
+export const asksColorFirst = (modelId?: string | null): boolean => !!(modelId && COLOR_IMAGES[modelId]?.first);
 
 type ColorSpec = { modelId?: string; storage?: string; condition?: string; carrier?: string; carrierLocked?: boolean };
 /** The colors to ask about: the priced ones on a sealed phone that pays by color, else the

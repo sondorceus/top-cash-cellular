@@ -13,7 +13,7 @@ import { SlideOnScrollNav } from "./components/SlideOnScrollNav";
 import { HeaderSearch } from "./components/HeaderSearch";
 import Pic from "./components/Pic";
 import ColorShots, { shotFade } from "./components/ColorShots";
-import { colorChoices, colorImage } from "./data/color-images";
+import { asksColorFirst, colorChoices, colorImage } from "./data/color-images";
 import NextImage from "next/image";
 import { CARRIER_DEDUCTIONS, SHEET_LOCKED_OFFERS, carrierGapForCondition, sealedColorAdd, sealedColorOptions, type SealedColor, PRICE_TABLE, MIN_OFFER, MACBOOK_SPECS, type MacSpec, type MacSpecOption } from "./data/prices";
 import { macSheetDelta } from "./lib/mac-offers";
@@ -3796,6 +3796,10 @@ const PC_SPEC_TYPES: readonly (string | null)[] = [
 const getMacSpec = (modelId: string | undefined | null): MacSpec | undefined =>
   !modelId ? undefined : (MACBOOK_SPECS[modelId] || PC_LAPTOP_SPECS_CACHE[modelId]);
 const hasAdditiveSpecs = (modelId: string | undefined | null): boolean => !!getMacSpec(modelId);
+// The first question after a model: the color on the iPads and MacBooks we drew in each
+// color (color-images), then the chip on a spec'd laptop, else the condition.
+const stepAfterColor = (modelId: string): Step => hasAdditiveSpecs(modelId) ? "processor" : "condition";
+const firstStepFor = (modelId: string): Step => asksColorFirst(modelId) ? "color" : stepAfterColor(modelId);
 const BRAND_LABELS: Record<string, string> = {
   iphone: "iPhone", android: "Samsung", pixel: "Pixel", ipad: "iPad",
   macbook: "MacBook", samsung_pc: "Samsung", lenovo: "Lenovo", dell: "Dell",
@@ -4358,6 +4362,10 @@ export default function Home() {
   const colorOptions = colorsFor(carrier?.id, carrierLock?.id === "yes");
   const colorPays = !!model && sealedColorOptions({ modelId: model.id, storage: storage?.id, condition: condition?.id, carrier: carrier?.id, carrierLocked: carrierLock?.id === "yes" }).length > 0;
   const asksColor = colorOptions.length > 0;
+  // iPads and MacBooks ask it first instead, right after the model (asksColorFirst).
+  // After a color changed from a later step, the funnel goes back to that step.
+  const colorFirst = asksColorFirst(model?.id);
+  const colorReturn = useRef<Step | null>(null);
   const activeColor = colorOptions.find((c) => c.id === color?.id) ?? null;
   // The picture follows the color, for the models that have one per color (color-images).
   // The mouse on a color shows it too, only as long as it stays there.
@@ -4380,7 +4388,7 @@ export default function Home() {
   const macSpecFlow = !!(model && hasAdditiveSpecs(model.id));
   const macHasGlassStep = !!(macSpecFlow && model && (getMacSpec(model.id)?.hasNanoGlass ?? false));
   const macSpecExtrasCount = macSpecFlow ? getBrandExtras(deviceType, model?.id).length : 0;
-  const funnelTotal = macSpecFlow
+  const _funnelTotal = macSpecFlow
     ? ((macHasGlassStep ? 7 : 6) + macSpecExtrasCount)
     // PC laptops: condition → battery → charger → quote (4 incl. quote)
     : isPcLaptopFlow
@@ -4393,7 +4401,7 @@ export default function Home() {
             ? 4
             : 3;
   const _chargerStepN = macHasGlassStep ? 7 : 6;
-  const funnelStepNum = macSpecFlow ? (
+  const _funnelStepNum = macSpecFlow ? (
     step === "processor" ? 1 :
     step === "memory" ? 2 :
     step === "storage" ? 3 :
@@ -4407,12 +4415,12 @@ export default function Home() {
     step === "batteryhealth" ? (macHasGlassStep ? 6 : 5) :
     step === "charger" ? _chargerStepN :
     step === "extras" ? (_chargerStepN + 1) :
-    step === "quote" ? funnelTotal : 0
+    step === "quote" ? _funnelTotal : 0
   ) : isPcLaptopFlow ? (
     step === "condition" ? 1 :
     step === "batteryhealth" ? 2 :
     step === "charger" ? 3 :
-    step === "quote" ? funnelTotal : 0
+    step === "quote" ? _funnelTotal : 0
   ) : (
     step === "condition" ? 1 :
     // broken-functional + broken-glass are sub-questions of the
@@ -4432,8 +4440,11 @@ export default function Home() {
     step === "carrier" ? (isIpadFlow ? 4 : 3) :
     step === "carrier-lock" ? (isIpadFlow ? 5 : 4) :
     step === "color" ? (carrierAsksLock ? 5 : 4) :
-    step === "quote" ? funnelTotal : 0
+    step === "quote" ? _funnelTotal : 0
   );
+  // A color asked first is step 1 and moves every step after it one on.
+  const funnelTotal = _funnelTotal + (colorFirst ? 1 : 0);
+  const funnelStepNum = !colorFirst ? _funnelStepNum : step === "color" ? 1 : _funnelStepNum > 0 ? _funnelStepNum + 1 : 0;
   // Stabilized progress-bar ratio. Two bugs to fix here:
   //   1. The raw `funnelStepNum / funnelTotal` retreats mid-flow when a
   //      user pick BUMPS THE TOTAL but the step hasn't advanced yet —
@@ -5726,7 +5737,7 @@ export default function Home() {
       setCategory(h.category);
       setDeviceType(h.deviceType);
       if (h.seriesId) setSelectedSeries(h.seriesId);
-      setModel({ id: h.modelId, label: h.label, base: h.base, image: h.image });
+      setModel({ id: h.modelId, label: h.label, base: h.base, image: h.image }); setColor(null);
     };
     if (!fromHeader) pick();
     popThenRun(popId, async () => {
@@ -5743,7 +5754,7 @@ export default function Home() {
       // Additive devices (MacBook / PC laptop) must enter at their first spec
       // step — jumping to "condition" skips processor/memory/storage and
       // collapses the quote to the base floor. Mirrors the normal model picker.
-      const ns: Step = hasAdditiveSpecs(h.modelId) ? "processor" : "condition";
+      const ns: Step = firstStepFor(h.modelId);
       setStep(ns);
       pushHistory(ns);
     });
@@ -5754,7 +5765,7 @@ export default function Home() {
     setPage("home");
     setSelectedSeries(null); setSelectedSubSeries(null);
     setStorage(null); setCondition(null); setConnectivity(null);
-    setCarrier(null); setCarrierLock(null); setColor(null);
+    setCarrier(null); setCarrierLock(null); setColor(null); colorReturn.current = null;
     setProcessor(null); setMemory(null); setGraphics(null); setDisplayResolution(null); setDisplayGlass(null);
     setBatteryHealth(null); setCharger(null);
     setExtras({}); setExtrasIndex(0);
@@ -5777,11 +5788,11 @@ export default function Home() {
   // same handler inline 11×). Additive devices (MacBook/PC laptop) enter at
   // their first spec step; everything else goes straight to condition.
   const selectModel = (m: { id: string; label: string; base?: number; image?: string }) => {
-    setModel(m); setBrokenDisplay(null);
+    setModel(m); setBrokenDisplay(null); setColor(null);
     popThenRun(`model-${m.id}`, async () => {
       // Same wait as goToCatalogModel: a quick tap can beat the spec file.
       if (PC_SPEC_TYPES.includes(deviceType)) await loadPcSpecs();
-      const _ns: Step = hasAdditiveSpecs(m.id) ? "processor" : stepAfterModel;
+      const _ns: Step = asksColorFirst(m.id) ? "color" : hasAdditiveSpecs(m.id) ? "processor" : stepAfterModel;
       setStep(_ns);
       pushHistory(_ns);
     });
@@ -6080,8 +6091,9 @@ export default function Home() {
           case "carrier":
             return !!s.model && !!s.condition;
           case "carrier-lock":
-          case "color":
             return !!s.model && !!s.condition && !!s.carrier;
+          case "color":
+            return !!s.model && (asksColorFirst(s.model.id) || (!!s.condition && !!s.carrier));
 
           // Quote/checkout/payout/contact — cart items also qualify
           case "quote":
@@ -6831,7 +6843,10 @@ export default function Home() {
     // New funnel order: model -> condition -> [connectivity (ipad)] -> storage -> [carrier (phone)] -> quote
     // (no-storage devices skip storage; non-phones skip carrier; only ipads have connectivity)
     // MacBook spec'd flow: model -> processor -> memory -> storage -> [displayglass] -> condition -> batteryhealth -> charger -> quote
-    else if (step === "processor") { setStep("model"); setModel(null); }
+    else if (step === "processor") {
+      if (colorFirst) { setStep("color"); setColor(null); }
+      else { setStep("model"); setModel(null); }
+    }
     else if (step === "memory") { setStep("processor"); setProcessor(null); }
     else if (step === "graphics") { setStep("storage"); setStorage(null); }
     else if (step === "displayresolution") {
@@ -6889,6 +6904,8 @@ export default function Home() {
         else if (spec?.display && spec.display.length > 0) { setStep("displayresolution"); setDisplayResolution(null); }
         else if (spec?.graphics && spec.graphics.length > 0) { setStep("graphics"); setGraphics(null); }
         else { setStep("storage"); setStorage(null); }
+      } else if (colorFirst) {
+        setStep("color"); setColor(null);
       } else {
         setStep("model"); setModel(null);
       }
@@ -6938,7 +6955,11 @@ export default function Home() {
     else if (step === "carrier") { setStep("storage"); setStorage(null); }
     else if (step === "carrier-lock") { setStep("carrier"); setCarrier(null); }
     else if (step === "color") {
-      if (carrierLock) { setStep("carrier-lock"); setCarrierLock(null); }
+      const back = colorReturn.current; colorReturn.current = null;
+      // A color asked first goes back to the model list, or to the step it was changed from.
+      if (colorFirst && back) setStep(back);
+      else if (colorFirst) { setStep("model"); setModel(null); setColor(null); }
+      else if (carrierLock) { setStep("carrier-lock"); setCarrierLock(null); }
       else { setStep("carrier"); setCarrier(null); }
     }
     else if (step === "quote") {
@@ -6950,7 +6971,7 @@ export default function Home() {
       }
       else if (charger) { setStep("charger"); setCharger(null); }
       else if (batteryHealth) { setStep("batteryhealth"); setBatteryHealth(null); }
-      else if (activeColor) { setStep("color"); setColor(null); }
+      else if (activeColor && !colorFirst) { setStep("color"); setColor(null); }
       else if (carrierLock) { setStep("carrier-lock"); setCarrierLock(null); }
       else if (carrier) { setStep("carrier"); setCarrier(null); }
       else if (storage) { setStep("storage"); setStorage(null); }
@@ -7124,6 +7145,8 @@ export default function Home() {
   // can change a choice without resetting the whole flow. Heavy 3D outline:
   // outer border + inset top-left highlight + deep drop shadow.
   const editRow = (target: "storage" | "condition" | "carrier" | "connectivity" | "carrier-lock" | "color" | "processor" | "memory" | "displayglass" | "batteryhealth" | "charger" | "broken-glass") => () => {
+    // A color asked first, changed later: the pick comes back here (colorReturn).
+    colorReturn.current = target === "color" && colorFirst && step !== "color" ? step : null;
     setStep(target);
     pushHistory(target);
   };
@@ -7330,6 +7353,7 @@ export default function Home() {
         <p className="text-2xl font-extrabold text-white leading-tight mb-4">{model.label}</p>
         <div className="space-y-2 border-t border-white/10 pt-4">
           {[
+            { label: "Color",        value: activeColor?.label,  active: step === "color",        helpId: null as null,       onJump: editRow("color"),        show: colorFirst },
             { label: "Processor",    value: processor?.label,    active: step === "processor",    helpId: null as null,       onJump: editRow("processor"),    show: macSpecFlow },
             { label: "Memory",       value: memory?.label,       active: step === "memory",       helpId: null as null,       onJump: editRow("memory"),       show: macSpecFlow },
             // Storage — in the spec'd laptop flow it is asked BEFORE Condition.
@@ -7897,12 +7921,12 @@ export default function Home() {
                               e.stopPropagation();
                               setCategory(d.cat);
                               setDeviceType(d.dt);
-                              setModel({ id: d.model, label: d.title, base: d.floor, image: d.photo });
+                              setModel({ id: d.model, label: d.title, base: d.floor, image: d.photo }); setColor(null);
                               popThenRun(`hot-${d.model}`, () => {
                                 setMegaMenuOpen(null);
                                 // Additive devices enter at their first spec step
                                 // (see search/quick-quote). (bug fix)
-                                const ns: Step = hasAdditiveSpecs(d.model) ? "processor" : "condition";
+                                const ns: Step = firstStepFor(d.model);
                                 setStep(ns);
                                 pushHistory(ns);
                               });
@@ -9240,11 +9264,11 @@ export default function Home() {
                           // image: d.photo — without it the sticky
                           // selectionPanel on the left rail renders a blank
                           // image slot for quick-quote starts.
-                          setModel({ id: d.model, label: d.title, base: d.floor, image: d.photo });
+                          setModel({ id: d.model, label: d.title, base: d.floor, image: d.photo }); setColor(null);
                           // Additive devices (e.g. MacBook Pro M4) enter at their
                           // first spec step — "condition" would skip processor/
                           // memory/storage and break the additive quote. (bug fix)
-                          popThenRun(`feat-${d.model}`, () => { const ns: Step = hasAdditiveSpecs(d.model) ? "processor" : "condition"; setStep(ns); pushHistory(ns); });
+                          popThenRun(`feat-${d.model}`, () => { const ns: Step = firstStepFor(d.model); setStep(ns); pushHistory(ns); });
                         });
                       }}
                       className={`group relative overflow-hidden rounded-2xl flex flex-col text-center cursor-pointer tap-press bg-white/[0.045] border border-white/10 hover:border-[#00c853]/45 ${funnelPop === `feat-${d.model}` ? "tap-confirm" : ""}`}
@@ -10414,12 +10438,13 @@ export default function Home() {
                             const mImg = (m as { image?: string }).image;
                             return (
                               <button key={m.id} onClick={() => {
-                                setModel(m);
+                                setModel(m); setColor(null);
                                 // Models with a MACBOOK_SPECS entry go through the
                                 // new IWM-style flow (processor -> memory -> storage
                                 // -> display -> condition -> battery -> charger).
                                 // Other models keep the legacy condition-first flow.
-                                const next: Step = hasAdditiveSpecs(m.id) ? "processor" : "condition";
+                                // A drawn iPad or MacBook asks its color first.
+                                const next: Step = firstStepFor(m.id);
                                 setStep(next); pushHistory(next);
                               }} className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl bg-gradient-to-r from-white/[0.09] via-white/[0.05] to-white/[0.03] border border-white/[0.22] shadow-[inset_0_1px_0_rgba(255,255,255,0.07)] hover:from-white/[0.13] hover:via-white/[0.08] hover:to-white/[0.05] hover:border-white/40 cursor-pointer transition text-left tap-press ${funnelPop === `model-${m.id}` ? "tap-confirm" : ""}`}>
                                 {mImg ? (
@@ -12096,8 +12121,9 @@ export default function Home() {
         </section>
       )}
 
-      {/* STEP: COLOR — only on the sealed phones the buyer pays by color */}
-      {step === "color" && page === "home" && model && condition && carrier && (
+      {/* STEP: COLOR — last on the phones (sealed ones pay by color), first on the iPads
+          and MacBooks; every drawn model shows itself in each color (color-images). */}
+      {step === "color" && page === "home" && model && (colorFirst || (condition && carrier)) && (
         <section className="tcc-step-in">
           <div className="max-w-lg md:max-w-3xl lg:max-w-6xl mx-auto px-4 pt-6 pb-8 lg:flex lg:gap-8 lg:items-start">
             {selectionPanel}
@@ -12123,6 +12149,15 @@ export default function Home() {
                         setColor(c);
                         popThenRun(`color-${c.id}`, () => {
                           setColorPeek(null);
+                          // iPads and MacBooks go on to their first question, or back
+                          // to the step the color was changed from.
+                          if (colorFirst) {
+                            const next = colorReturn.current ?? stepAfterColor(model.id);
+                            colorReturn.current = null;
+                            if (next === "quote") { setShowConfetti(true); setTimeout(() => setShowConfetti(false), 3000); }
+                            setStep(next); pushHistory(next);
+                            return;
+                          }
                           setShowConfetti(true);
                           setTimeout(() => setShowConfetti(false), 3000);
                           setStep("quote"); pushHistory("quote");

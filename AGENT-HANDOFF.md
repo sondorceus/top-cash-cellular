@@ -162,16 +162,20 @@ Read the `tcc-pricing` skill before touching any of this.
   (`text-2xs` to `text-4xl`). No `text-[13px]` on customer pages. Brand marks live
   in `app/components/brand-icons.tsx`: each brand's real shape, white, no disc or
   tile, shown in a `tcc-brand-mark` box. Don't redraw or restyle a brand's logo.
-- **Pictures by color (18 Pro Max 2026-12-04, the top 20 phones 2026-12-05):** the 21
-  phones in `app/data/color-images.ts` ask "What color is it?" last, in every condition,
-  with a drawing of the phone in each color, and the picture follows the pick. Only the
+- **Pictures by color (18 Pro Max 2026-12-04, the top 20 phones and the iPad Pro and
+  Apple-chip MacBooks 2026-12-05):** the 21 phones in `app/data/color-images.ts` ask
+  "What color is it?" last, in every condition, with a drawing of the phone in each
+  color, and the picture follows the pick. The 23 iPads and MacBooks there (`first`) ask
+  it right after the model, so the picture is right on every later question; a color
+  changed from the offer page comes straight back to it (`colorReturn`). Only the
   sealed phones the buyer pays by color (SEALED_COLOR_ADDS) pay by color; every other
   color gets the same offer. The answer rides in the storage label, "256 GB (Natural
   Titanium)", and any name in brackets there is read as a color. The drawings are our
   own, from `node scripts/phone-art/draw.mjs` (shapes and the makers' color names). Add
   a model in those two places and nothing else; one that isn't listed asks nothing new
   and keeps its usual picture. `scripts/check-color-images.ts` (prebuild) checks names,
-  files, which colors are asked, and that a color pays only what it paid.
+  files, which colors are asked, and that a color pays only what it paid, including the
+  server's own check (`authoritativeLineCap`) for every iPad and MacBook config.
 - Rate limits and a quote-tamper guard are in place. Don't loosen them to fix
   a UX complaint.
 

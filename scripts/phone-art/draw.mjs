@@ -1,4 +1,4 @@
-// Our own phone pictures, one per color, drawn from one master.
+// Our own phone, iPad and MacBook pictures, one per color, drawn from one master.
 //
 //   node scripts/phone-art/draw.mjs            writes public/devices/<file>-<color>.webp
 //
@@ -375,12 +375,229 @@ const PLATEAU = [
 ];
 PLATEAU[2].colors = Object.keys(PLATEAU[2].palette);
 
+// ── iPad Pro ─────────────────────────────────────────────────────────────────
+// The phones' back-and-face pair at a tablet's size: one sheet of aluminium with the
+// camera in a square bump and the logo in the middle, the screen in an even black edge.
+const TAB = { W: 905, H: 743, scale: 1.2 };
+const f2 = (v) => +v.toFixed(2);
+// The phones' lens, drawn at its own size (32) and scaled, so its rings keep their look.
+const scaledLens = ([x, y], R, c, i) => `<g transform="translate(${f2(x)} ${f2(y)}) scale(${(R / 32).toFixed(4)}) translate(${f2(-x)} ${f2(-y)})">${lens([x, y], 32, c, i)}</g>`;
+// A waved screen picture, like the phones', stretched to any screen.
+function waves(sx, sy, sw, sh, wall, rows) {
+  const [w0, w1, w2, w3] = wall, k = sw / 315;
+  const one = (y, a, f) => {
+    const d = `M${f2(sx - 20)} ${f2(y)}C${f2(sx + 80 * k)} ${f2(y - a)} ${f2(sx + 150 * k)} ${f2(y + a * 0.55)} ${f2(sx + 215 * k)} ${f2(y - a * 0.5)}S${f2(sx + sw - 10 * k)} ${f2(y - a * 1.75)} ${f2(sx + sw + 24)} ${f2(y - a * 1.5)}`;
+    return `<path d="${d}V${f2(sy + sh + 20)}H${f2(sx - 20)}Z" fill="${f}"/><path d="${d}" fill="none" stroke="${w3}" stroke-width="5" opacity=".3" filter="url(#b3)"/><path d="${d}" fill="none" stroke="${w3}" stroke-width="1.1" opacity=".75"/>`;
+  };
+  return `<rect x="${sx}" y="${sy}" width="${sw}" height="${sh}" fill="url(#wallG)"/>` +
+    rows.map(([t, a], i) => one(sy + sh * t, a * Math.min(k, 1.6), ["url(#wB)", "url(#wA)", "url(#wC)", "url(#wB)"][i % 4])).join("") +
+    `<rect x="${sx}" y="${sy}" width="${sw}" height="${sh}" fill="url(#sheen)" opacity=".5"/>`;
+}
+const wallDefs = ([w0, w1, w2, w3]) =>
+  lin("wallG", 0.2, 0, 0.8, 1, [[0, w2], [0.45, w1], [1, w0]]) + lin("wA", 0, 0, 1, 1, [[0, w2], [0.5, w1], [1, w0]]) +
+  lin("wB", 0, 0, 1, 0.9, [[0, w1], [0.55, mix(w1, w2, 0.6)], [1, w0]]) + lin("wC", 0, 0, 0.9, 1, [[0, mix(w2, w3, 0.2)], [0.5, w1], [1, w0]]);
+const lensDefs = (c) =>
+  lin("ringOut", 0, 0, 1, 1, [[0, c.rim], [0.45, c.body], [1, darker(c.body, 0.5)]]) + lin("ringIn", 0, 0, 1, 1, [[0, darker(c.body, 0.25)], [1, lighter(c.body, 0.18)]]) +
+  lin("glassRim", 0, 0, 1, 1, [[0, "#3a3a42"], [0.4, "#141418"], [1, "#24242b"]]) +
+  rad("iris", 0.42, 0.4, 0.62, [[0, "#343847"], [0.5, "#191a22"], [1, "#09090c"]]) + rad("eye", 0.4, 0.38, 0.7, [[0, "#5f688a"], [0.45, "#1b1d29"], [1, "#050507"]]) +
+  rad("flash", 0.45, 0.42, 0.6, [[0, "#fffdf6"], [0.45, "#ece9df"], [0.8, "#cfcbc0"], [1, "#a7a399"]]) +
+  blur("b08", 0.8) + blur("b2", 2) + blur("b3", 3) + blur("b5", 5) + blur("b9", 9);
+
+function drawTab(s, name) {
+  const c = fill(s.palette[name]), Lb = lum(c.body); c.dim = Lb > 0.5 ? 0.38 : 0.62;
+  const w = s.w, r = s.r, x0 = f2((TAB.W - 1.6 * w) / 2);
+  const B = { x: x0, y: 22, w, h: 698 }, F = { x: f2(x0 + 0.6 * w), y: 25, w, h: 692 };
+  const back = soft(B.x, B.y, B.w, B.h, r), front = soft(F.x, F.y, F.w, F.h, r);
+  const bz = s.bezel, sx = f2(F.x + bz), sy = F.y + bz, sw = f2(F.w - 2 * bz), sh = F.h - 2 * bz, screen = soft(sx, sy, sw, sh, r - bz);
+  const edge = darker(c.body, 0.55), lo = darker(c.body, 0.22), hi = lighter(c.body, Lb > 0.5 ? 0.5 : 0.2);
+  // The camera: a square bump in the top corner, its parts placed as parts of its size.
+  const z = f2(0.165 * w), K = { x: f2(B.x + 0.055 * w), y: f2(B.y + 0.055 * w) }, kr = f2(0.27 * z), P = ([u, v]) => [f2(K.x + u * z), f2(K.y + v * z)];
+  const bump = soft(K.x, K.y, z, z, kr);
+  const flash = ([x, y], q) => `<circle cx="${x}" cy="${y}" r="${f2(q + 1.2)}" fill="${darker(c.body, 0.45)}"/><circle cx="${x}" cy="${y}" r="${q}" fill="url(#flash)"/><circle cx="${x}" cy="${y}" r="${f2(q * 0.58)}" fill="none" stroke="#fff" stroke-width="1" opacity=".7"/>`;
+  const sensor = ([x, y], q) => `<circle cx="${x}" cy="${y}" r="${f2(q + 1.2)}" fill="${darker(c.body, 0.45)}"/><circle cx="${x}" cy="${y}" r="${q}" fill="#111114"/><circle cx="${f2(x - q * 0.2)}" cy="${f2(y - q * 0.28)}" r="${f2(q * 0.5)}" fill="#33333c" opacity=".5" filter="url(#b3)"/>`;
+  const mic = ([x, y]) => `<circle cx="${x}" cy="${y}" r="1.6" fill="#0b0b0d" opacity=".85"/>`;
+  const cam = s.cam === "m4"
+    ? scaledLens(P([0.3, 0.3]), 0.2 * z, c, 0) + sensor(P([0.3, 0.72]), f2(0.14 * z)) + flash(P([0.72, 0.5]), f2(0.085 * z)) + mic(P([0.72, 0.2])) + mic(P([0.72, 0.8]))
+    : scaledLens(P([0.29, 0.29]), 0.19 * z, c, 0) + scaledLens(P([0.29, 0.71]), 0.19 * z, c, 1) + flash(P([0.71, 0.29]), f2(0.085 * z)) + sensor(P([0.71, 0.71]), f2(0.12 * z)) + mic(P([0.5, 0.5]));
+  const bumpTop = s.darkBump ? "#2c2c31" : lighter(c.body, Lb > 0.5 ? 0.38 : 0.14), bumpMid = s.darkBump ? "#17171a" : c.body, bumpLow = s.darkBump ? "#0c0c0e" : darker(c.body, 0.18);
+  const btn = (x, y, w2, h) => `<rect x="${f2(x)}" y="${f2(y)}" width="${w2}" height="${h}" rx="2" fill="url(#btn)"/>`;
+  const fc = s.frontCam === "side" ? [f2(F.x + F.w - bz / 2), f2(F.y + F.h / 2)] : [f2(F.x + F.w / 2), f2(F.y + bz / 2)];
+  const lh = f2(0.15 * w);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${TAB.W} ${TAB.H}" width="${Math.round(TAB.W * TAB.scale)}" height="${Math.round(TAB.H * TAB.scale)}">
+<defs>
+  ${lin("metal", 0, 0, 1, 1, [[0, hi], [0.3, lighter(c.body, 0.06)], [0.62, c.body], [1, lo]])}
+  ${lin("rimG", 0, 0, 1, 1, [[0, c.rim], [0.22, lighter(c.body, 0.35)], [0.5, lighter(c.body, 0.12)], [0.8, lighter(c.body, 0.2)], [1, c.rim, 0.85]])}
+  ${lin("bumpG", 0, 0, 1, 1, [[0, bumpTop], [0.5, bumpMid], [1, bumpLow]])}
+  ${lin("bumpRim", 0, 0, 0, 1, [[0, c.rim, 0.85], [0.35, c.rim, 0.25], [0.8, darker(c.body, 0.4), 0.5], [1, darker(c.body, 0.55), 0.85]])}
+  ${lin("sheen", 0, 0, 1, 1, [[0, "#fff", 0], [0.3, "#fff", 0], [0.42, "#fff", Lb > 0.5 ? 0.18 : 0.05], [0.55, "#fff", Lb > 0.5 ? 0.06 : 0.02], [0.56, "#fff", 0], [1, "#fff", 0]])}
+  ${lin("logoG", 0, 0, 1, 1, [[0, lighter(c.logo, 0.2)], [1, darker(c.logo, 0.06)]])}
+  ${lin("btn", 0, 0, 1, 0, [[0, lighter(c.body, 0.3)], [0.5, c.body], [1, darker(c.body, 0.4)]])}
+  ${wallDefs(c.wall)}${lensDefs(c)}
+  <clipPath id="cBack"><path d="${back}"/></clipPath><clipPath id="cFront"><path d="${front}"/></clipPath><clipPath id="cScreen"><path d="${screen}"/></clipPath><clipPath id="cCam"><path d="${bump}"/></clipPath>
+</defs>
+<!-- face: buttons, frame, screen -->
+${btn(F.x + F.w - 2, F.y + 70, 5, 40)}${btn(F.x + F.w - 2, F.y + 122, 5, 40)}${btn(F.x + F.w - 100, F.y - 3, 52, 5)}
+<path d="${front}" fill="url(#rimG)"/><path d="${soft(F.x + 2.6, F.y + 2.6, F.w - 5.2, F.h - 5.2, r - 2.6)}" fill="${darker(c.body, 0.45)}"/><path d="${soft(F.x + 3.6, F.y + 3.6, F.w - 7.2, F.h - 7.2, r - 3.6)}" fill="#020203"/>
+<g clip-path="url(#cScreen)">${waves(sx, sy, sw, sh, c.wall, [[0.24, 46], [0.43, 52], [0.63, 48], [0.83, 44]])}</g>
+<circle cx="${fc[0]}" cy="${fc[1]}" r="3.4" fill="#0d0f1c"/><circle cx="${f2(fc[0] - 0.8)}" cy="${f2(fc[1] - 0.8)}" r="1.3" fill="#2c3566"/>
+<!-- the shade the back throws on the face -->
+<g clip-path="url(#cFront)"><path d="${soft(B.x + 12, B.y + 6, B.w, B.h, r)}" fill="#000" opacity="${c.dim}" filter="url(#b9)"/></g>
+<!-- back: buttons, aluminium, logo -->
+${btn(B.x - 3, B.y + 70, 5, 40)}${btn(B.x - 3, B.y + 122, 5, 40)}${btn(B.x + 48, B.y - 3, 52, 5)}
+<path d="${back}" fill="${edge}"/><path d="${soft(B.x + 0.7, B.y + 0.7, B.w - 1.4, B.h - 1.4, r - 0.7)}" fill="url(#metal)"/>
+<g clip-path="url(#cBack)">
+  <rect x="${B.x}" y="${B.y}" width="${B.w}" height="${B.h}" fill="url(#sheen)"/>
+  <path d="${soft(B.x + 3, B.y + 3, B.w - 6, B.h - 6, r - 3)}" fill="none" stroke="url(#rimG)" stroke-width="4" opacity=".8" filter="url(#b2)"/>
+  <path d="${soft(B.x + 10, B.y + 10, B.w - 20, B.h - 20, r - 10)}" fill="none" stroke="${darker(c.body, 0.5)}" stroke-width="3" opacity=".2" filter="url(#b2)"/>
+</g>
+<g transform="translate(${f2(B.x + w / 2)} ${f2(B.y + 698 / 2)}) scale(${(lh / 24).toFixed(4)}) translate(-12 -12)"><path d="${APPLE}" fill="url(#logoG)"/></g>
+${[-11, 0, 11].map((d) => `<circle cx="${f2(B.x + w / 2 + d)}" cy="${B.y + 698 - 30}" r="2.6" fill="${darker(c.body, 0.3)}"/>`).join("")}
+<!-- camera -->
+<g clip-path="url(#cBack)"><path d="${soft(K.x + 2, K.y + 6, z, z, kr)}" fill="#000" opacity="${f2(c.dim * 0.7)}" filter="url(#b5)"/></g>
+<path d="${soft(K.x - 1.6, K.y - 1.6, z + 3.2, z + 3.2, kr + 1.6)}" fill="url(#bumpRim)"/><path d="${bump}" fill="url(#bumpG)"/>
+<g clip-path="url(#cCam)"><path d="${bump}" fill="none" stroke="${c.rim}" stroke-width="3" opacity="${s.darkBump ? 0.15 : 0.4}" filter="url(#b2)"/></g>
+${cam}
+</svg>`;
+}
+
+// ── MacBook ──────────────────────────────────────────────────────────────────
+// Open, seen from the front and a little above, so the deck shows its color: the lid
+// and its screen, the hinge, the deck with the keyboard and trackpad drawn in the same
+// perspective, and the front edge. A Pro's keys sit in a black well between two grilles.
+const MAC = { W: 900, H: 660, scale: 1.25 };
+// A polygon with rounded corners (r per corner or one for all).
+function roundPoly(pts, r) {
+  const n = pts.length, go = (P, Q, d) => { const dx = Q[0] - P[0], dy = Q[1] - P[1], L = Math.hypot(dx, dy) || 1, k = Math.min(d, L / 2) / L; return [P[0] + dx * k, P[1] + dy * k]; };
+  return pts.map((P, i) => {
+    const rr = Array.isArray(r) ? r[i] : r, a = go(P, pts[(i + n - 1) % n], rr), b = go(P, pts[(i + 1) % n], rr);
+    return `${i ? "L" : "M"}${f2(a[0])} ${f2(a[1])}Q${f2(P[0])} ${f2(P[1])} ${f2(b[0])} ${f2(b[1])}`;
+  }).join("") + "Z";
+}
+// The keys, row by row, in units of one letter key (each row adds up to 14.5).
+const KEY_ROWS = [
+  [1.5, ...Array(12).fill(1), 1],
+  [...Array(13).fill(1), 1.5],
+  [1.5, ...Array(13).fill(1)],
+  [1.8, ...Array(11).fill(1), 1.7],
+  [2.3, ...Array(10).fill(1), 2.2],
+  [1, 1, 1, 1.25, 5, 1.25, 1, "arrows"],
+];
+
+function drawMac(s, name) {
+  const c = fill(s.palette[name]), Lb = lum(c.body);
+  const cx = MAC.W / 2, lw = 610, lx = cx - lw / 2, lt = 24, lh = 396, lb = lt + lh;
+  const dt = lb + 9, db = 606, wT = lw, wB = 800, t = s.thick;
+  const at = (u, y) => cx + (u - 0.5) * (wT + ((wB - wT) * (y - dt)) / (db - dt));
+  const quad = (u0, u1, y0, y1) => [[at(u0, y0), y0], [at(u1, y0), y0], [at(u1, y1), y1], [at(u0, y1), y1]];
+  const deck = roundPoly(quad(0, 1, dt, db), [3, 3, 26, 26]);
+  const face = roundPoly([[at(0, db - 30), db - 30], [at(1, db - 30), db - 30], [at(1, db) - 10, db + t], [at(0, db) + 10, db + t]], [0, 0, 22, 22]);
+  // Lid: rounded on top, square where it meets the hinge.
+  const [bs, bt, bb] = s.bezel, lr = s.lidR, rim = 4;
+  const lid = `${soft(lx, lt, lw, lh, lr)}M${lx} ${lb - 30}H${lx + lw}V${lb}H${lx}Z`;
+  const inner = `${soft(lx + rim, lt + rim, lw - 2 * rim, lh - rim, lr - rim)}M${lx + rim} ${lb - 30}H${lx + lw - rim}V${lb}H${lx + rim}Z`;
+  const sx = lx + rim + bs, sy = lt + rim + bt, sw = lw - 2 * rim - 2 * bs, sh = lh - rim - bt - bb;
+  // Keyboard: rows between kt and kb, across [k0, k1] of the deck.
+  const [k0, k1] = s.pro ? [0.155, 0.845] : [0.075, 0.925], kt = dt + 16, kb = dt + 104, gap = 0.17;
+  const unit = (k1 - k0) / 14.5, rowH = (kb - kt) / (s.fnRow === "half" ? 5.5 : 6);
+  const keys = [];
+  let y = kt;
+  KEY_ROWS.forEach((row, ri) => {
+    const h = ri === 0 && s.fnRow === "half" ? rowH / 2 : rowH, y0 = y + 1.3, y1 = y + h - 1.3;
+    let u = k0;
+    if (ri === 0 && s.fnRow === "touchbar") {
+      keys.push(`<path d="${roundPoly(quad(u + unit * gap / 2, k1 - unit * (1 + gap / 2), y0, y1), 2.5)}" fill="url(#touchBar)"/>`);
+      keys.push(`<path d="${roundPoly(quad(k1 - unit * (1 - gap / 2), k1 - unit * gap / 2, y0, y1), 2.2)}" fill="url(#keyG)"/>`);
+    } else for (const kw of row) {
+      if (kw === "arrows") {
+        const ym = (y0 + y1) / 2;
+        for (const [a, b, p, q] of [[0, 1, ym + 0.6, y1], [1, 2, y0, ym - 0.6], [1, 2, ym + 0.6, y1], [2, 3, ym + 0.6, y1]])
+          keys.push(`<path d="${roundPoly(quad(u + unit * (a + gap / 2), u + unit * (b - gap / 2), p, q), 1.6)}" fill="url(#keyG)"/>`);
+        u += unit * 3; continue;
+      }
+      keys.push(`<path d="${roundPoly(quad(u + unit * gap / 2, u + unit * (kw - gap / 2), y0, y1), 2.2)}" fill="url(#keyG)"/>`);
+      u += unit * kw;
+    }
+    y += h;
+  });
+  const tpT = kb + 13, tpB = db - 11, tpW = s.pro ? 0.215 : 0.2;
+  const pad = roundPoly(quad(0.5 - tpW, 0.5 + tpW, tpT, tpB), 9);
+  const deckHi = lighter(c.body, Lb > 0.5 ? 0.1 : 0.07), deckLo = darker(c.body, Lb > 0.5 ? 0.1 : 0.16);
+  const grille = (u0, u1) => `<path d="${roundPoly(quad(u0, u1, kt - 2, kb + 2), 3)}" fill="url(#grille)"/>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${MAC.W} ${MAC.H}" width="${Math.round(MAC.W * MAC.scale)}" height="${Math.round(MAC.H * MAC.scale)}">
+<defs>
+  ${lin("rimG", 0, 0, 1, 1, [[0, c.rim], [0.22, lighter(c.body, 0.35)], [0.5, lighter(c.body, 0.12)], [0.8, lighter(c.body, 0.2)], [1, c.rim, 0.85]])}
+  ${lin("deckG", 0, 0, 0, 1, [[0, darker(c.body, Lb > 0.5 ? 0.09 : 0.2)], [0.22, c.body], [1, deckHi]])}
+  ${lin("deckSheen", 0, 0, 1, 0.35, [[0, "#fff", 0], [0.18, "#fff", Lb > 0.5 ? 0.22 : 0.07], [0.42, "#fff", 0], [1, "#fff", 0]])}
+  ${lin("faceG", 0, 0, 1, 0, [[0, darker(c.body, 0.42)], [0.25, darker(c.body, Lb > 0.5 ? 0.2 : 0.28)], [0.55, darker(c.body, Lb > 0.5 ? 0.16 : 0.24)], [1, darker(c.body, 0.45)]])}
+  ${lin("hingeG", 0, 0, 0, 1, [[0, "#26262a"], [0.5, "#0c0c0e"], [1, "#18181b"]])}
+  ${lin("keyG", 0, 0, 0, 1, [[0, "#2a2a2e"], [0.25, "#1b1b1e"], [1, "#121214"]])}
+  ${lin("touchBar", 0, 0, 1, 0, [[0, "#141418"], [0.5, "#24242a"], [1, "#101013"]])}
+  ${lin("padG", 0, 0, 0, 1, [[0, Lb > 0.5 ? darker(c.body, 0.04) : lighter(c.body, 0.05)], [1, Lb > 0.5 ? lighter(c.body, 0.12) : c.body]])}
+  ${lin("sheen", 0, 0, 1, 1, [[0, "#fff", 0], [0.3, "#fff", 0], [0.42, "#fff", 0.07], [0.55, "#fff", 0.02], [0.56, "#fff", 0], [1, "#fff", 0]])}
+  ${wallDefs(c.wall)}${blur("b3", 3)}${blur("b6", 6)}${blur("b10", 10)}
+  <pattern id="grille" width="4.6" height="4.6" patternUnits="userSpaceOnUse"><circle cx="2.3" cy="2.3" r="1.05" fill="#000" opacity="${Lb > 0.5 ? 0.42 : 0.6}"/></pattern>
+  <clipPath id="cScreen"><path d="${soft(sx, sy, sw, sh, s.notch ? 9 : 3)}"/></clipPath><clipPath id="cDeck"><path d="${deck}"/></clipPath>
+</defs>
+<!-- shadow on the table -->
+<ellipse cx="${cx}" cy="${db + t + 2}" rx="${wB / 2 + 14}" ry="11" fill="#000" opacity=".55" filter="url(#b10)"/>
+<!-- lid -->
+<path d="${lid}" fill="url(#rimG)" fill-rule="evenodd"/><path d="${soft(lx + 1.5, lt + 1.5, lw - 3, lh - 1.5, lr - 1.5)}M${lx + 1.5} ${lb - 30}H${lx + lw - 1.5}V${lb}H${lx + 1.5}Z" fill="${darker(c.body, 0.45)}"/>
+<path d="${inner}" fill="#050506"/>
+<g clip-path="url(#cScreen)">${waves(sx, sy, sw, sh, c.wall, [[0.2, 30], [0.42, 36], [0.64, 32], [0.86, 30]])}</g>
+${s.notch ? `<path d="M${cx - 34} ${sy - 1}h68v9a6 6 0 0 1-6 6h-56a6 6 0 0 1-6-6Z" fill="#050506"/><circle cx="${cx}" cy="${sy + 6}" r="2.6" fill="#0d0f1c"/><circle cx="${cx - 0.6}" cy="${sy + 5.4}" r="1" fill="#2c3566"/>`
+    : `<circle cx="${cx}" cy="${lt + rim + bt / 2}" r="2.8" fill="#0d0f1c"/><circle cx="${cx - 0.6}" cy="${lt + rim + bt / 2 - 0.6}" r="1.1" fill="#2c3566"/>`}
+<!-- hinge -->
+<path d="${roundPoly([[lx + 14, lb - 2], [lx + lw - 14, lb - 2], [lx + lw - 8, dt + 3], [lx + 8, dt + 3]], 3)}" fill="url(#hingeG)"/>
+<!-- front edge, then the deck over it -->
+<path d="${face}" fill="url(#faceG)"/>
+<path d="${deck}" fill="url(#deckG)"/>
+<g clip-path="url(#cDeck)">
+  <path d="${deck}" fill="url(#deckSheen)"/>
+  <rect x="0" y="${dt - 4}" width="${MAC.W}" height="16" fill="#000" opacity="${Lb > 0.5 ? 0.18 : 0.3}" filter="url(#b6)"/>
+  <path d="${roundPoly(quad(0, 1, db - 2.2, db + 6), [0, 0, 20, 20])}" fill="${lighter(c.body, Lb > 0.5 ? 0.6 : 0.3)}" opacity=".55"/>
+</g>
+<path d="M${cx - 46} ${db + 0.5}Q${cx} ${db + 10} ${cx + 46} ${db + 0.5}Z" fill="${darker(c.body, 0.5)}" opacity=".55"/>
+${s.pro ? grille(0.045, 0.125) + grille(0.875, 0.955) + `<path d="${roundPoly(quad(k0 - 0.008, k1 + 0.008, kt - 5, kb + 4), 6)}" fill="#09090a"/>` : ""}
+${keys.join("")}
+<path d="${pad}" fill="url(#padG)" stroke="${darker(c.body, Lb > 0.5 ? 0.22 : 0.4)}" stroke-width="1.1"/>
+</svg>`;
+}
+
+const MAC_COLORS = {
+  "space-black": { body: "#2f2f32", glass: "#2f2f32", rim: "#8f9096" }, silver: { body: "#d9dadd", glass: "#dcdde0", rim: "#ffffff" },
+  "space-gray": { body: "#7b7c80", glass: "#7f8084", rim: "#c9cace" }, midnight: { body: "#2b3340", glass: "#2e3644", rim: "#8792a5" },
+  starlight: { body: "#e1d9ca", glass: "#e6dfd1", rim: "#fffaf0" }, "sky-blue": { body: "#b9cbdb", glass: "#c0d1e0", rim: "#f1f7ff" },
+  gold: { body: "#e4cab5", glass: "#e8d0bd", rim: "#fff4ea" },
+};
+const pick = (...names) => Object.fromEntries(names.map((n) => [n, MAC_COLORS[n]]));
+const TAB_COLORS = {
+  "space-black": { body: "#2f2f31", glass: "#2f2f31", rim: "#9a9aa0" }, silver: { body: "#dcdde0", glass: "#e1e2e4", rim: "#ffffff" },
+  "space-gray": { body: "#6d6e72", glass: "#717276", rim: "#c2c3c7" },
+};
+const tabs = (names) => Object.fromEntries(names.map((n) => [n, TAB_COLORS[n]]));
+const DEVICES = [
+  // iPad Pro M4 and M5 (2024, 2025): one lens and LiDAR in the bump, front camera on the long side.
+  { kind: "tab", file: "ipad-pro-13", w: 534, r: 34, bezel: 16, cam: "m4", frontCam: "side", palette: tabs(["space-black", "silver"]) },
+  { kind: "tab", file: "ipad-pro-11", w: 496, r: 34, bezel: 16, cam: "m4", frontCam: "side", palette: tabs(["space-black", "silver"]) },
+  // iPad Pro 11" 4th gen and 12.9" 6th gen (2022): two lenses in a black glass bump.
+  { kind: "tab", file: "ipad-pro-12-9", w: 534, r: 36, bezel: 19, cam: "dual", darkBump: true, frontCam: "top", palette: tabs(["space-gray", "silver"]) },
+  { kind: "tab", file: "ipad-pro-11-4g", w: 503, r: 36, bezel: 19, cam: "dual", darkBump: true, frontCam: "top", palette: tabs(["space-gray", "silver"]) },
+  // MacBook Pro 14" and 16" (2021 on): notch, keys in a black well between the speakers.
+  { kind: "mac", file: "macbook-pro", pro: true, notch: true, bezel: [12, 12, 15], lidR: 20, thick: 17, fnRow: "full", palette: pick("space-black", "space-gray", "silver") },
+  // MacBook Pro 13" M1 (2020): wider edges round the screen and the Touch Bar.
+  { kind: "mac", file: "macbook-pro-13-m1", pro: true, notch: false, bezel: [22, 24, 34], lidR: 18, thick: 14, fnRow: "touchbar", palette: pick("space-gray", "silver") },
+  // MacBook Air M2 to M5 (2022 on): notch, flat, thin.
+  { kind: "mac", file: "macbook-air", pro: false, notch: true, bezel: [13, 13, 16], lidR: 18, thick: 10, fnRow: "full", palette: pick("sky-blue", "silver", "starlight", "midnight", "space-gray") },
+  // MacBook Air M1 (2020): the old wedge, half-height top row.
+  { kind: "mac", file: "macbook-air-m1", pro: false, notch: false, bezel: [22, 24, 34], lidR: 16, thick: 6, fnRow: "half", palette: pick("space-gray", "gold", "silver") },
+].map((d) => ({ ...d, colors: Object.keys(d.palette) }));
+
 //   node scripts/phone-art/draw.mjs [folder] [part of a file name]
 const only = process.argv[3];
-for (const s of [IP18PM, ...PLATEAU, ...GLASS])
+for (const s of [IP18PM, ...PLATEAU, ...GLASS, ...DEVICES])
   for (const name of s.colors) {
     if (only && !s.file.includes(only)) continue;
     const out = join(process.argv[2] || join(ROOT, "public/devices"), `${s.file}-${name}.webp`);
-    const i = await sharp(Buffer.from(s.kind === "glass" ? drawG(s, name) : draw(s, name))).webp({ quality: 84, alphaQuality: 90, effort: 6 }).toFile(out);
+    const i = await sharp(Buffer.from(s.kind === "glass" ? drawG(s, name) : s.kind === "tab" ? drawTab(s, name) : s.kind === "mac" ? drawMac(s, name) : draw(s, name))).webp({ quality: 84, alphaQuality: 90, effort: 6 }).toFile(out);
     console.log(out, `${i.width}x${i.height}`, `${(i.size / 1024).toFixed(1)} KB`);
   }
