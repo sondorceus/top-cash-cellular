@@ -36,6 +36,19 @@ const AIR_M4 = (label: string) => mac(label, "macbook-air", ["sky-blue", "silver
 const AIR_M2 = (label: string) => mac(label, "macbook-air", ["midnight", "starlight", "space-gray", "silver"]);
 const IPAD_M4 = (label: string, file: string) => mac(label, file, ["space-black", "silver"]);
 const IPAD_2022 = (label: string, file: string) => mac(label, file, ["space-gray", "silver"]);
+// iPad Air (M2, M3) and mini (A17 Pro) share one set; the mini 6's Purple is deeper.
+// Apple's own swatches (apple.com/ipad/compare).
+const IPAD_AIR = (label: string, file: string) => first(set(label, file, [["space-gray", "Space Gray", "#6b696e"], ["blue", "Blue", "#d7e5e6"], ["purple", "Purple", "#e3dee9"], ["starlight", "Starlight", "#e3dcd1"]]));
+const IPAD_10 = (label: string) => first(set(label, "ipad-10", [["blue", "Blue", "#6480a3"], ["pink", "Pink", "#de6274"], ["yellow", "Yellow", "#f0d95b"], ["silver", "Silver", "#e3e4e5"]]));
+
+// Galaxy: Samsung's names for the standard colors each launched in (Samsung.com-only
+// ones left out, except on the S21 Ultra, which launched in only two). Models that
+// share a body and colors share the pictures.
+const S26 = (label: string, file: string) => set(label, file, [["black", "Black", "#33363b"], ["white", "White", "#f1f3f5"], ["cobalt-violet", "Cobalt Violet", "#686883"], ["sky-blue", "Sky Blue", "#b2cbd9"]]);
+const S25 = (label: string) => set(label, "galaxy-s25", [["navy", "Navy", "#2e3955"], ["icyblue", "Icyblue", "#c4d5e3"], ["silver-shadow", "Silver Shadow", "#acadb1"], ["mint", "Mint", "#cbe2d5"]]);
+const S24 = (label: string) => set(label, "galaxy-s24", [["onyx-black", "Onyx Black", "#2e2f32"], ["marble-gray", "Marble Gray", "#cac9c6"], ["cobalt-violet", "Cobalt Violet", "#6a5c97"], ["amber-yellow", "Amber Yellow", "#efe0a8"]]);
+const S23 = (label: string, file: string) => set(label, file, [["phantom-black", "Phantom Black", "#303133"], ["cream", "Cream", "#efe8da"], ["green", "Green", "#879581"], ["lavender", "Lavender", "#dcd1e8"]]);
+const S22 = (label: string) => set(label, "galaxy-s22", [["phantom-black", "Phantom Black", "#2f2f31"], ["phantom-white", "Phantom White", "#efefed"], ["green", "Green", "#324c44"], ["pink-gold", "Pink Gold", "#ead2c7"]]);
 
 // The top 20 phones by orders and chats (Dec 2026), and the 18 Pro Max that came first.
 export const COLOR_IMAGES: Record<string, ColorSet> = {
@@ -60,14 +73,47 @@ export const COLOR_IMAGES: Record<string, ColorSet> = {
   ip11: set("iPhone 11", "iphone-11", [["black", "Black", "#1e1f20"], ["white", "White", "#f7f7f5"], ["green", "Green", "#c3e7d6"], ["yellow", "Yellow", "#fde68a"], ["purple", "Purple", "#d8d3e6"], ["red", "Red", "#c00d2e"]]),
   gs25u: set("Galaxy S25 Ultra", "galaxy-s25-ultra", [["titanium-silverblue", "Titanium Silverblue", "#b4c0d1"], ["titanium-black", "Titanium Black", "#2a2c2f"], ["titanium-gray", "Titanium Gray", "#9b9995"], ["titanium-whitesilver", "Titanium Whitesilver", "#e8e8e6"]]),
   px10a: set("Pixel 10a", "pixel-10a", [["obsidian", "Obsidian", "#2f3032"], ["fog", "Fog", "#e4e6e4"], ["lavender", "Lavender", "#cac1e4"], ["berry", "Berry", "#bd4a72"]]),
-  // The iPads and MacBooks quoted most after phones: the whole iPad Pro row, and every
-  // Apple-chip MacBook Pro and Air.
+  // The rest of the Galaxy S line back to the S21, and the Z Fold and Flip 6 to 8.
+  gs26u: S26("Galaxy S26 Ultra", "galaxy-s26-ultra"),
+  gs24u: set("Galaxy S24 Ultra", "galaxy-s24-ultra", [["titanium-black", "Titanium Black", "#2c2d30"], ["titanium-gray", "Titanium Gray", "#a29f9a"], ["titanium-violet", "Titanium Violet", "#b0a6bf"], ["titanium-yellow", "Titanium Yellow", "#ebe2c3"]]),
+  gs23u: S23("Galaxy S23 Ultra", "galaxy-s23-ultra"),
+  gs22u: set("Galaxy S22 Ultra", "galaxy-s22-ultra", [["phantom-black", "Phantom Black", "#2f2f31"], ["phantom-white", "Phantom White", "#efefed"], ["burgundy", "Burgundy", "#5a2733"], ["green", "Green", "#324c44"]]),
+  gs26p: S26("Galaxy S26+", "galaxy-s26"),
+  gs25p: S25("Galaxy S25+"),
+  gs24p: S24("Galaxy S24+"),
+  gs23p: S23("Galaxy S23+", "galaxy-s23"),
+  gs22p: S22("Galaxy S22+"),
+  gs26: S26("Galaxy S26", "galaxy-s26"),
+  gs25: S25("Galaxy S25"),
+  gs24: S24("Galaxy S24"),
+  gs23: S23("Galaxy S23", "galaxy-s23"),
+  gs22: S22("Galaxy S22"),
+  gs25edge: set("Galaxy S25 Edge", "galaxy-s25-edge", [["titanium-silver", "Titanium Silver", "#e0e1e2"], ["titanium-jetblack", "Titanium Jetblack", "#28292c"], ["titanium-icyblue", "Titanium Icyblue", "#c3d3e2"]]),
+  gs21u: set("Galaxy S21 Ultra", "galaxy-s21-ultra", [["phantom-black", "Phantom Black", "#232426"], ["phantom-silver", "Phantom Silver", "#d3d4d7"], ["phantom-titanium", "Phantom Titanium", "#bdb4a6"], ["phantom-navy", "Phantom Navy", "#343f58"], ["phantom-brown", "Phantom Brown", "#6e5a4c"]]),
+  gs21: set("Galaxy S21", "galaxy-s21", [["phantom-gray", "Phantom Gray", "#3e3f42"], ["phantom-white", "Phantom White", "#f0f0ee"], ["phantom-violet", "Phantom Violet", "#a597cf"], ["phantom-pink", "Phantom Pink", "#efcfcb"]]),
+  gzfold6: set("Galaxy Z Fold 6", "galaxy-z-fold6", [["silver-shadow", "Silver Shadow", "#c6c7c9"], ["pink", "Pink", "#f0d3d4"], ["navy", "Navy", "#2c3650"]]),
+  gzfold7: set("Galaxy Z Fold 7", "galaxy-z-fold7", [["blue-shadow", "Blue Shadow", "#3f4c63"], ["silver-shadow", "Silver Shadow", "#c3c5c8"], ["jetblack", "Jetblack", "#25262a"]]),
+  gzfold8: set("Galaxy Z Fold 8", "galaxy-z-fold8", [["graphite", "Graphite", "#44474e"], ["cream", "Cream", "#eeece5"], ["lavender", "Lavender", "#bcb6ca"]]),
+  gzflip6: set("Galaxy Z Flip 6", "galaxy-z-flip6", [["silver-shadow", "Silver Shadow", "#c6c7c9"], ["yellow", "Yellow", "#f3e7a7"], ["blue", "Blue", "#b4c6e6"], ["mint", "Mint", "#d0e8db"]]),
+  gzflip7: set("Galaxy Z Flip 7", "galaxy-z-flip7", [["blue-shadow", "Blue Shadow", "#3f4c63"], ["jetblack", "Jetblack", "#25262a"], ["coralred", "Coralred", "#e3655c"]]),
+  gzflip8: set("Galaxy Z Flip 8", "galaxy-z-flip8", [["graphite", "Graphite", "#44474e"], ["cream", "Cream", "#eeece5"], ["pink", "Pink", "#efc2e1"]]),
+  // The iPads and MacBooks quoted most after phones: the iPad Pro row, the Air (M2, M3),
+  // mini 6 and 7, iPad 9th to 11th gen, and every Apple-chip MacBook Pro and Air.
   ipadpro13m5: IPAD_M4("iPad Pro 13\" M5", "ipad-pro-13"),
   ipadpro11m5: IPAD_M4("iPad Pro 11\" M5", "ipad-pro-11"),
   ipadpro13m4: IPAD_M4("iPad Pro 13\" M4", "ipad-pro-13"),
   ipadpro11m4: IPAD_M4("iPad Pro 11\" M4", "ipad-pro-11"),
   ipadpro129g6: IPAD_2022("iPad Pro 12.9\" 6th Gen", "ipad-pro-12-9"),
   ipadpro11g4: IPAD_2022("iPad Pro 11\" 4th Gen", "ipad-pro-11-4g"),
+  ipadair13m3: IPAD_AIR("iPad Air 13\" M3", "ipad-air-13"),
+  ipadair11m3: IPAD_AIR("iPad Air 11\" M3", "ipad-air-11"),
+  ipadair13m2: IPAD_AIR("iPad Air 13\" M2", "ipad-air-13"),
+  ipadair11m2: IPAD_AIR("iPad Air 11\" M2", "ipad-air-11"),
+  ipadmini7: IPAD_AIR("iPad Mini 7th Gen", "ipad-mini-7"),
+  ipadmini6: first(set("iPad Mini 6th Gen", "ipad-mini-6", [["space-gray", "Space Gray", "#6b696e"], ["pink", "Pink", "#e8d1cf"], ["purple", "Purple", "#b9b8d1"], ["starlight", "Starlight", "#e3dcd1"]])),
+  ipad11: IPAD_10("iPad 11th Gen"),
+  ipad10: IPAD_10("iPad 10th Gen"),
+  ipad9: first(set("iPad 9th Gen", "ipad-9", [["space-gray", "Space Gray", "#68696e"], ["silver", "Silver", "#e2e3e4"]])),
   mbp16_m5pmax_2026: MBP("MacBook Pro 16\" M5 (2026)"),
   mbp14_m5pmax_2026: MBP("MacBook Pro 14\" M5 (2026)"),
   mbp14_m5_2025: MBP("MacBook Pro 14\" M5 (2025)"),

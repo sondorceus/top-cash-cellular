@@ -67,10 +67,10 @@ for (const [id, m] of Object.entries(COLOR_IMAGES)) {
   ok(sizes.size === 1, `${id}: pictures of different sizes, ${[...sizes]}`);
 }
 // A model we didn't draw asks nothing new (its sealed colors, where they pay, aside).
-ok(colorChoices({ modelId: "ip18p", storage: "256", condition: "good", carrier: "unlocked" }).length === 0 && colorChoices({ modelId: "gs24u", storage: "256", condition: "sealed", carrier: "att" }).length === 0, "a model that isn't drawn must not ask its color");
+ok(colorChoices({ modelId: "ip18p", storage: "256", condition: "good", carrier: "unlocked" }).length === 0 && colorChoices({ modelId: "gs25fe", storage: "256", condition: "sealed", carrier: "att" }).length === 0, "a model that isn't drawn must not ask its color");
 ok(colorImage("ip17pm", "green") === null && colorImage("ip18p", "black") === null && colorImage("ip18pm", null) === null && colorImage(undefined, "black") === null, "a missing picture must give null");
 ok(colorImageByLabel("iPhone 18 Pro Max", "256 GB") === null && colorImageByLabel("iPhone 18 Pro", "256 GB (Silver)") === null && colorImageByLabel("iPhone 15 Pro", "256 GB (Ultramarine)") === null && colorImageByLabel() === null, "a missing picture must give null by name");
-ok(asksColorFirst("ipadpro13m5") && asksColorFirst("mba13m2") && !asksColorFirst("ip17pm") && !asksColorFirst("ipadair11m3") && !asksColorFirst(null), "only the drawn iPads and MacBooks ask their color first");
+ok(asksColorFirst("ipadpro13m5") && asksColorFirst("mba13m2") && !asksColorFirst("ip17pm") && !asksColorFirst("ipadair11m4") && !asksColorFirst(null), "only the drawn iPads and MacBooks ask their color first");
 
 // 5. The server's own price check allows the same with the color as without it.
 async function serverChecks() {

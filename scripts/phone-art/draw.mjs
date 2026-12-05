@@ -200,10 +200,21 @@ function drawG(s, name) {
   } else if (K.type === "bar") {
     camD = capsule(K.x, K.y, K.w, K.h);
     cam = `<path d="${capsule(K.x - 1.5, K.y - 1.5, K.w + 3, K.h + 3)}" fill="${darker(c.glass, Lg > 0.5 ? 0.18 : 0.35)}"/><path d="${camD}" fill="url(#barG)"/>` + K.lenses.map((p, i) => lens(at(...p), K.lensR, c, i, "dark")).join("");
+  } else if (K.type === "island") {
+    // A raised pill round the lenses in the body's own color (S25 Edge, S26, Z Fold 7 and 8).
+    camD = capsule(K.x, K.y, K.w, K.h);
+    cam = raised(camD, capsule(K.x + 2, K.y + 7, K.w, K.h), capsule(K.x - 1.6, K.y - 1.6, K.w + 3.2, K.h + 3.2)) + K.lenses.map((p, i) => lens(at(...p), K.lensR, c, i)).join("");
+  } else if (K.type === "contour") {
+    // S21 and S22: the frame's metal runs over the top corner into a housing round the lenses.
+    const X0 = B.x - 80, Y0 = B.y - 80, hw = K.x + K.w - X0, hh = K.y + K.h - Y0; camD = soft(X0, Y0, hw, hh, K.r);
+    cam = `<g clip-path="url(#cBack)"><path d="${soft(X0 + 2, Y0 + 7, hw, hh, K.r)}" fill="#000" opacity="${(c.dim * 0.7).toFixed(3)}" filter="url(#b5)"/><path d="${camD}" fill="url(#housing)"/>` +
+      `<path d="${camD}" fill="none" stroke="${c.rim}" stroke-width="3" opacity=".45" filter="url(#b2)"/><path d="${camD}" fill="none" stroke="${darker(c.body, 0.4)}" stroke-width="1.1" opacity=".6"/></g>` + K.lenses.map(([x, y, R], i) => lens([x, y], R, c, i)).join("");
   }
-  cam += (K.flash ? flash(K.flash, K.flashR) : "") + (K.lidar ? sensor(K.lidar, K.lidarR) : "") + (K.mic ? mic(K.mic) : "");
+  cam += (K.extra ? K.extra.map(([x, y, R], i) => lens([x, y], R, c, i + 1)).join("") : "") + (K.flash ? flash(K.flash, K.flashR) : "") + (K.lidar ? sensor(K.lidar, K.lidarR) : "") + (K.mic ? mic(K.mic) : "");
   const L0 = s.logo, cx = F.x + F.w / 2;
-  const logo = L0.kind === "apple" ? `<g transform="translate(${L0.cx} ${L0.cy}) scale(${L0.h / 24}) translate(-12 -12)"><path d="${APPLE}" fill="url(#logoG)"/></g>`
+  // A Fold's hinge, seen from the back: a strip of the frame's metal down the right side.
+  const hinge = s.hinge ? `<g clip-path="url(#cBack)"><rect x="${B.x + B.w - 13}" y="${B.y}" width="13" height="${B.h}" fill="url(#hingeG)"/><rect x="${B.x + B.w - 14.2}" y="${B.y}" width="1.2" height="${B.h}" fill="#000" opacity=".35"/></g>` : "";
+  const logo = !L0 ? "" : L0.kind === "apple" ? `<g transform="translate(${L0.cx} ${L0.cy}) scale(${L0.h / 24}) translate(-12 -12)"><path d="${APPLE}" fill="url(#logoG)"/></g>`
     : L0.kind === "samsung" ? `<g transform="translate(${L0.cx - L0.w / 2} ${(L0.cy - (SAMSUNG_VB[3] * L0.w) / SAMSUNG_VB[2] / 2).toFixed(2)}) scale(${(L0.w / SAMSUNG_VB[2]).toFixed(4)}) translate(${-SAMSUNG_VB[0]} ${-SAMSUNG_VB[1]})"><path d="${SAMSUNG_D}" fill="url(#logoG)"/></g>`
     : `<g transform="translate(${L0.cx - L0.h / 2} ${L0.cy - L0.h / 2}) scale(${(L0.h / 18).toFixed(4)})">${GOOGLE.map((d) => `<path d="${d}" fill="url(#logoG)"/>`).join("")}</g>`;
   const nw = s.notchW ?? 150, nx = cx - nw / 2, nh = 31;
@@ -212,7 +223,7 @@ function drawG(s, name) {
     : `<circle cx="${cx}" cy="${sy + 21}" r="8.5" fill="#000"/><circle cx="${cx - 1}" cy="${sy + 20}" r="2.6" fill="#232a4d"/>`;
   // Buttons: an iPhone has power on the right (left, seen from the back) and its volume on
   // the other side; Galaxy and Pixel keep power and volume together on the right.
-  const side = s.android ? [[170, 92], [292, 50]] : [[222, 74]], other = s.android ? [] : [[154, 28], [204, 46], [264, 46]];
+  const side = s.buttons ?? (s.android ? [[170, 92], [292, 50]] : [[222, 74]]), other = s.android ? [] : [[154, 28], [204, 46], [264, 46]];
   if (s.cameraControl) side.push([428, 44]);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W * SCALE}" height="${H * SCALE}">
 <defs>
@@ -224,7 +235,7 @@ function drawG(s, name) {
   ${lin("barG", 0, 0, 1, 1, [[0, "#2a2b30"], [0.5, "#141417"], [1, "#0b0b0d"]])}
   ${lin("sheen", 0, 0, 1, 1, [[0, "#fff", 0], [0.3, "#fff", 0], [0.42, "#fff", (Lg > 0.5 ? 0.3 : 0.08) * (s.gloss ?? 1)], [0.55, "#fff", (Lg > 0.5 ? 0.1 : 0.03) * (s.gloss ?? 1)], [0.56, "#fff", 0], [1, "#fff", 0]])}
   ${lin("logoG", 0, 0, 1, 1, [[0, lighter(c.logo, 0.16)], [1, darker(c.logo, 0.08)]])}
-  ${lin("btn", 0, 0, 1, 0, [[0, lighter(c.body, 0.3)], [0.5, c.body], [1, darker(c.body, 0.4)]])}
+  ${lin("btn", 0, 0, 1, 0, [[0, lighter(c.body, 0.3)], [0.5, c.body], [1, darker(c.body, 0.4)]])}${K.type === "contour" ? lin("housing", 0, 0, 1, 1, [[0, lighter(c.body, Lb > 0.5 ? 0.45 : 0.22)], [0.55, c.body], [1, darker(c.body, 0.2)]]) : ""}${s.hinge ? lin("hingeG", 0, 0, 1, 0, [[0, darker(c.body, 0.3)], [0.4, lighter(c.body, Lb > 0.5 ? 0.4 : 0.2)], [0.75, c.body], [1, darker(c.body, 0.45)]]) : ""}
   ${lin("wallG", 0.2, 0, 0.8, 1, [[0, w2], [0.45, w1], [1, w0]])}
   ${lin("wA", 0, 0, 1, 1, [[0, w2], [0.5, w1], [1, w0]])}${lin("wB", 0, 0, 1, 0.9, [[0, w1], [0.55, mix(w1, w2, 0.6)], [1, w0]])}${lin("wC", 0, 0, 0.9, 1, [[0, mix(w2, w3, 0.2)], [0.5, w1], [1, w0]])}
   ${lin("ringOut", 0, 0, 1, 1, [[0, c.rim], [0.45, c.body], [1, darker(c.body, 0.5)]])}
@@ -255,7 +266,7 @@ ${side.map(([y, h]) => btn(B.x - 3, y, h)).join("")}${other.map(([y, h]) => btn(
 <path d="${glass}" fill="url(#glassG)"/><g clip-path="url(#cGlass)"><rect x="${B.x}" y="${B.y}" width="${B.w}" height="${B.h}" fill="url(#sheen)"/></g>
 <g clip-path="url(#cBack)"><path d="${soft(B.x + 3, B.y + 3, B.w - 6, B.h - 6, B.r - 3)}" fill="none" stroke="url(#rimG)" stroke-width="4" opacity=".8" filter="url(#b2)"/></g>
 <path d="${glass}" fill="none" stroke="${darker(c.glass, 0.4)}" stroke-width="1.2" opacity=".5"/><path d="${soft(B.x + gi + 1, B.y + gi + 1.2, B.w - 2 * gi - 2, B.h - 2 * gi - 2, B.r - gi - 1)}" fill="none" stroke="${lighter(c.glass, 0.5)}" stroke-width=".8" opacity=".35"/>
-${logo}
+${logo}${hinge}
 <!-- cameras -->
 ${cam}
 </svg>`;
@@ -354,6 +365,154 @@ const GLASS = [
   }),
 ];
 
+// ── Galaxy S and Z Fold ──────────────────────────────────────────────────────
+// Each family's own camera: floating rings (S23 to S25, the Ultras, Fold 6), a raised
+// pill round the lenses (S26, S25 Edge, Fold 7 and 8) or the frame's metal grown into
+// a housing over the corner (S21, S22). Colors are Samsung's standard launch colors;
+// models that share a body and colors share the pictures (S25 and S25+, S23 and S23
+// Ultra's colors and so on, in app/data/color-images.ts).
+const galaxy = (o) => glassPhone({ bezel: 6, android: true, gloss: 0.7, cut: "punch", logo: { kind: "samsung", cx: 192, cy: 656, w: 112 }, ...o });
+// A closed Fold: the back half's glass, the hinge down its right side, the cover screen in front.
+const fold = (o) => ({ ...glassPhone({ bezel: 7, android: true, gloss: 0.6, cut: "punch", logo: null, hinge: true, ...o }), back: { ...o.back, r: o.r }, front: { ...o.front, r: o.r } });
+// Three lenses in a column with the flash beside the top one (S23, S24, S25, Fold 6).
+const triple = (R, x = 88, step = 80, y = 88) => ({ type: "column", lenses: [0, 1, 2].map((i) => [x, y + i * step, R]), flash: [x + R + 36, y - 4], flashR: 8 });
+// Ultra: three lenses down the left, the small tele lens, flash and laser AF beside them.
+const ULTRA_S24 = { type: "column", lenses: [[90, 90, 32], [90, 172, 32], [90, 254, 32], [160, 90, 21]], lidar: [160, 172], lidarR: 9, flash: [160, 131], flashR: 7 };
+const ULTRA_S22 = { type: "column", lenses: [[90, 90, 32], [90, 172, 32], [90, 254, 32], [160, 172, 21]], lidar: [160, 90], lidarR: 9, flash: [160, 131], flashR: 7 };
+const S26_COLORS = {
+  black: { body: "#2e3034", glass: "#33363b" }, white: { body: "#e3e5e8", glass: "#f1f3f5", rim: "#ffffff" },
+  "cobalt-violet": { body: "#5c5c78", glass: "#686883", rim: "#b9b9d6" }, "sky-blue": { body: "#a3bccb", glass: "#b2cbd9", rim: "#eef6fb" },
+};
+const S23_COLORS = {
+  "phantom-black": { body: "#2b2c2e", glass: "#303133" }, cream: { body: "#e2dacb", glass: "#efe8da", rim: "#fffdf6" },
+  green: { body: "#76846f", glass: "#879581", rim: "#c9d4c3" }, lavender: { body: "#cbbfdb", glass: "#dcd1e8", rim: "#f6f0fc" },
+};
+const S22_COLORS = {
+  "phantom-black": { body: "#2b2b2d", glass: "#2f2f31" }, "phantom-white": { body: "#d9dadc", glass: "#efefed", rim: "#ffffff" },
+  green: { body: "#2c443d", glass: "#324c44", rim: "#8fa69d" }, "pink-gold": { body: "#d8b4a2", glass: "#ead2c7", rim: "#fff1ea" },
+  burgundy: { body: "#6a3340", glass: "#5a2733", rim: "#c58d99" },
+};
+const pal = (all, names) => Object.fromEntries(names.map((n) => [n, all[n]]));
+const GALAXY = [
+  galaxy({ file: "galaxy-s26-ultra", r: 44, palette: S26_COLORS, cam: { type: "island", x: 44, y: 38, w: 92, h: 272, lensR: 33, lenses: [[0.5, 0.165], [0.5, 0.5], [0.5, 0.835]], extra: [[168, 83, 21]], flash: [168, 128], flashR: 7, lidar: [168, 173], lidarR: 9 } }),
+  galaxy({ file: "galaxy-s24-ultra", r: 28, palette: {
+    "titanium-black": { body: "#36373a", glass: "#2c2d30" }, "titanium-gray": { body: "#8f8c87", glass: "#a29f9a" },
+    "titanium-violet": { body: "#9b90ab", glass: "#b0a6bf", rim: "#e9e2f2" }, "titanium-yellow": { body: "#d9cfae", glass: "#ebe2c3", rim: "#fffaea" },
+  }, cam: ULTRA_S24 }),
+  galaxy({ file: "galaxy-s23-ultra", r: 22, palette: S23_COLORS, cam: ULTRA_S22 }),
+  galaxy({ file: "galaxy-s22-ultra", r: 22, palette: pal(S22_COLORS, ["phantom-black", "phantom-white", "burgundy", "green"]), cam: ULTRA_S22 }),
+  galaxy({ file: "galaxy-s21-ultra", r: 48, bezel: 7, logo: { kind: "samsung", cx: 192, cy: 640, w: 112 }, palette: {
+    "phantom-black": { body: "#2a2b2e", glass: "#232426" }, "phantom-silver": { body: "#c3c4c7", glass: "#d3d4d7", rim: "#ffffff" },
+    "phantom-titanium": { body: "#aea595", glass: "#bdb4a6", rim: "#f1ebe1" }, "phantom-navy": { body: "#3a4561", glass: "#343f58", rim: "#9aa6c2" },
+    "phantom-brown": { body: "#77634f", glass: "#6e5a4c", rim: "#c8b39d" },
+  }, cam: { type: "contour", x: 26, y: 22, w: 168, h: 278, r: 34, lenses: [[84, 88, 29], [84, 162, 29], [84, 236, 29], [158, 162, 20]], lidar: [158, 88], lidarR: 9, flash: [158, 124], flashR: 7 } }),
+  galaxy({ file: "galaxy-s26", r: 58, palette: S26_COLORS, cam: { type: "island", x: 46, y: 40, w: 84, h: 254, lensR: 31, lenses: [[0.5, 0.165], [0.5, 0.5], [0.5, 0.835]], flash: [158, 82], flashR: 8 } }),
+  galaxy({ file: "galaxy-s25", r: 56, palette: {
+    navy: { body: "#27304a", glass: "#2e3955", rim: "#8e9ab8" }, icyblue: { body: "#b3c5d6", glass: "#c4d5e3", rim: "#f1f7fc" },
+    "silver-shadow": { body: "#9c9da1", glass: "#acadb1" }, mint: { body: "#b9d3c6", glass: "#cbe2d5", rim: "#f2fbf6" },
+  }, cam: triple(31) }),
+  galaxy({ file: "galaxy-s24", r: 50, palette: {
+    "onyx-black": { body: "#2a2b2e", glass: "#2e2f32" }, "marble-gray": { body: "#b6b5b3", glass: "#cac9c6", rim: "#f4f4f2" },
+    "cobalt-violet": { body: "#5a4d84", glass: "#6a5c97", rim: "#b8acdf" }, "amber-yellow": { body: "#e3d08f", glass: "#efe0a8", rim: "#fff8df" },
+  }, cam: triple(30) }),
+  galaxy({ file: "galaxy-s23", r: 52, palette: S23_COLORS, cam: triple(29) }),
+  galaxy({ file: "galaxy-s22", r: 52, palette: pal(S22_COLORS, ["phantom-black", "phantom-white", "green", "pink-gold"]), cam: { type: "contour", x: 26, y: 22, w: 102, h: 264, r: 26, lenses: [[80, 86, 27], [80, 156, 27], [80, 226, 27]], flash: [150, 82], flashR: 8 } }),
+  galaxy({ file: "galaxy-s21", r: 56, logo: { kind: "samsung", cx: 192, cy: 640, w: 112 }, palette: {
+    "phantom-gray": { body: "#4a4b4f", glass: "#3e3f42" }, "phantom-white": { body: "#d2d3d5", glass: "#f0f0ee", rim: "#ffffff" },
+    "phantom-violet": { body: "#d4ad87", glass: "#a597cf", rim: "#fbe9d6" }, "phantom-pink": { body: "#dcb39f", glass: "#efcfcb", rim: "#fff0e8" },
+  }, cam: { type: "contour", x: 26, y: 22, w: 112, h: 278, r: 30, lenses: [[84, 88, 28], [84, 162, 28], [84, 236, 28]], flash: [154, 84], flashR: 8 } }),
+  galaxy({ file: "galaxy-s25-edge", r: 52, palette: {
+    "titanium-silver": { body: "#cdced0", glass: "#e0e1e2", rim: "#ffffff" }, "titanium-jetblack": { body: "#36373b", glass: "#28292c" },
+    "titanium-icyblue": { body: "#b0c1d2", glass: "#c3d3e2", rim: "#f1f7fc" },
+  }, cam: { type: "island", x: 46, y: 40, w: 90, h: 196, lensR: 33, lenses: [[0.5, 0.235], [0.5, 0.6]], flash: [91, 211], flashR: 6.5 } }),
+  fold({ file: "galaxy-z-fold6", r: 30, back: { x: 30, y: 22, w: 310, h: 698 }, front: { x: 262, y: 25, w: 310, h: 693 }, palette: {
+    "silver-shadow": { body: "#b8b9bc", glass: "#c6c7c9" }, pink: { body: "#e3c2c3", glass: "#f0d3d4", rim: "#fff3f3" }, navy: { body: "#2f3953", glass: "#2c3650", rim: "#8d99b8" },
+  }, cam: triple(29, 84, 76, 86) }),
+  fold({ file: "galaxy-z-fold7", r: 36, back: { x: 26, y: 22, w: 321, h: 698 }, front: { x: 258, y: 25, w: 321, h: 693 }, palette: {
+    "blue-shadow": { body: "#44526b", glass: "#3f4c63", rim: "#a3b0c8" }, "silver-shadow": { body: "#b5b7ba", glass: "#c3c5c8" }, jetblack: { body: "#2e2f33", glass: "#25262a" },
+  }, cam: { type: "island", x: 44, y: 38, w: 82, h: 248, lensR: 30, lenses: [[0.5, 0.165], [0.5, 0.5], [0.5, 0.835]], flash: [154, 80], flashR: 7.5 } }),
+  // Z Fold 8 (2026): the wider, passport-shaped one; two lenses and the flash in the pill.
+  fold({ file: "galaxy-z-fold8", r: 40, back: { x: 22, y: 72, w: 393, h: 600 }, front: { x: 200, y: 75, w: 393, h: 595 }, buttons: [[180, 80], [282, 46]], palette: {
+    graphite: { body: "#4d5057", glass: "#44474e", rim: "#a9acb4" }, cream: { body: "#e2dfd6", glass: "#eeece5", rim: "#ffffff" }, lavender: { body: "#aea8be", glass: "#bcb6ca", rim: "#ece8f5" },
+  }, cam: { type: "island", x: 44, y: 94, w: 84, h: 208, lensR: 32, lenses: [[0.5, 0.215], [0.5, 0.53]], flash: [86, 279], flashR: 7 } }),
+];
+
+// ── Galaxy Z Flip, closed ────────────────────────────────────────────────────
+// Folded, the two outsides: the cover side (black glass with the cover screen, the two
+// lenses at its top left, the hinge at the bottom) over the plain side (the other half's
+// glass in the color, the hinge at the top; Samsung's name is on the hinge, not here).
+// The cover screen fills the cover round the lenses (Flip 7 on) or sits under them in
+// its folder shape (Flip 6).
+function drawFlip(s, name) {
+  const c = fill(s.palette[name]), Lb = lum(c.body), Lg = lum(c.glass); c.dim = Lg > 0.5 ? 0.38 : 0.62;
+  const { w, h, r } = s, hh = 13, gi = 4.5, C = { x: 22, y: 158, w, h }, P = { x: 593 - w, y: 161, w, h };
+  const out = (B) => soft(B.x, B.y, B.w, B.h, r), inset = (B, d) => soft(B.x + d, B.y + d, B.w - 2 * d, B.h - 2 * d, r - d);
+  const edge = darker(c.body, 0.55), lo = darker(c.body, 0.24), hi = lighter(c.body, Lb > 0.5 ? 0.5 : 0.22);
+  const btn = (x, y, h2) => `<rect x="${x}" y="${y}" width="5" height="${h2}" rx="2" fill="url(#btn)"/>`;
+  const frame = (B) => `<path d="${out(B)}" fill="${edge}"/><path d="${inset(B, 0.7)}" fill="url(#metal)"/>`;
+  const rimLight = (B, id) => `<g clip-path="url(#${id})"><path d="${inset(B, 3)}" fill="none" stroke="url(#rimG)" stroke-width="4" opacity=".8" filter="url(#b2)"/></g>`;
+  // The hinge: a roll of the frame's metal across one short end.
+  const hinge = (B, id, top) => `<g clip-path="url(#${id})"><rect x="${B.x}" y="${top ? B.y : B.y + B.h - hh}" width="${B.w}" height="${hh}" fill="url(#hingeG)"/><rect x="${B.x}" y="${top ? B.y + hh : B.y + B.h - hh - 1.2}" width="${B.w}" height="1.2" fill="#000" opacity=".45"/></g>`;
+  const K = s.cam, L = K.lenses.map(([x, y]) => [C.x + x, C.y + y]), Fl = [C.x + K.flash[0], C.y + K.flash[1]];
+  const top = C.y + gi, left = C.x + gi, right = C.x + w - gi, bottom = C.y + h - hh - 2;
+  let screen, holes = "";
+  if (s.folder) {
+    // Flip 6: below the lenses, and up to the top on their right (the folder's tab).
+    const [l, t, tx, tt, rr, b] = [left + 14, C.y + s.folder.top, C.x + s.folder.tab, top + 14, right - 14, bottom - 18];
+    screen = roundPoly([[l, t], [tx, t], [tx, tt], [rr, tt], [rr, b], [l, b]], [16, 12, 16, 16, 16, 16]);
+  } else {
+    // Flip 7 and 8: edge to edge, cut round the lenses and the flash.
+    screen = soft(left + 5, top + 5, w - 2 * gi - 10, h - 2 * gi - hh - 8, r - gi - 5); holes = capsule(L[0][0] - K.R - 7, L[0][1] - K.R - 7, L[1][0] - L[0][0] + 2 * K.R + 14, 2 * K.R + 14) + disc(Fl[0], Fl[1], K.flashR + 6);
+  }
+  const sx = left + 4, sy = top + 4, sw = w - 2 * gi - 8, sh = h - 2 * gi - hh - 8;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W * SCALE}" height="${H * SCALE}">
+<defs>
+  ${lin("metal", 0, 0, 1, 1, [[0, hi], [0.3, lighter(c.body, 0.06)], [0.62, c.body], [1, lo]])}
+  ${lin("rimG", 0, 0, 1, 1, [[0, c.rim], [0.22, lighter(c.body, 0.35)], [0.5, lighter(c.body, 0.12)], [0.8, lighter(c.body, 0.2)], [1, c.rim, 0.85]])}
+  ${lin("glassG", 0, 0, 0.75, 1, [[0, lighter(c.glass, Lg > 0.5 ? 0.24 : 0.1)], [0.45, c.glass], [1, darker(c.glass, Lg > 0.5 ? 0.13 : 0.24)]])}
+  ${lin("coverG", 0, 0, 0.75, 1, [[0, "#2c2c31"], [0.45, "#141417"], [1, "#08080a"]])}
+  ${lin("sheen", 0, 0, 1, 1, [[0, "#fff", 0], [0.3, "#fff", 0], [0.42, "#fff", (Lg > 0.5 ? 0.3 : 0.08) * 0.6], [0.55, "#fff", (Lg > 0.5 ? 0.1 : 0.03) * 0.6], [0.56, "#fff", 0], [1, "#fff", 0]])}
+  ${lin("coverSheen", 0, 0, 1, 1, [[0, "#fff", 0], [0.3, "#fff", 0], [0.42, "#fff", 0.07], [0.55, "#fff", 0.02], [0.56, "#fff", 0], [1, "#fff", 0]])}
+  ${lin("btn", 0, 0, 1, 0, [[0, lighter(c.body, 0.3)], [0.5, c.body], [1, darker(c.body, 0.4)]])}
+  ${lin("hingeG", 0, 0, 0, 1, [[0, lighter(c.body, Lb > 0.5 ? 0.4 : 0.2)], [0.45, c.body], [1, darker(c.body, 0.4)]])}
+  ${wallDefs(c.wall)}${lensDefs(c)}
+  <clipPath id="cP"><path d="${out(P)}"/></clipPath><clipPath id="cC"><path d="${out(C)}"/></clipPath><clipPath id="cPg"><path d="${inset(P, gi)}"/></clipPath><clipPath id="cCg"><path d="${inset(C, gi)}"/></clipPath>
+  <clipPath id="cScreen"><path d="${screen}${holes}" clip-rule="evenodd"/></clipPath>
+</defs>
+<!-- the plain side: glass in the color, hinge at the top -->
+${frame(P)}
+<path d="${inset(P, gi)}" fill="url(#glassG)"/><g clip-path="url(#cPg)"><rect x="${P.x}" y="${P.y}" width="${w}" height="${h}" fill="url(#sheen)"/></g>
+${rimLight(P, "cP")}<path d="${inset(P, gi)}" fill="none" stroke="${darker(c.glass, 0.4)}" stroke-width="1.2" opacity=".5"/>
+${hinge(P, "cP", true)}
+<!-- the shade the cover side throws on it -->
+<g clip-path="url(#cP)"><path d="${soft(C.x + 10, C.y + 6, w, h, r)}" fill="#000" opacity="${c.dim}" filter="url(#b9)"/></g>
+<!-- the cover side: buttons, frame, black glass, cover screen, hinge at the bottom -->
+${btn(C.x - 3, C.y + 96, 58)}${btn(C.x - 3, C.y + 172, 40)}
+${frame(C)}
+<path d="${inset(C, gi)}" fill="url(#coverG)"/>
+<g clip-path="url(#cScreen)">${waves(sx, sy, sw, sh, c.wall, [[0.2, 34], [0.44, 40], [0.68, 36], [0.9, 34]])}</g>
+<g clip-path="url(#cCg)"><rect x="${C.x}" y="${C.y}" width="${w}" height="${h}" fill="url(#coverSheen)"/></g>
+${rimLight(C, "cC")}
+${hinge(C, "cC", false)}
+<!-- cameras -->
+${L.map((p, i) => lens(p, K.R, c, i)).join("")}
+<circle cx="${Fl[0]}" cy="${Fl[1]}" r="${K.flashR + 1.2}" fill="#2a2a2e"/><circle cx="${Fl[0]}" cy="${Fl[1]}" r="${K.flashR}" fill="url(#flash)"/><circle cx="${Fl[0]}" cy="${Fl[1]}" r="${f2(K.flashR * 0.58)}" fill="none" stroke="#fff" stroke-width="1" opacity=".7"/>
+</svg>`;
+}
+const FLIP_CAM = { lenses: [[58, 58], [122, 58]], R: 27, flash: [167, 45], flashR: 6.5 };
+const FLIPS = [
+  { kind: "flip", file: "galaxy-z-flip6", w: 356, h: 420, r: 44, folder: { top: 112, tab: 186 }, cam: { lenses: [[56, 56], [118, 56]], R: 26, flash: [160, 52], flashR: 7 }, palette: {
+    "silver-shadow": { body: "#b8b9bc", glass: "#c6c7c9" }, yellow: { body: "#e8da90", glass: "#f3e7a7", rim: "#fffbe2" },
+    blue: { body: "#a5b9de", glass: "#b4c6e6", rim: "#eef3ff" }, mint: { body: "#bfdccb", glass: "#d0e8db", rim: "#f3fcf7" },
+  } },
+  { kind: "flip", file: "galaxy-z-flip7", w: 372, h: 420, r: 46, cam: FLIP_CAM, palette: {
+    "blue-shadow": { body: "#44526b", glass: "#3f4c63", rim: "#a3b0c8" }, jetblack: { body: "#2e2f33", glass: "#25262a" }, coralred: { body: "#d85a52", glass: "#e3655c", rim: "#ffc9c3" },
+  } },
+  { kind: "flip", file: "galaxy-z-flip8", w: 372, h: 420, r: 48, cam: FLIP_CAM, palette: {
+    graphite: { body: "#4d5057", glass: "#44474e", rim: "#a9acb4" }, cream: { body: "#e2dfd6", glass: "#eeece5", rim: "#ffffff" }, pink: { body: "#e3b2d4", glass: "#efc2e1", rim: "#fff0fa" },
+  } },
+].map((d) => ({ ...d, colors: Object.keys(d.palette) }));
+
 // iPhone 17 Pro and Pro Max: the 18 Pro Max's plateau, in their own three colors.
 const P17PRO = {
   blue: { body: "#30384f", glass: "#363f57", rim: "#a4b0d0", logo: "#4a5472" },
@@ -408,7 +567,8 @@ function drawTab(s, name) {
   const w = s.w, r = s.r, x0 = f2((TAB.W - 1.6 * w) / 2);
   const B = { x: x0, y: 22, w, h: 698 }, F = { x: f2(x0 + 0.6 * w), y: 25, w, h: 692 };
   const back = soft(B.x, B.y, B.w, B.h, r), front = soft(F.x, F.y, F.w, F.h, r);
-  const bz = s.bezel, sx = f2(F.x + bz), sy = F.y + bz, sw = f2(F.w - 2 * bz), sh = F.h - 2 * bz, screen = soft(sx, sy, sw, sh, r - bz);
+  // bezelTop: the 9th gen's deep top and bottom edges, round its home button.
+  const bz = s.bezel, bt = s.bezelTop ?? bz, sx = f2(F.x + bz), sy = F.y + bt, sw = f2(F.w - 2 * bz), sh = F.h - 2 * bt, screen = soft(sx, sy, sw, sh, s.home ? 3 : r - bz);
   const edge = darker(c.body, 0.55), lo = darker(c.body, 0.22), hi = lighter(c.body, Lb > 0.5 ? 0.5 : 0.2);
   // The camera: a square bump in the top corner, its parts placed as parts of its size.
   const z = f2(0.165 * w), K = { x: f2(B.x + 0.055 * w), y: f2(B.y + 0.055 * w) }, kr = f2(0.27 * z), P = ([u, v]) => [f2(K.x + u * z), f2(K.y + v * z)];
@@ -416,12 +576,34 @@ function drawTab(s, name) {
   const flash = ([x, y], q) => `<circle cx="${x}" cy="${y}" r="${f2(q + 1.2)}" fill="${darker(c.body, 0.45)}"/><circle cx="${x}" cy="${y}" r="${q}" fill="url(#flash)"/><circle cx="${x}" cy="${y}" r="${f2(q * 0.58)}" fill="none" stroke="#fff" stroke-width="1" opacity=".7"/>`;
   const sensor = ([x, y], q) => `<circle cx="${x}" cy="${y}" r="${f2(q + 1.2)}" fill="${darker(c.body, 0.45)}"/><circle cx="${x}" cy="${y}" r="${q}" fill="#111114"/><circle cx="${f2(x - q * 0.2)}" cy="${f2(y - q * 0.28)}" r="${f2(q * 0.5)}" fill="#33333c" opacity=".5" filter="url(#b3)"/>`;
   const mic = ([x, y]) => `<circle cx="${x}" cy="${y}" r="1.6" fill="#0b0b0d" opacity=".85"/>`;
+  // One lens in its own raised ring, no bump (Air, mini, iPad): placed as parts of the width.
+  const ring = ([x, y], q) => `<circle cx="${f2(x + 2)}" cy="${f2(y + 5)}" r="${q}" fill="#000" opacity="${f2(c.dim * 0.7)}" filter="url(#b5)"/><circle cx="${x}" cy="${y}" r="${f2(q + 1.4)}" fill="url(#bumpRim)"/><circle cx="${x}" cy="${y}" r="${q}" fill="url(#bumpG)"/>`;
+  const at = (u, v) => [f2(B.x + u * w), f2(B.y + v * w)];
   const cam = s.cam === "m4"
     ? scaledLens(P([0.3, 0.3]), 0.2 * z, c, 0) + sensor(P([0.3, 0.72]), f2(0.14 * z)) + flash(P([0.72, 0.5]), f2(0.085 * z)) + mic(P([0.72, 0.2])) + mic(P([0.72, 0.8]))
-    : scaledLens(P([0.29, 0.29]), 0.19 * z, c, 0) + scaledLens(P([0.29, 0.71]), 0.19 * z, c, 1) + flash(P([0.71, 0.29]), f2(0.085 * z)) + sensor(P([0.71, 0.71]), f2(0.12 * z)) + mic(P([0.5, 0.5]));
+    : s.cam === "dual" ? scaledLens(P([0.29, 0.29]), 0.19 * z, c, 0) + scaledLens(P([0.29, 0.71]), 0.19 * z, c, 1) + flash(P([0.71, 0.29]), f2(0.085 * z)) + sensor(P([0.71, 0.71]), f2(0.12 * z)) + mic(P([0.5, 0.5]))
+    // Air (M2 on): one lens in a raised ring. iPad 10th and 11th gen: the same, a wider ring.
+    : s.cam === "single" ? ring(at(0.088, 0.088), f2(0.046 * w)) + scaledLens(at(0.088, 0.088), 0.033 * w, c, 0)
+    : s.cam === "wide" ? ring(at(0.094, 0.094), f2(0.054 * w)) + scaledLens(at(0.094, 0.094), 0.036 * w, c, 0)
+    // mini 6 and 7: the lens, a microphone and the flash, one under the other.
+    : s.cam === "mini" ? ring(at(0.1, 0.1), f2(0.05 * w)) + scaledLens(at(0.1, 0.1), 0.036 * w, c, 0) + mic(at(0.1, 0.177)) + flash(at(0.1, 0.235), f2(0.019 * w))
+    // 9th gen: a small lens nearly flush with the back, its microphone beside it.
+    : ring(at(0.075, 0.075), f2(0.027 * w)) + scaledLens(at(0.075, 0.075), 0.022 * w, c, 0) + mic(at(0.13, 0.075));
+  // Only the Pros have the square bump.
+  const bumpBlock = s.cam === "m4" || s.cam === "dual" ? `<g clip-path="url(#cBack)"><path d="${soft(K.x + 2, K.y + 6, z, z, kr)}" fill="#000" opacity="${f2(c.dim * 0.7)}" filter="url(#b5)"/></g>
+<path d="${soft(K.x - 1.6, K.y - 1.6, z + 3.2, z + 3.2, kr + 1.6)}" fill="url(#bumpRim)"/><path d="${bump}" fill="url(#bumpG)"/>
+<g clip-path="url(#cCam)"><path d="${bump}" fill="none" stroke="${c.rim}" stroke-width="3" opacity="${s.darkBump ? 0.15 : 0.4}" filter="url(#b2)"/></g>
+` : "";
+  // The 9th gen's home button, in the face's own color.
+  const home = s.home ? `<circle cx="${f2(F.x + F.w / 2)}" cy="${f2(F.y + F.h - bt / 2)}" r="16" fill="${c.face ?? "#020203"}" stroke="${lum(c.face ?? "#020203") > 0.5 ? "#c9c9cc" : "#3a3a3f"}" stroke-width="1.6"/>` : "";
   const bumpTop = s.darkBump ? "#2c2c31" : lighter(c.body, Lb > 0.5 ? 0.38 : 0.14), bumpMid = s.darkBump ? "#17171a" : c.body, bumpLow = s.darkBump ? "#0c0c0e" : darker(c.body, 0.18);
   const btn = (x, y, w2, h) => `<rect x="${f2(x)}" y="${f2(y)}" width="${w2}" height="${h}" rx="2" fill="url(#btn)"/>`;
-  const fc = s.frontCam === "side" ? [f2(F.x + F.w - bz / 2), f2(F.y + F.h / 2)] : [f2(F.x + F.w / 2), f2(F.y + bz / 2)];
+  const fc = s.frontCam === "side" ? [f2(F.x + F.w - bz / 2), f2(F.y + F.h / 2)] : [f2(F.x + F.w / 2), f2(F.y + bt / 2)];
+  // The mini's volume buttons sit on the top edge next to the top button.
+  const faceBtns = s.topVolume ? btn(F.x + F.w - 92, F.y - 3, 44, 5) + btn(F.x + F.w - 162, F.y - 3, 30, 5) + btn(F.x + F.w - 198, F.y - 3, 30, 5)
+    : `${btn(F.x + F.w - 2, F.y + 70, 5, 40)}${btn(F.x + F.w - 2, F.y + 122, 5, 40)}${btn(F.x + F.w - 100, F.y - 3, 52, 5)}`;
+  const backBtns = s.topVolume ? btn(B.x + 48, B.y - 3, 44, 5) + btn(B.x + 132, B.y - 3, 30, 5) + btn(B.x + 168, B.y - 3, 30, 5)
+    : `${btn(B.x - 3, B.y + 70, 5, 40)}${btn(B.x - 3, B.y + 122, 5, 40)}${btn(B.x + 48, B.y - 3, 52, 5)}`;
   const lh = f2(0.15 * w);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${TAB.W} ${TAB.H}" width="${Math.round(TAB.W * TAB.scale)}" height="${Math.round(TAB.H * TAB.scale)}">
 <defs>
@@ -436,14 +618,14 @@ function drawTab(s, name) {
   <clipPath id="cBack"><path d="${back}"/></clipPath><clipPath id="cFront"><path d="${front}"/></clipPath><clipPath id="cScreen"><path d="${screen}"/></clipPath><clipPath id="cCam"><path d="${bump}"/></clipPath>
 </defs>
 <!-- face: buttons, frame, screen -->
-${btn(F.x + F.w - 2, F.y + 70, 5, 40)}${btn(F.x + F.w - 2, F.y + 122, 5, 40)}${btn(F.x + F.w - 100, F.y - 3, 52, 5)}
-<path d="${front}" fill="url(#rimG)"/><path d="${soft(F.x + 2.6, F.y + 2.6, F.w - 5.2, F.h - 5.2, r - 2.6)}" fill="${darker(c.body, 0.45)}"/><path d="${soft(F.x + 3.6, F.y + 3.6, F.w - 7.2, F.h - 7.2, r - 3.6)}" fill="#020203"/>
+${faceBtns}
+<path d="${front}" fill="url(#rimG)"/><path d="${soft(F.x + 2.6, F.y + 2.6, F.w - 5.2, F.h - 5.2, r - 2.6)}" fill="${darker(c.body, 0.45)}"/><path d="${soft(F.x + 3.6, F.y + 3.6, F.w - 7.2, F.h - 7.2, r - 3.6)}" fill="${c.face ?? "#020203"}"/>
 <g clip-path="url(#cScreen)">${waves(sx, sy, sw, sh, c.wall, [[0.24, 46], [0.43, 52], [0.63, 48], [0.83, 44]])}</g>
-<circle cx="${fc[0]}" cy="${fc[1]}" r="3.4" fill="#0d0f1c"/><circle cx="${f2(fc[0] - 0.8)}" cy="${f2(fc[1] - 0.8)}" r="1.3" fill="#2c3566"/>
+<circle cx="${fc[0]}" cy="${fc[1]}" r="3.4" fill="#0d0f1c"/><circle cx="${f2(fc[0] - 0.8)}" cy="${f2(fc[1] - 0.8)}" r="1.3" fill="#2c3566"/>${home}
 <!-- the shade the back throws on the face -->
 <g clip-path="url(#cFront)"><path d="${soft(B.x + 12, B.y + 6, B.w, B.h, r)}" fill="#000" opacity="${c.dim}" filter="url(#b9)"/></g>
 <!-- back: buttons, aluminium, logo -->
-${btn(B.x - 3, B.y + 70, 5, 40)}${btn(B.x - 3, B.y + 122, 5, 40)}${btn(B.x + 48, B.y - 3, 52, 5)}
+${backBtns}
 <path d="${back}" fill="${edge}"/><path d="${soft(B.x + 0.7, B.y + 0.7, B.w - 1.4, B.h - 1.4, r - 0.7)}" fill="url(#metal)"/>
 <g clip-path="url(#cBack)">
   <rect x="${B.x}" y="${B.y}" width="${B.w}" height="${B.h}" fill="url(#sheen)"/>
@@ -451,12 +633,9 @@ ${btn(B.x - 3, B.y + 70, 5, 40)}${btn(B.x - 3, B.y + 122, 5, 40)}${btn(B.x + 48,
   <path d="${soft(B.x + 10, B.y + 10, B.w - 20, B.h - 20, r - 10)}" fill="none" stroke="${darker(c.body, 0.5)}" stroke-width="3" opacity=".2" filter="url(#b2)"/>
 </g>
 <g transform="translate(${f2(B.x + w / 2)} ${f2(B.y + 698 / 2)}) scale(${(lh / 24).toFixed(4)}) translate(-12 -12)"><path d="${APPLE}" fill="url(#logoG)"/></g>
-${[-11, 0, 11].map((d) => `<circle cx="${f2(B.x + w / 2 + d)}" cy="${B.y + 698 - 30}" r="2.6" fill="${darker(c.body, 0.3)}"/>`).join("")}
+${s.dots === false ? "" : [-11, 0, 11].map((d) => `<circle cx="${f2(B.x + w / 2 + d)}" cy="${B.y + 698 - 30}" r="2.6" fill="${darker(c.body, 0.3)}"/>`).join("")}
 <!-- camera -->
-<g clip-path="url(#cBack)"><path d="${soft(K.x + 2, K.y + 6, z, z, kr)}" fill="#000" opacity="${f2(c.dim * 0.7)}" filter="url(#b5)"/></g>
-<path d="${soft(K.x - 1.6, K.y - 1.6, z + 3.2, z + 3.2, kr + 1.6)}" fill="url(#bumpRim)"/><path d="${bump}" fill="url(#bumpG)"/>
-<g clip-path="url(#cCam)"><path d="${bump}" fill="none" stroke="${c.rim}" stroke-width="3" opacity="${s.darkBump ? 0.15 : 0.4}" filter="url(#b2)"/></g>
-${cam}
+${bumpBlock}${cam}
 </svg>`;
 }
 
@@ -575,6 +754,19 @@ const TAB_COLORS = {
   "space-gray": { body: "#6d6e72", glass: "#717276", rim: "#c2c3c7" },
 };
 const tabs = (names) => Object.fromEntries(names.map((n) => [n, TAB_COLORS[n]]));
+// iPad Air, mini and iPad: Apple's own swatches (apple.com/ipad/compare), a shade deeper
+// so the metal reads. The mini 6's Purple is its own, deeper one.
+const AIR_TAB = {
+  "space-gray": { body: "#6b696e", glass: "#6f6d72", rim: "#c3c2c6" }, blue: { body: "#c8d8dd", glass: "#cfdfe3", rim: "#f4fbfc" },
+  purple: { body: "#d8d2e0", glass: "#dfd9e7", rim: "#faf7fd" }, starlight: { body: "#ddd5c9", glass: "#e3dcd1", rim: "#fffaf1" },
+};
+const IPAD_TAB = {
+  blue: { body: "#6480a3", glass: "#6884a7", rim: "#c3d3e6" }, pink: { body: "#de6274", glass: "#e06779", rim: "#ffd0d7" },
+  yellow: { body: "#f0d95b", glass: "#f1dc64", rim: "#fff6c9" }, silver: { body: "#dddee0", glass: "#e3e4e5", rim: "#ffffff" },
+};
+// The 9th gen's face is black on Space Gray and white on Silver.
+const IPAD9_TAB = { "space-gray": { body: "#68696e", glass: "#6c6d72", rim: "#c2c3c7" }, silver: { body: "#dcdde0", glass: "#e2e3e4", rim: "#ffffff", face: "#f4f4f2" } };
+const MINI6_TAB = { "space-gray": AIR_TAB["space-gray"], pink: { body: "#e5cbc8", glass: "#e8d1cf", rim: "#fff4f2" }, purple: { body: "#b3b2cc", glass: "#b9b8d1", rim: "#ebeaf8" }, starlight: AIR_TAB.starlight };
 const DEVICES = [
   // iPad Pro M4 and M5 (2024, 2025): one lens and LiDAR in the bump, front camera on the long side.
   { kind: "tab", file: "ipad-pro-13", w: 534, r: 34, bezel: 16, cam: "m4", frontCam: "side", palette: tabs(["space-black", "silver"]) },
@@ -582,6 +774,16 @@ const DEVICES = [
   // iPad Pro 11" 4th gen and 12.9" 6th gen (2022): two lenses in a black glass bump.
   { kind: "tab", file: "ipad-pro-12-9", w: 534, r: 36, bezel: 19, cam: "dual", darkBump: true, frontCam: "top", palette: tabs(["space-gray", "silver"]) },
   { kind: "tab", file: "ipad-pro-11-4g", w: 503, r: 36, bezel: 19, cam: "dual", darkBump: true, frontCam: "top", palette: tabs(["space-gray", "silver"]) },
+  // iPad Air 11" and 13" (M2, M3): one lens, front camera on the long side.
+  { kind: "tab", file: "ipad-air-13", w: 535, r: 36, bezel: 19, cam: "single", frontCam: "side", dots: false, palette: AIR_TAB },
+  { kind: "tab", file: "ipad-air-11", w: 503, r: 36, bezel: 19, cam: "single", frontCam: "side", dots: false, palette: AIR_TAB },
+  // iPad 10th and 11th gen: flat edges, no home button, one lens; Smart Connector on the edge.
+  { kind: "tab", file: "ipad-10", w: 504, r: 36, bezel: 20, cam: "wide", frontCam: "side", dots: false, palette: IPAD_TAB },
+  // iPad mini 6th and 7th gen: lens, microphone and flash; volume on the top edge.
+  { kind: "tab", file: "ipad-mini-7", w: 482, r: 40, bezel: 22, cam: "mini", frontCam: "top", topVolume: true, dots: false, palette: AIR_TAB },
+  { kind: "tab", file: "ipad-mini-6", w: 482, r: 40, bezel: 22, cam: "mini", frontCam: "top", topVolume: true, dots: false, palette: MINI6_TAB },
+  // iPad 9th gen: the home button between deep top and bottom edges.
+  { kind: "tab", file: "ipad-9", w: 485, r: 44, bezel: 37, bezelTop: 75, home: true, cam: "flush", frontCam: "top", dots: false, palette: IPAD9_TAB },
   // MacBook Pro 14" and 16" (2021 on): notch, keys in a black well between the speakers.
   { kind: "mac", file: "macbook-pro", pro: true, notch: true, bezel: [12, 12, 15], lidR: 20, thick: 17, fnRow: "full", palette: pick("space-black", "space-gray", "silver") },
   // MacBook Pro 13" M1 (2020): wider edges round the screen and the Touch Bar.
@@ -594,10 +796,10 @@ const DEVICES = [
 
 //   node scripts/phone-art/draw.mjs [folder] [part of a file name]
 const only = process.argv[3];
-for (const s of [IP18PM, ...PLATEAU, ...GLASS, ...DEVICES])
+for (const s of [IP18PM, ...PLATEAU, ...GLASS, ...GALAXY, ...FLIPS, ...DEVICES])
   for (const name of s.colors) {
     if (only && !s.file.includes(only)) continue;
     const out = join(process.argv[2] || join(ROOT, "public/devices"), `${s.file}-${name}.webp`);
-    const i = await sharp(Buffer.from(s.kind === "glass" ? drawG(s, name) : s.kind === "tab" ? drawTab(s, name) : s.kind === "mac" ? drawMac(s, name) : draw(s, name))).webp({ quality: 84, alphaQuality: 90, effort: 6 }).toFile(out);
+    const i = await sharp(Buffer.from(s.kind === "glass" ? drawG(s, name) : s.kind === "flip" ? drawFlip(s, name) : s.kind === "tab" ? drawTab(s, name) : s.kind === "mac" ? drawMac(s, name) : draw(s, name))).webp({ quality: 84, alphaQuality: 90, effort: 6 }).toFile(out);
     console.log(out, `${i.width}x${i.height}`, `${(i.size / 1024).toFixed(1)} KB`);
   }

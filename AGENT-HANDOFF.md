@@ -163,9 +163,11 @@ Read the `tcc-pricing` skill before touching any of this.
   in `app/components/brand-icons.tsx`: each brand's real shape, white, no disc or
   tile, shown in a `tcc-brand-mark` box. Don't redraw or restyle a brand's logo.
 - **Pictures by color (18 Pro Max 2026-12-04, the top 20 phones and the iPad Pro and
-  Apple-chip MacBooks 2026-12-05):** the 21 phones in `app/data/color-images.ts` ask
-  "What color is it?" last, in every condition, with a drawing of the phone in each
-  color, and the picture follows the pick. The 23 iPads and MacBooks there (`first`) ask
+  Apple-chip MacBooks 2026-12-05, then Galaxy S21 to S26, the S25 Edge, Z Fold and Z
+  Flip 6 to 8 drawn closed, iPad Air M2/M3, iPad mini 6/7 and iPad 9 to 11 the same
+  day):** the 44 phones in `app/data/color-images.ts` ask "What color is it?" last, in
+  every condition, with a drawing of the phone in each color, and the picture follows
+  the pick. The 32 iPads and MacBooks there (`first`) ask
   it right after the model, so the picture is right on every later question; a color
   changed from the offer page comes straight back to it (`colorReturn`). Only the
   sealed phones the buyer pays by color (SEALED_COLOR_ADDS) pay by color; every other
@@ -173,9 +175,29 @@ Read the `tcc-pricing` skill before touching any of this.
   Titanium)", and any name in brackets there is read as a color. The drawings are our
   own, from `node scripts/phone-art/draw.mjs` (shapes and the makers' color names). Add
   a model in those two places and nothing else; one that isn't listed asks nothing new
-  and keeps its usual picture. `scripts/check-color-images.ts` (prebuild) checks names,
-  files, which colors are asked, and that a color pays only what it paid, including the
-  server's own check (`authoritativeLineCap`) for every iPad and MacBook config.
+  and keeps its usual picture (the gate tries `gs25fe` and `ipadair11m4`). Models that
+  look alike share one drawing (S26 and S26+, Air M2 and M3, iPad 10 and 11). A phone
+  asks the color after the carrier, so a hand-quote phone with no carrier question
+  (the Galaxy S21 today) asks none until it's priced again.
+  `scripts/check-color-images.ts` (prebuild) checks names, files, which colors are
+  asked, and that a color pays only what it paid, including the server's own check
+  (`authoritativeLineCap`) for every iPad and MacBook config.
+- **Our logo (2026-12-05):** the header shows `public/logo-tcc-2026.png` (white TOP
+  CASH over green CELLULAR in Figtree, flat; white reads on both themes because the
+  header is dark glass). The app icon and favicon are the flat green tile with a white
+  bolt (`public/icon-192.png`, `icon-512.png`, `favicon.svg`, `app/favicon.ico`). A new
+  logo gets a new file name, since Vercel's image cache keeps the old one. The email
+  logos and `logo.jpg` (the share image) are the older ones.
+- **Checkout IMEI (2026-12-05):** one box for one device; with more than one device
+  (a qty of 2 counts as 2), a row per device plus "Paste all" (`parseDeviceIds` in
+  `app/page.tsx` splits on lines/commas, joins digits split by spaces, fills empty rows
+  in cart order). Verify is per row, on tap, and only for an IMEI: Sickw is paid per
+  lookup, one IMEI per call, 10/min/IP, so there is no bulk check. Serial-only boxes
+  (MacBooks, watches) show Verify only if an IMEI is typed. `/api/lead` writes
+  `IMEI: a, b` on each device line (or `IMEIs (k of n): …` when some are blank).
+  Admin shows a `k of n` list (`imeiPartial`) but never counts it as on file for
+  payout, like the old `Shared IMEI` line. There's no 18+ checkbox: the same promise is a line above Submit,
+  and the order still records `attestation: true`.
 - Rate limits and a quote-tamper guard are in place. Don't loosen them to fix
   a UX complaint.
 
