@@ -781,7 +781,10 @@ export function sealedColorOptions(o: ColorSpec): SealedColor[] {
 export function sealedColorAdd(o: ColorSpec & { color?: string | null }): number {
   return (o.color && sealedColorRow(o)?.[o.color]) || 0;
 }
-const COLOR_TAG = /\s*\((black|silver|glacier|burgundy|blue|orange)\)\s*$/i;
+// Any color name in brackets at the end: the sealed colors above and the ones asked only
+// for the picture (app/data/color-images.ts), "256 GB (Black Titanium)". Only the ones in
+// SEALED_COLOR_ADDS change an offer; any other gives sealedColorAdd 0.
+const COLOR_TAG = /\s*\(([a-z][a-z .'-]*)\)\s*$/i;
 /** "256 GB (Silver)" → "silver"; null when the label names no color. */
 export function sealedColorFromText(s: unknown): string | null {
   return (typeof s === "string" && s.match(COLOR_TAG)?.[1].toLowerCase()) || null;

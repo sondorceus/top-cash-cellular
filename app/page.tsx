@@ -13,7 +13,7 @@ import { SlideOnScrollNav } from "./components/SlideOnScrollNav";
 import { HeaderSearch } from "./components/HeaderSearch";
 import Pic from "./components/Pic";
 import ColorShots, { shotFade } from "./components/ColorShots";
-import { colorImage } from "./data/color-images";
+import { colorChoices, colorImage } from "./data/color-images";
 import NextImage from "next/image";
 import { CARRIER_DEDUCTIONS, SHEET_LOCKED_OFFERS, carrierGapForCondition, sealedColorAdd, sealedColorOptions, type SealedColor, PRICE_TABLE, MIN_OFFER, MACBOOK_SPECS, type MacSpec, type MacSpecOption } from "./data/prices";
 import { macSheetDelta } from "./lib/mac-offers";
@@ -2216,6 +2216,15 @@ const CONDITIONS = [
   { id: "broken", label: "Broken", desc: "Cracked, defective, or damaged", multiplier: 0.50, icon: <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />, details: ["Cracked screen, broken buttons, or damaged housing", "Display defects such as dead pixels, white spots, or burn-in", "May have functional issues — touchscreen, speakers, cameras", "Device still powers on", "No signs of liquid intrusion or water damage"] },
 ];
 
+// "What color is it?" with pictures: columns by how many colors the phone came in.
+const COLOR_GRID: Record<number, string> = {
+  2: "grid-cols-2",
+  3: "grid-cols-3",
+  4: "grid-cols-2 sm:grid-cols-4 short:grid-cols-4",
+  5: "grid-cols-3 sm:grid-cols-5 short:grid-cols-5",
+  6: "grid-cols-3 sm:grid-cols-6 short:grid-cols-6",
+};
+
 const ALL_STORAGES = [
   { id: "64",  label: "64 GB",  desc: "Older base capacity",                multiplier: 0.85, details: ["Common on older iPhone SE / pre-2020 iPads", "Resale demand is limited but we still buy", "Quote is on the lower end of the ladder", "Lookup tip: Settings > General > About > Capacity"] },
   { id: "128", label: "128 GB", desc: "Standard base size",                  multiplier: 1.0,  details: ["Default base size on many recent iPhone / iPad models", "Easy resale — broad demand across the market", "Mid-tier payout — sits in the middle of our ladder", "Lookup tip: Settings > General > About > Capacity"] },
@@ -4339,13 +4348,15 @@ export default function Home() {
   // most users.
   const isIpadCellular = isIpadFlow && connectivity?.id === "cellular";
   const carrierAsksLock = carrier?.id === "verizon";
-  // Color is asked last, only on the sealed phones the buyer pays by color
-  // (18 / 17 Pro Max — sealedColorOptions). An answer left over from a config
-  // that doesn't ask is ignored.
+  // Color is asked last: on the sealed phones the buyer pays by color (18 / 17 Pro
+  // Max — sealedColorOptions), and for the picture on the phones we drew in every
+  // color (color-images), where every color gets the same offer. An answer left
+  // over from a config that doesn't ask is ignored.
   const colorsFor = (carrierId?: string, locked = false) => model
-    ? sealedColorOptions({ modelId: model.id, storage: storage?.id, condition: condition?.id, carrier: carrierId, carrierLocked: locked })
+    ? colorChoices({ modelId: model.id, storage: storage?.id, condition: condition?.id, carrier: carrierId, carrierLocked: locked })
     : [];
   const colorOptions = colorsFor(carrier?.id, carrierLock?.id === "yes");
+  const colorPays = !!model && sealedColorOptions({ modelId: model.id, storage: storage?.id, condition: condition?.id, carrier: carrier?.id, carrierLocked: carrierLock?.id === "yes" }).length > 0;
   const asksColor = colorOptions.length > 0;
   const activeColor = colorOptions.find((c) => c.id === color?.id) ?? null;
   // The picture follows the color, for the models that have one per color (color-images).
@@ -12097,10 +12108,10 @@ export default function Home() {
               </button>
               {selectionPanelMobile}
               <h2 className="text-2xl lg:text-3xl font-extrabold mb-1">What color is it?</h2>
-              <p className="text-[#b8b8b8] text-xs mb-3">A sealed one is priced by color. It&apos;s printed on the box.</p>
+              <p className="text-[#b8b8b8] text-xs mb-3">{colorPays ? <>A sealed one is priced by color. It&apos;s printed on the box.</> : "Tap yours. Every color gets the same offer."}</p>
               {stepProgress}
               <div className="tcc-selection-frame">
-                <div className={colorShots.length === colorOptions.length ? "grid grid-cols-2 sm:grid-cols-4 short:grid-cols-4 gap-2 md:gap-3" : "space-y-2"}>
+                <div className={colorShots.length === colorOptions.length ? `grid ${COLOR_GRID[colorOptions.length] ?? COLOR_GRID[4]} gap-2 md:gap-3` : "space-y-2"}>
                   {colorOptions.map((c) => (
                     <button
                       key={c.id}

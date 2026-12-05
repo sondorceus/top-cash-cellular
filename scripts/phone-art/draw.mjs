@@ -63,11 +63,11 @@ const IP18PM = {
   logo: { cx: 192, cy: 452, h: 84 },
 };
 
-function lens([cx, cy], R, c, i) {
+function lens([cx, cy], R, c, i, rings = "ring") {
   const ring = (r, f, x = "") => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${f}" ${x}/>`;
   return `
   <circle cx="${cx + 3}" cy="${cy + 6}" r="${R + 1}" fill="#000" opacity="${c.dim}" filter="url(#b5)"/>
-  ${ring(R, "url(#ringOut)")}${ring(R - 1.6, "url(#ringIn)")}${ring(R - 4, "#050506")}
+  ${ring(R, `url(#${rings}Out)`)}${ring(R - 1.6, `url(#${rings}In)`)}${ring(R - 4, "#050506")}
   <circle cx="${cx}" cy="${cy}" r="${R - 5}" fill="url(#glassRim)"/>
   ${ring(R - 8.5, "#08080a")}<circle cx="${cx}" cy="${cy}" r="${R - 9.5}" fill="none" stroke="#3b3b44" stroke-width=".7"/>
   ${ring(R - 13, "url(#iris)")}${ring(R - 19, "url(#eye)")}
@@ -77,7 +77,7 @@ function lens([cx, cy], R, c, i) {
 }
 
 function draw(s, name) {
-  const c = { ...COLORS[name] }, B = s.back, F = s.front, K = s.bar, G = s.panel; const L = (rgb(c.body)[0] * 3 + rgb(c.body)[1] * 6 + rgb(c.body)[2]) / 2550; c.dim = L > 0.5 ? 0.38 : 0.62;
+  const c = fill((s.palette ?? COLORS)[name]), B = s.back, F = s.front, K = s.bar, G = s.panel; const L = (rgb(c.body)[0] * 3 + rgb(c.body)[1] * 6 + rgb(c.body)[2]) / 2550; c.dim = L > 0.5 ? 0.38 : 0.62;
   const back = soft(B.x, B.y, B.w, B.h, B.r), front = soft(F.x, F.y, F.w, F.h, F.r), screen = soft(F.x + 9, F.y + 9, F.w - 18, F.h - 18, F.r - 9), bar = soft(K.x, K.y, K.w, K.h, K.r), panel = soft(G.x, G.y, G.w, G.h, G.r);
   const edge = darker(c.body, 0.55), lo = darker(c.body, 0.24), hi = lighter(c.body, L > 0.5 ? 0.5 : 0.2);
   const sx = F.x + 9, sy = F.y + 9, sw = F.w - 18, sh = F.h - 18, [w0, w1, w2, w3] = c.wall;
@@ -138,13 +138,249 @@ ${btn(B.x - 3, 222, 74)}${btn(B.x + B.w - 2, 154, 28)}${btn(B.x + B.w - 2, 204, 
 ${s.lenses.map((p, i) => lens(p, s.lensR, c, i)).join("")}
 <circle cx="${s.flash[0]}" cy="${s.flash[1]}" r="14.6" fill="${darker(c.body, 0.45)}"/><circle cx="${s.flash[0]}" cy="${s.flash[1]}" r="13.6" fill="url(#flash)"/><circle cx="${s.flash[0]}" cy="${s.flash[1]}" r="8" fill="none" stroke="#fff" stroke-width="1" opacity=".7"/>
 <circle cx="${s.mic[0]}" cy="${s.mic[1]}" r="2" fill="#0b0b0d" opacity=".85"/>
-<circle cx="${s.lidar[0]}" cy="${s.lidar[1]}" r="14.6" fill="${darker(c.body, 0.45)}"/><circle cx="${s.lidar[0]}" cy="${s.lidar[1]}" r="13.6" fill="#111114"/><circle cx="${s.lidar[0] - 3}" cy="${s.lidar[1] - 4}" r="7" fill="#33333c" opacity=".5" filter="url(#b3)"/>
+${s.lidar ? `<circle cx="${s.lidar[0]}" cy="${s.lidar[1]}" r="14.6" fill="${darker(c.body, 0.45)}"/><circle cx="${s.lidar[0]}" cy="${s.lidar[1]}" r="13.6" fill="#111114"/><circle cx="${s.lidar[0] - 3}" cy="${s.lidar[1] - 4}" r="7" fill="#33333c" opacity=".5" filter="url(#b3)"/>` : ""}
 </svg>`;
 }
 
-for (const s of [IP18PM])
+// ── glass-back phones ────────────────────────────────────────────────────────
+// iPhone 11 to 17 (not the Pro plateau), Galaxy and Pixel: one sheet of glass in a
+// metal frame. The cameras sit in a square bump, a pill, one raised ring, a column of
+// rings (Galaxy) or a flush bar (Pixel a). Same light, lens and screen as above.
+const ICONS = readFileSync(join(ROOT, "app/components/brand-icons.tsx"), "utf8");
+const SAMSUNG = ICONS.match(/samsung: mark\("([^"]+)", \d+, "([^"]+)"\)/);
+const SAMSUNG_VB = SAMSUNG[1].split(" ").map(Number), SAMSUNG_D = SAMSUNG[2];
+const G_AT = ICONS.indexOf("google: (");
+const GOOGLE = [...ICONS.slice(G_AT, ICONS.indexOf("</svg>", G_AT)).matchAll(/ d="([^"]+)"/g)].map((m) => m[1]);
+
+const lum = (h) => { const [r, g, b] = rgb(h); return (r * 3 + g * 6 + b) / 2550; };
+// A palette needs only body (the frame) and glass (the back); the rest follows.
+function fill(c0) {
+  const c = { ...c0 }, L = lum(c.glass);
+  c.rim ??= lighter(c.body, lum(c.body) > 0.5 ? 0.75 : 0.45);
+  c.logo ??= L > 0.5 ? darker(c.glass, 0.1) : lighter(c.glass, 0.16);
+  c.wall ??= L < 0.3
+    ? [darker(c.glass, 0.72), mix(c.glass, "#000000", 0.25), lighter(c.glass, 0.3), lighter(c.glass, 0.75)]
+    : [darker(c.glass, 0.5), darker(c.glass, 0.2), lighter(c.glass, 0.35), "#ffffff"];
+  return c;
+}
+// A capsule: round ends on the short sides (the 16's camera pill, the Pixel's bar).
+function capsule(x, y, w, h) {
+  const r = Math.min(w, h) / 2, n = (v) => +v.toFixed(2);
+  return w < h ? `M${n(x)} ${n(y + r)}a${n(r)} ${n(r)} 0 0 1 ${n(w)} 0v${n(h - 2 * r)}a${n(r)} ${n(r)} 0 0 1 ${n(-w)} 0Z`
+    : `M${n(x + r)} ${n(y)}h${n(w - 2 * r)}a${n(r)} ${n(r)} 0 0 1 0 ${n(h)}h${n(-(w - 2 * r))}a${n(r)} ${n(r)} 0 0 1 0 ${n(-h)}Z`;
+}
+const disc = (x, y, R) => `M${x - R} ${y}a${R} ${R} 0 1 0 ${2 * R} 0a${R} ${R} 0 1 0 ${-2 * R} 0Z`;
+
+function drawG(s, name) {
+  const c = fill(s.palette[name]), B = s.back, F = s.front, K = s.cam, Lb = lum(c.body), Lg = lum(c.glass); c.dim = Lg > 0.5 ? 0.38 : 0.62;
+  const back = soft(B.x, B.y, B.w, B.h, B.r), front = soft(F.x, F.y, F.w, F.h, F.r);
+  const bz = s.bezel ?? 9, sx = F.x + bz, sy = F.y + bz, sw = F.w - 2 * bz, sh = F.h - 2 * bz, screen = soft(sx, sy, sw, sh, Math.max(10, F.r - bz));
+  const gi = 4.5, glass = soft(B.x + gi, B.y + gi, B.w - 2 * gi, B.h - 2 * gi, B.r - gi);
+  const edge = darker(c.body, 0.55), lo = darker(c.body, 0.24), hi = lighter(c.body, Lb > 0.5 ? 0.5 : 0.22), [w0, w1, w2, w3] = c.wall;
+  const wave = (y, a, f) => {
+    const d = `M${sx - 20} ${y}C${sx + 80} ${y - a} ${sx + 150} ${y + a * 0.55} ${sx + 215} ${y - a * 0.5}S${sx + sw - 10} ${y - a * 1.75} ${sx + sw + 24} ${y - a * 1.5}`;
+    return `<path d="${d}V${sy + sh + 20}H${sx - 20}Z" fill="${f}"/><path d="${d}" fill="none" stroke="${w3}" stroke-width="5" opacity=".3" filter="url(#b3)"/><path d="${d}" fill="none" stroke="${w3}" stroke-width="1.1" opacity=".75"/>`;
+  };
+  const btn = (x, y, h) => `<rect x="${x}" y="${y}" width="5" height="${h}" rx="2" fill="url(#btn)"/>`;
+  const flash = ([x, y], r = 11) => `<circle cx="${x}" cy="${y}" r="${r + 1.2}" fill="${darker(c.glass, 0.45)}"/><circle cx="${x}" cy="${y}" r="${r}" fill="url(#flash)"/><circle cx="${x}" cy="${y}" r="${(r * 0.58).toFixed(1)}" fill="none" stroke="#fff" stroke-width="1" opacity=".7"/>`;
+  const sensor = ([x, y], r = 11) => `<circle cx="${x}" cy="${y}" r="${r + 1.2}" fill="${darker(c.glass, 0.45)}"/><circle cx="${x}" cy="${y}" r="${r}" fill="#111114"/><circle cx="${x - r * 0.2}" cy="${y - r * 0.28}" r="${(r * 0.5).toFixed(1)}" fill="#33333c" opacity=".5" filter="url(#b3)"/>`;
+  const mic = ([x, y]) => `<circle cx="${x}" cy="${y}" r="2" fill="#0b0b0d" opacity=".85"/>`;
+  const at = (fx, fy) => [+(K.x + fx * K.w).toFixed(2), +(K.y + fy * K.h).toFixed(2)];
+  // Raised glass (a bump, a pill or the ring round one lens): its shade, a lit rim, the glass.
+  const raised = (d, under, rim) => `<g clip-path="url(#cBack)"><path d="${under}" fill="#000" opacity="${(c.dim * 0.7).toFixed(3)}" filter="url(#b5)"/></g><path d="${rim}" fill="url(#bumpRim)"/><path d="${d}" fill="url(#bumpG)"/><g clip-path="url(#cCam)"><path d="${d}" fill="none" stroke="${c.rim}" stroke-width="3" opacity=".4" filter="url(#b2)"/></g>`;
+  let camD = "", cam = "";
+  if (K.type === "bump" || K.type === "pill") {
+    const shape = K.type === "pill" ? (x, y, w, h) => capsule(x, y, w, h) : (x, y, w, h, r) => soft(x, y, w, h, r); camD = shape(K.x, K.y, K.w, K.h, K.r);
+    cam = raised(camD, shape(K.x + 2, K.y + 7, K.w, K.h, K.r), shape(K.x - 1.6, K.y - 1.6, K.w + 3.2, K.h + 3.2, K.r + 1.6)) + K.lenses.map((p, i) => lens(at(...p), K.lensR, c, i)).join("");
+  } else if (K.type === "ring") {
+    const [x, y] = K.lens, R = K.lensR + 9; camD = disc(x, y, R);
+    cam = raised(camD, disc(x + 2, y + 7, R), disc(x, y, R + 1.6)) + lens([x, y], K.lensR, c, 0);
+  } else if (K.type === "column") {
+    camD = disc(0, 0, 1); cam = K.lenses.map(([x, y, R], i) => lens([x, y], R, c, i)).join("");
+  } else if (K.type === "bar") {
+    camD = capsule(K.x, K.y, K.w, K.h);
+    cam = `<path d="${capsule(K.x - 1.5, K.y - 1.5, K.w + 3, K.h + 3)}" fill="${darker(c.glass, Lg > 0.5 ? 0.18 : 0.35)}"/><path d="${camD}" fill="url(#barG)"/>` + K.lenses.map((p, i) => lens(at(...p), K.lensR, c, i, "dark")).join("");
+  }
+  cam += (K.flash ? flash(K.flash, K.flashR) : "") + (K.lidar ? sensor(K.lidar, K.lidarR) : "") + (K.mic ? mic(K.mic) : "");
+  const L0 = s.logo, cx = F.x + F.w / 2;
+  const logo = L0.kind === "apple" ? `<g transform="translate(${L0.cx} ${L0.cy}) scale(${L0.h / 24}) translate(-12 -12)"><path d="${APPLE}" fill="url(#logoG)"/></g>`
+    : L0.kind === "samsung" ? `<g transform="translate(${L0.cx - L0.w / 2} ${(L0.cy - (SAMSUNG_VB[3] * L0.w) / SAMSUNG_VB[2] / 2).toFixed(2)}) scale(${(L0.w / SAMSUNG_VB[2]).toFixed(4)}) translate(${-SAMSUNG_VB[0]} ${-SAMSUNG_VB[1]})"><path d="${SAMSUNG_D}" fill="url(#logoG)"/></g>`
+    : `<g transform="translate(${L0.cx - L0.h / 2} ${L0.cy - L0.h / 2}) scale(${(L0.h / 18).toFixed(4)})">${GOOGLE.map((d) => `<path d="${d}" fill="url(#logoG)"/>`).join("")}</g>`;
+  const nw = s.notchW ?? 150, nx = cx - nw / 2, nh = 31;
+  const cut = s.cut === "island" ? `<rect x="${cx - 34}" y="${F.y + 20}" width="68" height="25" rx="12.5" fill="#000"/><circle cx="${cx + 22}" cy="${F.y + 32.5}" r="5.2" fill="#0d0f1c"/><circle cx="${cx + 21}" cy="${F.y + 31.5}" r="2" fill="#2c3566"/>`
+    : s.cut === "notch" ? `<path d="M${nx - 8} ${sy}h${nw + 16}c-5 0-8 3-8 8v${nh - 22}a14 14 0 0 1-14 14h${-(nw - 28)}a14 14 0 0 1-14-14v${-(nh - 22)}c0-5-3-8-8-8Z" fill="#000"/><rect x="${cx - 24}" y="${sy + 7}" width="48" height="4.5" rx="2.25" fill="#1d1d22"/><circle cx="${cx + 40}" cy="${sy + 13}" r="5" fill="#0d0f1c"/><circle cx="${cx + 39}" cy="${sy + 12}" r="1.8" fill="#2c3566"/>`
+    : `<circle cx="${cx}" cy="${sy + 21}" r="8.5" fill="#000"/><circle cx="${cx - 1}" cy="${sy + 20}" r="2.6" fill="#232a4d"/>`;
+  // Buttons: an iPhone has power on the right (left, seen from the back) and its volume on
+  // the other side; Galaxy and Pixel keep power and volume together on the right.
+  const side = s.android ? [[170, 92], [292, 50]] : [[222, 74]], other = s.android ? [] : [[154, 28], [204, 46], [264, 46]];
+  if (s.cameraControl) side.push([428, 44]);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W * SCALE}" height="${H * SCALE}">
+<defs>
+  ${lin("metal", 0, 0, 1, 1, [[0, hi], [0.3, lighter(c.body, 0.06)], [0.62, c.body], [1, lo]])}
+  ${lin("rimG", 0, 0, 1, 1, [[0, c.rim], [0.22, lighter(c.body, 0.35)], [0.5, lighter(c.body, 0.12)], [0.8, lighter(c.body, 0.2)], [1, c.rim, 0.85]])}
+  ${lin("glassG", 0, 0, 0.75, 1, [[0, lighter(c.glass, Lg > 0.5 ? 0.24 : 0.1)], [0.45, c.glass], [1, darker(c.glass, Lg > 0.5 ? 0.13 : 0.24)]])}
+  ${lin("bumpG", 0, 0, 1, 1, [[0, lighter(c.glass, Lg > 0.5 ? 0.38 : 0.16)], [0.5, mix(c.glass, c.body, 0.35)], [1, darker(c.glass, Lg > 0.5 ? 0.12 : 0.26)]])}
+  ${lin("bumpRim", 0, 0, 0, 1, [[0, c.rim, 0.85], [0.35, c.rim, 0.25], [0.8, darker(c.glass, 0.4), 0.5], [1, darker(c.glass, 0.55), 0.85]])}
+  ${lin("barG", 0, 0, 1, 1, [[0, "#2a2b30"], [0.5, "#141417"], [1, "#0b0b0d"]])}
+  ${lin("sheen", 0, 0, 1, 1, [[0, "#fff", 0], [0.3, "#fff", 0], [0.42, "#fff", (Lg > 0.5 ? 0.3 : 0.08) * (s.gloss ?? 1)], [0.55, "#fff", (Lg > 0.5 ? 0.1 : 0.03) * (s.gloss ?? 1)], [0.56, "#fff", 0], [1, "#fff", 0]])}
+  ${lin("logoG", 0, 0, 1, 1, [[0, lighter(c.logo, 0.16)], [1, darker(c.logo, 0.08)]])}
+  ${lin("btn", 0, 0, 1, 0, [[0, lighter(c.body, 0.3)], [0.5, c.body], [1, darker(c.body, 0.4)]])}
+  ${lin("wallG", 0.2, 0, 0.8, 1, [[0, w2], [0.45, w1], [1, w0]])}
+  ${lin("wA", 0, 0, 1, 1, [[0, w2], [0.5, w1], [1, w0]])}${lin("wB", 0, 0, 1, 0.9, [[0, w1], [0.55, mix(w1, w2, 0.6)], [1, w0]])}${lin("wC", 0, 0, 0.9, 1, [[0, mix(w2, w3, 0.2)], [0.5, w1], [1, w0]])}
+  ${lin("ringOut", 0, 0, 1, 1, [[0, c.rim], [0.45, c.body], [1, darker(c.body, 0.5)]])}
+  ${lin("ringIn", 0, 0, 1, 1, [[0, darker(c.body, 0.25)], [1, lighter(c.body, 0.18)]])}
+  ${lin("darkOut", 0, 0, 1, 1, [[0, "#5a5b63"], [0.45, "#1c1c20"], [1, "#050506"]])}
+  ${lin("darkIn", 0, 0, 1, 1, [[0, "#101013"], [1, "#2b2c32"]])}
+  ${lin("glassRim", 0, 0, 1, 1, [[0, "#3a3a42"], [0.4, "#141418"], [1, "#24242b"]])}
+  ${rad("iris", 0.42, 0.4, 0.62, [[0, "#343847"], [0.5, "#191a22"], [1, "#09090c"]])}
+  ${rad("eye", 0.4, 0.38, 0.7, [[0, "#5f688a"], [0.45, "#1b1d29"], [1, "#050507"]])}
+  ${rad("flash", 0.45, 0.42, 0.6, [[0, "#fffdf6"], [0.45, "#ece9df"], [0.8, "#cfcbc0"], [1, "#a7a399"]])}
+  ${blur("b08", 0.8)}${blur("b2", 2)}${blur("b3", 3)}${blur("b5", 5)}${blur("b9", 9)}
+  <clipPath id="cBack"><path d="${back}"/></clipPath><clipPath id="cFront"><path d="${front}"/></clipPath><clipPath id="cScreen"><path d="${screen}"/></clipPath><clipPath id="cGlass"><path d="${glass}"/></clipPath><clipPath id="cCam"><path d="${camD}"/></clipPath>
+</defs>
+<!-- front: buttons, frame, screen -->
+${side.map(([y, h]) => btn(F.x + F.w - 2, y, h)).join("")}
+<path d="${front}" fill="url(#rimG)"/><path d="${soft(F.x + 2.6, F.y + 2.6, F.w - 5.2, F.h - 5.2, F.r - 2.6)}" fill="${darker(c.body, 0.45)}"/><path d="${soft(F.x + 3.6, F.y + 3.6, F.w - 7.2, F.h - 7.2, F.r - 3.6)}" fill="#020203"/>
+<g clip-path="url(#cScreen)">
+  <rect x="${sx}" y="${sy}" width="${sw}" height="${sh}" fill="url(#wallG)"/>
+  ${wave(sy + 168, 46, "url(#wB)")}${wave(sy + 300, 52, "url(#wA)")}${wave(sy + 440, 48, "url(#wC)")}${wave(sy + 575, 44, "url(#wB)")}
+  <rect x="${sx}" y="${sy}" width="${sw}" height="${sh}" fill="url(#sheen)" opacity=".5"/>
+</g>
+${cut}
+<!-- the shade the back throws on the front -->
+<g clip-path="url(#cFront)"><path d="${soft(B.x + 10, B.y + 6, B.w, B.h, B.r)}" fill="#000" opacity="${c.dim}" filter="url(#b9)"/></g>
+<!-- back: buttons, frame, glass -->
+${side.map(([y, h]) => btn(B.x - 3, y, h)).join("")}${other.map(([y, h]) => btn(B.x + B.w - 2, y, h)).join("")}
+<path d="${back}" fill="${edge}"/><path d="${soft(B.x + 0.7, B.y + 0.7, B.w - 1.4, B.h - 1.4, B.r - 0.7)}" fill="url(#metal)"/>
+<path d="${glass}" fill="url(#glassG)"/><g clip-path="url(#cGlass)"><rect x="${B.x}" y="${B.y}" width="${B.w}" height="${B.h}" fill="url(#sheen)"/></g>
+<g clip-path="url(#cBack)"><path d="${soft(B.x + 3, B.y + 3, B.w - 6, B.h - 6, B.r - 3)}" fill="none" stroke="url(#rimG)" stroke-width="4" opacity=".8" filter="url(#b2)"/></g>
+<path d="${glass}" fill="none" stroke="${darker(c.glass, 0.4)}" stroke-width="1.2" opacity=".5"/><path d="${soft(B.x + gi + 1, B.y + gi + 1.2, B.w - 2 * gi - 2, B.h - 2 * gi - 2, B.r - gi - 1)}" fill="none" stroke="${lighter(c.glass, 0.5)}" stroke-width=".8" opacity=".35"/>
+${logo}
+<!-- cameras -->
+${cam}
+</svg>`;
+}
+
+// ── the phones ───────────────────────────────────────────────────────────────
+// Colors are the maker's own names (ids are those names in lower case); the site's
+// labels for them are in app/data/color-images.ts.
+const BODY = { x: 26, y: 22, w: 332, h: 698 }, FACE = { x: 256, y: 25, w: 333, h: 693 };
+const glassPhone = (o) => ({ kind: "glass", ...o, back: { ...BODY, r: o.r ?? 56 }, front: { ...FACE, r: o.r ?? 56 }, colors: Object.keys(o.palette) });
+const appleLogo = (h = 74) => ({ kind: "apple", cx: 192, cy: 371, h });
+// Pro: two lenses down the left, one on the right, flash over it and LiDAR under it.
+const proBump = (size, lensR) => ({
+  type: "bump", x: 42, y: 38, w: size, h: size, r: +(size * 0.26).toFixed(1), lensR, lenses: [[0.265, 0.255], [0.265, 0.745], [0.735, 0.5]],
+  flash: [+(42 + 0.735 * size).toFixed(1), +(38 + 0.16 * size).toFixed(1)], lidar: [+(42 + 0.735 * size).toFixed(1), +(38 + 0.84 * size).toFixed(1)], mic: [+(42 + 0.5 * size).toFixed(1), +(38 + 0.07 * size).toFixed(1)],
+});
+const P15PRO = {
+  "black-titanium": { body: "#3f4043", glass: "#343538" }, "white-titanium": { body: "#dddcd8", glass: "#efeeeb", rim: "#ffffff" },
+  "blue-titanium": { body: "#3f4859", glass: "#4a5467", rim: "#a7b2c6" }, "natural-titanium": { body: "#b6b0a5", glass: "#c3bdb2", rim: "#efebe3" },
+};
+const P16PRO = {
+  "black-titanium": { body: "#3d3d3f", glass: "#323234" }, "white-titanium": { body: "#dcdad5", glass: "#efeeea", rim: "#ffffff" },
+  "natural-titanium": { body: "#b9b3a8", glass: "#c6c0b5", rim: "#efebe3" }, "desert-titanium": { body: "#c4a487", glass: "#d2b598", rim: "#f6e4d4" },
+};
+const P14PRO = {
+  "space-black": { body: "#2f2f31", glass: "#3c3b3a", rim: "#a0a0a5" }, silver: { body: "#dfe0e1", glass: "#ecebe8", rim: "#ffffff" },
+  gold: { body: "#e3c99b", glass: "#f1e3c6", rim: "#fff6e2" }, "deep-purple": { body: "#574a60", glass: "#5e5268", rim: "#b8abc2" },
+};
+const P12PRO = {
+  graphite: { body: "#4a4a48", glass: "#545351", rim: "#aaaaa7" }, silver: { body: "#dcdcdc", glass: "#f0f0ee", rim: "#ffffff" },
+  gold: { body: "#e6cb9c", glass: "#f3e6cd", rim: "#fff6e4" }, "pacific-blue": { body: "#2c4658", glass: "#36536a", rim: "#97b1c6" },
+};
+const GLASS = [
+  glassPhone({ file: "iphone-16-pro-max", palette: P16PRO, cam: proBump(178, 37), cut: "island", logo: appleLogo(), cameraControl: true, gloss: 0.6 }),
+  glassPhone({ file: "iphone-16-pro", palette: P16PRO, cam: proBump(182, 38), cut: "island", logo: appleLogo(), cameraControl: true, gloss: 0.6 }),
+  glassPhone({ file: "iphone-15-pro-max", palette: P15PRO, cam: proBump(178, 37), cut: "island", logo: appleLogo(), gloss: 0.6 }),
+  glassPhone({ file: "iphone-15-pro", palette: P15PRO, cam: proBump(182, 38), cut: "island", logo: appleLogo(), gloss: 0.6 }),
+  glassPhone({ file: "iphone-14-pro-max", palette: P14PRO, cam: proBump(184, 39), cut: "island", logo: appleLogo(), gloss: 0.6 }),
+  glassPhone({ file: "iphone-14-pro", palette: P14PRO, cam: proBump(188, 40), cut: "island", logo: appleLogo(), gloss: 0.6 }),
+  glassPhone({ file: "iphone-12-pro", palette: P12PRO, cam: proBump(166, 33), cut: "notch", notchW: 156, bezel: 11, logo: appleLogo(), gloss: 0.6 }),
+  glassPhone({
+    file: "iphone-17", palette: {
+      black: { body: "#2d2d30", glass: "#333336" }, white: { body: "#e6e6e3", glass: "#f4f4f2", rim: "#ffffff" }, "mist-blue": { body: "#9fb4cc", glass: "#adc1d7" },
+      sage: { body: "#a2b193", glass: "#b2c0a4" }, lavender: { body: "#c3b6da", glass: "#d0c5e4" },
+    }, cam: { type: "pill", x: 46, y: 42, w: 84, h: 180, lensR: 33, lenses: [[0.5, 0.26], [0.5, 0.74]], flash: [156, 88], mic: [156, 122] }, cut: "island", logo: appleLogo(), cameraControl: true, gloss: 0.5,
+  }),
+  glassPhone({
+    file: "iphone-16", palette: {
+      black: { body: "#2f2f31", glass: "#3a3a3c" }, white: { body: "#e8e8e6", glass: "#f6f6f4", rim: "#ffffff" }, pink: { body: "#ea9ccd", glass: "#f2b6dc" },
+      teal: { body: "#97c6c3", glass: "#acd5d2" }, ultramarine: { body: "#7a8bef", glass: "#93a3f5" },
+    }, cam: { type: "pill", x: 46, y: 42, w: 84, h: 180, lensR: 33, lenses: [[0.5, 0.26], [0.5, 0.74]], flash: [156, 88], mic: [156, 122] }, cut: "island", logo: appleLogo(), cameraControl: true, gloss: 0.5,
+  }),
+  glassPhone({
+    file: "iphone-15", palette: {
+      black: { body: "#3a3b3d", glass: "#3f4042" }, blue: { body: "#c5d5e1", glass: "#d6e3ec" }, green: { body: "#cadcc4", glass: "#dbe8d6" },
+      yellow: { body: "#eee0b2", glass: "#f6edcc" }, pink: { body: "#eecbd2", glass: "#f6dde1" },
+    }, cam: { type: "bump", x: 42, y: 38, w: 150, h: 150, r: 38, lensR: 30, lenses: [[0.29, 0.29], [0.71, 0.71]], flash: [151.5, 78.5], mic: [82.5, 147.5] }, cut: "island", logo: appleLogo(), gloss: 0.5,
+  }),
+  glassPhone({
+    file: "iphone-14", palette: {
+      midnight: { body: "#2a2f37", glass: "#2f353e" }, starlight: { body: "#e6dfd2", glass: "#f5f0e8", rim: "#ffffff" }, purple: { body: "#d3c5df", glass: "#e3d9ec" },
+      blue: { body: "#a1b8cf", glass: "#b3c8dc" }, yellow: { body: "#f1dc8c", glass: "#f8eab3" }, red: { body: "#b8102a", glass: "#c4162f" },
+    }, cam: { type: "bump", x: 42, y: 38, w: 150, h: 150, r: 38, lensR: 30, lenses: [[0.29, 0.29], [0.71, 0.71]], flash: [151.5, 78.5], mic: [82.5, 147.5] }, cut: "notch", notchW: 140, bezel: 11, logo: appleLogo(), gloss: 1.1,
+  }),
+  glassPhone({
+    file: "iphone-13", palette: {
+      midnight: { body: "#232a32", glass: "#2a3139" }, starlight: { body: "#e6dfd3", glass: "#f6f2ea", rim: "#ffffff" }, blue: { body: "#24507a", glass: "#2d5f88" },
+      pink: { body: "#f0c9c4", glass: "#f9e0dc" }, green: { body: "#354737", glass: "#3c5140" }, red: { body: "#b50c20", glass: "#c21026" },
+    }, cam: { type: "bump", x: 42, y: 38, w: 150, h: 150, r: 38, lensR: 30, lenses: [[0.29, 0.29], [0.71, 0.71]], flash: [151.5, 78.5], mic: [82.5, 147.5] }, cut: "notch", notchW: 140, bezel: 11, logo: appleLogo(), gloss: 1.1,
+  }),
+  glassPhone({
+    file: "iphone-11", r: 62, palette: {
+      black: { body: "#232324", glass: "#1e1f20" }, white: { body: "#e6e6e4", glass: "#f7f7f5", rim: "#ffffff" }, green: { body: "#a9d6c2", glass: "#c3e7d6" },
+      yellow: { body: "#f5d96a", glass: "#fde68a" }, purple: { body: "#c4bdd6", glass: "#d8d3e6" }, red: { body: "#b20a28", glass: "#c00d2e" },
+    }, cam: { type: "bump", x: 42, y: 38, w: 152, h: 152, r: 40, lensR: 30, lenses: [[0.29, 0.28], [0.29, 0.72]], flash: [151.4, 80.6], mic: [151.4, 114] }, cut: "notch", notchW: 160, bezel: 17, logo: appleLogo(), gloss: 1.2,
+  }),
+  glassPhone({
+    file: "iphone-16e", palette: { black: { body: "#2b2b2d", glass: "#2f2f31" }, white: { body: "#e6e6e4", glass: "#f5f5f3", rim: "#ffffff" } },
+    cam: { type: "ring", lens: [90, 86], lensR: 31, flash: [160, 72], flashR: 10, mic: [160, 102] }, cut: "notch", notchW: 140, bezel: 11, logo: appleLogo(), gloss: 0.5,
+  }),
+  glassPhone({
+    file: "iphone-17e", palette: { black: { body: "#2b2b2d", glass: "#2f2f31" }, white: { body: "#e6e6e4", glass: "#f5f5f3", rim: "#ffffff" }, "soft-pink": { body: "#e8c2c6", glass: "#f3d7d9" } },
+    cam: { type: "ring", lens: [90, 86], lensR: 31, flash: [160, 72], flashR: 10, mic: [160, 102] }, cut: "notch", notchW: 140, bezel: 11, logo: appleLogo(), gloss: 0.5,
+  }),
+  glassPhone({
+    file: "galaxy-s25-ultra", r: 40, bezel: 6, android: true, gloss: 0.7, palette: {
+      "titanium-silverblue": { body: "#a3b0c2", glass: "#b4c0d1", rim: "#eef3fa" }, "titanium-black": { body: "#36383c", glass: "#2a2c2f" },
+      "titanium-gray": { body: "#8e8c88", glass: "#9b9995" }, "titanium-whitesilver": { body: "#d6d6d4", glass: "#e8e8e6", rim: "#ffffff" },
+    }, cam: { type: "column", lenses: [[90, 90, 32], [90, 172, 32], [90, 254, 32], [160, 90, 21]], lidar: [160, 172], lidarR: 9, flash: [160, 131], flashR: 7 }, cut: "punch", logo: { kind: "samsung", cx: 192, cy: 656, w: 112 },
+  }),
+  glassPhone({
+    file: "pixel-10a", r: 60, bezel: 15, android: true, gloss: 0.4, palette: {
+      obsidian: { body: "#2b2c2e", glass: "#2f3032" }, fog: { body: "#d6d9d7", glass: "#e4e6e4", rim: "#ffffff" },
+      lavender: { body: "#b9afd8", glass: "#cac1e4" }, berry: { body: "#a93a60", glass: "#bd4a72" },
+    }, cam: { type: "bar", x: 52, y: 56, w: 152, h: 78, lensR: 27, lenses: [[0.27, 0.5], [0.73, 0.5]], flash: [236, 95], flashR: 10 }, cut: "punch", logo: { kind: "google", cx: 192, cy: 390, h: 46 },
+  }),
+];
+
+// iPhone 17 Pro and Pro Max: the 18 Pro Max's plateau, in their own three colors.
+const P17PRO = {
+  blue: { body: "#30384f", glass: "#363f57", rim: "#a4b0d0", logo: "#4a5472" },
+  orange: { body: "#e3732f", glass: "#ea8547", rim: "#ffd0ad", logo: "#f19a68" },
+  silver: COLORS.silver,
+};
+const PLATEAU = [
+  { ...IP18PM, file: "iphone-17-pro-max", palette: P17PRO, colors: Object.keys(P17PRO) },
+  { ...IP18PM, file: "iphone-17-pro", palette: P17PRO, colors: Object.keys(P17PRO) },
+  // iPhone Air: one lens, a slimmer plateau, no LiDAR.
+  {
+    ...IP18PM, file: "iphone-17-air", bar: { x: 40, y: 38, w: 304, h: 100, r: 50 }, panel: { x: 42, y: 158, w: 300, h: 547, r: 44 },
+    lenses: [[92, 88]], lensR: 35, flash: [262, 88], mic: [298, 88], lidar: null, logo: { cx: 192, cy: 430, h: 84 },
+    palette: {
+      "space-black": { body: "#323336", glass: "#27282b", rim: "#a6a7ae", logo: "#46474c" }, "cloud-white": { body: "#e9e9e7", glass: "#f3f3f1", rim: "#ffffff", logo: "#d6d6d3" },
+      "light-gold": { body: "#e6d6b8", glass: "#efe2c8", rim: "#fff7e8", logo: "#dac8a4" }, "sky-blue": { body: "#c3d6e6", glass: "#d1e2ef", rim: "#f4faff", logo: "#b5cbde" },
+    },
+  },
+];
+PLATEAU[2].colors = Object.keys(PLATEAU[2].palette);
+
+//   node scripts/phone-art/draw.mjs [folder] [part of a file name]
+const only = process.argv[3];
+for (const s of [IP18PM, ...PLATEAU, ...GLASS])
   for (const name of s.colors) {
-    const out = join(process.argv[2] ?? join(ROOT, "public/devices"), `${s.file}-${name}.webp`);
-    const i = await sharp(Buffer.from(draw(s, name))).webp({ quality: 84, alphaQuality: 90, effort: 6 }).toFile(out);
+    if (only && !s.file.includes(only)) continue;
+    const out = join(process.argv[2] || join(ROOT, "public/devices"), `${s.file}-${name}.webp`);
+    const i = await sharp(Buffer.from(s.kind === "glass" ? drawG(s, name) : draw(s, name))).webp({ quality: 84, alphaQuality: 90, effort: 6 }).toFile(out);
     console.log(out, `${i.width}x${i.height}`, `${(i.size / 1024).toFixed(1)} KB`);
   }
