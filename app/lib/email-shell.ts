@@ -27,19 +27,22 @@ export const MAIL = {
   font: "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif",
 } as const;
 
-// Brand wordmark for email headers — a styled-text lockup that mirrors
-// the site nav (white "TOP CASH" over bright-green "CELLULAR"). Single
-// source of truth: every email header uses this instead of a logo image,
-// so they all render crisp, on-brand (exact MAIL.green), correctly sized,
-// and with nothing to load. inline-block so it sits left or centered
-// depending on the parent's text-align. Skywalker — replaced the oversized
-// forest-green glass PNG that didn't match the site.
+// Brand wordmark for email headers — the site's flat logo (2026-12-05,
+// "update the email logos too"): white "TOP CASH" over green "CELLULAR",
+// both lines the same width. Single source of truth for every email header.
+// A styled-text lockup can't match it (the lettering is the site font,
+// which inboxes don't have), so this is a small PNG: public/email-logo-2026.png,
+// 3x for sharp phones, cropped to the letters so it lines up with the card,
+// and PNG not WebP so Outlook desktop shows it. When images are blocked the
+// alt text stands in, styled bold green. inline-block so it sits left or
+// centered depending on the parent's text-align. A new file name rather
+// than a reused one, so Gmail's image cache can't keep serving an old copy.
+const MAIL_LOGO_SRC = "https://topcashcellular.com/email-logo-2026.png";
 export function mailLogo(): string {
   return (
-    `<div style="display:inline-block;font-family:${MAIL.font};line-height:1;text-align:left;">` +
-    `<div style="font-size:25px;font-weight:800;letter-spacing:-0.5px;color:${MAIL.ink};">TOP CASH</div>` +
-    `<div style="font-size:13px;font-weight:700;letter-spacing:4px;color:${MAIL.green};text-transform:uppercase;padding-top:4px;">CELLULAR</div>` +
-    `</div>`
+    `<img src="${MAIL_LOGO_SRC}" alt="Top Cash Cellular" width="131" height="45" ` +
+    `style="display:inline-block;vertical-align:top;width:131px;height:45px;max-width:131px;border:0;outline:none;text-decoration:none;` +
+    `font-family:${MAIL.font};font-size:15px;font-weight:800;line-height:19px;color:${MAIL.green};" />`
   );
 }
 
@@ -133,12 +136,9 @@ export function mailShell(a: MailShellArgs): string {
     (a.preheader ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">${esc(a.preheader)}</div>` : "") +
     `<div style="background:${MAIL.bg};padding:24px 12px;font-family:${MAIL.font};">` +
     `<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" align="center" style="max-width:600px;width:100%;margin:0 auto;">` +
-    // Brand header — a text lockup that mirrors the site nav wordmark
-    // exactly (white "TOP CASH" over bright-green "CELLULAR"). The old
-    // glass PNG rendered oversized, used a duller forest-green, and didn't
-    // match the site; a styled-text lockup is crisp, on-brand (exact
-    // MAIL.green), correctly sized, and renders reliably everywhere with
-    // no image to load. Skywalker.
+    // Brand header — the site's flat logo, see mailLogo(). (Before
+    // 2026-12-05 this was a styled-text lockup, and before that an
+    // oversized glass PNG.)
     `<tr><td style="padding:4px 0 20px;text-align:left;">${mailLogo()}</td></tr>` +
     // content card
     `<tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${MAIL.card};border:1px solid ${MAIL.border};border-radius:18px;overflow:hidden;">` +
