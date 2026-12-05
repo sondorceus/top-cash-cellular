@@ -8,6 +8,12 @@ import { formatOfferNumber, offerNumberMatches } from "../lib/offer-number";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { deductionChipsForLabel } from "../data/deductions";
 
+// IMEI lists: "A, B" shows as "…last6  …last6". A partial list (some units left
+// blank at checkout) is stored as "2 of 3: A, B" and is never "on file".
+const idTails = (s: string) => s.split(",").map((x) => `…${x.trim().slice(-6)}`).join("  ");
+const partialOf = (s: string) => s.split(":")[0].trim();
+const partialIds = (s: string) => s.replace(/^[^:]+:\s*/, "");
+
 interface Lead {
   id: string;
   timestamp: string;
@@ -24,6 +30,7 @@ interface Lead {
   payout?: string;
   imei?: string;
   sharedImei?: string;
+  imeiPartial?: string;
   imeiWarnings?: string[];
   photos?: string[];
   brokenGlass?: "front" | "back" | "both" | null;
@@ -59,6 +66,7 @@ interface Lead {
     brokenFunctional?: boolean | null;
     paidOff?: boolean | null;
     imei?: string;
+    imeiPartial?: string;
   }>;
   deviceCount?: number;
   totalPayout?: number;
@@ -2634,7 +2642,7 @@ export default function AdminPage() {
                       </p>
                       <p className="text-[#c5c5c5] text-xs">
                         {[lead.storage, lead.condition, lead.carrier].filter(Boolean).join(" · ")}
-                        {lead.imei && <span className="ml-1 text-[#d4d4d4] font-mono">· {lead.imei.slice(-6)}</span>}
+                        {lead.imei && <span className="ml-1 text-[#d4d4d4] font-mono">· {idTails(lead.imei)}</span>}
                       </p>
                       {/* Multi-device breakdown — when one lead bundles
                           N items, show each unit so staff can quote
@@ -2646,7 +2654,7 @@ export default function AdminPage() {
                             {lead.deviceCount || lead.devices.length} devices{lead.totalPayout ? ` · total $${lead.totalPayout}` : ""}
                           </p>
                           {lead.devices.map((d, i) => {
-                            const hasSpecs = d.processor || d.memory || d.graphics || d.displayResolution || d.displayGlass || d.batteryHealth || d.charger || d.carrier || d.connectivity || d.imei || (d.extras && d.extras.length > 0);
+                            const hasSpecs = d.processor || d.memory || d.graphics || d.displayResolution || d.displayGlass || d.batteryHealth || d.charger || d.carrier || d.connectivity || d.imei || d.imeiPartial || (d.extras && d.extras.length > 0);
                             return (
                               <div key={i} className="border-t border-[#00c853]/15 first:border-t-0 pt-1.5 first:pt-0">
                                 <div className="text-[11px] text-[#e5e5e5] flex flex-wrap items-center gap-x-2">
@@ -2679,7 +2687,8 @@ export default function AdminPage() {
                                     {d.charger           && <p className="text-[#c5c5c5]"><span className="text-[#8a8a8a]">Charger:</span> <span className="text-white font-medium">{d.charger}</span></p>}
                                     {d.carrier           && <p className="text-[#c5c5c5]"><span className="text-[#8a8a8a]">Carrier:</span> <span className="text-white font-medium">{d.carrier}</span></p>}
                                     {d.connectivity      && <p className="text-[#c5c5c5]"><span className="text-[#8a8a8a]">Connectivity:</span> <span className="text-white font-medium">{d.connectivity}</span></p>}
-                                    {d.imei              && <p className="text-[#c5c5c5]"><span className="text-[#8a8a8a]">IMEI:</span> <span className="text-white font-medium font-mono">{d.imei.split(",").map((x) => `…${x.trim().slice(-6)}`).join("  ")}</span></p>}
+                                    {d.imei              && <p className="text-[#c5c5c5]"><span className="text-[#8a8a8a]">IMEI:</span> <span className="text-white font-medium font-mono">{idTails(d.imei)}</span></p>}
+                                    {d.imeiPartial       && <p className="text-[#c5c5c5]"><span className="text-[#8a8a8a]">IMEI ({partialOf(d.imeiPartial)}):</span> <span className="text-white font-medium font-mono">{idTails(partialIds(d.imeiPartial))}</span></p>}
                                     {d.extras && d.extras.length > 0 && <p className="text-[#c5c5c5] sm:col-span-2"><span className="text-[#8a8a8a]">Extras:</span> <span className="text-white font-medium">{d.extras.join(", ")}</span></p>}
                                   </div>
                                 )}
@@ -3787,6 +3796,10 @@ export default function AdminPage() {
                               {lead.sharedImei && (
                                 <p className="text-[10px] text-[#c5c5c5]">Customer entered one IMEI for the whole order: <span className="font-mono">{lead.sharedImei}</span> — confirm which device it belongs to.</p>
                               )}
+                              {/* Some units filled, some blank: a hint, never on file. */}
+                              {(lead.imeiPartial || lead.devices?.some((d) => d.imeiPartial)) && (
+                                <p className="text-[10px] text-[#c5c5c5]">Customer gave IMEIs for some units, not all{lead.imeiPartial ? <> ({partialOf(lead.imeiPartial)}): <span className="font-mono">{partialIds(lead.imeiPartial)}</span></> : " (see each device)"} — get the rest at inspection.</p>
+                              )}
                               <input
                                 type="text"
                                 value={payoutImeiOverride ? "" : payoutImei}
@@ -4000,7 +4013,7 @@ export default function AdminPage() {
             {children}
           </div>
         );
-        const specPairs = (d: { processor?: string; memory?: string; graphics?: string; displayResolution?: string; displayGlass?: string; batteryHealth?: string; charger?: string; carrier?: string; connectivity?: string; imei?: string; extras?: string[] }): [string, string][] => {
+        const specPairs = (d: { processor?: string; memory?: string; graphics?: string; displayResolution?: string; displayGlass?: string; batteryHealth?: string; charger?: string; carrier?: string; connectivity?: string; imei?: string; imeiPartial?: string; extras?: string[] }): [string, string][] => {
           const out: [string, string][] = [];
           if (d.processor) out.push(["Chip", d.processor]);
           if (d.memory) out.push(["RAM", d.memory]);
@@ -4012,6 +4025,7 @@ export default function AdminPage() {
           if (d.carrier) out.push(["Carrier", d.carrier]);
           if (d.connectivity) out.push(["Connectivity", d.connectivity]);
           if (d.imei) out.push(["IMEI", d.imei]);
+          if (d.imeiPartial) out.push([`IMEI (${partialOf(d.imeiPartial)})`, partialIds(d.imeiPartial)]);
           if (d.extras && d.extras.length > 0) out.push(["Extras", d.extras.join(", ")]);
           return out;
         };
@@ -4134,6 +4148,11 @@ export default function AdminPage() {
                 {L.sharedImei && (
                   <Section title="Shared IMEI (device not specified)">
                     <p className="text-[#c5c5c5]">Customer entered one IMEI for the whole order: <span className="font-mono">{L.sharedImei}</span></p>
+                  </Section>
+                )}
+                {L.imeiPartial && (
+                  <Section title={`IMEIs (${partialOf(L.imeiPartial)})`}>
+                    <p className="text-[#c5c5c5]">Not every unit has one: <span className="font-mono">{partialIds(L.imeiPartial)}</span></p>
                   </Section>
                 )}
 

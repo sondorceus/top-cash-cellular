@@ -198,6 +198,8 @@ interface AdminLead {
   payout?: string;
   imei?: string;
   sharedImei?: string;
+  // "IMEIs (2 of 3): a, b" — some units left blank. Display only, never "on file".
+  imeiPartial?: string;
   imeiWarnings?: string[];
   photos?: string[];
   // Broken-condition detail surfaced from the lead body. Skywalker
@@ -257,6 +259,7 @@ interface AdminLead {
     brokenFunctional?: boolean | null;
     paidOff?: boolean | null;
     imei?: string;
+    imeiPartial?: string;
   }>;
   deviceCount?: number;
   totalPayout?: number;
@@ -997,6 +1000,9 @@ export async function GET(req: NextRequest) {
         if (!sm) continue;
         const key = sm[1].trim().toLowerCase();
         const val = sm[2].trim();
+        // "IMEIs (2 of 3): a, b" — some units left blank: shown, never "on file".
+        const partial = key.match(/^imeis \((\d+ of \d+)\)$/);
+        if (partial) { current.imeiPartial = `${partial[1]}: ${val}`; continue; }
         switch (key) {
           case "chip":          current.processor = val; break;
           case "ram":           current.memory = val; break;
@@ -1186,6 +1192,7 @@ export async function GET(req: NextRequest) {
       // A bundle's one checkout IMEI (/api/lead labels it so it can't pass
       // the per-device payout check) — display only, never "on file".
       sharedImei: m.body.match(/(?:^|\n)Shared IMEI \(device not specified\):[ \t]*([A-Z0-9]+)/i)?.[1],
+      imeiPartial: (() => { const pm = m.body.match(/(?:^|\n)IMEIs \((\d+ of \d+)\):[ \t]*([^\n]+)/i); return pm ? `${pm[1]}: ${pm[2].trim()}` : undefined; })(),
       imeiWarnings,
       photos,
       brokenGlass,
