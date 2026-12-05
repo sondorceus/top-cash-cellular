@@ -7972,9 +7972,13 @@ export default function Home() {
           {/* LEFT: logo — Top Cash Cellular wordmark. Redrawn flat in the site
               font on 2026-12-05 (owner picked "A: same lines, crisp"); one
               picture for both themes, the header is dark glass in each. The
-              old 3D logo-wordmark*.png stay for anything still pointing at them. */}
+              old 3D logo-wordmark*.png stay for anything still pointing at them.
+              The width is fixed (1000:382 at each height) and max-w-none, so
+              the button is always as wide as the picture: the owner saw the
+              H and the R cut on the phone with w-auto plus the preflight's
+              max-width:100%, while Chrome showed it whole. */}
           <button onClick={() => { reset(); window.scrollTo({ top: 0, behavior: "smooth" }); }} onMouseDown={(e) => e.preventDefault()} aria-label="Go to homepage" className="tcc-logo-pill cursor-pointer shrink-0 tap-press inline-flex items-center bg-white/[0.12] border border-white/10 rounded-full px-3 py-1 select-none">
-            <NextImage src="/logo-tcc-2026.png" alt="Top Cash Cellular" width={1000} height={382} draggable={false} className="h-9 lg:h-11 w-auto pointer-events-none select-none" loading="eager" />
+            <NextImage src="/logo-tcc-2026.png" alt="Top Cash Cellular" width={1000} height={382} draggable={false} className="h-9 w-[94.25px] lg:h-11 lg:w-[115.2px] max-w-none shrink-0 pointer-events-none select-none" loading="eager" />
           </button>
 
           {/* CENTER (lg+ only, absolutely centered relative to the nav row): Sell / Bulk / Support */}
