@@ -14677,7 +14677,8 @@ export default function Home() {
                           aria-label={isPhoneFlow ? "IMEI" : "IMEI or serial number"}
                           className="flex-1 min-w-0 px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-base lg:text-sm text-white placeholder:text-[#9a9a9a] focus:outline-none focus:border-[#00c853] transition tracking-wider"
                         />
-                        {kind !== "serial" && verifyButton(imeiState === "checking", kind !== "imei", checkImei)}
+                        {/* Serial-only boxes (MacBooks, watches…) show Verify only once a real IMEI is typed in. */}
+                        {(kind === "imei" || (kind !== "serial" && (isPhoneFlow || deviceType === "ipad"))) && verifyButton(imeiState === "checking", kind !== "imei", checkImei)}
                       </div>
                       {hint && <p className="text-2xs text-amber-300 mt-1.5">{hint}</p>}
                       {renderIdStatus({ state: imeiState, ...(imeiResult || {}) })}
@@ -14711,7 +14712,7 @@ export default function Home() {
                               aria-label={`${phoneT ? "IMEI" : "IMEI or serial"} for ${u.it.model}${u.of > 1 ? `, ${u.n} of ${u.of}` : ""}`}
                               className="flex-1 min-w-0 px-3 py-2.5 bg-white/5 border border-white/10 rounded-lg text-base lg:text-sm text-white placeholder:text-[#9a9a9a] focus:outline-none focus:border-[#00c853] transition tracking-wider"
                             />
-                            {kind !== "serial" && verifyButton(r.state === "checking", kind !== "imei", () => verifyImeiRow(u.key, u.it.deviceType), true)}
+                            {(kind === "imei" || (kind !== "serial" && (phoneT || u.it.deviceType === "ipad"))) && verifyButton(r.state === "checking", kind !== "imei", () => verifyImeiRow(u.key, u.it.deviceType), true)}
                           </div>
                           {hint && <p className="text-2xs text-amber-300 mt-1.5">{hint}</p>}
                           {renderIdStatus(r)}
