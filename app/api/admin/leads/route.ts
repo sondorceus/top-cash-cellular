@@ -1185,7 +1185,7 @@ export async function GET(req: NextRequest) {
       imei: parseField(m.body, "IMEI"),
       // A bundle's one checkout IMEI (/api/lead labels it so it can't pass
       // the per-device payout check) — display only, never "on file".
-      sharedImei: m.body.match(/(?:^|\n)Shared IMEI \(device not specified\):[ \t]*(\d+)/i)?.[1],
+      sharedImei: m.body.match(/(?:^|\n)Shared IMEI \(device not specified\):[ \t]*([A-Z0-9]+)/i)?.[1],
       imeiWarnings,
       photos,
       brokenGlass,

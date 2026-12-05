@@ -76,6 +76,18 @@ function cleanField(s: unknown, max = 300): string {
   return str.replace(/[\[\]\n\r\t\u2028\u2029]/g, " ").slice(0, max).trim();
 }
 
+// IMEIs / serials (2026-12-05): letters are kept \u2014 MacBook, Wi-Fi iPad and
+// console serials used to be cut down to their digits \u2014 and one device line
+// may carry a list (the checkout's row per device: a line of 3 phones sends
+// "a, b, c"). Each id is A-Z/0-9, 6\u201320 long; at most `max` of them.
+function deviceIds(raw: unknown, max: number): string[] {
+  return cleanField(raw, 1200)
+    .split(/[,;/]+/)
+    .map((t) => t.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 20))
+    .filter((t) => t.length >= 6)
+    .slice(0, Math.max(1, max));
+}
+
 // Request audit fields (IP, User-Agent, tcc_visitor_id cookie) go into the
 // MC body as well, and the client controls all three: a User-Agent could
 // carry `[STATUS: paid] [LEAD: <id>]`, and Next URL-decodes cookie values,
@@ -1107,7 +1119,13 @@ async function handleLead(req: NextRequest, held: { dedupKey: string | null }) {
       const dPromo = linePromos.get(d);
       specBits.push(...promoNotes(dPromo?.code ?? null, d.promoCode, dPromo?.weekly ?? null, d.weeklyPromo, "this device's quote", dPromo?.room));
       if (d.connectivity)      specBits.push(`Connectivity: ${cleanField(d.connectivity, 40)}`);
-      if (d.imei)              specBits.push(`IMEI: ${cleanField(d.imei, 20).replace(/[^0-9]/g, "")}`);
+      if (d.imei) {
+        // "IMEI:" is what the admin counts as on file; a line of several with
+        // only some filled in says so instead, so it can't pass for all of them.
+        const qty = Math.max(1, Math.min(50, Number(d.quantity) || 1));
+        const ids = deviceIds(d.imei, qty);
+        if (ids.length) specBits.push(ids.length >= qty ? `IMEI: ${ids.join(", ")}` : `IMEIs (${ids.length} of ${qty}): ${ids.join(", ")}`);
+      }
       if (Array.isArray(d.imeiWarnings) && d.imeiWarnings.length > 0) specBits.push(`[IMEI WARNINGS] ${(d.imeiWarnings as unknown[]).map((x) => cleanField(x, 100)).filter(Boolean).join(" | ")}`);
       if (Array.isArray(d.extras) && d.extras.length > 0) specBits.push(`Extras: ${(d.extras as unknown[]).map((x) => cleanField(x, 40)).filter(Boolean).join(", ")}`);
       if (d.paidOff === false) specBits.push("Balance: ⚠️ NOT PAID OFF");
@@ -1188,13 +1206,18 @@ async function handleLead(req: NextRequest, held: { dedupKey: string | null }) {
   else if (accessoriesIncluded === false) specLines.push("Accessories: none included");
 
   const imeiLines: string[] = [];
-  if (imei) {
-    const imeiDigits = cleanField(imei, 20).replace(/[^0-9]/g, "");
+  // One line of several (qty 3, sent as devices[0] and hydrated up here)
+  // carries a list — "IMEI:" only when every unit has one, like device lines.
+  const topQty = isMulti ? 1 : Math.max(1, Math.min(50, Number(quantity) || 1));
+  const topIds = imei ? deviceIds(imei, topQty) : [];
+  if (topIds.length) {
     // A bundle's top-level IMEI is the checkout's ONE shared field and can't
     // say which device it is. As a bare "IMEI:" line the admin parser reads
     // it into lead.imei, which satisfies the pre-payout IMEI/serial check for
     // EVERY device in the order — so label it apart (info only, not on file).
-    imeiLines.push(isMulti ? `Shared IMEI (device not specified): ${imeiDigits}` : `IMEI: ${imeiDigits}`);
+    imeiLines.push(isMulti
+      ? `Shared IMEI (device not specified): ${topIds[0]}`
+      : topIds.length >= topQty ? `IMEI: ${topIds.join(", ")}` : `IMEIs (${topIds.length} of ${topQty}): ${topIds.join(", ")}`);
   }
   if (Array.isArray(imeiWarnings) && imeiWarnings.length > 0) {
     imeiLines.push(`[IMEI WARNINGS] ${(imeiWarnings as unknown[]).map((x) => cleanField(x, 100)).filter(Boolean).join(" | ")}`);

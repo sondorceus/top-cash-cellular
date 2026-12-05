@@ -3800,6 +3800,70 @@ const hasAdditiveSpecs = (modelId: string | undefined | null): boolean => !!getM
 // color (color-images), then the chip on a spec'd laptop, else the condition.
 const stepAfterColor = (modelId: string): Step => hasAdditiveSpecs(modelId) ? "processor" : "condition";
 const firstStepFor = (modelId: string): Step => asksColorFirst(modelId) ? "color" : stepAfterColor(modelId);
+
+// IMEI / serial at checkout (2026-12-05): one field per device, letters kept so
+// MacBook / Wi-Fi iPad / console serials survive (they were cut to their digits).
+type IdCheck = { state: "idle" | "checking" | "ok" | "warn" | "error"; model?: string; warnings?: string[]; error?: string };
+const cleanDeviceId = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 20);
+const luhn15 = (d: string) => {
+  if (!/^\d{15}$/.test(d)) return false;
+  let sum = 0;
+  for (let i = 0; i < 15; i++) { let x = +d[i]; if (i % 2) { x *= 2; if (x > 9) x -= 9; } sum += x; }
+  return sum % 10 === 0;
+};
+const isPhoneType = (t?: string | null) => t === "iphone" || t === "android" || t === "pixel";
+/** "imei" = 15 digits passing Luhn; "serial" = 8–20 letters/digits (not for phones); "bad" = a typo. */
+const deviceIdKind = (s: string, imeiOnly: boolean): "empty" | "imei" | "serial" | "bad" => {
+  const c = cleanDeviceId(s);
+  if (!c) return "empty";
+  if (/^\d{15}$/.test(c)) return luhn15(c) ? "imei" : "bad";
+  if (imeiOnly) return "bad";
+  return c.length >= 8 ? "serial" : "bad";
+};
+/** A short nudge for a finished-looking typo; nothing while they're still typing. */
+const idHint = (v: string, imeiOnly: boolean): string | null => {
+  const c = cleanDeviceId(v);
+  if (deviceIdKind(v, imeiOnly) !== "bad") return null;
+  if (/^\d+$/.test(c)) return c.length >= 15 ? "That doesn't look like a valid IMEI — please double-check." : null;
+  return imeiOnly && c.length >= 8 ? "Phones use the 15-digit IMEI — dial *#06# to see it." : null;
+};
+/** Every IMEI / serial in pasted text, in order — bulk paste. Digit groups split
+ *  by one space or dash are one number ("35 678901 234567 8"); a run of several
+ *  Luhn-valid IMEIs with nothing between them is split back apart. */
+const parseDeviceIds = (text: string): string[] => {
+  const merged = text.toUpperCase().replace(/(\d)[ -](?=\d)/g, "$1");
+  const out: string[] = [];
+  for (const t of merged.split(/[^A-Z0-9]+/)) {
+    if (/^\d+$/.test(t) && t.length > 15 && t.length % 15 === 0) {
+      const parts = t.match(/\d{15}/g) || [];
+      if (parts.every(luhn15)) { out.push(...parts); continue; }
+    }
+    if (t.length >= 8 && t.length <= 20 && /\d/.test(t)) out.push(t);
+  }
+  return [...new Set(out)];
+};
+/** The paid lock / blacklist lookup (Sickw via /api/imei/check) — one IMEI per call,
+ *  only when the customer taps Verify. */
+async function checkDeviceId(imei: string, deviceCategory?: string | null): Promise<IdCheck> {
+  try {
+    const r = await fetch("/api/imei/check", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ imei, deviceCategory }),
+    });
+    const d = await r.json().catch(() => ({}));
+    // Bad format, or the request itself was refused (429 / 400) — nothing was checked.
+    if (!r.ok || (!d.ok && d.stage === "format")) return { state: "error", error: d.error || "Couldn't verify — try again or skip." };
+    if (d.warnings && d.warnings.length > 0) return { state: "warn", model: d.model, warnings: d.warnings };
+    if (d.stage === "full") return { state: "ok", model: d.model };
+    // "format-only": the Sickw lookup failed (e.g. low balance) or isn't
+    // configured, so only the Luhn check ran. Never call that "Verified" — it
+    // rides to the lead as an IMEI warning so staff know. (bug fix)
+    return { state: "warn", warnings: ["IMEI lock/blacklist check couldn't run — we'll verify it at handoff."] };
+  } catch {
+    return { state: "error", error: "Couldn't verify — try again or skip." };
+  }
+}
 const BRAND_LABELS: Record<string, string> = {
   iphone: "iPhone", android: "Samsung", pixel: "Pixel", ipad: "iPad",
   macbook: "MacBook", samsung_pc: "Samsung", lenovo: "Lenovo", dell: "Dell",
@@ -5134,10 +5198,12 @@ export default function Home() {
   // the gray area. Server rejects POST if phone present + smsOptIn !==
   // true (defense in depth — client may be bypassed).
   const [smsOptIn, setSmsOptIn] = useState(false);
-  // Compliance gate: customer must affirm 18+ AND legal ownership before
-  // submit (TX secondhand-dealer law + Terms §2). Recorded server-side
-  // with IP/timestamp as the audit trail.
-  const [complianceAttested, setComplianceAttested] = useState(false);
+  // Compliance: the customer affirms 18+ AND legal ownership at submit (TX
+  // secondhand-dealer law + Terms §2), recorded server-side with IP/timestamp
+  // as the audit trail. Since 2026-12-05 the statement sits right above the
+  // submit button instead of a checkbox (owner: "remove the confirm 18
+  // button"), so every submit carries it.
+  const complianceAttested = true;
   // Coupon code entry on contact step — Skywalker 2026-05-18 review-
   // reward feature. Customer who left a review gets a $25 code they
   // can apply to their next trade. Client-side check is informational
@@ -5199,45 +5265,30 @@ export default function Home() {
   const [imeiHelpOpen, setImeiHelpOpen] = useState(false);
   const [phoneInfoOpen, setPhoneInfoOpen] = useState(false);
   const checkImei = async () => {
-    const clean = imeiInput.replace(/\D/g, "");
-    if (clean.length !== 15) {
+    const clean = cleanDeviceId(imeiInput);
+    if (!/^\d{15}$/.test(clean)) {
       setImeiState("error");
       setImeiResult({ error: "IMEI must be 15 digits. Tap *#06# on the device to display it." });
       return;
     }
+    if (!luhn15(clean)) {
+      setImeiState("error");
+      setImeiResult({ error: "That doesn't look like a valid IMEI — please double-check." });
+      return;
+    }
     setImeiState("checking");
     setImeiResult(null);
-    try {
-      const r = await fetch("/api/imei/check", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ imei: clean, deviceCategory: deviceType }),
-      });
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok || (!d.ok && d.stage === "format")) {
-        // Bad format, or the request itself was refused (429 / 400) —
-        // nothing was checked.
-        setImeiState("error");
-        setImeiResult({ error: d.error || "Couldn't verify — try again or skip." });
-      } else if (d.warnings && d.warnings.length > 0) {
-        setImeiState("warn");
-        setImeiResult({ model: d.model, warnings: d.warnings });
-      } else if (d.stage === "full") {
-        setImeiState("ok");
-        setImeiResult({ model: d.model });
-      } else {
-        // "format-only": the Sickw lookup failed (e.g. low balance) or isn't
-        // configured, so only the Luhn check ran. Never call that "Verified".
-        // Shown as a heads-up, and it rides to the lead as an IMEI warning
-        // so staff know the lock/blacklist check never happened. (bug fix)
-        setImeiState("warn");
-        setImeiResult({ warnings: ["IMEI lock/blacklist check couldn't run — we'll verify it at handoff."] });
-      }
-    } catch {
-      setImeiState("error");
-      setImeiResult({ error: "Couldn't verify — try again or skip." });
-    }
+    const res = await checkDeviceId(clean, deviceType);
+    setImeiState(res.state);
+    setImeiResult(res.state === "error" ? { error: res.error } : { model: res.model, warnings: res.warnings });
   };
+  // One IMEI / serial per device when the order holds more than one (a line of
+  // 3 phones is 3 rows), plus a paste-them-all box. Keyed `${cartLineKey}|unit`.
+  const [imeiRows, setImeiRows] = useState<Record<string, { value: string } & IdCheck>>({});
+  const [imeiPasteOpen, setImeiPasteOpen] = useState(false);
+  const [imeiPaste, setImeiPaste] = useState("");
+  const [imeiPasteNote, setImeiPasteNote] = useState("");
+  const clearImeiRows = () => { setImeiRows({}); setImeiPaste(""); setImeiPasteNote(""); setImeiPasteOpen(false); };
 
   // Returning-customer lookup (Option A login)
   const [lookupOpen, setLookupOpen] = useState(false);
@@ -5401,6 +5452,74 @@ export default function Home() {
   const cartLineKey = (i: CartItem) => i.lineId ?? cartMergeKey(i);
   const newLineId = () => `l${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
+  // The IMEI rows: one per device unit in the cart (quantity capped at 50 like the lead).
+  const unitsOf = (it: CartItem) => Math.max(1, Math.min(50, it.quantity || 1));
+  const imeiUnits = cartItems.flatMap((it) => Array.from({ length: unitsOf(it) }, (_, u) => ({ it, key: `${cartLineKey(it)}|${u}`, n: u + 1, of: unitsOf(it) })));
+  const imeiPerDevice = imeiUnits.length > 1;
+  const verifyImeiRow = async (key: string, deviceCategory?: string) => {
+    const v = cleanDeviceId(imeiRows[key]?.value || "");
+    setImeiRows((p) => ({ ...p, [key]: { value: p[key]?.value || "", state: "checking" } }));
+    const res = await checkDeviceId(v, deviceCategory);
+    // Only if the field still holds what was checked.
+    setImeiRows((p) => (cleanDeviceId(p[key]?.value || "") === v ? { ...p, [key]: { value: p[key].value, ...res } } : p));
+  };
+  const fillImeiRows = () => {
+    const ids = parseDeviceIds(imeiPaste);
+    if (ids.length === 0) { setImeiPasteNote("No IMEIs or serials in that — paste one per line."); return; }
+    const have = new Set(imeiUnits.map((u) => cleanDeviceId(imeiRows[u.key]?.value || "")).filter(Boolean));
+    const fresh = ids.filter((id) => !have.has(id));
+    const empty = imeiUnits.filter((u) => !cleanDeviceId(imeiRows[u.key]?.value || ""));
+    const used = Math.min(empty.length, fresh.length);
+    const next = { ...imeiRows };
+    for (let i = 0; i < used; i++) next[empty[i].key] = { value: fresh[i], state: "idle" };
+    setImeiRows(next);
+    setImeiPasteNote(used === 0
+      ? (empty.length === 0 ? "Every device already has one." : "Those are already filled in.")
+      : fresh.length > used
+        ? `Filled ${used} — ${fresh.length - used} extra left out (${imeiUnits.length} devices in this order).`
+        : `Filled ${used} device${used === 1 ? "" : "s"} in cart order — check each matches.`);
+    if (used > 0) { setImeiPaste(""); setImeiPasteOpen(false); }
+  };
+  const verifyButton = (checking: boolean, disabled: boolean, onClick: () => void, compact = false) => (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={checking || disabled}
+      className={`${compact ? "px-3 py-2.5 rounded-lg min-w-[76px]" : "px-4 py-3 rounded-xl min-w-[88px]"} bg-white/5 border border-white/10 text-sm font-semibold hover:bg-white/10 transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center gap-1.5`}
+    >
+      {checking ? (
+        <>
+          {/* Spinning ring — Sickw lookups take ~15s, a static "…" looked frozen. */}
+          <svg className="w-3.5 h-3.5 animate-spin" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.25" strokeWidth="3" />
+            <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+          </svg>
+          <span className="text-2xs text-[#cfcfcf]">Checking</span>
+        </>
+      ) : "Verify"}
+    </button>
+  );
+  const renderIdStatus = (st: IdCheck) => (
+    <>
+      {st.state === "checking" && (
+        <p className="text-2xs text-[#888] mt-1.5 flex items-center gap-1.5">
+          <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#00c853] animate-pulse" />
+          Checking carrier &amp; lock status — typically takes ~15 seconds.
+        </p>
+      )}
+      {st.state === "ok" && <p className="text-xs text-[#00c853] mt-1.5">✓ Verified{st.model ? ` — ${st.model}` : ""}</p>}
+      {st.state === "warn" && st.warnings && (
+        <div className="mt-1.5 px-3 py-2 bg-yellow-500/10 border border-yellow-500/30 rounded-lg">
+          <p className="text-xs text-yellow-300 font-semibold mb-1 flex items-center gap-1.5"><svg className="w-4 h-4 shrink-0 text-yellow-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>Heads up{st.model ? ` — ${st.model}` : ""}</p>
+          {st.warnings.map((w, i) => (
+            <p key={i} className="text-2xs text-yellow-200">• {w}</p>
+          ))}
+          <p className="text-2xs text-[#d4d4d4] mt-1">Quote still valid — staff will work it out at handoff.</p>
+        </div>
+      )}
+      {st.state === "error" && st.error && <p className="text-xs text-red-400 mt-1.5">{st.error}</p>}
+    </>
+  );
   const [cartOpen, setCartOpen] = useState(false);
   const [cartClosing, setCartClosing] = useState(false);
   // Close the cart drawer with a slide-out, then run an optional follow-up
@@ -7850,10 +7969,12 @@ export default function Home() {
           or when returning to the top. */}
       <SlideOnScrollNav className="sticky top-0 z-40 bg-[#0a0a0a]/95 backdrop-blur-xl border-b border-white/10">
         <div className="max-w-lg md:max-w-3xl lg:max-w-none mx-auto px-4 lg:px-8 py-3 short:py-1.5 flex items-center justify-between relative">
-          {/* LEFT: logo — Top Cash Cellular wordmark (Skywalker 2026-05-20) */}
+          {/* LEFT: logo — Top Cash Cellular wordmark. Redrawn flat in the site
+              font on 2026-12-05 (owner picked "A: same lines, crisp"); one
+              picture for both themes, the header is dark glass in each. The
+              old 3D logo-wordmark*.png stay for anything still pointing at them. */}
           <button onClick={() => { reset(); window.scrollTo({ top: 0, behavior: "smooth" }); }} onMouseDown={(e) => e.preventDefault()} aria-label="Go to homepage" className="tcc-logo-pill cursor-pointer shrink-0 tap-press inline-flex items-center bg-white/[0.12] border border-white/10 rounded-full px-3 py-1 select-none">
-            <NextImage src="/logo-wordmark.png" alt="Top Cash Cellular" width={1000} height={382} draggable={false} className="tcc-logo-dark h-9 lg:h-11 w-auto pointer-events-none select-none" loading="eager" />
-            <NextImage src="/logo-wordmark-glass.png" alt="Top Cash Cellular" width={1000} height={382} draggable={false} className="tcc-logo-glass h-9 lg:h-11 w-auto pointer-events-none select-none" loading="eager" />
+            <NextImage src="/logo-tcc-2026.png" alt="Top Cash Cellular" width={1000} height={382} draggable={false} className="h-9 lg:h-11 w-auto pointer-events-none select-none" loading="eager" />
           </button>
 
           {/* CENTER (lg+ only, absolutely centered relative to the nav row): Sell / Bulk / Support */}
@@ -12719,7 +12840,7 @@ export default function Home() {
                       brokenFunctional: condition.id === "broken" ? brokenFunctional : undefined,
                       brokenFaceId: condition.id === "broken" && deviceType === "iphone" ? brokenFaceId : undefined,
                       paidOff: paidOff ?? undefined,
-                      imei: imeiInput.replace(/\D/g, "") || undefined,
+                      imei: cleanDeviceId(imeiInput) || undefined,
                       imeiWarnings: imeiState === "warn" ? imeiResult?.warnings : undefined,
                       // Lock + accessories answers ride with the item (the
                       // cart submit never read the live funnel values, so
@@ -13508,14 +13629,10 @@ export default function Home() {
                 focusByQuery(['[data-validate="slot"]']);
                 return;
               }
-              // Compliance gate: must affirm 18+ and legal ownership before
-              // we take the device. Server records the disposition + IP as
-              // the audit trail; this is the customer-facing gate.
-              if (!complianceAttested) {
-                alert("Please confirm you're 18 or older and the legal owner of this device to continue.");
-                focusByQuery(['[data-validate="attestation"]']);
-                return;
-              }
+              // 18+ / legal-ownership: no checkbox since 2026-12-05 (owner: "remove
+              // the confirm 18 button"). The statement sits right above the submit
+              // button, so submitting IS the affirmation; the lead still records it
+              // with the IP (attestation: true below).
               // Mirror /api/lead's TCPA rule: a local-only order with a
               // 10-digit phone needs explicit SMS consent. The consent box
               // only mounts while the phone section is open, so a phone
@@ -13711,12 +13828,26 @@ export default function Home() {
                   // that device's; a multi-item cart has one shared field, so
                   // it goes on the order instead of guessing a device.
                   const singleItem = cartItems.length === 1;
-                  const liveImei = imeiInput.replace(/\D/g, "") || undefined;
+                  const liveImei = cleanDeviceId(imeiInput) || undefined;
                   const liveImeiWarnings = imeiState === "warn" ? imeiResult?.warnings : undefined;
+                  // More than one device: each line's own rows (2026-12-05). A
+                  // line of 3 sends "a, b, c"; /api/lead says how many are in.
+                  const rowIds = (it: CartItem) => {
+                    const ids: string[] = [], warns: string[] = [];
+                    for (let u = 0; u < unitsOf(it); u++) {
+                      const r = imeiRows[`${cartLineKey(it)}|${u}`];
+                      const v = cleanDeviceId(r?.value || "");
+                      if (!v) continue;
+                      ids.push(v);
+                      if (r?.state === "warn" && r.warnings) warns.push(...r.warnings.map((w) => (unitsOf(it) > 1 ? `#${u + 1}: ${w}` : w)));
+                    }
+                    return { imei: ids.join(", ") || undefined, imeiWarnings: warns.length ? [...new Set(warns)] : undefined };
+                  };
                   const devicesPayload = cartItems.map((it) => {
                     // Same key as the photo tabs, so each line's photos
                     // attach to the right device.
                     const key = cartLineKey(it);
+                    const ids = imeiPerDevice ? rowIds(it) : null;
                     return {
                       model: it.model,
                       storage: it.storage,
@@ -13749,8 +13880,8 @@ export default function Home() {
                       // order-level answer to each carrier-connected device; the
                       // question doesn't apply to non-carrier devices. (bug fix)
                       paidOff: it.carrier ? paidOff : undefined,
-                      imei: singleItem ? liveImei : it.imei,
-                      imeiWarnings: singleItem ? liveImeiWarnings : it.imeiWarnings,
+                      imei: ids ? ids.imei : singleItem ? liveImei : it.imei,
+                      imeiWarnings: ids ? ids.imeiWarnings : singleItem ? liveImeiWarnings : it.imeiWarnings,
                       carrierLock: it.carrierLock,
                       accessoriesIncluded: it.accessoriesIncluded,
                       accessoryBonus: it.accessoryBonus,
@@ -13790,10 +13921,11 @@ export default function Home() {
                       accessoryBonus: singleItem ? cartItems[0].accessoryBonus : undefined,
                       promoCode: singleItem ? cartItems[0].promoCode : undefined,
                       weeklyPromo: singleItem ? cartItems[0].weeklyPromo : undefined,
-                      // Multi-item cart: the shared contact-step IMEI goes on
-                      // the order (single-item carts carry it on devices[0]).
-                      imei: singleItem ? undefined : liveImei,
-                      imeiWarnings: singleItem ? undefined : liveImeiWarnings,
+                      // The old shared field: only if a multi-device order somehow
+                      // had no rows (never, since 2026-12-05 — kept as a guard).
+                      // One-device orders carry it on devices[0].
+                      imei: singleItem || imeiPerDevice ? undefined : liveImei,
+                      imeiWarnings: singleItem || imeiPerDevice ? undefined : liveImeiWarnings,
                       quote: totalQuote,
                       payout: payoutValue,
                       handoff: handoffPayload,
@@ -13821,7 +13953,7 @@ export default function Home() {
                   const res = await fetch("/api/lead", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ name, phone, email, device: deviceType, model: model?.label, storage: storageText, condition: conditionText, carrier: carrier?.label, carrierLock: carrierLock?.label, accessoriesIncluded: (showAccessoryQuestion && accessoryBonusAmount > 0) ? accessoriesIncluded : undefined, accessoryBonus: (showAccessoryQuestion && accessoryBonusAmount > 0 && accessoriesIncluded) ? accessoryAdded : undefined, quote: quote * quantity, payout: payoutValue, quantity, photos: singlePhotos, imei: imeiInput.replace(/\D/g, "") || undefined, imeiWarnings: imeiState === "warn" ? imeiResult?.warnings : undefined, handoff: handoffPayload, brokenGlass: (condition?.id === "broken" && isPhoneFlow) ? brokenGlass : undefined, brokenFunctional: condition?.id === "broken" ? brokenFunctional : undefined, brokenFaceId: (condition?.id === "broken" && deviceType === "iphone") ? brokenFaceId : undefined, processor: processor?.label, memory: memory?.label, graphics: graphics?.label, displayResolution: displayResolution?.label, displayGlass: displayGlass?.label, batteryHealth: batteryHealth?.label, charger: charger?.label, connectivity: connectivity?.label, extras: Object.values(extras).map((x) => x.label).filter(Boolean), paidOff, bestContact, notes: customerNote.trim() || undefined, smsOptIn, attribution: readAttribution(), couponCode: couponValid?.code || (couponInput.trim() ? couponInput.trim().toUpperCase() : undefined), promoCode: couponAdded > 0 ? couponLabel : undefined, weeklyPromo: promoAdded > 0 ? true : undefined, referralCode: referralCode || undefined, attestation: complianceAttested, priceStamp: priceOverrides?.updatedAt ?? undefined }),
+                    body: JSON.stringify({ name, phone, email, device: deviceType, model: model?.label, storage: storageText, condition: conditionText, carrier: carrier?.label, carrierLock: carrierLock?.label, accessoriesIncluded: (showAccessoryQuestion && accessoryBonusAmount > 0) ? accessoriesIncluded : undefined, accessoryBonus: (showAccessoryQuestion && accessoryBonusAmount > 0 && accessoriesIncluded) ? accessoryAdded : undefined, quote: quote * quantity, payout: payoutValue, quantity, photos: singlePhotos, imei: cleanDeviceId(imeiInput) || undefined, imeiWarnings: imeiState === "warn" ? imeiResult?.warnings : undefined, handoff: handoffPayload, brokenGlass: (condition?.id === "broken" && isPhoneFlow) ? brokenGlass : undefined, brokenFunctional: condition?.id === "broken" ? brokenFunctional : undefined, brokenFaceId: (condition?.id === "broken" && deviceType === "iphone") ? brokenFaceId : undefined, processor: processor?.label, memory: memory?.label, graphics: graphics?.label, displayResolution: displayResolution?.label, displayGlass: displayGlass?.label, batteryHealth: batteryHealth?.label, charger: charger?.label, connectivity: connectivity?.label, extras: Object.values(extras).map((x) => x.label).filter(Boolean), paidOff, bestContact, notes: customerNote.trim() || undefined, smsOptIn, attribution: readAttribution(), couponCode: couponValid?.code || (couponInput.trim() ? couponInput.trim().toUpperCase() : undefined), promoCode: couponAdded > 0 ? couponLabel : undefined, weeklyPromo: promoAdded > 0 ? true : undefined, referralCode: referralCode || undefined, attestation: complianceAttested, priceStamp: priceOverrides?.updatedAt ?? undefined }),
                   });
                   if (!res.ok) throw await leadFailure(res);
                   const d = await res.json().catch(() => ({}));
@@ -13837,7 +13969,7 @@ export default function Home() {
                 if (slotHoldRef.current && slotHoldRef.current.slotId !== bookedSlotInfo?.id) releaseSlotHold();
                 slotHoldRef.current = null;
                 setHeldSlot(null);
-                setImeiInput(""); setImeiState("idle"); setImeiResult(null);
+                setImeiInput(""); setImeiState("idle"); setImeiResult(null); clearImeiRows();
                 // Leave a returning-visitor marker so a future visit
                 // gets a "welcome back" greeting on the landing step.
                 try {
@@ -14249,10 +14381,9 @@ export default function Home() {
                   <div className="px-3 pt-3 pb-3">
               <div>
                 <label className="flex items-center gap-1.5 text-xs font-medium text-[#e6e6e6] mb-1.5 uppercase tracking-wider">
-                  <span>
-                    Phone {handoffMethod === "ship"
-                      ? <span className="normal-case text-2xs text-[#888]">(required — FedEx prints it on your label)</span>
-                      : <span className="normal-case text-2xs text-[#888]">(optional — we&apos;ll text you if needed)</span>}
+                  {/* The box header above already says "Phone number" — just the why here. */}
+                  <span className="normal-case tracking-normal text-2xs text-[#9a9a9a]">
+                    {handoffMethod === "ship" ? "FedEx prints it on your label" : "We’ll text you if needed"}
                   </span>
                   <button
                     type="button"
@@ -14322,26 +14453,47 @@ export default function Home() {
                   {handoffMethod === "ship" && <span className="ml-1 text-[#00c853] font-semibold">— your prepaid label goes here</span>}
                 </p>
               )}
-              <div>
-                <label className="flex items-center gap-1.5 text-xs font-medium text-[#e6e6e6] mb-1.5 uppercase tracking-wider">
-                  <span>IMEI / Serial <span className="normal-case text-xs">(optional — speeds up verification)</span></span>
+              {/* IMEI / serial — one tidy row (2026-12-05); with more than one
+                  device, one row per device plus "paste all at once". */}
+              <div data-imei-section>
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <label className="text-xs font-medium text-[#e6e6e6] uppercase tracking-wider">
+                    {imeiPerDevice ? "IMEI / serial" : isPhoneFlow ? "IMEI" : deviceType === "ipad" ? "IMEI or serial" : "Serial number"}{" "}
+                    <span className="normal-case text-2xs text-[#9a9a9a]">{imeiPerDevice ? "(optional · one per device)" : "(optional · speeds up payout)"}</span>
+                  </label>
                   <button
                     type="button"
                     onClick={() => setImeiHelpOpen((v) => !v)}
                     aria-label="How to find your IMEI / serial number"
                     aria-expanded={imeiHelpOpen}
-                    title="How to find your IMEI / serial"
-                    className="tap-expand inline-flex items-center justify-center w-4 h-4 rounded-full border border-[#00c853] text-[#00c853] text-2xs font-bold leading-none hover:bg-[#00c853] hover:text-[#0a0a0a] transition cursor-pointer"
-                  >i</button>
-                </label>
+                    className="shrink-0 text-2xs font-semibold text-[#00c853] hover:text-[#00e676] cursor-pointer"
+                  >{imeiHelpOpen ? "Hide help" : "Where is it?"}</button>
+                </div>
                 {imeiHelpOpen && (() => {
                   // Per-device help — match the customer's deviceType to
                   // the right instructions. Falls back to a generic phone
-                  // guide if we can't classify.
+                  // guide if we can't classify. Several devices: one short mix.
                   type Step = string;
                   type Guide = { label: string; steps: Step[] };
                   let guides: Guide[];
-                  if (isPhoneFlow) {
+                  if (imeiPerDevice) {
+                    guides = [{
+                      label: "Phones — fastest",
+                      steps: [
+                        "Dial *#06# in the Phone app — the IMEI shows instantly",
+                        "iPhone: Settings → General → About · Samsung: Settings → About phone",
+                      ],
+                    }, {
+                      label: "MacBook / iPad",
+                      steps: [
+                        "Mac: Apple menu → About This Mac → Serial Number",
+                        "iPad: Settings → General → About → Serial Number (IMEI on cellular models)",
+                      ],
+                    }, {
+                      label: "Anything else",
+                      steps: ["Settings → About, or the sticker on the device or its box"],
+                    }];
+                  } else if (isPhoneFlow) {
                     guides = [{
                       label: "Any phone — universal shortcut",
                       steps: [
@@ -14506,56 +14658,100 @@ export default function Home() {
                     </div>
                   );
                 })()}
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    value={imeiInput}
-                    onChange={(e) => { setImeiInput(e.target.value); if (imeiState !== "idle") { setImeiState("idle"); setImeiResult(null); } }}
-                    placeholder="15-digit IMEI"
-                    maxLength={20}
-                    className="flex-1 min-w-0 px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-base lg:text-sm text-white placeholder:text-[#d4d4d4] focus:outline-none focus:border-[#00c853] transition tracking-wider"
-                  />
-                  <button
-                    type="button"
-                    onClick={checkImei}
-                    disabled={imeiState === "checking" || imeiInput.replace(/\D/g, "").length < 15}
-                    className="px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-sm font-semibold hover:bg-white/10 transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer min-w-[88px] flex items-center justify-center gap-1.5"
-                  >
-                    {imeiState === "checking" ? (
-                      <>
-                        {/* Spinning ring — Sickw lookups take ~15s, the
-                            previous static "…" looked frozen. Skywalker
-                            2026-05-19. */}
-                        <svg className="w-3.5 h-3.5 animate-spin" viewBox="0 0 24 24" fill="none">
-                          <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.25" strokeWidth="3" />
-                          <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-                        </svg>
-                        <span className="text-2xs text-[#cfcfcf]">Checking</span>
-                      </>
-                    ) : "Verify"}
-                  </button>
-                </div>
-                {imeiState === "checking" && (
-                  <p className="text-2xs text-[#888] mt-1.5 flex items-center gap-1.5">
-                    <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#00c853] animate-pulse" />
-                    Checking carrier &amp; lock status — typically takes ~15 seconds.
-                  </p>
-                )}
-                {imeiState === "ok" && imeiResult && (
-                  <p className="text-xs text-[#00c853] mt-1.5">✓ Verified{imeiResult.model ? ` — ${imeiResult.model}` : ""}</p>
-                )}
-                {imeiState === "warn" && imeiResult?.warnings && (
-                  <div className="mt-1.5 px-3 py-2 bg-yellow-500/10 border border-yellow-500/30 rounded-lg">
-                    <p className="text-xs text-yellow-300 font-semibold mb-1 flex items-center gap-1.5"><svg className="w-4 h-4 shrink-0 text-yellow-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>Heads up{imeiResult.model ? ` — ${imeiResult.model}` : ""}</p>
-                    {imeiResult.warnings.map((w, i) => (
-                      <p key={i} className="text-2xs text-yellow-200">• {w}</p>
-                    ))}
-                    <p className="text-2xs text-[#d4d4d4] mt-1">Quote still valid — staff will work it out at handoff.</p>
+                {!imeiPerDevice ? (() => {
+                  const kind = deviceIdKind(imeiInput, isPhoneFlow);
+                  const hint = imeiState === "idle" ? idHint(imeiInput, isPhoneFlow) : null;
+                  return (
+                    <>
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          inputMode={isPhoneFlow ? "numeric" : "text"}
+                          autoCapitalize="characters"
+                          autoCorrect="off"
+                          spellCheck={false}
+                          value={imeiInput}
+                          onChange={(e) => { setImeiInput(e.target.value); if (imeiState !== "idle") { setImeiState("idle"); setImeiResult(null); } }}
+                          placeholder={isPhoneFlow ? "15-digit IMEI · dial *#06#" : deviceType === "ipad" ? "IMEI or serial number" : "Serial number"}
+                          maxLength={24}
+                          aria-label={isPhoneFlow ? "IMEI" : "IMEI or serial number"}
+                          className="flex-1 min-w-0 px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-base lg:text-sm text-white placeholder:text-[#9a9a9a] focus:outline-none focus:border-[#00c853] transition tracking-wider"
+                        />
+                        {kind !== "serial" && verifyButton(imeiState === "checking", kind !== "imei", checkImei)}
+                      </div>
+                      {hint && <p className="text-2xs text-amber-300 mt-1.5">{hint}</p>}
+                      {renderIdStatus({ state: imeiState, ...(imeiResult || {}) })}
+                    </>
+                  );
+                })() : (
+                  <div className="space-y-2">
+                    {imeiUnits.map((u) => {
+                      const r = imeiRows[u.key] || { value: "", state: "idle" as const };
+                      const phoneT = isPhoneType(u.it.deviceType);
+                      const kind = deviceIdKind(r.value, phoneT);
+                      const hint = r.state === "idle" ? idHint(r.value, phoneT) : null;
+                      return (
+                        <div key={u.key} className="rounded-xl bg-white/[0.03] border border-white/10 p-2.5">
+                          <p className="text-2xs text-[#bdbdbd] mb-1.5 truncate">
+                            <span className="text-white font-semibold">{u.it.model}</span>
+                            {u.of > 1 && <span> · {u.n} of {u.of}</span>}
+                            {u.it.storage && <span> · {u.it.storage}</span>}
+                          </p>
+                          <div className="flex gap-2">
+                            <input
+                              type="text"
+                              inputMode={phoneT ? "numeric" : "text"}
+                              autoCapitalize="characters"
+                              autoCorrect="off"
+                              spellCheck={false}
+                              value={r.value}
+                              onChange={(e) => { const v = e.target.value; setImeiRows((p) => ({ ...p, [u.key]: { value: v, state: "idle" } })); }}
+                              placeholder={phoneT ? "15-digit IMEI" : u.it.deviceType === "ipad" ? "IMEI or serial" : "Serial number"}
+                              maxLength={24}
+                              aria-label={`${phoneT ? "IMEI" : "IMEI or serial"} for ${u.it.model}${u.of > 1 ? `, ${u.n} of ${u.of}` : ""}`}
+                              className="flex-1 min-w-0 px-3 py-2.5 bg-white/5 border border-white/10 rounded-lg text-base lg:text-sm text-white placeholder:text-[#9a9a9a] focus:outline-none focus:border-[#00c853] transition tracking-wider"
+                            />
+                            {kind !== "serial" && verifyButton(r.state === "checking", kind !== "imei", () => verifyImeiRow(u.key, u.it.deviceType), true)}
+                          </div>
+                          {hint && <p className="text-2xs text-amber-300 mt-1.5">{hint}</p>}
+                          {renderIdStatus(r)}
+                        </div>
+                      );
+                    })}
+                    {!imeiPasteOpen ? (
+                      <button
+                        type="button"
+                        onClick={() => { setImeiPasteOpen(true); setImeiPasteNote(""); }}
+                        className="text-xs font-semibold text-[#00c853] hover:text-[#00e676] cursor-pointer inline-flex items-center gap-1.5"
+                      >
+                        <svg className="w-4 h-4 shrink-0 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25zM6.75 12h.008v.008H6.75V12zm0 3h.008v.008H6.75V15zm0 3h.008v.008H6.75V18z" /></svg>Paste all {imeiUnits.length} at once
+                      </button>
+                    ) : (
+                      <div className="rounded-xl border border-[#00c853]/30 bg-[#00c853]/[0.05] p-2.5">
+                        <div className="flex items-center justify-between mb-1.5">
+                          <p className="text-2xs font-bold uppercase tracking-wider text-[#00c853]">Paste all at once</p>
+                          <button type="button" onClick={() => setImeiPasteOpen(false)} className="text-2xs text-[#888] hover:text-white cursor-pointer shrink-0">▲ Hide</button>
+                        </div>
+                        <textarea
+                          value={imeiPaste}
+                          onChange={(e) => setImeiPaste(e.target.value.slice(0, 4000))}
+                          rows={3}
+                          autoFocus
+                          spellCheck={false}
+                          aria-label="Paste IMEIs or serials"
+                          placeholder={"One per line or with commas (a spreadsheet column works).\nThey fill in the order above."}
+                          className="w-full px-3 py-2.5 tcc-input text-sm resize-none font-mono"
+                        />
+                        <button
+                          type="button"
+                          onClick={fillImeiRows}
+                          disabled={!imeiPaste.trim()}
+                          className="mt-2 w-full py-2.5 rounded-lg bg-[#00c853]/15 hover:bg-[#00c853]/25 border border-[#00c853]/40 text-sm font-semibold text-[#00c853] cursor-pointer transition disabled:opacity-40 disabled:cursor-not-allowed"
+                        >Fill in</button>
+                      </div>
+                    )}
+                    {imeiPasteNote && <p className="text-2xs text-[#cfcfcf]" role="status">{imeiPasteNote}</p>}
                   </div>
-                )}
-                {imeiState === "error" && imeiResult?.error && (
-                  <p className="text-xs text-red-400 mt-1.5">{imeiResult.error}</p>
                 )}
               </div>
 
@@ -14708,35 +14904,30 @@ export default function Home() {
                   them. Skywalker 2026-05-20. */}
               {(isPhoneFlow || isIpadCellular || cartItems.some((it) => !!it.carrier)) && (
               <div>
-                <label className="block text-xs font-medium text-[#e6e6e6] mb-1.5 uppercase tracking-wider">
-                  Carrier balance status
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setPaidOff(true)}
-                    className={`px-3 py-3 rounded-xl border text-left transition cursor-pointer
-                      ${paidOff === true ? "bg-[#00c853]/15 border-[#00c853]/45 text-white" : "bg-white/5 border-white/10 text-[#c5c5c5] hover:bg-white/10"}`}
-                  >
-                    <p className="text-sm font-bold leading-tight">No balance owed</p>
-                    <p className="text-2xs opacity-70 mt-0.5">Device is fully paid off</p>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPaidOff(false)}
-                    className={`px-3 py-3 rounded-xl border text-left transition cursor-pointer
-                      ${paidOff === false ? "bg-amber-500/15 border-amber-500/45 text-white" : "bg-white/5 border-white/10 text-[#c5c5c5] hover:bg-white/10"}`}
-                  >
-                    <p className="text-sm font-bold leading-tight">Balance still owed</p>
-                    <p className="text-2xs opacity-70 mt-0.5">Financed or installment plan</p>
-                  </button>
+                {/* One row since 2026-12-05 (was a heading + two big cards). */}
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-xs font-medium text-[#e6e6e6] uppercase tracking-wider">Carrier balance</p>
+                  <div className="flex gap-1.5 shrink-0" role="group" aria-label="Carrier balance">
+                    <button
+                      type="button"
+                      onClick={() => setPaidOff(true)}
+                      aria-pressed={paidOff === true}
+                      className={`px-3 py-2 rounded-lg border text-xs font-bold transition cursor-pointer
+                        ${paidOff === true ? "bg-[#00c853]/15 border-[#00c853]/45 text-white" : "bg-white/5 border-white/10 text-[#c5c5c5] hover:bg-white/10"}`}
+                    >Paid off</button>
+                    <button
+                      type="button"
+                      onClick={() => setPaidOff(false)}
+                      aria-pressed={paidOff === false}
+                      className={`px-3 py-2 rounded-lg border text-xs font-bold transition cursor-pointer
+                        ${paidOff === false ? "bg-amber-500/15 border-amber-500/45 text-white" : "bg-white/5 border-white/10 text-[#c5c5c5] hover:bg-white/10"}`}
+                    >Still owed</button>
+                  </div>
                 </div>
                 {paidOff === false && (
-                  <div className="mt-2 px-3 py-2.5 rounded-lg bg-amber-500/8 border border-amber-500/25">
-                    <p className="text-xs text-amber-200 leading-snug">
-                      Heads up — devices with an outstanding balance can be blacklisted by the carrier, which lowers their resale value. We&apos;ll still make an offer, but it may be reduced. See our <a href="/faq" className="underline">FAQ</a> for details.
-                    </p>
-                  </div>
+                  <p className="mt-1.5 text-2xs text-amber-200 leading-snug">
+                    An owed balance can get it blacklisted by the carrier, so the offer may be lower. <a href="/faq" className="underline">FAQ</a>
+                  </p>
                 )}
               </div>
               )}
@@ -14929,19 +15120,12 @@ export default function Home() {
                   </div>
                 )}
               </div>
-              <label data-validate="attestation" className="flex items-start gap-2.5 cursor-pointer select-none bg-white/[0.03] border border-white/10 rounded-xl px-3.5 py-3">
-                <input
-                  type="checkbox"
-                  checked={complianceAttested}
-                  onChange={(e) => setComplianceAttested(e.target.checked)}
-                  required
-                  className="mt-0.5 w-4 h-4 shrink-0 rounded border-white/25 bg-white/5 accent-[#00c853] cursor-pointer"
-                />
-                <span className="text-[#e6e6e6] text-2xs leading-relaxed">
-                  I confirm I&apos;m 18 or older and the legal owner of this device, with the right to sell it. It isn&apos;t lost or stolen, any balance owed is current, and I understand activation locks (Find My / Google FRP / Samsung account) must be removed before payout. See our <a href="/?page=terms" className="underline hover:text-[#00c853]">terms</a>.
-                </span>
-              </label>
-              <p className="text-[#c5c5c5] text-2xs text-center leading-relaxed">By submitting, you agree that the quoted price is an estimate. Final offer confirmed at inspection based on device condition.</p>
+              {/* The 18+ / ownership statement — no checkbox since 2026-12-05;
+                  submitting is the yes (complianceAttested). Same words as the
+                  old box, so keep them right above the button. */}
+              <p data-attestation className="text-[#c5c5c5] text-2xs text-center leading-relaxed">
+                By submitting, you confirm you&apos;re 18 or older and the legal owner of {imeiUnits.length > 1 ? "these devices" : "this device"} with the right to sell {imeiUnits.length > 1 ? "them" : "it"}: not lost or stolen, any balance owed is current, and activation locks (Find My / Google FRP / Samsung account) will be removed before payout. The quote is an estimate; the final offer is confirmed at inspection. See our <a href="/?page=terms" className="underline hover:text-[#00c853]">terms</a>.
+              </p>
               <button
                 type="submit"
                 data-primary-cta
