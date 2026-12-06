@@ -407,7 +407,41 @@ export const SEALED_OTHER_1125 = {
     "512": [null, [147, 147, 147, 147, 147]],
     "1tb": [null, [147, 147, 147, 147, 147]],
   },
+  // Added 2026-12-06, the ones that paid more than the sheet for a sealed one ("lower the
+  // flip 7 fe and the ones losing money"); the second list is what they paid that day. The
+  // sheet's Flip 7 FE rows say 256 / 512, the phone comes in 128 / 256: both go by the 256.
+  gzflip7: {
+    "256": [[400, 300, 300], [373, 303, 323, 323, 283]],
+    "512": [[430, 330, 330], [418, 348, 368, 368, 328]],
+  },
+  gzflip7fe: {
+    "128": [[250, 190, 190], [329, 259, 279, 279, 239]],
+    "256": [[250, 190, 190], [351, 281, 301, 301, 261]],
+  },
+  gs25fe: {
+    "128": [[240, 160, 160], [249, 239, 249, 249, 219]],
+    "256": [null, [249, 249, 249, 249, 237]],
+    "512": [null, [260, 249, 249, 249, 249]],
+  },
+  gs24: {
+    "128": [[230, 170, 150], [216, 191, 201, 201, 161]],
+    "256": [[260, 200, 180], [248, 223, 233, 233, 193]],
+    "512": [null, [248, 248, 248, 248, 225]],
+  },
+  px10p: {
+    "128": [[370, 270, 270], [364, 284, 304, 304, 264]],
+    "256": [[400, 300, 300], [370, 343, 363, 363, 323]],
+    "512": [null, [370, 361, 370, 370, 341]],
+    "1tb": [null, [370, 370, 370, 370, 363]],
+  },
+  px9pfold: {
+    "256": [[430, 330, 330], [382, 365, 382, 382, 345]],
+    "512": [[450, 350, 350], [382, 382, 382, 382, 382]],
+  },
 };
+// The S24 FE pays this for a sealed unlocked one (under $200 on the sheet, so as it was).
+// The S24 and the S25 FE never pay less. Its 256 stands in for a 512.
+export const S24FE_SEALED_UN = { "128": 171, "256": 189, "512": 189 };
 
 // Apple Watch, same sheet: the cheapest Ultra 2 (2023) and the Ultra 3. An Ultra 2
 // with the metal band is $100 more on the sheet (sealedAdj in app/page.tsx).

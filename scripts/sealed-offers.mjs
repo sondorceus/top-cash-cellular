@@ -23,7 +23,7 @@
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { SHEET, SEALED_UN_1125, SEALED_CARRIER_UNLOCK, ATLAS_16, PAID_16PLUS_128_SEALED, SEALED_OTHER_1125, IPAD_SEALED_1125, ATLAS_GALAXY_SEALED_UN } from "./buyer-sheet-data.mjs";
+import { SHEET, SEALED_UN_1125, SEALED_CARRIER_UNLOCK, ATLAS_16, PAID_16PLUS_128_SEALED, SEALED_OTHER_1125, IPAD_SEALED_1125, ATLAS_GALAXY_SEALED_UN, S24FE_SEALED_UN } from "./buyer-sheet-data.mjs";
 
 export const ROOM = { big: 90, small: 80, duo: 170, atlasBig: 70, atlasSmall: 80, unlocked: 140, atlasUnlocked: 110 };
 // Owner, 2026-12-06: "the unlock seal prices are too high not carrier locked", after
@@ -34,7 +34,17 @@ export const ROOM = { big: 90, small: 80, duo: 170, atlasBig: 70, atlasSmall: 80
 // unlocked ones get the higher of the sheet less ROOM.unlocked and Atlas's Sealed price
 // less ROOM.atlasUnlocked, and never more than they paid before. A locked one never pays
 // more than the unlocked one, so a locked offer can come down with it.
-export const OTHERS_UNLOCKED_LOWER = new Set(["gs26u", "gzfold7", "gs25u", "gzfold6", "px9pxl", "gs25p", "gs25edge", "gs25"]);
+// Then "lower the flip 7 fe and the ones losing money", and "Lower used too": LOSING held
+// the sealed unlocked ones that paid more than the sheet (or Atlas) pays the owner. Same
+// rule, but a better phone never pays less than the lesser one (LESSER), so the Flip 7
+// stops at the Flip 6, the Pixel 10 Pro at the Pixel 9 Pro, and the S24 and S25 FE at the
+// S24 FE. Their carrier-locked ones come down to the sheet less $90 / $80 (lowersLocked),
+// and their used ones under the sealed one (app/data/prices.ts, rule 13 of the check).
+export const LOSING = new Set(["gzflip7fe", "gzflip7", "gs25fe", "gs24", "px10p", "px9pfold"]);
+export const OTHERS_UNLOCKED_LOWER = new Set(["gs26u", "gzfold7", "gs25u", "gzfold6", "px9pxl", "gs25p", "gs25edge", "gs25", ...LOSING]);
+const LESSER = { gzflip7: ["gzflip6"], px10p: ["px9p", "px10"] };
+const LESSER_FIXED = { gs24: S24FE_SEALED_UN, gs25fe: S24FE_SEALED_UN };
+export const lowersLocked = (id) => LOSING.has(id);
 export const PAID_UNDER = 50; // the owner is paid this much under the sheet
 const ATLAS_UNDER = 10; // and this much under Atlas unlocked
 const UNLOCK_COST = 100;
@@ -94,24 +104,30 @@ const ruled = (p) => (p == null || roomUnder(p) == null ? 0 : p - roomUnder(p));
 export function sealedOthers() {
   const out = {};
   for (const [id, sizes] of Object.entries(SEALED_OTHER_1125)) {
-    let prev = [], prevOld = [];
+    let prev = [], prevOld = [], prevSheet;
     for (const [st, [sheet, before]] of Object.entries(sizes)) {
       const [un, att, rest] = sheet ?? [];
       const want = [un, rest, att, rest].map(ruled);
       // A bigger size the sheet doesn't list pays what the smaller one does.
       const old = before.map((b, i) => (i === 4 ? b : Math.max(b, want[i], prevOld[i] ?? 0)));
       const o = [...old];
+      // ...and comes down by the smaller one's sheet price.
+      const [cun, catt, crest] = (prevSheet = sheet ?? prevSheet) ?? [];
       if (OTHERS_UNLOCKED_LOWER.has(id)) {
         const atlas = ATLAS_GALAXY_SEALED_UN[id];
-        const target = Math.max(un != null ? un - ROOM.unlocked : 0, atlas != null ? atlas - ROOM.atlasUnlocked : 0);
+        // The lesser phone's offer at this size (its biggest one if it has no such size).
+        const lesser = [...(LESSER[id] ?? []).map((l) => (out[l][st] ?? Object.values(out[l]).at(-1)).unlocked), LESSER_FIXED[id]?.[st] ?? 0];
+        const target = Math.max(cun != null ? cun - ROOM.unlocked : 0, atlas != null ? atlas - ROOM.atlasUnlocked : 0, ...lesser);
         o[0] = target ? Math.max(Math.min(old[0], target), prev[0] ?? 0) : Math.max(before[0], want[0], prev[0] ?? 0);
       }
+      if (lowersLocked(id)) [crest, catt, crest].forEach((p, j) => { if (p != null) o[j + 1] = Math.max(Math.min(o[j + 1], p - (p >= 500 ? ROOM.big : ROOM.small)), prev[j + 1] ?? 0); });
       prevOld = old;
       // The sheet pays $10 more for a 10a than for a 10.
       if (id === "px10a") Object.values(out.px10[st]).forEach((x, i) => { o[i] = Math.max(before[i], Math.min(o[i], x)); });
       for (const i of [1, 2, 3]) o[i] = Math.min(o[i], o[0]); // locked never over unlocked
       // Never more than the sheet's small-carrier price leaves room for.
       o[4] = Math.max(o[4], Math.min(prepaidOffer(Math.min(o[2], o[3])), rest == null ? Infinity : rest - PAID_UNDER - LEAST_LEFT));
+      if (lowersLocked(id)) o[4] = Math.min(o[4], prepaidOffer(Math.min(o[2], o[3])));
       prev = o;
       (out[id] ??= {})[st] = { unlocked: o[0], tmobile: o[1], att: o[2], verizon: o[3], other: o[4] };
     }
