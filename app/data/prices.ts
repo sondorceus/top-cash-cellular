@@ -1036,17 +1036,17 @@ export const PRICE_TABLE: Record<string, Record<string, Record<string, number>>>
     "512": { broken: 60, fair: 65, good: 224, mint: 315, sealed: 450 } },
   gs25: {
     "128": { broken: 25, fair: 30, good: 135, mint: 155, sealed: 208 },
-    "256": { broken: 25, fair: 30, good: 135, mint: 155, sealed: 310 },
+    "256": { broken: 25, fair: 30, good: 135, mint: 155, sealed: 300 },
     // 512 was a copy of the 128 row — quoted under the 256. Extended above
     // the 256 row. 2026-07-14 monotonic sweep.
-    "512": { broken: 25, fair: 30, good: 135, mint: 155, sealed: 340 } },
+    "512": { broken: 25, fair: 30, good: 135, mint: 155, sealed: 300 } },
   gs25p: {
     "256": { broken: 45, fair: 50, good: 306, mint: 330, sealed: 400 },
-    "512": { broken: 45, fair: 50, good: 310, mint: 330, sealed: 441 } },
+    "512": { broken: 45, fair: 50, good: 310, mint: 330, sealed: 400 } },
   gs25u: {
-    "1tb": { broken: 110, fair: 120, good: 328, mint: 421, sealed: 540 },
+    "1tb": { broken: 110, fair: 120, good: 328, mint: 421, sealed: 515 },
     "256": { broken: 101, fair: 120, good: 328, mint: 421, sealed: 500 },
-    "512": { broken: 110, fair: 120, good: 328, mint: 421, sealed: 540 } },
+    "512": { broken: 110, fair: 120, good: 328, mint: 421, sealed: 515 } },
   gs26: {
     // S26 has no real 128GB tier — mirror 256 so mislabeled "128gb" listings still price right.
     "128": { broken: 65, fair: 125, good: 342, mint: 405, sealed: 439 },
@@ -1057,10 +1057,10 @@ export const PRICE_TABLE: Record<string, Record<string, Record<string, number>>>
     "256": { broken: 83, fair: 145, good: 387, mint: 450, sealed: 495 },
     "512": { broken: 92, fair: 145, good: 423, mint: 486, sealed: 540 } },
   gs26u: {
-    "1tb": { broken: 119, fair: 348, good: 439, mint: 560, sealed: 760 },
-    "128": { broken: 101, fair: 348, good: 439, mint: 560, sealed: 660 },
-    "256": { broken: 101, fair: 348, good: 439, mint: 560, sealed: 660 },
-    "512": { broken: 110, fair: 348, good: 439, mint: 560, sealed: 760 } },
+    "1tb": { broken: 119, fair: 348, good: 439, mint: 560, sealed: 710 },
+    "128": { broken: 101, fair: 348, good: 439, mint: 560, sealed: 610 },
+    "256": { broken: 101, fair: 348, good: 439, mint: 560, sealed: 610 },
+    "512": { broken: 110, fair: 348, good: 439, mint: 560, sealed: 710 } },
   // === SAMSUNG Z SERIES ===
   gzflip5: {
     "256": { broken: 0, fair: 0, good: 80, mint: 135, sealed: 202 },
@@ -1076,13 +1076,13 @@ export const PRICE_TABLE: Record<string, Record<string, Record<string, number>>>
     "256": { broken: 0, fair: 35, good: 175, mint: 224, sealed: 310 },
     "512": { broken: 0, fair: 35, good: 175, mint: 302, sealed: 338 } },
   gzfold6: {
-    "1tb": { broken: 74, fair: 105, good: 410, mint: 468, sealed: 670 },
-    "256": { broken: 65, fair: 105, good: 351, mint: 405, sealed: 630 },
-    "512": { broken: 69, fair: 105, good: 387, mint: 441, sealed: 670 } },
+    "1tb": { broken: 74, fair: 105, good: 410, mint: 468, sealed: 620 },
+    "256": { broken: 65, fair: 105, good: 351, mint: 405, sealed: 580 },
+    "512": { broken: 69, fair: 105, good: 387, mint: 441, sealed: 620 } },
   gzfold7: {
-    "1tb": { broken: 119, fair: 415, good: 693, mint: 738, sealed: 860 },
-    "256": { broken: 110, fair: 415, good: 630, mint: 675, sealed: 820 },
-    "512": { broken: 115, fair: 415, good: 666, mint: 711, sealed: 860 } },
+    "1tb": { broken: 119, fair: 415, good: 693, mint: 738, sealed: 810 },
+    "256": { broken: 110, fair: 415, good: 630, mint: 675, sealed: 770 },
+    "512": { broken: 115, fair: 415, good: 666, mint: 711, sealed: 810 } },
   gztrifold: {
     "1tb": { broken: 164, fair: 945, good: 1395, mint: 1845, sealed: 2138 },
     "512": { broken: 155, fair: 900, good: 1350, mint: 1800, sealed: 2070 } },
@@ -1101,9 +1101,9 @@ export const PRICE_TABLE: Record<string, Record<string, Record<string, number>>>
     "256": { broken: 29, fair: 109, good: 139, mint: 181, sealed: 195 } },
   px9pxl: {
     "128": { broken: 43, fair: 141, good: 180, mint: 231, sealed: 231 },
-    "1tb": { broken: 49, fair: 141, good: 180, mint: 231, sealed: 315 },
-    "256": { broken: 47, fair: 141, good: 180, mint: 231, sealed: 295 },
-    "512": { broken: 47, fair: 141, good: 180, mint: 231, sealed: 315 } },
+    "1tb": { broken: 49, fair: 141, good: 180, mint: 231, sealed: 255 },
+    "256": { broken: 47, fair: 141, good: 180, mint: 231, sealed: 235 },
+    "512": { broken: 47, fair: 141, good: 180, mint: 231, sealed: 255 } },
   px9p: {
     "128": { broken: 20, fair: 116, good: 170, mint: 206, sealed: 220 },
     "1tb": { broken: 25, fair: 134, good: 171, mint: 220, sealed: 235 },
@@ -1223,7 +1223,7 @@ export const PRICE_TABLE: Record<string, Record<string, Record<string, number>>>
     "256": { broken: 0, fair: 5, good: 50, mint: 60, sealed: 207 } },
   gs25edge: {
     "256": { broken: 25, fair: 30, good: 205, mint: 300, sealed: 370 },
-    "512": { broken: 25, fair: 30, good: 205, mint: 300, sealed: 400 } },
+    "512": { broken: 25, fair: 30, good: 205, mint: 300, sealed: 370 } },
   gs25fe: {
     "128": { broken: 0, fair: 5, good: 50, mint: 60, sealed: 274 },
     "256": { broken: 0, fair: 5, good: 50, mint: 60, sealed: 292 },

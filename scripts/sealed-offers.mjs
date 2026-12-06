@@ -23,13 +23,18 @@
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { SHEET, SEALED_UN_1125, SEALED_CARRIER_UNLOCK, ATLAS_16, PAID_16PLUS_128_SEALED, SEALED_OTHER_1125, IPAD_SEALED_1125 } from "./buyer-sheet-data.mjs";
+import { SHEET, SEALED_UN_1125, SEALED_CARRIER_UNLOCK, ATLAS_16, PAID_16PLUS_128_SEALED, SEALED_OTHER_1125, IPAD_SEALED_1125, ATLAS_GALAXY_SEALED_UN } from "./buyer-sheet-data.mjs";
 
-export const ROOM = { big: 90, small: 80, duo: 170, atlasBig: 70, atlasSmall: 80, unlocked: 140 };
+export const ROOM = { big: 90, small: 80, duo: 170, atlasBig: 70, atlasSmall: 80, unlocked: 140, atlasUnlocked: 110 };
 // Owner, 2026-12-06: "the unlock seal prices are too high not carrier locked", after
 // naming what the buyer really pays for a sealed unlocked 18 Pro Max. The sealed unlocked
 // iPhones priced off the sheet (not the Duo, which has more room already) get ROOM.unlocked;
 // every locked carrier keeps the rooms above.
+// Then, for Galaxys and Pixels, "build those five" and "use atla price then": these sealed
+// unlocked ones get the higher of the sheet less ROOM.unlocked and Atlas's Sealed price
+// less ROOM.atlasUnlocked, and never more than they paid before. A locked one never pays
+// more than the unlocked one, so a locked offer can come down with it.
+export const OTHERS_UNLOCKED_LOWER = new Set(["gs26u", "gzfold7", "gs25u", "gzfold6", "px9pxl", "gs25p", "gs25edge", "gs25"]);
 export const PAID_UNDER = 50; // the owner is paid this much under the sheet
 const ATLAS_UNDER = 10; // and this much under Atlas unlocked
 const UNLOCK_COST = 100;
@@ -89,12 +94,19 @@ const ruled = (p) => (p == null || roomUnder(p) == null ? 0 : p - roomUnder(p));
 export function sealedOthers() {
   const out = {};
   for (const [id, sizes] of Object.entries(SEALED_OTHER_1125)) {
-    let prev = [];
+    let prev = [], prevOld = [];
     for (const [st, [sheet, before]] of Object.entries(sizes)) {
       const [un, att, rest] = sheet ?? [];
       const want = [un, rest, att, rest].map(ruled);
       // A bigger size the sheet doesn't list pays what the smaller one does.
-      const o = before.map((b, i) => (i === 4 ? b : Math.max(b, want[i], prev[i] ?? 0)));
+      const old = before.map((b, i) => (i === 4 ? b : Math.max(b, want[i], prevOld[i] ?? 0)));
+      const o = [...old];
+      if (OTHERS_UNLOCKED_LOWER.has(id)) {
+        const atlas = ATLAS_GALAXY_SEALED_UN[id];
+        const target = Math.max(un != null ? un - ROOM.unlocked : 0, atlas != null ? atlas - ROOM.atlasUnlocked : 0);
+        o[0] = target ? Math.max(Math.min(old[0], target), prev[0] ?? 0) : Math.max(before[0], want[0], prev[0] ?? 0);
+      }
+      prevOld = old;
       // The sheet pays $10 more for a 10a than for a 10.
       if (id === "px10a") Object.values(out.px10[st]).forEach((x, i) => { o[i] = Math.max(before[i], Math.min(o[i], x)); });
       for (const i of [1, 2, 3]) o[i] = Math.min(o[i], o[0]); // locked never over unlocked

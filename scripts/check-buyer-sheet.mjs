@@ -90,7 +90,7 @@ const { MAC_OFFERS } = await import("../app/lib/mac-offers.ts");
 const { cellularTerms } = await import("../app/lib/ipad-cellular.ts");
 const { MACBOOK_SPECS } = await import("../app/data/prices.ts");
 const { SHEET, SEALED_UN_1125, SEALED_BY_COLOR, MAC_SEALED_1125, IPAD_SEALED_1125, SEALED_OTHER_1125, WATCH_SEALED_1125, ATLAS_16, ATLAS_GALAXY, ATLAS_USED, PAID_16PLUS_128_SEALED } = await import("./buyer-sheet-data.mjs");
-const { sealedOffers, sealedOthers, sealedIpads, roomUnder, tmobileLimit, prepaidOffer, PAID_UNDER, LEAST_LEFT } = await import("./sealed-offers.mjs");
+const { sealedOffers, sealedOthers, sealedIpads, roomUnder, tmobileLimit, prepaidOffer, PAID_UNDER, LEAST_LEFT, OTHERS_UNLOCKED_LOWER } = await import("./sealed-offers.mjs");
 
 // A sealed T-Mobile one he can unlock may pay this much over the locked price.
 const TMO_UNLOCK = { ipduo: 180, ip18pm: 100, ip17pm: 80 };
@@ -267,7 +267,9 @@ for (const [id, sizes] of Object.entries(OTHERS)) for (const [st, want] of Objec
   const sts = Object.keys(sizes), up = sts[sts.indexOf(st) + 1];
   const mint = quoteDeviceSync({ modelId: id, modelLabel: LABELS[id], storage: st, condition: "mint", carrier: k, carrierLocked: k !== "unlocked", isPhone: true }, EMPTY_OVERRIDES).offer;
   if (got !== want[k]) fail(`${at}: $${got}, scripts/sealed-offers.mjs says $${want[k]}`);
-  else if (got < before) fail(`${at}: $${got} is under the $${before} it paid before`);
+  // Owner, 2026-12-06: these sealed unlocked ones come down on purpose (sealed-offers.mjs),
+  // and a locked one never pays more than its unlocked one.
+  else if (got < before && !(OTHERS_UNLOCKED_LOWER.has(id) && (k === "unlocked" || got === want.unlocked))) fail(`${at}: $${got} is under the $${before} it paid before`);
   else if (got > before && sheet != null && sheet - PAID_UNDER - got < LEAST_LEFT) fail(`${at}: $${got} leaves $${sheet - PAID_UNDER - got}`);
   else if (got > sealedAt(id, st, "unlocked")) fail(`${at}: $${got} beats the unlocked one`);
   else if (up && got > sealedAt(id, up, k)) fail(`${at}: $${got} beats the ${up}`);

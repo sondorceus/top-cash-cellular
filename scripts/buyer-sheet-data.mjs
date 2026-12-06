@@ -413,6 +413,11 @@ export const SEALED_OTHER_1125 = {
 // with the metal band is $100 more on the sheet (sealedAdj in app/page.tsx).
 export const WATCH_SEALED_1125 = { awu2: 380, awu3: 535 };
 
+// NEW SEALED UNLOCKED GALAXYS on the same Atlas tab (its Sealed column, one price per
+// model, whatever the size). Atlas is NOT BUYING sealed unlocked S26s, Fold / Flip 7
+// and Fold / Flip 8, and leaves the Fold 6, Flip 6 and S24s blank. No Pixels on Atlas.
+export const ATLAS_GALAXY_SEALED_UN = { gs25u: 575, gs25p: 460, gs25edge: 430, gs25: 360, gs25fe: 240 };
+
 // USED GALAXYS, the Samsung tab of the Atlas sheet, read 2026-12-04: [unlocked,
 // locked], each Grade A, B, B/C and Cracked / Good LCD. ONE price per model, whatever
 // the size. null = NOT BUYING. Locked S26s are the Black ones ($30 / $20 / $10 less).
