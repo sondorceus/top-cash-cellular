@@ -281,10 +281,10 @@ export const SHEET_LOCKED_OFFERS: Record<string, Record<string, Record<string, {
     "2tb": { sealed: { tmobile: 1510, att: 1330, other: 1290 }, mint: { tmobile: 1105, att: 905, other: 865 }, good: { tmobile: 1030, att: 830, other: 790 }, fair: { tmobile: 830, att: 630, other: 590 }, broken: { tmobile: 0, att: 0, other: 0 } },
   },
   ip18pm: {
-    "256": { sealed: { tmobile: 920, att: 800, other: 760 }, mint: { tmobile: 775, att: 640, other: 600 }, good: { tmobile: 750, att: 550, other: 510 }, fair: { tmobile: 530, att: 350, other: 310 }, broken: { tmobile: 270, att: 250, other: 210 } },
-    "512": { sealed: { tmobile: 995, att: 875, other: 835 }, mint: { tmobile: 835, att: 715, other: 675 }, good: { tmobile: 815, att: 630, other: 590 }, fair: { tmobile: 595, att: 430, other: 390 }, broken: { tmobile: 350, att: 315, other: 275 } },
-    "1tb": { sealed: { tmobile: 1100, att: 980, other: 940 }, mint: { tmobile: 875, att: 755, other: 715 }, good: { tmobile: 855, att: 690, other: 650 }, fair: { tmobile: 610, att: 490, other: 450 }, broken: { tmobile: 360, att: 340, other: 300 } },
-    "2tb": { sealed: { tmobile: 1190, att: 1070, other: 1030 }, mint: { tmobile: 885, att: 765, other: 725 }, good: { tmobile: 855, att: 735, other: 695 }, fair: { tmobile: 610, att: 490, other: 450 }, broken: { tmobile: 360, att: 355, other: 315 } },
+    "256": { sealed: { tmobile: 870, att: 750, other: 710 }, mint: { tmobile: 775, att: 640, other: 600 }, good: { tmobile: 750, att: 550, other: 510 }, fair: { tmobile: 530, att: 350, other: 310 }, broken: { tmobile: 270, att: 250, other: 210 } },
+    "512": { sealed: { tmobile: 945, att: 825, other: 785 }, mint: { tmobile: 835, att: 715, other: 675 }, good: { tmobile: 815, att: 630, other: 590 }, fair: { tmobile: 595, att: 430, other: 390 }, broken: { tmobile: 350, att: 315, other: 275 } },
+    "1tb": { sealed: { tmobile: 1050, att: 930, other: 890 }, mint: { tmobile: 875, att: 755, other: 715 }, good: { tmobile: 855, att: 690, other: 650 }, fair: { tmobile: 610, att: 490, other: 450 }, broken: { tmobile: 360, att: 340, other: 300 } },
+    "2tb": { sealed: { tmobile: 1140, att: 1020, other: 980 }, mint: { tmobile: 885, att: 765, other: 725 }, good: { tmobile: 855, att: 735, other: 695 }, fair: { tmobile: 610, att: 490, other: 450 }, broken: { tmobile: 360, att: 355, other: 315 } },
   },
   ip18p: {
     "256": { sealed: { tmobile: 650, att: 630, other: 590 }, mint: { tmobile: 560, att: 440, other: 400 }, good: { tmobile: 470, att: 350, other: 310 }, fair: { tmobile: 370, att: 250, other: 210 }, broken: { tmobile: 170, att: 150, other: 110 } },
@@ -753,7 +753,7 @@ export const SEALED_COLOR_ADDS: Record<string, { locked: ColorAdds; unlocked: Co
       "1tb": { silver: 20, glacier: 20, burgundy: 40 },
       "2tb": { silver: 20, glacier: 20, burgundy: 40 },
     },
-    tmobile: { "256": { silver: 20, glacier: 55, burgundy: 55 } },
+    tmobile: { "256": { silver: 20, glacier: 45, burgundy: 45 } }, // held to tmobileLimit (scripts/sealed-offers.mjs)
     unlocked: { "512": { burgundy: 10 }, "1tb": { burgundy: 20 }, "2tb": { burgundy: 20 } },
   },
   ip17pm: {
@@ -1012,10 +1012,10 @@ export const PRICE_TABLE: Record<string, Record<string, Record<string, number>>>
   ip18pm: {
     // Sealed: scripts/sealed-offers.mjs. Used: Atlas, see the note above
     // SHEET_LOCKED_OFFERS. cell = offer - $25 bonus.
-    "256": { broken: 305, fair: 505, good: 785, mint: 885, sealed: 1110 },
-    "512": { broken: 425, fair: 625, good: 905, mint: 1005, sealed: 1310 },
-    "1tb": { broken: 450, fair: 685, good: 1055, mint: 1155, sealed: 1670 },
-    "2tb": { broken: 525, fair: 725, good: 1205, mint: 1305, sealed: 1970 } },
+    "256": { broken: 305, fair: 505, good: 785, mint: 885, sealed: 1060 },
+    "512": { broken: 425, fair: 625, good: 905, mint: 1005, sealed: 1260 },
+    "1tb": { broken: 450, fair: 685, good: 1055, mint: 1155, sealed: 1620 },
+    "2tb": { broken: 525, fair: 725, good: 1205, mint: 1305, sealed: 1920 } },
   ip18p: {
     // Sealed: scripts/sealed-offers.mjs. Used: Atlas, see the note above
     // SHEET_LOCKED_OFFERS. cell = offer - $25 bonus.

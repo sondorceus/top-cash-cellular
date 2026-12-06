@@ -26,15 +26,21 @@ import { pathToFileURL } from "node:url";
 import { SHEET, SEALED_UN_1125, SEALED_CARRIER_UNLOCK, ATLAS_16, PAID_16PLUS_128_SEALED, SEALED_OTHER_1125, IPAD_SEALED_1125 } from "./buyer-sheet-data.mjs";
 
 export const ROOM = { big: 90, small: 80, duo: 170, atlasBig: 70, atlasSmall: 80 };
+// Owner, 2026-12-06, on the sealed 18 Pro Max: "way too high ... we are way over
+// paying". It gets this much room under the sheet, every size, color and carrier;
+// what the buyer really pays for it was named that day (unlocked and locked 256GB).
+export const ROOM_MODEL = { ip18pm: 140 };
 export const PAID_UNDER = 50; // the owner is paid this much under the sheet
 const ATLAS_UNDER = 10; // and this much under Atlas unlocked
 const UNLOCK_COST = 100;
-const NEED = { ipduo: 130 }, NEED_REST = 50; // left on a T-Mobile one
+const NEED = { ipduo: 130, ip18pm: 110 }, NEED_REST = 50; // left on a T-Mobile one
 const TMO_OVER_ATT = { ipduo: 180, ip18pm: 120, ip17pm: 100 }, TMO_REST = 20;
 export const LEAST_LEFT = 30;
 
 /** Dollars under the sheet for a new device the sheet lists at `price`; null = no change. */
 export const roomUnder = (price) => (price >= 500 ? ROOM.big : price >= 200 ? ROOM.small : null);
+/** The same for one model: its own room where it has one. */
+const roomFor = (id, price) => (id === "ipduo" ? ROOM.duo : ROOM_MODEL[id] ?? roomUnder(price));
 
 /** What the owner gets for a T-Mobile one once it is unlocked, before the $100. */
 function unlockedFor(id, st) {
@@ -62,9 +68,9 @@ export function sealedOffers() {
     const duo = id === "ipduo";
     const put = (st, o) => Object.assign(((out[id] ??= {})[st] ??= {}), o);
     if (ATLAS_16[id]) for (const [st, [sealed]] of Object.entries(ATLAS_16[id].unlocked)) put(st, { unlocked: sealed - (sealed >= 500 ? ROOM.atlasBig : ROOM.atlasSmall) });
-    else if (SEALED_UN_1125.has(id)) for (const [st, p] of Object.entries(sh.sealedUn)) put(st, { unlocked: p - (duo ? ROOM.duo : roomUnder(p)) });
+    else if (SEALED_UN_1125.has(id)) for (const [st, p] of Object.entries(sh.sealedUn)) put(st, { unlocked: p - roomFor(id, p) });
     for (const [st, p] of Object.entries(sh.sealedLk ?? {})) {
-      const room = duo ? ROOM.duo : roomUnder(p);
+      const room = roomFor(id, p);
       if (room == null) continue;
       let att = p - room;
       // The owner named what they get for this one; the sheet says more.
