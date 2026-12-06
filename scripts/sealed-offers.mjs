@@ -44,7 +44,10 @@ export const LOSING = new Set(["gzflip7fe", "gzflip7", "gs25fe", "gs24", "px10p"
 export const OTHERS_UNLOCKED_LOWER = new Set(["gs26u", "gzfold7", "gs25u", "gzfold6", "px9pxl", "gs25p", "gs25edge", "gs25", ...LOSING]);
 const LESSER = { gzflip7: ["gzflip6"], px10p: ["px9p", "px10"] };
 const LESSER_FIXED = { gs24: S24FE_SEALED_UN, gs25fe: S24FE_SEALED_UN };
-export const lowersLocked = (id) => LOSING.has(id);
+// So do the carrier-locked ones on every other Galaxy that paid more than that. Their
+// used locked offers were already under it. (Not the other Pixels: their used locked
+// offers would have to come down too.)
+export const lowersLocked = (id) => LOSING.has(id) || /^g[sz]/.test(id);
 export const PAID_UNDER = 50; // the owner is paid this much under the sheet
 const ATLAS_UNDER = 10; // and this much under Atlas unlocked
 const UNLOCK_COST = 100;
@@ -104,15 +107,15 @@ const ruled = (p) => (p == null || roomUnder(p) == null ? 0 : p - roomUnder(p));
 export function sealedOthers() {
   const out = {};
   for (const [id, sizes] of Object.entries(SEALED_OTHER_1125)) {
-    let prev = [], prevOld = [], prevSheet;
+    let prev = [], prevOld = [], prevSheet = [];
     for (const [st, [sheet, before]] of Object.entries(sizes)) {
       const [un, att, rest] = sheet ?? [];
       const want = [un, rest, att, rest].map(ruled);
       // A bigger size the sheet doesn't list pays what the smaller one does.
       const old = before.map((b, i) => (i === 4 ? b : Math.max(b, want[i], prevOld[i] ?? 0)));
       const o = [...old];
-      // ...and comes down by the smaller one's sheet price.
-      const [cun, catt, crest] = (prevSheet = sheet ?? prevSheet) ?? [];
+      // ...and comes down by the smaller one's sheet price, column by column.
+      const [cun, catt, crest] = (prevSheet = [0, 1, 2].map((j) => sheet?.[j] ?? prevSheet[j]));
       if (OTHERS_UNLOCKED_LOWER.has(id)) {
         const atlas = ATLAS_GALAXY_SEALED_UN[id];
         // The lesser phone's offer at this size (its biggest one if it has no such size).
@@ -127,7 +130,8 @@ export function sealedOthers() {
       for (const i of [1, 2, 3]) o[i] = Math.min(o[i], o[0]); // locked never over unlocked
       // Never more than the sheet's small-carrier price leaves room for.
       o[4] = Math.max(o[4], Math.min(prepaidOffer(Math.min(o[2], o[3])), rest == null ? Infinity : rest - PAID_UNDER - LEAST_LEFT));
-      if (lowersLocked(id)) o[4] = Math.min(o[4], prepaidOffer(Math.min(o[2], o[3])));
+      // Where AT&T or Verizon came down, Other / Prepaid follows.
+      if (lowersLocked(id) && Math.min(o[2], o[3]) < Math.min(old[2], old[3])) o[4] = Math.min(o[4], prepaidOffer(Math.min(o[2], o[3])));
       prev = o;
       (out[id] ??= {})[st] = { unlocked: o[0], tmobile: o[1], att: o[2], verizon: o[3], other: o[4] };
     }

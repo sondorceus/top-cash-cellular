@@ -410,6 +410,11 @@ export const SEALED_OTHER_1125 = {
   // Added 2026-12-06, the ones that paid more than the sheet for a sealed one ("lower the
   // flip 7 fe and the ones losing money"); the second list is what they paid that day. The
   // sheet's Flip 7 FE rows say 256 / 512, the phone comes in 128 / 256: both go by the 256.
+  gs26p: {
+    "128": [[510, 400, 400], [445, 345, 365, 365, 325]],
+    "256": [[510, 400, 400], [445, 345, 365, 365, 325]],
+    "512": [[550, 440, 440], [490, 390, 410, 410, 370]],
+  },
   gzflip7: {
     "256": [[400, 300, 300], [373, 303, 323, 323, 283]],
     "512": [[430, 330, 330], [418, 348, 368, 368, 328]],
