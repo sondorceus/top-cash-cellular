@@ -82,7 +82,9 @@ export default function BulkPage() {
           </Link>
           <div className="flex items-center justify-end gap-3 min-w-0">
             <HeaderSearch className="flex w-40 sm:w-56 md:w-64 min-w-0" />
-            <Link href="/" className="text-xs text-[#dcdcdc] hover:text-white whitespace-nowrap">← Single device?</Link>
+            {/* "← Home" under 380px: with "Single device?" the search box was
+                squeezed to "Sear" on a 360px phone. */}
+            <Link href="/" className="text-xs text-[#dcdcdc] hover:text-white whitespace-nowrap">← <span className="min-[380px]:hidden">Home</span><span className="hidden min-[380px]:inline">Single device?</span></Link>
           </div>
         </div>
       </SlideOnScrollNav>
@@ -167,7 +169,7 @@ export default function BulkPage() {
                 </span>
               </label>
             )}
-            <input value={count} onChange={(e) => setCount(e.target.value)} placeholder="Approx number of devices (e.g. 25)" aria-label="Approximate number of devices" className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-sm text-white placeholder:text-[#d4d4d4] focus:outline-none focus:border-[#00c853]" />
+            <input value={count} onChange={(e) => setCount(e.target.value)} placeholder="How many devices? (e.g. 25)" aria-label="Approximate number of devices" className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-sm text-white placeholder:text-[#d4d4d4] focus:outline-none focus:border-[#00c853]" />
             <textarea value={details} onChange={(e) => setDetails(e.target.value)} required rows={5} placeholder="Mix of devices? Brands, models, conditions — anything you can describe. e.g. '20 iPhone 13 Pro 256GB, 10 MacBook Air M2, all flawless.'" aria-label="Device details" className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-sm text-white placeholder:text-[#d4d4d4] focus:outline-none focus:border-[#00c853] resize-none" />
             {error && <p className="text-sm text-red-400">{error}</p>}
             <button onClick={submit} disabled={submitting} className="w-full bg-[#00c853] text-[#0a0a0a] py-4 rounded-2xl text-base font-semibold hover:bg-[#00e676] transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer">{submitting ? "Sending…" : "Get a custom quote →"}</button>

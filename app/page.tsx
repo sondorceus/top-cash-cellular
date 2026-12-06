@@ -3804,13 +3804,20 @@ const firstStepFor = (modelId: string): Step => asksColorFirst(modelId) ? "color
 // IMEI / serial at checkout (2026-12-05): one field per device, letters kept so
 // MacBook / Wi-Fi iPad / console serials survive (they were cut to their digits).
 type IdCheck = { state: "idle" | "checking" | "ok" | "warn" | "error"; model?: string; warnings?: string[]; error?: string };
-const cleanDeviceId = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 20);
-const luhn15 = (d: string) => {
+// A label typed in front of the number ("IMEI 35…", "IMEI1: 35…", "S/N …") is
+// dropped when what's left is a valid IMEI: it was stored as "IMEI35…" and
+// counted as on file (2026-12-06).
+const cleanDeviceId = (s: string) => {
+  const c = s.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 24);
+  const m = c.match(/^(?:IMEI\d?|MEID|SN|SERIAL(?:NO)?)(\d{15})$/);
+  return m && luhn15(m[1]) ? m[1] : c.slice(0, 20);
+};
+function luhn15(d: string) {
   if (!/^\d{15}$/.test(d)) return false;
   let sum = 0;
   for (let i = 0; i < 15; i++) { let x = +d[i]; if (i % 2) { x *= 2; if (x > 9) x -= 9; } sum += x; }
   return sum % 10 === 0;
-};
+}
 const isPhoneType = (t?: string | null) => t === "iphone" || t === "android" || t === "pixel";
 /** "imei" = 15 digits passing Luhn; "serial" = 8–20 letters/digits (not for phones); "bad" = a typo. */
 const deviceIdKind = (s: string, imeiOnly: boolean): "empty" | "imei" | "serial" | "bad" => {
@@ -3827,18 +3834,45 @@ const idHint = (v: string, imeiOnly: boolean): string | null => {
   if (/^\d+$/.test(c)) return c.length >= 15 ? "That doesn't look like a valid IMEI — please double-check." : null;
   return imeiOnly && c.length >= 8 ? "Phones use the 15-digit IMEI — dial *#06# to see it." : null;
 };
-/** Every IMEI / serial in pasted text, in order — bulk paste. Digit groups split
- *  by one space or dash are one number ("35 678901 234567 8"); a run of several
- *  Luhn-valid IMEIs with nothing between them is split back apart. */
+/** Every IMEI / serial in pasted text, in order — bulk paste.
+ *  Each line (or comma / slash part) is read on its own. Digit groups next to
+ *  each other are read left to right: a 15-digit group is an IMEI; shorter
+ *  groups join only when they add up to exactly 15 ("35 678901 234567 8");
+ *  a group that can't (the "15" in "iPhone 15 35…", a list number "1.") is
+ *  dropped, never glued onto the next IMEI — that made 17-digit "IMEIs" that
+ *  counted as on file (2026-12-06). Several valid IMEIs run together are split
+ *  apart. A lone 8–14 digit number is a serial (Xbox); a serial with letters
+ *  needs 8–20 characters and isn't a word like "IPHONE15". */
 const parseDeviceIds = (text: string): string[] => {
-  const merged = text.toUpperCase().replace(/(\d)[ -](?=\d)/g, "$1");
   const out: string[] = [];
-  for (const t of merged.split(/[^A-Z0-9]+/)) {
-    if (/^\d+$/.test(t) && t.length > 15 && t.length % 15 === 0) {
-      const parts = t.match(/\d{15}/g) || [];
-      if (parts.every(luhn15)) { out.push(...parts); continue; }
+  const WORD = /^(IMEI|MEID|SERIAL|IPHONE|IPAD|GALAXY|PIXEL|MACBOOK|WATCH|MODEL|PLAYSTATION|PS\d|XBOX|SWITCH)/;
+  const flush = (run: string[]) => {
+    if (run.length === 1 && run[0].length >= 8 && run[0].length <= 14) { out.push(run[0]); return; }
+    let i = 0;
+    while (i < run.length) {
+      const t = run[i];
+      if (t.length >= 15) {
+        if (t.length === 15) out.push(t);
+        else if (t.length % 15 === 0) { const parts = t.match(/\d{15}/g) || []; if (parts.every(luhn15)) out.push(...parts); }
+        i++;
+        continue;
+      }
+      let acc = t, j = i + 1;
+      while (acc.length < 15 && j < run.length && run[j].length < 15) acc += run[j++];
+      if (acc.length === 15) { out.push(acc); i = j; } else i++;
     }
-    if (t.length >= 8 && t.length <= 20 && /\d/.test(t)) out.push(t);
+  };
+  for (const part of text.toUpperCase().split(/[\r\n,;/|]+/)) {
+    let run: string[] = [];
+    for (const t of part.split(/[^A-Z0-9]+/)) {
+      if (!t) continue;
+      if (/^\d+$/.test(t)) { run.push(t); continue; }
+      flush(run); run = [];
+      const id = cleanDeviceId(t);
+      if (/^\d{15}$/.test(id)) out.push(id);
+      else if (t.length >= 8 && t.length <= 20 && /\d/.test(t) && /[A-Z]/.test(t) && !WORD.test(t)) out.push(t);
+    }
+    flush(run);
   }
   return [...new Set(out)];
 };
@@ -4430,6 +4464,10 @@ export default function Home() {
   // After a color changed from a later step, the funnel goes back to that step.
   const colorFirst = asksColorFirst(model?.id);
   const colorReturn = useRef<Step | null>(null);
+  // Only good while the color step is on screen (2026-12-06). Leaving it any
+  // other way (logo, menu, breadcrumbs, search) kept it, so the next device's
+  // color pick jumped straight to a quote with no answers: a blank page.
+  useEffect(() => { if (step !== "color") colorReturn.current = null; }, [step]);
   const activeColor = colorOptions.find((c) => c.id === color?.id) ?? null;
   // The picture follows the color, for the models that have one per color (color-images).
   // The mouse on a color shows it too, only as long as it stays there.

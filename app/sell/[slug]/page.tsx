@@ -205,7 +205,7 @@ export default async function SellDevicePage({ params }: { params: Promise<{ slu
           Sell My {device.name}
         </Link>
 
-        <p className="text-center text-[#555] text-xs">
+        <p className="text-center text-[#9a9a9a] text-xs">
           Or email us: <a href="mailto:support@topcashcellular.com" className="text-[#00c853] hover:underline">support@topcashcellular.com</a>
         </p>
       </section>

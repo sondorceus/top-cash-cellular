@@ -262,15 +262,20 @@ export default function NewReviewPage() {
   // <main> as the fallback: a blank black screen until JS ran.
   return (
     <main className="min-h-screen bg-[#0a0a0a] text-white">
-      <SlideOnScrollNav className="px-4 sm:px-6 py-4 flex items-center justify-between border-b border-white/10 sticky top-0 bg-[#0a0a0a]/95 backdrop-blur z-10">
-        <Link href="/" className="text-xl font-bold tracking-tight">
-          Top Cash <span className="text-[#00c853]">Cellular</span>
-        </Link>
-        <div className="flex items-center gap-3">
-          <HeaderSearch className="flex w-40 sm:w-56 md:w-64" />
-          <Link href="/reviews" className="text-sm text-[#dcdcdc] hover:text-white transition whitespace-nowrap">
-            ← Reviews
+      {/* Padding on an inner div (2026-12-06): .tcc-edge-nav zeroes the nav's
+          own side padding on most phones. The search box shows from sm up:
+          with the name and "← Reviews" it pushed past a phone's edge. */}
+      <SlideOnScrollNav className="border-b border-white/10 sticky top-0 bg-[#0a0a0a]/95 backdrop-blur z-10">
+        <div className="px-4 sm:px-6 py-4 flex items-center justify-between gap-3">
+          <Link href="/" className="text-xl font-bold tracking-tight whitespace-nowrap">
+            Top Cash <span className="text-[#00c853]">Cellular</span>
           </Link>
+          <div className="flex items-center gap-3 min-w-0">
+            <HeaderSearch className="hidden sm:flex w-56 md:w-64" />
+            <Link href="/reviews" className="text-sm text-[#dcdcdc] hover:text-white transition whitespace-nowrap">
+              ← Reviews
+            </Link>
+          </div>
         </div>
       </SlideOnScrollNav>
       <Suspense fallback={<Verifying />}>

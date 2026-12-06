@@ -920,8 +920,21 @@ export async function GET(req: NextRequest) {
     const deviceLine = parseField(m.body, "Device");
     const photosLine = parseField(m.body, "Photos");
     const photos = photosLine ? photosLine.split(" | ").map((s) => s.trim()).filter(Boolean) : undefined;
-    const warningsMatch = m.body.match(/\[IMEI WARNINGS\]\s*([^\n]+)/i);
-    const imeiWarnings = warningsMatch ? warningsMatch[1].split(" | ").map((s) => s.trim()).filter(Boolean) : undefined;
+    // Every [IMEI WARNINGS] line, not only the first (2026-12-06). A cart
+    // writes one under each flagged device ("     [IMEI WARNINGS] …"), so a
+    // second flagged phone's warning never reached the card. Those get the
+    // device number in front; the order-level line stays as it was.
+    const warnList: string[] = [];
+    let warnDevice = "";
+    for (const line of m.body.split("\n")) {
+      const dn = line.match(/^\s{2,4}(\d+)\.\s/);
+      if (dn) warnDevice = `#${dn[1]}: `;
+      const w = line.match(/\[IMEI WARNINGS\]\s*([^\n]+)/i);
+      if (!w) continue;
+      const prefix = /^\s{4,}\[IMEI WARNINGS\]/i.test(line) ? warnDevice : "";
+      for (const s of w[1].split(" | ")) if (s.trim()) warnList.push(prefix + s.trim());
+    }
+    const imeiWarnings = warnList.length ? [...new Set(warnList)] : undefined;
     // Parse the broken-condition lines that /api/lead writes into the
     // comms body — "Glass: FRONT|BACK only|BOTH ... cracked" and
     // "Broken: NOT FUNCTIONAL|still functional".

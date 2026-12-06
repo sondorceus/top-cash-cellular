@@ -104,12 +104,12 @@ export default function CounterOfferPage({ params }: { params: Promise<{ token: 
           <svg className="w-9 h-9 text-[#00c853] mx-auto mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
           <h1 className="text-xl font-bold mb-2">Offer link can&apos;t be opened</h1>
           <p className="text-[#bdbdbd] text-sm mb-5">{errorMsg}</p>
-          <p className="text-2xs text-[#888] mb-4">Tokens expire after 14 days. If you need help, reach out below.</p>
+          <p className="text-2xs text-[#888] mb-4">Offer links expire after 14 days. If you need help, reach out below.</p>
           <a
             href="mailto:support@topcashcellular.com"
             className="inline-flex items-center justify-center w-full bg-[#00c853] hover:bg-[#00e676] text-[#0a0a0a] font-extrabold text-sm px-4 py-3 rounded-full transition-colors"
           >
-            Email CustomerService
+            Email customer service
           </a>
           <Link href="/" className="block mt-3 text-[#00c853] text-xs hover:underline">← Top Cash Cellular home</Link>
         </div>

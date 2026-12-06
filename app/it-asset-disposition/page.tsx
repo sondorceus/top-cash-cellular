@@ -42,7 +42,9 @@ export default function ItadPage() {
           </Link>
           <div className="flex items-center justify-end gap-3 min-w-0">
             <HeaderSearch className="flex w-40 sm:w-56 md:w-64 min-w-0" />
-            <Link href="/bulk" className="text-xs text-[#dcdcdc] hover:text-white whitespace-nowrap">Bulk trade-in →</Link>
+            {/* "Bulk →" under 380px: the full words squeezed the search box
+                to "Searc" on a 360px phone (2026-12-06). */}
+            <Link href="/bulk" className="text-xs text-[#dcdcdc] hover:text-white whitespace-nowrap">Bulk<span className="hidden min-[380px]:inline"> trade-in</span> →</Link>
           </div>
         </div>
       </SlideOnScrollNav>

@@ -97,12 +97,17 @@ export default async function ReviewsPage() {
           }}
         />
       )}
-      <SlideOnScrollNav className="px-4 sm:px-6 py-4 flex items-center justify-between border-b border-white/10 sticky top-0 bg-[#0a0a0a]/95 backdrop-blur z-10">
-        <Link href="/" className="text-xl font-bold tracking-tight">
-          Top Cash <span className="text-[#00c853]">Cellular</span>
-        </Link>
-        <div className="flex items-center gap-3">
-          <HeaderSearch className="flex w-40 sm:w-56 md:w-64" />
+      {/* Padding on an inner div (2026-12-06): .tcc-edge-nav sets the nav's
+          own side padding to the safe-area inset (0 on most phones), which
+          beat px-4 here, so the name touched the screen edge. */}
+      <SlideOnScrollNav className="border-b border-white/10 sticky top-0 bg-[#0a0a0a]/95 backdrop-blur z-10">
+        <div className="px-4 sm:px-6 py-4 flex items-center justify-between gap-3">
+          <Link href="/" className="text-xl font-bold tracking-tight whitespace-nowrap">
+            Top Cash <span className="text-[#00c853]">Cellular</span>
+          </Link>
+          <div className="flex items-center gap-3 min-w-0">
+            <HeaderSearch className="flex w-36 sm:w-56 md:w-64 min-w-0" />
+          </div>
         </div>
       </SlideOnScrollNav>
 
@@ -132,7 +137,10 @@ export default async function ReviewsPage() {
           <ul className="space-y-4">
             {reviews.map((r) => (
               <li key={r.id} className="bg-white/5 border border-white/10 rounded-2xl p-5 sm:p-6">
-                <div className="flex items-start justify-between gap-3 mb-2">
+                {/* flex-wrap (2026-12-06): the "Sold:" tag can't shrink, so a long
+                    device name ("MacBook Air M5 (13" & 15") + 1 more") pushed the
+                    whole page wider than a phone. It drops under the name instead. */}
+                <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 mb-2">
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-semibold">{r.name}{r.city ? <span className="text-[#dcdcdc] font-normal"> · {r.city}</span> : null}</span>
@@ -144,11 +152,11 @@ export default async function ReviewsPage() {
                     </div>
                     <div className="flex items-center gap-2 mt-1">
                       <Stars rating={r.rating} />
-                      <span className="text-[#c5c5c5] text-xs">{timeAgo(r.createdAt)}</span>
+                      <span className="text-[#c5c5c5] text-xs whitespace-nowrap">{timeAgo(r.createdAt)}</span>
                     </div>
                   </div>
                   {r.device ? (
-                    <span className="text-xs text-[#dcdcdc] bg-white/5 border border-white/10 rounded-full px-3 py-1 shrink-0">
+                    <span className="text-xs text-[#dcdcdc] bg-white/5 border border-white/10 rounded-full px-3 py-1 max-w-full">
                       Sold: {r.device}
                     </span>
                   ) : null}
