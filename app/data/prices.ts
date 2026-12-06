@@ -546,14 +546,14 @@ export const SHEET_LOCKED_OFFERS: Record<string, Record<string, Record<string, {
   px9pxl: {
     "128": { sealed: { tmobile: 220, att: 220, verizon: 220, other: 180 }, mint: { tmobile: 210, att: 210, other: 170 }, good: { tmobile: 198, att: 200, other: 160 }, fair: { tmobile: 144, att: 164, other: 124 } },
     "256": { sealed: { tmobile: 220, att: 220, verizon: 220, other: 180 }, mint: { tmobile: 210, att: 210, other: 170 }, good: { tmobile: 200, att: 200, other: 160 }, fair: { tmobile: 162, att: 166, other: 126 } },
-    "512": { sealed: { tmobile: 240, att: 240, verizon: 240, other: 200 }, mint: { tmobile: 230, att: 230, other: 190 }, good: { tmobile: 205, att: 205, other: 194 }, fair: { tmobile: 166, att: 166, other: 140 } },
-    "1tb": { sealed: { tmobile: 240, att: 240, verizon: 240, other: 200 }, mint: { tmobile: 230, att: 230, other: 190 }, good: { tmobile: 205, att: 205, other: 205 }, fair: { tmobile: 166, att: 166, other: 158 } },
+    "512": { sealed: { tmobile: 240, att: 240, verizon: 240, other: 200 }, mint: { tmobile: 230, att: 230, other: 190 }, good: { tmobile: 205, att: 205, other: 180 }, fair: { tmobile: 166, att: 166, other: 140 } },
+    "1tb": { sealed: { tmobile: 240, att: 240, verizon: 240, other: 200 }, mint: { tmobile: 230, att: 230, other: 190 }, good: { tmobile: 205, att: 205, other: 180 }, fair: { tmobile: 166, att: 166, other: 158 } },
   },
   // The 10 Pro XL went by the gap table before 2026-12-06.
   px10pxl: {
     "256": { sealed: { tmobile: 300, att: 300, verizon: 300, other: 260 }, mint: { tmobile: 290, att: 290, other: 250 }, good: { tmobile: 280, att: 280, other: 240 }, fair: { tmobile: 250, att: 270, other: 230 } },
-    "512": { sealed: { tmobile: 330, att: 330, verizon: 330, other: 290 }, mint: { tmobile: 320, att: 320, other: 280 }, good: { tmobile: 310, att: 310, other: 270 }, fair: { tmobile: 279, att: 279, other: 261 } },
-    "1tb": { sealed: { tmobile: 330, att: 330, verizon: 330, other: 290 }, mint: { tmobile: 320, att: 320, other: 280 }, good: { tmobile: 310, att: 310, other: 270 }, fair: { tmobile: 279, att: 279, other: 275 } },
+    "512": { sealed: { tmobile: 330, att: 330, verizon: 330, other: 290 }, mint: { tmobile: 320, att: 320, other: 280 }, good: { tmobile: 310, att: 310, other: 270 }, fair: { tmobile: 279, att: 279, other: 260 } },
+    "1tb": { sealed: { tmobile: 330, att: 330, verizon: 330, other: 290 }, mint: { tmobile: 320, att: 320, other: 280 }, good: { tmobile: 310, att: 310, other: 270 }, fair: { tmobile: 279, att: 279, other: 260 } },
   },
   // Sealed only; used locked ones go by the gap table (CARRIER_DEDUCTIONS).
   px10p: {
