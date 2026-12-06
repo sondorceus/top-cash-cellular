@@ -910,9 +910,24 @@ html.tcc-nav-settling .tcc-brand-card:hover {
   from { opacity: 0; }
   to { opacity: 1; }
 }
-img {
-  background-color: rgba(255, 255, 255, 0.03);
-  border-radius: inherit;
+/* Every picture takes its box's rounded corners and a faint placeholder.
+   In @layer base (2026-12-06) so a Tailwind class on an <img>
+   (rounded-none, rounded-xl, bg-transparent) wins: unlayered, this rule
+   beat every utility, so a class could never undo it. Moving it changed
+   no picture on the site (checked page by page and through the quote
+   flows). A picture shown whole (object-contain: phones, tablets, brand
+   marks) keeps square corners and no placeholder: the inherited corners
+   were trimming the Galaxy Ultras' screens, the iPads and the Zelle logo
+   in the model lists and the "Paid via" chips. */
+@layer base {
+  img {
+    background-color: rgba(255, 255, 255, 0.03);
+    border-radius: inherit;
+  }
+  img.object-contain {
+    border-radius: 0;
+    background-color: transparent;
+  }
 }
 img[loading="lazy"] {
   animation: imgFadeIn 0.4s ease-out both;

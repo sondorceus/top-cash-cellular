@@ -9,7 +9,9 @@
 //    61  iPHONE CARRIER & FMI & BLACKLIST   $0.10   Apple: model, capacity,
 //                                                    carrier, SIM-lock,
 //                                                    iCloud lock, blacklist
-//    92  iPHONE MODEL COLOR & CAPACITY      $0.022  Apple: readable model
+//   161  iPHONE MODEL COLOR & CAPACITY      $0.022  Apple: readable model
+//        (was 92 until Sickw renumbered it; 92 has answered "Error S02:
+//        Service ID is Wrong!" since at least 2026-12-04)
 //     1  SAMSUNG INFO - PRO                 $0.10
 //    42  GOOGLE PIXEL INFO                  $0.12
 //    54  WW BLACKLIST STATUS                $0.04   non-Apple blacklist
@@ -94,7 +96,11 @@ async function alertOwnerOnce(error: string, balance?: number) {
   // become a text per lookup.
   if (alerted || !rateLimit("sickw-owner-alert", 1, 6 * 60 * 60_000).ok) return;
   alerted = true;
-  await notifyOwnerSms(`⚠️ Sickw IMEI lookups are failing: ${error}${balance != null ? ` (balance $${balance.toFixed(2)})` : ""}. Top up at sickw.com — bots are recording IMEIs but can't identify devices until then.`).catch(() => {});
+  // "Top up" only when the balance is the problem: a renumbered service
+  // ("Error S02: Service ID is Wrong!") sent this text with money on the
+  // account, pointing at the wrong fix.
+  const lowBalance = /balance/i.test(error);
+  await notifyOwnerSms(`⚠️ Sickw IMEI lookups are failing: ${error}${balance != null ? ` (balance $${balance.toFixed(2)})` : ""}. ${lowBalance ? "Top up at sickw.com — bots are recording IMEIs but can't identify devices until then." : "Not a balance problem: the site's lookup code needs a look (a Sickw service may have moved)."}`).catch(() => {});
 }
 
 export async function lookupImei(cleanImei: string): Promise<ImeiLookup> {
@@ -119,13 +125,13 @@ export async function lookupImei(cleanImei: string): Promise<ImeiLookup> {
   const isApple = /APPLE/.test(brand) || /iphone|ipad/i.test(baseModel || "");
   const isSamsung = /SAMSUNG/.test(brand);
   const isGoogle = /GOOGLE/.test(brand);
-  const calls: Promise<Raw>[] = isApple ? [sickw(61, imei), sickw(92, imei)] : isSamsung ? [sickw(1, imei), sickw(54, imei)] : isGoogle ? [sickw(42, imei), sickw(54, imei)] : [sickw(54, imei)];
+  const calls: Promise<Raw>[] = isApple ? [sickw(61, imei), sickw(161, imei)] : isSamsung ? [sickw(1, imei), sickw(54, imei)] : isGoogle ? [sickw(42, imei), sickw(54, imei)] : [sickw(54, imei)];
   const results = await Promise.all(calls);
   for (const r of results) { if (r.price) cost += r.price; if (r.balance != null) out.balance = r.balance; }
   const text = results.filter((r) => r.status === "success").map((r) => r.text).join("\n");
   // Diagnostic (owner-side logs only): the shape of each sub-call, so a
   // "success" payload the parser can't read is visible.
-  console.log(`[imei-lookup] ${imei} brand=${brand} ` + results.map((r, i) => `${(isApple ? [61, 92] : isSamsung ? [1, 54] : isGoogle ? [42, 54] : [54])[i]}=${r.status}:${JSON.stringify(r.text).slice(0, 160)}`).join(" | "));
+  console.log(`[imei-lookup] ${imei} brand=${brand} ` + results.map((r, i) => `${(isApple ? [61, 161] : isSamsung ? [1, 54] : isGoogle ? [42, 54] : [54])[i]}=${r.status}:${JSON.stringify(r.text).slice(0, 160)}`).join(" | "));
   if (text) {
     const nice = isApple ? field(results[1]?.text || "", "Model Description") : undefined;
     const f = parseSickwFields(text);
@@ -140,7 +146,7 @@ export async function lookupImei(cleanImei: string): Promise<ImeiLookup> {
   // Every sub-call that didn't succeed is named in the note and logged — a
   // silently dropped Apple call left the owner's own IMEI without its
   // Find My / SIM-lock flags on the first live run (2026-09-12).
-  const services = isApple ? [61, 92] : isSamsung ? [1, 54] : isGoogle ? [42, 54] : [54];
+  const services = isApple ? [61, 161] : isSamsung ? [1, 54] : isGoogle ? [42, 54] : [54];
   const failed = results.map((r, i) => (r.status === "success" ? null : `${services[i]}:${r.status}${r.error ? ` ${r.error}` : ""}`)).filter((x): x is string => !!x);
   if (failed.length) {
     console.error(`[imei-lookup] ${imei} sub-call failures: ${failed.join(" | ")}`);

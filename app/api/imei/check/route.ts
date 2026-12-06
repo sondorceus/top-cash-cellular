@@ -11,8 +11,9 @@ import { getSessionFromRequest, isAdminEmail } from "../../../lib/auth";
 const UNCHECKED_WARNING = "IMEI lock/blacklist check couldn't run — we'll verify it at handoff.";
 // Sickw services that carry the lock / blacklist answer (lib/imei-lookup:
 // 61 = Apple FMI + blacklist, 54 = blacklist for everything else). A failed
-// info-only call (92 / 1 / 42) still leaves the lock check done.
-const INFO_ONLY_SERVICES = new Set(["92", "1", "42"]);
+// info-only call (161 / 1 / 42) still leaves the lock check done. 161 was 92
+// until Sickw renumbered it (2026-12).
+const INFO_ONLY_SERVICES = new Set(["161", "1", "42"]);
 
 // Sickw IMEI/serial check.
 // Free TAC validation runs first (Luhn + length); if that passes, we hit
@@ -141,7 +142,7 @@ export async function POST(req: NextRequest) {
       return unchecked(lk.error || "lookup failed");
     }
     // PARTIAL: a sub-call failed (lookupImei lists them as "61:error …;
-    // 92:threw …"). Unless every failure is an info-only service, the lock /
+    // 161:threw …"). Unless every failure is an info-only service, the lock /
     // blacklist answer is missing — its false flags mean "unknown", not
     // "clean". Anything unparseable counts as missing.
     const failedServices = lk.error ? lk.error.split(";").map((f) => f.trim().split(":")[0]) : [];
