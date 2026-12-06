@@ -450,7 +450,7 @@ export const DEVICE_IMAGES: Record<string, string> = {
   "iPhone 17 Air": "/devices/iphone-17-air.png",
   "iPhone 17 Pro": "/devices/iphone-17-pro-test.png",
   "iPhone 17 Pro Max": "/devices/iphone-17-pro-max-test.png",
-  "iPhone 17E": "/iphone17e.png",
+  "iPhone 17E": "/devices/iphone-17e-white.png", // our drawing, PNG for Outlook (2026-12-06)
   "Latitude": "/devices/dell-latitude.jpg",
   "Latitude 3000": "/devices/dell-latitude.jpg",
   "Latitude 3300 Series": "/devices/dell-latitude-latitude_3000-3000_latitude-3000-13.png",

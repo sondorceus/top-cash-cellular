@@ -389,7 +389,7 @@ const IPHONE_SERIES = [
     { id: "ip17p", label: "iPhone 17 Pro", base: 726, image: "/devices/iphone-17-pro-test.png" },
     { id: "ip17air", label: "iPhone 17 Air", base: 620, image: "/devices/iphone-17-air.webp" },
     { id: "ip17", label: "iPhone 17", base: 581, image: "/devices/iphone-17-test.png" },
-    { id: "ip17e", label: "iPhone 17E", base: 352, image: "/iphone17e.png" },
+    { id: "ip17e", label: "iPhone 17E", base: 352, image: "/devices/iphone-17e-white.webp" }, // our drawing; the old one's pink wallpaper read as a case
   ]},
   { id: "16", label: "iPhone 16", image: "/iphone16.png", year: "2024", topPrice: 608, variants: [
     { id: "ip16pm", label: "iPhone 16 Pro Max", base: 543, image: "/devices/iphone-16-pro-max-test.png" },   // IWM est 256GB=$640
@@ -10356,7 +10356,7 @@ export default function Home() {
                 with a thin uppercase divider above each set so the
                 full list stays scannable. */}
             {deviceType === "iphone" && (() => {
-              const fallbackImgs: Record<string,string> = {ip17pm:"/iphone17.png",ip17p:"/iphone17.png",ip17air:"/iphone17air.png",ip17:"/iphone17base.png",ip17e:"/iphone17e.png",ip16pm:"/iphone16.png",ip16p:"/iphone16.png",ip16plus:"/iphone16plus.png",ip16:"/iphone16base.png",ip16e:"/iphone16e.png",ip15pm:"/iphone15.png",ip15p:"/iphone15.png",ip15plus:"/iphone15.png",ip15:"/iphone15base.png",ip14pm:"/iphone14.png",ip14p:"/iphone14.png",ip14plus:"/iphone14plus.png",ip14:"/iphone14base.png",ip13pm:"/iphone13.png",ip13p:"/iphone13.png",ip13:"/iphone13base.png",ip12pm:"/iphone12.png",ip12p:"/iphone12.png",ip12:"/iphone12base.png",ip12mini:"/iphone12mini.png",ip11pm:"/iphone11.png",ip11p:"/iphone11.png",ip11:"/iphone11base.png"};
+              const fallbackImgs: Record<string,string> = {ip17pm:"/iphone17.png",ip17p:"/iphone17.png",ip17air:"/iphone17air.png",ip17:"/iphone17base.png",ip17e:"/devices/iphone-17e-white.webp",ip16pm:"/iphone16.png",ip16p:"/iphone16.png",ip16plus:"/iphone16plus.png",ip16:"/iphone16base.png",ip16e:"/iphone16e.png",ip15pm:"/iphone15.png",ip15p:"/iphone15.png",ip15plus:"/iphone15.png",ip15:"/iphone15base.png",ip14pm:"/iphone14.png",ip14p:"/iphone14.png",ip14plus:"/iphone14plus.png",ip14:"/iphone14base.png",ip13pm:"/iphone13.png",ip13p:"/iphone13.png",ip13:"/iphone13base.png",ip12pm:"/iphone12.png",ip12p:"/iphone12.png",ip12:"/iphone12base.png",ip12mini:"/iphone12mini.png",ip11pm:"/iphone11.png",ip11p:"/iphone11.png",ip11:"/iphone11base.png"};
               const visibleIds = new Set(models.map(m => m.id));
               const groups = IPHONE_SERIES
                 .map(s => ({ label: s.label, year: s.year, variants: s.variants.filter(v => visibleIds.has(v.id)) }))
