@@ -204,7 +204,7 @@ const ENGINE_UP_TO: Record<string, number> = {
   ip17p: 1075,
   ip17pm: 1335,
   ip18p: 1695,
-  ip18pm: 1995,
+  ip18pm: 1945,
   ipad10: 253,
   ipad11: 425,
   ipad9: 133,
