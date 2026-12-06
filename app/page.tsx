@@ -4479,6 +4479,13 @@ export default function Home() {
   // other way (logo, menu, breadcrumbs, search) kept it, so the next device's
   // color pick jumped straight to a quote with no answers: a blank page.
   useEffect(() => { if (step !== "color") colorReturn.current = null; }, [step]);
+  // The chat button steps aside once a quote is under way (owner 2026-12-06: "removed
+  // once they start the process"): globals.css hides .tcc-chat-fab while this is set.
+  // Back on the home screen, and once the order is sent, it shows again.
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-in-funnel", page === "home" && step !== "device" && step !== "done");
+    return () => document.documentElement.removeAttribute("data-in-funnel");
+  }, [page, step]);
   const activeColor = colorOptions.find((c) => c.id === color?.id) ?? null;
   // The picture follows the color, for the models that have one per color (color-images).
   // The mouse on a color shows it too, only as long as it stays there.

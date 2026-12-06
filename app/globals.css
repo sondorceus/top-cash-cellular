@@ -525,6 +525,9 @@ body:has(.tcc-edge-main) { padding-left: 0; padding-right: 0; }
   .tcc-tablet-search:focus-within + .tcc-search-drop { display: none; }
 }
 
+/* Hidden while a quote is under way on the homepage (data-in-funnel, app/page.tsx). */
+html[data-in-funnel] .tcc-chat-fab { display: none; }
+
 /* The chat button would sit on the last search result on phones. */
 @media (max-width: 1023px) {
   html:has([data-search-results]) .tcc-chat-fab { display: none; }
