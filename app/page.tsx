@@ -3848,6 +3848,14 @@ const parseDeviceIds = (text: string): string[] => {
   const WORD = /^(IMEI|MEID|SERIAL|IPHONE|IPAD|GALAXY|PIXEL|MACBOOK|WATCH|MODEL|PLAYSTATION|PS\d|XBOX|SWITCH)/;
   const flush = (run: string[]) => {
     if (run.length === 1 && run[0].length >= 8 && run[0].length <= 14) { out.push(run[0]); return; }
+    // Short groups from `i` that add up to exactly 15 digits, and where they stop.
+    const join = (i: number) => {
+      if (i >= run.length || run[i].length >= 15) return null;
+      let acc = run[i], j = i + 1;
+      while (acc.length < 15 && j < run.length && run[j].length < 15) acc += run[j++];
+      return acc.length === 15 ? { acc, j } : null;
+    };
+    const score = (r: { acc: string; j: number } | null) => (r ? (luhn15(r.acc) ? 2 : 0) + (r.j === run.length ? 1 : 0) : -1);
     let i = 0;
     while (i < run.length) {
       const t = run[i];
@@ -3857,9 +3865,12 @@ const parseDeviceIds = (text: string): string[] => {
         i++;
         continue;
       }
-      let acc = t, j = i + 1;
-      while (acc.length < 15 && j < run.length && run[j].length < 15) acc += run[j++];
-      if (acc.length === 15) { out.push(acc); i = j; } else i++;
+      // A label number in front ("IMEI 1: 35 693803 564380 9") would make a
+      // wrong 15 from "1 35 693803 564380": skip it when starting one group
+      // later gives a valid IMEI that fits better.
+      const here = join(i), next = join(i + 1);
+      if (next && luhn15(next.acc) && score(next) > score(here)) { i++; continue; }
+      if (here) { out.push(here.acc); i = here.j; } else i++;
     }
   };
   for (const part of text.toUpperCase().split(/[\r\n,;/|]+/)) {
