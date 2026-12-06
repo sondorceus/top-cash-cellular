@@ -21,12 +21,15 @@
 // the tags above the box.
 import { useEffect, useRef, useState } from "react";
 
-export default function ChatFab({ onOpen, onPrefetch, busy = false }: {
+export default function ChatFab({ onOpen, onPrefetch, busy = false, quiet = false }: {
   onOpen: () => void;
   // Pointer down = the tap is coming: start loading the chat client and the
   // board so the open is that much sooner.
   onPrefetch?: () => void;
   busy?: boolean;
+  // The homepage (owner 2026-12-06: "in the way in the home screen ... make it less
+  // intrusive"): only the round icon, dark with a green ring, tucked into the corner.
+  quiet?: boolean;
 }) {
   const [fabPos, setFabPos] = useState<{ x: number; y: number } | null>(null);
   const fabDrag = useRef<{ startX: number; startY: number; origX: number; origY: number; moved: boolean } | null>(null);
@@ -147,16 +150,17 @@ export default function ChatFab({ onOpen, onPrefetch, busy = false }: {
   }, [fabPos, fabLift]);
   const dodge = fabPos ? 0 : fabDodge; // a pill the seller put somewhere is the full one
   const crowd = !fabPos && !dodge && fabCrowd;
+  const small = crowd || (quiet && !fabPos);
   return (
     <button
       ref={fabRef}
       type="button"
       aria-label="Chat with us — get a real number and a text from our team. Drag to move."
       aria-busy={busy || undefined}
-      className={`tcc-chat-fab fixed z-40 flex items-center gap-2 rounded-full bg-[#00c853] text-[#0a0a0a] font-bold text-base pl-4 pr-5 py-3 ${fabLift ? "short:px-3 sm:max-md:px-3" : "max-sm:short:px-3 flat:px-3"} ${dodge ? "max-sm:p-3.5" : ""} ${crowd ? "p-3!" : ""} shadow-[0_6px_24px_rgba(0,0,0,0.45)] select-none`}
+      className={`tcc-chat-fab fixed z-40 flex items-center gap-2 rounded-full ${quiet ? "bg-[#141416]/85 text-[#00c853] ring-1 ring-[#00c853]/45 backdrop-blur-sm shadow-[0_4px_14px_rgba(0,0,0,0.35)]" : "bg-[#00c853] text-[#0a0a0a] shadow-[0_6px_24px_rgba(0,0,0,0.45)]"} font-bold text-base pl-4 pr-5 py-3 ${fabLift ? "short:px-3 sm:max-md:px-3" : "max-sm:short:px-3 flat:px-3"} ${dodge ? "max-sm:p-3.5" : ""} ${small ? "p-3!" : ""} select-none`}
       style={fabPos
         ? { left: fabPos.x, top: fabPos.y, touchAction: "none", cursor: fabDrag.current?.moved ? "grabbing" : "grab" }
-        : { right: crowd ? "max(10px, env(safe-area-inset-right))" : "max(16px, env(safe-area-inset-right))", bottom: fabLift ? `${fabLift + 12}px` : "max(16px, env(safe-area-inset-bottom))", touchAction: "none", cursor: "grab", transform: dodge ? `translateY(-${dodge}px)` : undefined, transition: "transform .18s ease-out" }}
+        : { right: small ? "max(10px, env(safe-area-inset-right))" : "max(16px, env(safe-area-inset-right))", bottom: fabLift ? `${fabLift + 12}px` : "max(16px, env(safe-area-inset-bottom))", touchAction: "none", cursor: "grab", transform: dodge ? `translateY(-${dodge}px)` : undefined, transition: "transform .18s ease-out" }}
       // Keyboard / screen-reader activation (Enter, Space) arrives as a
       // click with detail 0 — the pointer handlers below never see it.
       // A real tap opens on pointerup and its click (detail ≥ 1) is ignored.
@@ -189,7 +193,7 @@ export default function ChatFab({ onOpen, onPrefetch, busy = false }: {
       onPointerCancel={() => { fabDrag.current = null; }}
     >
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden><path strokeLinecap="round" strokeLinejoin="round" d="M4 5h16v11H8l-4 4V5z" /></svg>
-      <span className={`${fabLift ? "short:hidden sm:max-md:hidden" : "max-sm:short:hidden flat:hidden"} ${dodge ? "max-sm:hidden" : ""} ${crowd ? "hidden" : ""}`}>{busy ? "opening…" : "get my number"}</span>
+      <span className={`${fabLift ? "short:hidden sm:max-md:hidden" : "max-sm:short:hidden flat:hidden"} ${dodge ? "max-sm:hidden" : ""} ${small ? "hidden" : ""}`}>{busy ? "opening…" : "get my number"}</span>
     </button>
   );
 }

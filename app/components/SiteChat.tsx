@@ -108,6 +108,7 @@ export default function SiteChat() {
     <>
       {!open && (
         <ChatFab
+          quiet={pathname === "/"}
           busy={wanted && !ready}
           onPrefetch={prefetch}
           onOpen={() => {
