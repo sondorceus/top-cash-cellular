@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import SiteFooter from "../../../components/SiteFooter";
 import { readPublicListings } from "../../../lib/shop-listings";
 import ShopHeader from "../../ShopHeader";
@@ -35,9 +35,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function CategoryPage({ params }: Props) {
-  // Storefront is hidden until it's ready — a hard 404, so nothing
-  // half-built is reachable or indexable (see lib/shop-flag).
-  if (!SHOP_ENABLED) notFound();
+  // Storefront is hidden until it's ready: visitors go to the homepage, so
+  // nothing half-built is reachable or indexable (see lib/shop-flag).
+  if (!SHOP_ENABLED) redirect("/");
   const { slug } = await params;
   const cat = findCategory(slug);
   if (!cat) notFound();

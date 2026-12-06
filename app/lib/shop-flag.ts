@@ -1,6 +1,7 @@
 // SHOP KILL SWITCH. Sonny 2026-09-12: "hide the shop feature it's not ready
 // yet." Off by default, so the storefront ships dark: no nav or footer entry,
-// no /shop route (404, not a redirect — nothing for Google to index), no
+// no /shop pages (they send visitors to the homepage; it was a 404 until
+// 2026-12-06, and 16 people in 3 days landed on it), no
 // public feed, no reservations. /admin/shop stays open so listings can be
 // loaded and previewed behind the admin login.
 //

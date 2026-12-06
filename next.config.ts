@@ -49,6 +49,15 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  // The About page lives on the homepage (/?page=about, as the footer links it);
+  // people typing /about got "not found" (2026-12-06). Not permanent, so it can
+  // become a page of its own later.
+  async redirects() {
+    return [
+      { source: "/about", destination: "/?page=about", permanent: false },
+      { source: "/about-us", destination: "/?page=about", permanent: false },
+    ];
+  },
 };
 
 export default nextConfig;

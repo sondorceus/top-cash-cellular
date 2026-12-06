@@ -395,8 +395,8 @@ const IPHONE_SERIES = [
     { id: "ip16pm", label: "iPhone 16 Pro Max", base: 543, image: "/devices/iphone-16-pro-max-test.png" },   // IWM est 256GB=$640
     { id: "ip16p", label: "iPhone 16 Pro", base: 514, image: "/devices/bm/iphone-16-pro.png" },              // IWM est 128GB=$541
     { id: "ip16plus", label: "iPhone 16 Plus", base: 413, image: "/devices/iphone-16-plus-test.png" },       // IWM est 128GB=$435
-    { id: "ip16", label: "iPhone 16", base: 393, image: "/devices/bm/iphone-16.png" },                       // IWM est 128GB=$414
-    { id: "ip16e", label: "iPhone 16E", base: 233, image: "/devices/iphone-16e-test.png" },
+    { id: "ip16", label: "iPhone 16", base: 393, image: "/iphone16base.png" },                              // IWM est 128GB=$414 (picture: was a Pro, 2026-12-06)
+    { id: "ip16e", label: "iPhone 16E", base: 233, image: "/devices/bm/iphone-16e.png" },                   // was mint; the 16e came in black and white only
   ]},
   { id: "15", label: "iPhone 15", image: "/iphone15.png", year: "2023", topPrice: 428, variants: [
     { id: "ip15pm", label: "iPhone 15 Pro Max", base: 382, image: "/devices/bm/iphone-15-pro-max.png" },     // IWM est 256GB=$451

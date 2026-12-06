@@ -85,6 +85,14 @@ export default function ChatFab({ onOpen, onPrefetch, busy = false }: {
   // Scrolling moves the search box under the pill, so this one follows the scroll.
   // A transform, not `bottom`: it costs no layout and does not count as a page jump.
   const [fabDodge, setFabDodge] = useState(0);
+  // On a phone the full pill (175px) sat on the right end of whatever list row
+  // scrolled under it: the "Up to $…" price of a model row, a footer link
+  // (2026-12-06). While its full size would cover something tappable, it is
+  // only the round icon, tucked closer to the edge, clear of the prices; over
+  // empty space it has its words again. Measured at the full size, so the two
+  // looks can't flicker between each other.
+  const [fabCrowd, setFabCrowd] = useState(false);
+  const fullWidth = useRef(176);
   useEffect(() => {
     if (fabPos) return;
     let raf = 0;
@@ -109,6 +117,17 @@ export default function ChatFab({ onOpen, onPrefetch, busy = false }: {
         up = Math.max(up, Math.ceil(bottom - r.top + gap));
       });
       setFabDodge(up);
+      if (up || vw >= 640) { setFabCrowd(false); return; }
+      if (pill.querySelector("span")?.offsetWidth) fullWidth.current = pill.offsetWidth;
+      const right = vw - 16, fullLeft = right - fullWidth.current;
+      let crowd = false;
+      for (const y of [top + 8, top + tall / 2, bottom - 8]) {
+        for (const x of [fullLeft + 10, fullLeft + (right - fullLeft) / 3, fullLeft + (2 * (right - fullLeft)) / 3, right - 10]) {
+          if (document.elementsFromPoint(x, y).some((el) => !pill.contains(el) && el.closest("a, button, input, select, textarea, [role=button]"))) { crowd = true; break; }
+        }
+        if (crowd) break;
+      }
+      setFabCrowd(crowd);
     };
     const schedule = () => { if (!raf) raf = requestAnimationFrame(measure); };
     schedule();
@@ -127,16 +146,17 @@ export default function ChatFab({ onOpen, onPrefetch, busy = false }: {
     };
   }, [fabPos, fabLift]);
   const dodge = fabPos ? 0 : fabDodge; // a pill the seller put somewhere is the full one
+  const crowd = !fabPos && !dodge && fabCrowd;
   return (
     <button
       ref={fabRef}
       type="button"
       aria-label="Chat with us — get a real number and a text from our team. Drag to move."
       aria-busy={busy || undefined}
-      className={`tcc-chat-fab fixed z-40 flex items-center gap-2 rounded-full bg-[#00c853] text-[#0a0a0a] font-bold text-base pl-4 pr-5 py-3 ${fabLift ? "short:px-3 sm:max-md:px-3" : "max-sm:short:px-3 flat:px-3"} ${dodge ? "max-sm:p-3.5" : ""} shadow-[0_6px_24px_rgba(0,0,0,0.45)] select-none`}
+      className={`tcc-chat-fab fixed z-40 flex items-center gap-2 rounded-full bg-[#00c853] text-[#0a0a0a] font-bold text-base pl-4 pr-5 py-3 ${fabLift ? "short:px-3 sm:max-md:px-3" : "max-sm:short:px-3 flat:px-3"} ${dodge ? "max-sm:p-3.5" : ""} ${crowd ? "p-3!" : ""} shadow-[0_6px_24px_rgba(0,0,0,0.45)] select-none`}
       style={fabPos
         ? { left: fabPos.x, top: fabPos.y, touchAction: "none", cursor: fabDrag.current?.moved ? "grabbing" : "grab" }
-        : { right: "max(16px, env(safe-area-inset-right))", bottom: fabLift ? `${fabLift + 12}px` : "max(16px, env(safe-area-inset-bottom))", touchAction: "none", cursor: "grab", transform: dodge ? `translateY(-${dodge}px)` : undefined, transition: "transform .18s ease-out" }}
+        : { right: crowd ? "max(10px, env(safe-area-inset-right))" : "max(16px, env(safe-area-inset-right))", bottom: fabLift ? `${fabLift + 12}px` : "max(16px, env(safe-area-inset-bottom))", touchAction: "none", cursor: "grab", transform: dodge ? `translateY(-${dodge}px)` : undefined, transition: "transform .18s ease-out" }}
       // Keyboard / screen-reader activation (Enter, Space) arrives as a
       // click with detail 0 — the pointer handlers below never see it.
       // A real tap opens on pointerup and its click (detail ≥ 1) is ignored.
@@ -169,7 +189,7 @@ export default function ChatFab({ onOpen, onPrefetch, busy = false }: {
       onPointerCancel={() => { fabDrag.current = null; }}
     >
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden><path strokeLinecap="round" strokeLinejoin="round" d="M4 5h16v11H8l-4 4V5z" /></svg>
-      <span className={`${fabLift ? "short:hidden sm:max-md:hidden" : "max-sm:short:hidden flat:hidden"} ${dodge ? "max-sm:hidden" : ""}`}>{busy ? "opening…" : "get my number"}</span>
+      <span className={`${fabLift ? "short:hidden sm:max-md:hidden" : "max-sm:short:hidden flat:hidden"} ${dodge ? "max-sm:hidden" : ""} ${crowd ? "hidden" : ""}`}>{busy ? "opening…" : "get my number"}</span>
     </button>
   );
 }

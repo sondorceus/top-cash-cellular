@@ -7,7 +7,7 @@ import ShopBrowser from "./ShopBrowser";
 import StockAlert from "./StockAlert";
 import { SHOP_CATEGORIES, listingInCategory } from "./categories";
 import { BRAND, LOCATION_DISPLAY, EMAIL } from "../lib/constants";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { SHOP_ENABLED } from "../lib/shop-flag";
 
 // The storefront index: hero → category tiles (live counts) → grid with
@@ -45,9 +45,9 @@ const FAQ = [
 ];
 
 export default async function ShopPage() {
-  // Storefront is hidden until it's ready — a hard 404, so nothing
-  // half-built is reachable or indexable (see lib/shop-flag).
-  if (!SHOP_ENABLED) notFound();
+  // Storefront is hidden until it's ready: visitors go to the homepage, so
+  // nothing half-built is reachable or indexable (see lib/shop-flag).
+  if (!SHOP_ENABLED) redirect("/");
   const listings = await readPublicListings();
   listings.sort((a, b) => (a.postedAt < b.postedAt ? 1 : -1));
   // Only `listed` units are buyable. On-hold units still show in the grid

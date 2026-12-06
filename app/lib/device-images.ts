@@ -434,11 +434,11 @@ export const DEVICE_IMAGES: Record<string, string> = {
   "iPhone 15 Plus": "/devices/swappa-apple-iphone-15-plus.png",
   "iPhone 15 Pro": "/devices/swappa-apple-iphone-15-pro.png",
   "iPhone 15 Pro Max": "/devices/swappa-apple-iphone-15-pro-max.png",
-  "iPhone 16": "/iphone16.png",
+  "iPhone 16": "/iphone16base.png", // was the 16 Pro Max picture (2026-12-06)
   "iPhone 16 Plus": "/devices/iphone-16-plus-test.png",
   "iPhone 16 Pro": "/devices/bm/iphone-16-pro.png",
   "iPhone 16 Pro Max": "/devices/iphone-16-pro-max-test.png",
-  "iPhone 16E": "/devices/iphone-16e-test.png",
+  "iPhone 16E": "/devices/bm/iphone-16e.png",
   "iPhone 17": "/iphone17.png",
   "iPhone 18 Pro Max": "/devices/iphone-18-pro-max.webp",
   "iPhone Duo": "/devices/iphone-duo.webp",
