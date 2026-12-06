@@ -443,6 +443,13 @@ export const SEALED_OTHER_1125 = {
     "256": [[430, 330, 330], [382, 365, 382, 382, 345]],
     "512": [[450, 350, 350], [382, 382, 382, 382, 382]],
   },
+  // Then "lower the other pixels too" (their carrier-locked ones): the Pixel 10 Pro XL
+  // wasn't listed here yet. Its unlocked one stays what it pays (UNLOCKED_AS_IS).
+  px10pxl: {
+    "256": [[480, 380, 380], [427, 347, 367, 367, 327]],
+    "512": [[510, 410, 410], [429, 379, 399, 399, 359]],
+    "1tb": [null, [429, 392, 412, 412, 372]],
+  },
 };
 // The S24 FE pays this for a sealed unlocked one (under $200 on the sheet, so as it was).
 // The S24 and the S25 FE never pay less. Its 256 stands in for a 512.
