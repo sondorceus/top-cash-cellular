@@ -235,7 +235,7 @@ function firstMissing(entry: BoardModel, s: Partial<State>): GoStep | "price" {
 }
 
 const TYPE_HINT =
-  "Type your device in one message. For example:\n\niPhone 15 Pro 256 good unlocked\n\nSelling more than one? Put each device on its own line (for example: 3x iPhone 14 128 good att) and we'll price the whole lot.";
+  "Type your device in one message, like:\n\niPhone 15 Pro 256 good unlocked\n\nSeveral? One per line.";
 
 function money(n: number): string { return `$${n.toLocaleString("en-US")}`; }
 function specOf(i: { model?: string; storage?: string; condition?: string; carrier?: string; opt?: string; processor?: string; memory?: string; extras?: string }): string {
@@ -260,7 +260,7 @@ async function priceBlock(origin: string, s: State): Promise<NextResponse> {
 
   if (offer != null) {
     return offerBlock(origin,
-      `Your offer: $${offer.toLocaleString("en-US")}\n${label}${chips ? ` · ${chips}` : ""}\n\nThis price is good for 14 days. Tap Proceed to lock it in, or type any question.`,
+      `Your offer: $${offer.toLocaleString("en-US")}\n${label}${chips ? ` · ${chips}` : ""}\n\n${s.carrier === "unknown" ? "Carrier not sure? We'll need the IMEI to verify it (dial *#06#).\n\n" : ""}This price is good for 14 days. Tap Proceed to lock it in, or type any question.`,
       { spec: encoded, offer },
     );
   }
@@ -600,7 +600,7 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
       cb(origin, "Several devices", { step: "type" }),
       cb(origin, "Something else", { step: "other" }),
     ];
-    return block("Top Cash Cellular: type or select your device to see its value.\n\nWe buy most phones, iPads, MacBooks and consoles: iPhone 13 and up, carrier locked or unlocked, most conditions, one or in bulk.\n\nEscribe o selecciona tu equipo para ver su valor.\n\nCompramos casi todos los teléfonos, iPads, MacBooks y consolas: iPhone 13 en adelante, bloqueados o desbloqueados, casi cualquier condición, uno o por mayoreo.", qrs);
+    return block("Top Cash Cellular: type or select your device to see its value.\n\nWe buy most phones, iPads, MacBooks and consoles. iPhone 13 and up, locked or unlocked, one or in bulk.\n\nEscribe o selecciona tu equipo para ver su valor.", qrs);
   }
 
   // ---- fast path: wait for one typed message (a device, or a list) ----
@@ -721,7 +721,7 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
   // ---- Proceed tapped under an offer: ask for the number ----
   if (step === "proceed") {
     if (tapSeen(`p|${body.spec || ""}|${body.items || ""}`)) return SILENT();
-    return blockAsk("Great. What's the best number to text you? We'll lock it in.",
+    return blockAsk("Great. What's the best number to text you?",
       emc(origin, { step: "lead", spec: String(body.spec || ""), items: body.items ?? "", offer: body.offer ?? "" }));
   }
 
@@ -737,7 +737,7 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
     const back = { step: "lead", spec, items: body.items ?? "", offer: body.offer ?? "" };
     // "Yes" / "ok" / "proceed": they want to go ahead, so ask for the number.
     if (phoneRaw.replace(/\D/g, "").length < 7 && /^\s*(yes|yeah|yep|yup|ok|okay|sure|proceed|lets do it|let's do it|lock it|lock it in|deal|si|sí|claro|dale|listo|de acuerdo)\b[\s.!]*$/i.test(phoneRaw)) {
-      return blockAsk("Great. What's the best number to text you? We'll lock it in.", emc(origin, back));
+      return blockAsk("Great. What's the best number to text you?", emc(origin, back));
     }
     if (psid && phoneRaw.replace(/\D/g, "").length < 7 && /[a-z]{2,}/i.test(phoneRaw)) {
       const [model, storage, condition, carrier, opt, processor, memory, extras] = spec.split("~");
@@ -753,19 +753,27 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
         emc(origin, { step: "lead", spec, items: body.items ?? "", offer: body.offer ?? "" }),
       );
     }
+    // A 15-digit number alone is the IMEI, not a phone: keep it and ask for the number.
+    const imei = String(body.imei || "").replace(/\D/g, "");
+    if (/^\D*\d{15}\D*$/.test(phoneRaw)) {
+      return blockAsk("Got the IMEI. What's the best number to text you?",
+        emc(origin, { step: "lead", spec, items: body.items ?? "", offer: body.offer ?? "", imei: phoneRaw.replace(/\D/g, "") }));
+    }
     const r = await recordManychatLead({
       spec, phone: phoneRaw,
       items: typeof body.items === "string" ? body.items : "",
       // "Something else" sellers describe the device next to their number.
-      note: /[a-z]{3}/i.test(phoneRaw) ? phoneRaw : "",
+      note: [/[a-z]{3}/i.test(phoneRaw) ? phoneRaw : "", imei ? `IMEI ${imei}` : ""].filter(Boolean).join(" · "),
       name: rawName.includes("{{") ? "" : rawName,   // guard un-interpolated merge fields
       psid: rawId.includes("{{") ? "" : rawId,
     });
     if (psid) await briefAi(psid, r.quotes || [], r.contact, true);
     const lockBit = r.lock_until ? ` until ${r.lock_until}` : "";
     const offerBit = r.offer != null ? ` your $${r.offer} offer` : " your exact offer";
+    // Carrier "Not sure" and no IMEI yet: it's needed to verify the carrier.
+    const imeiBit = spec.split("~")[3] === "unknown" && !imei ? " Send your IMEI (dial *#06#) so we can verify the carrier." : "";
     return blockAsk(
-      `You did it! 🎉 Your price is locked${lockBit}. We'll text${offerBit} to set up a quick Austin meetup, with cash the same day.\n\nThank you for choosing Top Cash Cellular. If you have any questions in the meantime, just reply here.`,
+      `You did it! 🎉 Your price is locked${lockBit}. We'll text${offerBit} to set up a quick Austin meetup, with cash the same day.${imeiBit}`,
       listen(origin),
     );
   }

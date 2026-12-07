@@ -74,8 +74,8 @@ export function esCaption(caption: string): string {
 
 // Whole wizard sentences, exact.
 const SENTENCES: [string, string][] = [
-  ["Type your device in one message. For example:\n\niPhone 15 Pro 256 good unlocked\n\nSelling more than one? Put each device on its own line (for example: 3x iPhone 14 128 good att) and we'll price the whole lot.",
-   "Escribe tu equipo en un solo mensaje. Por ejemplo:\n\niPhone 15 Pro 256 bueno desbloqueado\n\n¿Vendes más de uno? Pon cada equipo en su propia línea (por ejemplo: 3x iPhone 14 128 bueno att) y te damos precio por todo el lote."],
+  ["Type your device in one message, like:\n\niPhone 15 Pro 256 good unlocked\n\nSeveral? One per line.",
+   "Escribe tu equipo en un solo mensaje, así:\n\niPhone 15 Pro 256 bueno desbloqueado\n\n¿Varios? Uno por línea."],
   ["How much storage does it have?", "¿Cuánto almacenamiento tiene?"],
   ["What condition is it in?", "¿En qué condición está?"],
   ["Which carrier is it on?", "¿Con qué compañía está?"],
@@ -104,7 +104,10 @@ const SENTENCES: [string, string][] = [
    "No vimos un número de teléfono. Responde con tu número de 10 dígitos y lo aseguramos."],
   ["Let's start again.", "Empecemos de nuevo."],
   ["You did it! 🎉", "¡Lo lograste! 🎉"],
-  ["Great. What's the best number to text you? We'll lock it in.", "Perfecto. ¿Cuál es el mejor número para enviarte un mensaje de texto? Lo aseguramos."],
+  ["Great. What's the best number to text you?", "Perfecto. ¿Cuál es el mejor número para enviarte un mensaje de texto?"],
+  ["Got the IMEI. What's the best number to text you?", "Recibimos el IMEI. ¿Cuál es el mejor número para enviarte un mensaje de texto?"],
+  ["Carrier not sure? We'll need the IMEI to verify it (dial *#06#).", "¿No sabes la compañía? Necesitamos el IMEI para verificarla (marca *#06#)."],
+  [" Send your IMEI (dial *#06#) so we can verify the carrier.", " Envía tu IMEI (marca *#06#) para verificar la compañía."],
   ["— priced by hand", "— se cotiza a mano"],
 ];
 
@@ -130,9 +133,9 @@ export function esText(text: string): string {
   t = t.replace(/…and (\d+) more/, (_m, n) => `…y ${n} más`);
   t = t.replace(/Which (.+) do you have\?/, (_m, noun: string) => `¿Qué ${noun === "console" ? "consola" : noun} tienes?`);
   t = t.replace(
-    /Your price is locked(?: until (\S+))?\. We'll text(?: your (\$[\d,]+) offer| your exact offer) to set up a quick Austin meetup, with cash the same day\.\n\nThank you for choosing Top Cash Cellular\. If you have any questions in the meantime, just reply here\./,
+    /Your price is locked(?: until (\S+))?\. We'll text(?: your (\$[\d,]+) offer| your exact offer) to set up a quick Austin meetup, with cash the same day\./,
     (_m, until?: string, offer?: string) =>
-      `Tu precio quedó asegurado${until ? ` hasta el ${until}` : ""}. Te enviaremos por mensaje de texto ${offer ? `tu oferta de ${offer}` : "tu oferta exacta"} para coordinar un encuentro rápido en Austin, con pago en efectivo el mismo día.\n\nGracias por elegir Top Cash Cellular. Si tienes alguna pregunta mientras tanto, solo responde aquí.`);
+      `Tu precio quedó asegurado${until ? ` hasta el ${until}` : ""}. Te enviaremos por mensaje de texto ${offer ? `tu oferta de ${offer}` : "tu oferta exacta"} para coordinar un encuentro rápido en Austin, con pago en efectivo el mismo día.`);
 
   for (const label of LABELS) {
     const esc = label.replace(/[/\\^$*+?.()|[\]{}]/g, "\\$&");

@@ -331,6 +331,21 @@ async function main() {
   r = await call({ step: "dr", id: "9990201", text: "menu" });
   ok("Spanish seller asking for the menu → Spanish buttons that stay Spanish", r.qrs.length > 3 && r.qrs.every((q) => q.payload.lang === "es") && r.qrs.some((q) => q.caption === "Varios equipos"), r.qrs.map((q) => q.caption).join("|"));
 
+  // ---- carrier "Not sure" → the IMEI is asked for ----
+  r = await call({ step: "price", model: "ip14p", storage: "256", condition: "mint", carrier: "unknown" });
+  ok("Not sure carrier: offer says the IMEI is needed", /We'll need the IMEI to verify it \(dial \*#06#\)/.test(r.text) && /Your offer: /.test(r.text), r.text);
+  const unk = String(r.emc?.payload.spec || "");
+  r = await call({ step: "price", model: "ip14p", storage: "256", condition: "mint", carrier: "att" });
+  ok("known carrier: no IMEI line", !/IMEI/.test(r.text), r.text);
+  r = await call({ step: "lead", spec: unk, phone: "356938035643809", id: "9990301" });
+  ok("an IMEI at the offer is not taken as a phone number", /Got the IMEI/.test(r.text) && r.emc?.payload.imei === "356938035643809" && r.emc?.payload.step === "lead", r.text);
+  r = await call({ step: "lead", spec: unk, phone: "512-555-0142", id: "9990301", name: "A B", imei: "356938035643809" });
+  ok("number after the IMEI locks, no second IMEI ask", /Your price is locked/.test(r.text) && !/IMEI/.test(r.text), r.text);
+  r = await call({ step: "lead", spec: unk, phone: "512-555-0143", id: "9990302", name: "A B" });
+  ok("Not sure carrier, no IMEI yet: lock asks for it", /Send your IMEI \(dial \*#06#\)/.test(r.text) && r.text.length < 230, r.text);
+  r = await call({ step: "cat" });
+  ok("welcome is short", r.text.length < 260, String(r.text.length));
+
   // the request exactly as the page's Default Reply block sends it
   process.env.MSGR_BOT_SECRET = "local-bot";
   const drReq = (raw: string, qs: string) => POST(new NextRequest(`https://topcashcellular.com/api/manychat/flow?${qs}`, {
