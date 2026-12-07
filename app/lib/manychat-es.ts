@@ -21,9 +21,10 @@ function score(text: string): { es: number; en: number } {
   const en = (text.match(EN_WORDS) || []).length;
   return { es, en };
 }
+// Plainly Spanish: two Spanish signs and not one English word.
 export function looksSpanish(text: string): boolean {
   const s = score(text);
-  return s.es > 0 && s.es > s.en;
+  return s.es >= 2 && s.en === 0;
 }
 // English: at least one English word and more of them than Spanish ones.
 export function looksEnglish(text: string): boolean {

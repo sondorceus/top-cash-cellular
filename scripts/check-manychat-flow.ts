@@ -206,6 +206,8 @@ async function main() {
   p = P("tengo 3 iphone 15 sellados");
   eq("spanish count", [p.qty, p.model, p.condition], [3, "ip15", "sealed"]);
   r = await call({ step: "dr", id: "9990001", text: "vender" });
+  ok("one Spanish word is not enough: English buttons", r.qrs.every((q) => !q.payload.lang) && r.qrs.some((q) => q.caption === "Several devices"), r.qrs.map((q) => q.caption).join("|"));
+  r = await call({ step: "cat", lang: "es" });
   ok("'vender' → Spanish menu", /para ver su valor/.test(r.text) && r.qrs.some((q) => q.caption === "Varios equipos") && /Escribe o selecciona/.test(r.text) && r.qrs.every((q) => q.payload.lang === "es"), r.text);
   ok("spanish captions <= 20", r.qrs.every((q) => q.caption.length <= 20), r.qrs.map((q) => q.caption).join("|"));
   r = await call({ step: "line", cat: "iphone", lang: "es" });
@@ -221,7 +223,15 @@ async function main() {
   ok("spanish bulk", /Tu lote: 4 equipos/.test(r.text) && /falta: almacenamiento/.test(r.text) && /c\/u =/.test(r.text), r.text);
   console.log("--- spanish bulk ---\n" + r.text + "\n--------------------");
   r = await call({ step: "dr", id: "9990001", text: "18 pro max" });
-  ok("language is remembered for the contact", /¿Cuánto almacenamiento tiene\?/.test(r.text), r.text);
+  ok("a bare model name is English", /How much storage does it have\?/.test(r.text), r.text);
+  r = await call({ step: "line", cat: "iphone" });
+  ok("model list offers Español", r.qrs.some((q) => q.caption === "Español" && q.payload.lang === "es" && q.payload.step === "line") && /Which iPhone do you have\?/.test(r.text) && r.qrs.length <= 13, r.qrs.map((q) => q.caption).join("|"));
+  r = await call({ step: "line", cat: "iphone", lang: "es" });
+  ok("Español tapped → Spanish list with a way back", /¿Qué iPhone tienes\?/.test(r.text) && r.qrs.some((q) => q.caption === "English" && q.payload.lang === "en") && r.qrs.filter((q) => q.caption !== "English").every((q) => q.payload.lang === "es"), r.qrs.map((q) => q.caption + ":" + q.payload.lang).join("|"));
+  r = await call({ step: "line", cat: "iphone", lang: "en" });
+  ok("English tapped → English list", /Which iPhone do you have\?/.test(r.text) && r.qrs.filter((q) => q.caption !== "Español").every((q) => !q.payload.lang), r.text);
+  r = await call({ step: "dr", id: "9990001", text: "hola quiero vender mi telefono" });
+  ok("plainly Spanish message → Spanish", r.qrs.length === 0 || r.qrs.every((q) => q.payload.lang === "es"), r.text);
   r = await call({ step: "dr", id: "9990001", text: "do you have a store I can visit" });
   r = await call({ step: "dr", id: "9990001", text: "menu" });
   ok("English again after an English message", /to see its value/.test(r.text), r.text);
@@ -242,7 +252,7 @@ async function main() {
   ok("'new'/'sealed' in English stay English", r.qrs.every((q) => !q.payload.lang), r.text);
 
   r = await call({ step: "line", cat: "iphone" });
-  ok("English untouched", /Which iPhone do you have\?/.test(r.text) && r.qrs.every((q) => !q.payload.lang), r.text);
+  ok("English untouched", /Which iPhone do you have\?/.test(r.text) && r.qrs.filter((q) => q.caption !== "Español").every((q) => !q.payload.lang), r.text);
 
   // the request exactly as the page's Default Reply block sends it
   process.env.MSGR_BOT_SECRET = "local-bot";

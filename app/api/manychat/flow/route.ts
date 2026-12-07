@@ -407,7 +407,6 @@ const wantsMenu = (text: string) =>
 // A seller who writes Spanish gets the wizard in Spanish. The language rides
 // along in every button and callback payload ("lang"), and is remembered per
 // contact for messages that arrive without one (best effort, per instance).
-const langOf = new Map<string, "es">();
 type Ctx = { lang: "en" | "es" };
 async function toSpanish(res: NextResponse): Promise<NextResponse> {
   let j: { content?: Record<string, unknown> } & Record<string, unknown>;
@@ -420,7 +419,7 @@ async function toSpanish(res: NextResponse): Promise<NextResponse> {
   for (const m of c.messages || []) if (typeof m.text === "string") m.text = esText(m.text);
   for (const q of c.quick_replies || []) {
     if (typeof q.caption === "string") q.caption = esCaption(q.caption).slice(0, 20);
-    q.payload = { ...(q.payload || {}), lang: "es" };
+    q.payload = { lang: "es", ...(q.payload || {}) };
   }
   if (c.external_message_callback) c.external_message_callback.payload = { ...(c.external_message_callback.payload || {}), lang: "es" };
   return NextResponse.json(j, { status: res.status });
@@ -468,12 +467,14 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
 
   // Which language this turn is in.
   {
+    // English unless the seller chose Spanish (the "Español" button, which
+    // then rides along in every button) or wrote a message that is plainly
+    // Spanish. Nothing is remembered between messages beyond that.
     const said = cleanTyped(body.text ?? body.phone);
-    const who = psidOf(body.id) || psidOf(body.psid);
-    if (looksSpanish(said)) ctx.lang = "es";
+    if (body.lang === "en") ctx.lang = "en";
+    else if (looksSpanish(said)) ctx.lang = "es";
     else if (looksEnglish(said)) ctx.lang = "en";
-    else if (body.lang === "es" || (who && langOf.get(who) === "es")) ctx.lang = "es";
-    if (who) { if (ctx.lang === "es") { if (langOf.size > 5000) langOf.clear(); langOf.set(who, "es"); } else if (said) langOf.delete(who); }
+    else if (body.lang === "es") ctx.lang = "es";
   }
 
   // ---- asking for the menu, in words ----
@@ -608,6 +609,9 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
       return cb(origin, ln, { ...carry({ ...s, step: "" }), step: "model", line: ln });
     });
     qrs.push(restart(origin));
+    // The one place the seller is asked about language: keep tapping and it
+    // stays English; tap this and the rest of the quote is in Spanish.
+    qrs.push(ctx.lang === "es" ? cb(origin, "English", { step: "line", cat, lang: "en" }) : cb(origin, "Español", { step: "line", cat, lang: "es" }));
     const noun = cat === "iphone" ? "iPhone" : cat === "galaxy" ? "Galaxy" : cat === "ipad" ? "iPad" : cat === "console" ? "console" : "MacBook";
     return block(`Which ${noun} do you have?`, qrs);
   }
