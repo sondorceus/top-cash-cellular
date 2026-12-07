@@ -274,8 +274,13 @@ async function main() {
 
   // ---- the offer ends with "questions, or proceed" ----
   r = await call({ step: "typed", text: "iphone 17 256 good att", id: "9990101" });
-  ok("offer asks: question or proceed", /Have a question\? Just ask\. Ready to proceed\?/.test(r.text) && r.emc?.payload.step === "lead", r.text);
+  ok("offer has a Proceed button and still takes a typed reply", /Tap Proceed to lock it in, or type any question/.test(r.text) && r.emc?.payload.step === "lead" && r.qrs.some((q) => q.caption === "Proceed" && q.payload.step === "proceed"), r.text);
   const leadSpec = String(r.emc?.payload.spec || "");
+  const tap = r.qrs.find((q) => q.caption === "Proceed")!;
+  r = await call(tap.payload as Record<string, unknown>);
+  ok("Proceed tapped → asks for the number, same offer", /best number to text you/.test(r.text) && r.emc?.payload.step === "lead" && r.emc?.payload.spec === leadSpec, r.text);
+  r = await call({ step: "lead", spec: leadSpec, phone: "Proceed", id: "9990101" });
+  ok("a tap that also arrives as text says nothing", !r.text && !r.qrs.length, r.text);
   r = await call({ step: "lead", spec: leadSpec, phone: "yes", id: "9990101" });
   ok("'yes' → asks for the number, offer kept", /best number to text you/.test(r.text) && r.emc?.payload.step === "lead" && r.emc?.payload.spec === leadSpec, r.text);
   r = await call({ step: "lead", spec: leadSpec, phone: "why?", id: "9990101" });
@@ -283,7 +288,11 @@ async function main() {
   r = await call({ step: "lead", spec: leadSpec, phone: "is that your best price", id: "9990101" });
   ok("a price question keeps the offer too (no menu buttons)", r.emc?.payload.step === "lead" && r.qrs.length === 0, r.text);
   r = await call({ step: "lead", spec: leadSpec, phone: "512-555-0142", id: "9990101", name: "A B" });
-  ok("then the number locks it", /Your price is locked/.test(r.text), r.text);
+  ok("then the number locks it, with a cheer", /You did it! 🎉 Your price is locked/.test(r.text), r.text);
+  r = await call({ step: "typed", text: "iphone 17 256 bueno att", id: "9990101", lang: "es" });
+  ok("Spanish offer: Continuar", /Toca Continuar para asegurarlo/.test(r.text) && r.qrs.some((q) => q.caption === "Continuar" && q.payload.step === "proceed"), r.text);
+  r = await call({ step: "lead", spec: leadSpec, phone: "512-555-0142", id: "9990101", name: "A B", lang: "es" });
+  ok("Spanish lock cheers too", /¡Lo lograste! 🎉 Tu precio quedó asegurado/.test(r.text), r.text);
 
   // the request exactly as the page's Default Reply block sends it
   process.env.MSGR_BOT_SECRET = "local-bot";

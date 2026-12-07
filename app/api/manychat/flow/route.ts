@@ -183,6 +183,22 @@ function emc(origin: string, payload: Record<string, unknown>, field: "phone" | 
     timeout: 86_400,
   };
 }
+// An offer: buttons to tap AND a typed reply accepted, both tied to the same
+// quote. A tap on Proceed asks for the number; a typed number or question
+// goes to the lead step as before.
+function offerBlock(origin: string, text: string, back: Record<string, unknown>): NextResponse {
+  return NextResponse.json({
+    version: "v2",
+    content: {
+      messages: [{ type: "text", text }],
+      quick_replies: [cb(origin, "Proceed", { ...back, step: "proceed" }), restart(origin)],
+      external_message_callback: emc(origin, { ...back, step: "lead" }),
+    },
+  });
+}
+// Captions of the offer's own buttons. If a tap also reaches us as typed
+// text, the tap's own callback is the answer and this copy says nothing.
+const OFFER_TAPS = /^(proceed|continuar|start over|empezar de nuevo)$/i;
 function blockAsk(text: string, external_message_callback: Record<string, unknown>): NextResponse {
   return NextResponse.json({
     version: "v2",
@@ -227,9 +243,9 @@ async function priceBlock(origin: string, s: State): Promise<NextResponse> {
   const ask = emc(origin, { step: "lead", spec: encoded, offer: offer ?? "" });
 
   if (offer != null) {
-    return blockAsk(
-      `Your offer: $${offer.toLocaleString("en-US")}\n${label}${chips ? ` · ${chips}` : ""}\n\nThis price is good for 14 days. Have a question? Just ask. Ready to proceed? Reply with the best number to text you and we'll lock it in.`,
-      ask,
+    return offerBlock(origin,
+      `Your offer: $${offer.toLocaleString("en-US")}\n${label}${chips ? ` · ${chips}` : ""}\n\nThis price is good for 14 days. Tap Proceed to lock it in, or type any question.`,
+      { spec: encoded, offer },
     );
   }
   return blockAsk(
@@ -271,9 +287,9 @@ async function bulkBlock(origin: string, items: ParsedItem[]): Promise<NextRespo
   const head = total > 0
     ? `Your lot: ${units} devices, ${money(total)}${unpriced ? ` so far (${unpriced} still to price)` : " total"}`
     : `Your lot: ${units} devices. We'll price this one by hand.`;
-  return blockAsk(
-    `${head}\n\n${shown.join("\n")}\n\nThese prices are good for 14 days. Have a question? Just ask. Ready to proceed? Reply with the best number to text you and we'll lock them in.`,
-    emc(origin, { step: "lead", items: encoded }),
+  return offerBlock(origin,
+    `${head}\n\n${shown.join("\n")}\n\nThese prices are good for 14 days. Tap Proceed to lock them in, or type any question.`,
+    { items: encoded },
   );
 }
 
@@ -664,8 +680,15 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
   }
 
   // ---- lead capture (seller typed their number; external_message_callback) ----
+  // ---- Proceed tapped under an offer: ask for the number ----
+  if (step === "proceed") {
+    return blockAsk("Great. What's the best number to text you? We'll lock it in.",
+      emc(origin, { step: "lead", spec: String(body.spec || ""), items: body.items ?? "", offer: body.offer ?? "" }));
+  }
+
   if (step === "lead") {
     const phoneRaw = String(body.phone || "");
+    if (OFFER_TAPS.test(cleanTyped(phoneRaw))) return SILENT();
     const spec = String(body.spec || "");
     const rawName = String(body.name || "");
     const rawId = String(body.id || "");
@@ -704,7 +727,7 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
     const lockBit = r.lock_until ? ` until ${r.lock_until}` : "";
     const offerBit = r.offer != null ? ` your $${r.offer} offer` : " your exact offer";
     return blockAsk(
-      `Your price is locked${lockBit}. We'll text${offerBit} to set up a quick Austin meetup or a free FedEx label, with cash the same day.\n\nThank you for choosing Top Cash Cellular. If you have any questions in the meantime, just reply here.`,
+      `You did it! 🎉 Your price is locked${lockBit}. We'll text${offerBit} to set up a quick Austin meetup or a free FedEx label, with cash the same day.\n\nThank you for choosing Top Cash Cellular. If you have any questions in the meantime, just reply here.`,
       listen(origin),
     );
   }
