@@ -184,6 +184,17 @@ function emc(origin: string, payload: Record<string, unknown>, field: "phone" | 
     timeout: 86_400,
   };
 }
+// TEST ONLY (2026-12-07). ManyChat drops a typed reply that has a line break
+// in it before it ever reaches us ("Internal error" in its log): the text is
+// pasted raw into the callback's JSON. Its own fix is the to_json filter. These
+// two shapes are tried by hand ("zztest1" / "zztest2" typed in Messenger) to see
+// which one ManyChat accepts in a callback, before every callback is moved to it.
+function emcTest(origin: string, variant: "1" | "2"): Record<string, unknown> {
+  const base = { url: `${origin}/api/manychat/flow`, method: "post", headers: { Authorization: `Bearer ${token()}` }, timeout: 86_400 };
+  if (variant === "1") return { ...base, payload: `{"id":"{{user_id}}","step":"zzecho","v":"1","text":{{last_input_text|to_json:true}}}` };
+  return { ...base, payload: { id: "{{user_id}}", step: "zzecho", v: "2", text: "{{last_input_text|to_json:true}}" } };
+}
+
 // An offer: buttons to tap AND a typed reply accepted, both tied to the same
 // quote. A tap on Proceed asks for the number; a typed number or question
 // goes to the lead step as before.
@@ -565,7 +576,10 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
       // Still not JSON — usually a quote mark inside what the seller typed.
       // Pull the two fields that matter out by hand rather than lose the message.
       body = {};
-      const mt = rawBody.match(/"text"\s*:\s*"([\s\S]*?)"\s*(?:,\s*"(?:ctx|psid|id|name|step)"\s*:|\}\s*$)/);
+      // Quoted, or bare (the Default Reply block sends the text JSON-encoded,
+      // without quotes of its own; if that ever arrives un-encoded, keep it).
+      const mt = rawBody.match(/"text"\s*:\s*"([\s\S]*?)"\s*(?:,\s*"(?:ctx|psid|id|name|step)"\s*:|\}\s*$)/)
+        || rawBody.match(/"text"\s*:\s*([\s\S]*?)\s*,\s*"(?:ctx|psid|id|name|step)"\s*:/);
       const mp = rawBody.match(/"(?:psid|id)"\s*:\s*"\{?(\d{3,20})\}?"/);
       if (mt) body.text = mt[1];
       if (mp) body.id = mp[1];
@@ -577,6 +591,15 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
   const qStep = req.nextUrl.searchParams.get("step");
   if (qStep && !body.step) body.step = qStep;
   if (body.id == null && body.psid != null) body.id = body.psid;
+  // The line-break test (see emcTest).
+  {
+    const zz = String(body.text ?? body.phone ?? "").trim().toLowerCase();
+    if (zz === "zztest1" || zz === "zztest2") {
+      const v = zz === "zztest1" ? "1" : "2";
+      return blockAsk(`Test ${v}: now send one message that has two lines.`, emcTest(`https://${req.headers.get("host") || "topcashcellular.com"}`, v));
+    }
+    if (body.step === "zzecho") return block(`Test ${String(body.v || "?")} received: ${JSON.stringify(body.text ?? null).slice(0, 600)}`, []);
+  }
   const s = body as State;
   const origin = `https://${req.headers.get("host") || "topcashcellular.com"}`;
   let step = String(s.step || "cat");

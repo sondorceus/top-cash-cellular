@@ -387,6 +387,14 @@ async function main() {
   r = await call({ step: "dr", id: "9990601", text: "I Have   18 pro max 2 17 pro max  Verizon financed" });
   ok("two models on one line → a lot of 3", /Your lot: 3 devices/.test(r.text) && /iPhone 18 Pro Max/.test(r.text) && /2× iPhone 17 Pro Max/.test(r.text), r.text);
 
+  // ---- the Default Reply body with the text JSON-encoded (line breaks survive) ----
+  r = await call(null, '{"text":"210-633-7201 \\nI\u2019m\\nIn Leander","ctx":"","psid":"9990701","step":"typed"}');
+  ok("encoded multi-line text arrives whole", /Thank you\. We'll text you an offer shortly\./.test(r.text), r.text);
+  r = await call(null, '{"text":zztest1,"ctx":"","psid":"9990702"}');
+  ok("bare (unquoted) text is still read", /Test 1: now send one message/.test(r.text), r.text);
+  r = await call({ step: "zzecho", v: "1", text: "a\nb", id: "9990702" });
+  ok("the line-break test echoes what arrived", r.text === 'Test 1 received: "a\\nb"', r.text);
+
   // the request exactly as the page's Default Reply block sends it
   process.env.MSGR_BOT_SECRET = "local-bot";
   const drReq = (raw: string, qs: string) => POST(new NextRequest(`https://topcashcellular.com/api/manychat/flow?${qs}`, {
