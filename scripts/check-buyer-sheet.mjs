@@ -53,6 +53,7 @@
 //      leaving $40. Every size has the same limit. Broken is the
 //      Cracked / Good LCD column, $60 / $70 under. Same order rules as the iPhones.
 //      Where Atlas is NOT BUYING (unlocked A and B) only the order is checked.
+//  16. (2026-12-06) No buyer price: Apple Trade In less the room (watches; iPads under their family's top value).
 //  15. (2026-12-04) Other / Prepaid, every phone, new and used: $40 under what AT&T and a
 //      locked Verizon pay, a third under on most offers below $120 (prepaidOffer in
 //      sealed-offers.mjs), so rules 5, 11 and 14 hold it too. A few dollars more where
@@ -89,8 +90,8 @@ const { quoteMacBook } = await import("../app/lib/macbook-quote.ts");
 const { MAC_OFFERS } = await import("../app/lib/mac-offers.ts");
 const { cellularTerms } = await import("../app/lib/ipad-cellular.ts");
 const { MACBOOK_SPECS } = await import("../app/data/prices.ts");
-const { SHEET, SEALED_UN_1125, SEALED_BY_COLOR, MAC_SEALED_1125, IPAD_SEALED_1125, SEALED_OTHER_1125, WATCH_SEALED_1125, ATLAS_16, ATLAS_GALAXY, ATLAS_USED, PAID_16PLUS_128_SEALED } = await import("./buyer-sheet-data.mjs");
-const { sealedOffers, sealedOthers, sealedIpads, roomUnder, tmobileLimit, prepaidOffer, PAID_UNDER, LEAST_LEFT, OTHERS_UNLOCKED_LOWER, lowersLocked } = await import("./sealed-offers.mjs");
+const { SHEET, SEALED_UN_1125, SEALED_BY_COLOR, MAC_SEALED_1125, IPAD_SEALED_1125, SEALED_OTHER_1125, WATCH_SEALED_1125, ATLAS_16, ATLAS_GALAXY, ATLAS_USED, PAID_16PLUS_128_SEALED, ATLAS_SEALED_OLD, OPEN_UNDER200_1125, APPLE_TRADEIN_1206, appleTop } = await import("./buyer-sheet-data.mjs");
+const { sealedOffers, sealedOthers, sealedIpads, roomUnder, tmobileLimit, prepaidOffer, PAID_UNDER, LEAST_LEFT, OTHERS_UNLOCKED_LOWER, lowersLocked, leastRoom } = await import("./sealed-offers.mjs");
 
 // A sealed T-Mobile one he can unlock may pay this much over the locked price.
 const TMO_UNLOCK = { ipduo: 180, ip18pm: 100, ip17pm: 80 };
@@ -225,14 +226,16 @@ const sealedAt = (id, st, carrier) => quoteDeviceSync({ modelId: id, modelLabel:
 for (const [id, sizes] of Object.entries(SEALED)) {
   for (const [st, want] of Object.entries(sizes)) {
     const got = Object.fromEntries(["unlocked", "tmobile", "att", "verizon", "other"].map((k) => [k, sealedAt(id, st, k)]));
-    const at = `${id} ${st} sealed`, lk = SHEET[id].sealedLk?.[st];
+    // (0 in sealed-offers.mjs = a hand quote, no number on the site)
+    const at = `${id} ${st} sealed`, old = ATLAS_SEALED_OLD[id];
+    const lkPaid = SHEET[id].sealedLk?.[st] != null ? SHEET[id].sealedLk[st] - PAID_UNDER : old?.lk[st] - 25;
     for (const [k, v] of Object.entries({ ...want, ...(want.att ? { verizon: want.att } : {}) })) {
-      if (got[k] !== v) fail(`${at} ${k}: $${got[k]}, scripts/sealed-offers.mjs says $${v}`);
+      if ((got[k] ?? 0) !== v) fail(`${at} ${k}: $${got[k]}, scripts/sealed-offers.mjs says $${v}`);
       else band++;
     }
-    const paid = ATLAS_16[id] ? ATLAS_16[id].unlocked[st][0] - 10 : SHEET[id].sealedUn?.[st] - PAID_UNDER;
+    const paid = ATLAS_16[id] ? ATLAS_16[id].unlocked[st][0] - 10 : SEALED_UN_1125.has(id) ? SHEET[id].sealedUn?.[st] - PAID_UNDER : old?.un[st] - 10;
     if (want.unlocked && paid - got.unlocked < LEAST_LEFT) fail(`${at} unlocked: $${got.unlocked} leaves $${paid - got.unlocked}`);
-    if (want.att && lk - PAID_UNDER - got.att < LEAST_LEFT) fail(`${at} AT&T: $${got.att} leaves $${lk - PAID_UNDER - got.att}`);
+    if (want.att && lkPaid - got.att < LEAST_LEFT) fail(`${at} AT&T: $${got.att} leaves $${lkPaid - got.att}`);
     if (got.other != null && got.other > got.att) fail(`${at}: a small carrier pays $${got.other}, AT&T $${got.att}`);
     const locked = Math.max(...["tmobile", "att", "verizon", "other"].map((k) => got[k] ?? 0));
     if (got.unlocked != null && locked > got.unlocked) fail(`${at}: locked pays $${locked}, unlocked $${got.unlocked}`);
@@ -261,12 +264,16 @@ console.log(`sealed phones: ${band} checks ok`);
 // Rule 13: sealed Galaxys and Pixels, through the real quote engine.
 let others = 0;
 const OTHERS = sealedOthers(), KINDS = ["unlocked", "tmobile", "att", "verizon", "other"];
+// The unlocked sheet price sealed-offers.mjs goes by: a size the sheet leaves blank takes the one before it.
+const sheetUnAt = (id, st) => { let v = Object.values(SEALED_OTHER_1125[id]).find(([s]) => s?.[0] != null)?.[0]?.[0] ?? Infinity; for (const [s, [sh]] of Object.entries(SEALED_OTHER_1125[id])) { if (sh?.[0] != null) v = sh[0]; if (s === st) break; } return v; };
 const sheetOf = (id, st, k) => SEALED_OTHER_1125[id][st][0]?.[k === "unlocked" ? 0 : k === "att" ? 1 : 2];
 for (const [id, sizes] of Object.entries(OTHERS)) for (const [st, want] of Object.entries(sizes)) KINDS.forEach((k, i) => {
   const got = sealedAt(id, st, k), at = `${id} ${st} sealed ${k}`, before = SEALED_OTHER_1125[id][st][1][i], sheet = sheetOf(id, st, k);
   const sts = Object.keys(sizes), up = sts[sts.indexOf(st) + 1];
   const mint = quoteDeviceSync({ modelId: id, modelLabel: LABELS[id], storage: st, condition: "mint", carrier: k, carrierLocked: k !== "unlocked", isPhone: true }, EMPTY_OVERRIDES).offer;
-  if (got !== want[k]) fail(`${at}: $${got}, scripts/sealed-offers.mjs says $${want[k]}`);
+  if ((got ?? 0) !== want[k]) fail(`${at}: $${got}, scripts/sealed-offers.mjs says $${want[k]}`);
+  // Owner, 2026-12-06 ("make sure we aren't over paying"): an unlocked one comes down to the usual room.
+  else if (k === "unlocked" && got < before && got <= sheetUnAt(id, st) - leastRoom(sheetUnAt(id, st))) others++;
   // Owner, 2026-12-06: these sealed unlocked ones come down on purpose (sealed-offers.mjs),
   // and a locked one never pays more than its unlocked one. So do the locked ones that
   // paid more than the sheet (lowersLocked).
@@ -338,6 +345,26 @@ for (const [id, sheet] of Object.entries(WATCH_SEALED_1125)) {
   else ipads++;
 }
 
+// Rule 16 (2026-12-06): Apple devices with no buyer price pay at most Apple Trade In less the
+// room (APPLE_TRADEIN_1206): every watch condition, and every iPad's cellular offer under its
+// family's top value. Sealed ones the buyer's sheet prices (rule 7) are not part of it.
+let apple = 0;
+for (const [id, value] of Object.entries(APPLE_TRADEIN_1206.watch)) for (const [condition, cell] of Object.entries(PRICE_TABLE[id]?.base ?? {})) {
+  if (condition === "sealed" && WATCH_SEALED_1125[id]) continue;
+  if (cell > appleTop(value)) fail(`${id} ${condition} $${cell} is over Apple's $${value} less the room ($${appleTop(value)})`);
+  else apple++;
+}
+for (const id of Object.keys(PRICE_TABLE).filter((i) => i.startsWith("ipad"))) {
+  const fam = ["ipadpro", "ipadair", "ipadmini", "ipad"].find((f) => id.startsWith(f)), most = appleTop(APPLE_TRADEIN_1206.ipadFamily[fam]);
+  for (const [st, row] of Object.entries(PRICE_TABLE[id])) for (const [condition, cell] of Object.entries(row)) {
+    if (condition === "broken" || (condition === "sealed" && IPAD_SEALED_1125[id])) continue;
+    const t = cellularTerms(id, condition, st), cellular = Math.round(cell * t.mult) + t.bonus;
+    if (cellular > most) fail(`${id} ${st} ${condition}: cellular $${cellular} is over Apple's ${fam} top less the room ($${most})`);
+    else apple++;
+  }
+}
+console.log(`Apple Trade In less the room: ${apple} offers ok`);
+
 // Rule 8: MacBooks
 let macs = 0;
 const MAC_FOLLOWS_IWM = new Set(["mba13m3", "mba15m3", "mbp14m3"]);
@@ -349,7 +376,8 @@ for (const [id, configs] of Object.entries(MAC_SEALED_1125)) {
   });
   for (const [key, [sheet, iwm]] of Object.entries(configs)) {
     const got = quote(...key.split("|"));
-    const limit = MAC_FOLLOWS_IWM.has(id) && sheet < 1000 ? iwm - 100 : Math.max(sheet, iwm) - 300;
+    // ...and since 2026-12-06 ("make sure we aren't over paying") never closer to the sheet than other new devices.
+    const limit = Math.min(MAC_FOLLOWS_IWM.has(id) && sheet < 1000 ? iwm - 100 : Math.max(sheet, iwm) - 300, sheet - PAID_UNDER - 40);
     if (String(got) !== String(MAC_OFFERS[id]?.[key])) fail(`${id} ${key} quotes ${got}, MAC_OFFERS says ${MAC_OFFERS[id]?.[key]}`);
     else if (got[0] > limit) fail(`${id} ${key} sealed $${got[0]} is over $${limit} (sheet $${sheet}, ItsWorthMore $${iwm})`);
     else macs++;
