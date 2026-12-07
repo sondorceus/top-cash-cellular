@@ -353,7 +353,22 @@ export async function POST(req: NextRequest) {
   if (!body || typeof body !== "object") body = {};
   const s = body as State;
   const origin = `https://${req.headers.get("host") || "topcashcellular.com"}`;
-  const step = String(s.step || "cat");
+  let step = String(s.step || "cat");
+
+  // ---- a tap on the STATIC first message ----
+  // The first message of the ManyChat flow is a fixed menu (Facebook ads need
+  // a fixed first message with buttons), so its taps can't carry a payload.
+  // The node sends the tapped caption as `text` instead; map it to the step
+  // that button stands for. Anything unrecognised just shows the menu.
+  if (step === "menu") {
+    const t = String(body.text || "").replace(/^\{([\s\S]*)\}$/, "$1").toLowerCase();
+    const cat: Cat | null = /iphone/.test(t) ? "iphone" : /galaxy|samsung/.test(t) ? "galaxy" : /ipad/.test(t) ? "ipad"
+      : /console|game/.test(t) ? "console" : /macbook/.test(t) ? "macbook" : null;
+    if (/type it|several/.test(t)) step = "type";
+    else if (/something else/.test(t)) step = "other";
+    else if (cat) { step = "line"; s.cat = cat; }
+    else step = "cat";
+  }
 
   // ---- category ----
   if (step === "cat") {

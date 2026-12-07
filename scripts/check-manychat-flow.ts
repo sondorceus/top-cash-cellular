@@ -110,6 +110,20 @@ async function main() {
   r = await call({ step: "storage", cat: "console", model: "xsx" });
   ok("xbox storage → condition", r.qrs.some((q) => q.payload.step === "condition"));
 
+  // ---- taps on the static first message ----
+  r = await call({ step: "menu", text: "iPhone" });
+  ok("menu tap iPhone → lines", /Which iPhone/.test(r.text), r.text);
+  r = await call({ step: "menu", text: "{Samsung Galaxy}" });
+  ok("menu tap Galaxy (chip braces) → lines", /Which Galaxy/.test(r.text), r.text);
+  r = await call({ step: "menu", text: "Type it (fastest)" });
+  ok("menu tap Type it → waits for text", r.emc?.payload.step === "typed", r.text);
+  r = await call({ step: "menu", text: "Several devices" });
+  ok("menu tap Several → waits for text", r.emc?.payload.step === "typed", r.text);
+  r = await call({ step: "menu", text: "Something else" });
+  ok("menu tap Something else", r.emc?.payload.step === "lead", r.text);
+  r = await call({ step: "menu", text: "sell" });
+  ok("menu with stale text → category menu", r.qrs.some((q) => q.payload.step === "type"), r.text);
+
   // ---- AI closer plumbing (no model key here, so the chat route answers
   // with its canned fallback — this checks the hand-off, not the wording) ----
   let t0 = Date.now();
