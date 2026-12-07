@@ -9,17 +9,26 @@
 // through untouched. Prices, model names and dates are never altered.
 // =========================================================================
 
-const ES_WORDS = /\b(hola|buenas|buenos|gracias|quiero|quisiera|tengo|vendo|vender|vendes|compran|compras|comprar|cuanto|cuánto|precio|pagan|pagas|telefono|teléfono|celular|reloj|sellado|sellada|nuevo|nueva|usado|usada|desbloqueado|liberado|roto|rota|quebrado|bueno|buena|por favor|como|cómo|donde|dónde|necesito|puedo|puede|pueden|tienes|tienen|estan|están|estoy|español|espanol|cotizar|cotizacion|cotización|oferta|efectivo|hoy|mañana|si señor|claro|vale|menú|opciones|botones|empezar|iniciar)\b/i;
-const EN_WORDS = /\b(the|you|your|how|what|where|when|do|does|is|are|my|have|sell|selling|buy|much|can|please|thanks|hello|hi|hey|want|need|for|with|and)\b/gi;
+// Words that only a Spanish speaker types, and words that only an English
+// speaker types. A message is judged by which side has more of them; a message
+// with neither (a bare model name, a phone number) says nothing about language.
+const ES_WORDS = /\b(hola|buenas|buenos|gracias|quiero|quisiera|tengo|vendo|vender|vendes|compran|compras|comprar|cuanto|cuánto|precio|pagan|pagas|telefono|teléfono|celular|reloj|sellado|sellada|sellados|nuevo|nueva|usado|usada|desbloqueado|desbloqueados|liberado|roto|rota|quebrado|bueno|buena|buenos|por favor|cómo|donde|dónde|necesito|puedo|pueden|tienes|tienen|estan|están|estoy|español|espanol|cotizar|cotizacion|cotización|oferta|efectivo|mañana|menú|opciones|botones|empezar|iniciar|equipo|equipos)\b/gi;
+const EN_WORDS = /\b(the|you|your|how|what|where|when|which|who|why|do|does|did|is|are|was|it|its|this|that|my|i|im|have|has|got|sell|selling|sale|buy|buying|much|many|can|could|would|will|please|thanks|thank|hello|hi|hey|yes|yeah|yep|ok|okay|want|need|for|with|and|or|not|good|great|fair|mint|sealed|new|used|broken|cracked|unlocked|locked|like|quote|offer|price|worth|cash|phone|phones|watch|watches|store|today|tomorrow|start|over|again|options|buttons|get|started|trade|take|pay|paid|meet|ship|shipping|there|here|still|about|just|one|two|three|some|any)\b/gi;
 
-export function looksSpanish(text: string): boolean {
-  if (!text) return false;
-  return /[ñ¿¡áéíóú]/i.test(text) || ES_WORDS.test(text);
+function score(text: string): { es: number; en: number } {
+  if (!text) return { es: 0, en: 0 };
+  const es = (text.match(ES_WORDS) || []).length + (/[ñ¿¡]/i.test(text) ? 2 : 0) + (/[áéíóú]/i.test(text) ? 1 : 0);
+  const en = (text.match(EN_WORDS) || []).length;
+  return { es, en };
 }
-// Clearly English: a few everyday English words and nothing Spanish.
+export function looksSpanish(text: string): boolean {
+  const s = score(text);
+  return s.es > 0 && s.es > s.en;
+}
+// English: at least one English word and more of them than Spanish ones.
 export function looksEnglish(text: string): boolean {
-  if (!text || looksSpanish(text)) return false;
-  return (text.match(EN_WORDS) || []).length >= 2;
+  const s = score(text);
+  return s.en > 0 && s.en >= s.es;
 }
 
 const CAPTIONS: Record<string, string> = {
@@ -63,8 +72,6 @@ export function esCaption(caption: string): string {
 
 // Whole wizard sentences, exact.
 const SENTENCES: [string, string][] = [
-  ["Welcome to Top Cash Cellular. What are you selling today?\n\nChoose a category below, or tap \"Type it\" to enter your device in one message. It also takes a full list if you're selling several.\n\nHave a question first? Just type it and we will answer right here.",
-   "Bienvenido a Top Cash Cellular. ¿Qué quieres vender hoy?\n\nElige una categoría abajo, o toca \"Escribirlo\" para poner tu equipo en un solo mensaje. También acepta una lista completa si vendes varios.\n\n¿Tienes una pregunta primero? Escríbela y te respondemos aquí mismo."],
   ["Type your device in one message. For example:\n\niPhone 15 Pro 256 good unlocked\n\nSelling more than one? Put each device on its own line (for example: 3x iPhone 14 128 good att) and we'll price the whole lot.",
    "Escribe tu equipo en un solo mensaje. Por ejemplo:\n\niPhone 15 Pro 256 bueno desbloqueado\n\n¿Vendes más de uno? Pon cada equipo en su propia línea (por ejemplo: 3x iPhone 14 128 bueno att) y te damos precio por todo el lote."],
   ["How much storage does it have?", "¿Cuánto almacenamiento tiene?"],

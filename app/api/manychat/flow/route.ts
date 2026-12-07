@@ -311,17 +311,20 @@ function sayAndListen(origin: string, text: string): NextResponse {
 const CAT_NOUN: Record<string, string> = { iphone: "iPhone", galaxy: "Galaxy", ipad: "iPad", console: "console", macbook: "MacBook" };
 function chipsFor(origin: string, text: string): QR[] {
   const cat = guessCategory(text);
-  if (cat) return [cb(origin, `Pick my ${CAT_NOUN[cat]}`, { step: "line", cat }), cb(origin, "Type it (fastest)", { step: "type" }), cb(origin, "Full menu", { step: "cat" })];
+  if (cat) return [cb(origin, `Pick my ${CAT_NOUN[cat]}`, { step: "line", cat }), cb(origin, "Full menu", { step: "cat" })];
   // Word stems, so plurals and endings count too ("watches", "selling", "phones").
   if (/\b(sell|sale|quote|offer|price|worth|how much|buy|trade|take|accept|watch|airpod|pixel|phone|tablet|laptop|device|mac|computer|cash|vend|cotiz|precio|cu[aá]nto|compra|reloj|tel[eé]fono|celular|tableta|oferta|pagan|efectivo|equipo)/i.test(text)) {
-    return [cb(origin, "Get instant quote", { step: "cat" }), cb(origin, "Type it (fastest)", { step: "type" })];
+    return [cb(origin, "Get instant quote", { step: "cat" })];
   }
   return [];
 }
 // A short message that names a model and isn't a question ("18 pro max",
 // "iphone 15 128 good") is the seller starting a quote: the wizard takes it.
 function startsQuote(text: string): boolean {
-  return !text.includes("?") && text.split(/\s+/).length <= 12 && parseTyped(text).some((i) => i.model);
+  if (text.includes("?")) return false;
+  const named = parseTyped(text).filter((i) => i.model).length;
+  // One device in a short message, or a list (several lines that name models).
+  return named >= 2 || (named === 1 && text.split(/\s+/).length <= 12);
 }
 
 async function aiTurn(origin: string, psid: string, text: string, keepListening = true): Promise<NextResponse> {
@@ -388,6 +391,11 @@ function cleanTyped(raw: unknown): string {
   return String(raw ?? "").trim().replace(/^\{([\s\S]*)\}$/, "$1")
     .replace(/https?:\/\/(?:[a-z0-9.-]+\.)?(?:fbcdn\.net|fbsbx\.com)\/\S+/gi, " (sent a photo) ")
     .replace(/\s+/g, " ").trim().slice(0, 1500);
+}
+// The same, with line breaks kept: a typed list is one device per line.
+function typedLines(raw: unknown): string {
+  return String(raw ?? "").trim().replace(/^\{([\s\S]*)\}$/, "$1")
+    .split(/\r?\n/).map((l) => l.replace(/\s+/g, " ").trim()).filter(Boolean).join("\n").slice(0, 1500);
 }
 
 const wantsMenu = (text: string) =>
@@ -474,7 +482,7 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
   // as chat.
   if ((step === "ai" || step === "dr") && wantsMenu(cleanTyped(body.text))) step = "cat";
   // …and so must a device named while the AI is listening ("18 pro max").
-  if (step === "ai" && startsQuote(cleanTyped(body.text))) { step = "typed"; body.text = cleanTyped(body.text); }
+  if (step === "ai" && startsQuote(typedLines(body.text))) { step = "typed"; body.text = typedLines(body.text); }
 
   // ---- DEFAULT REPLY: any message no wizard step was waiting for ----
   // The AI answers it. A message that already names a whole device skips the
@@ -485,7 +493,7 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
     if (!text) return SILENT();
     await new Promise((r) => setTimeout(r, 1200));
     if (psid && sawTurn(psid, text)) return SILENT();
-    if (startsQuote(text)) { step = "typed"; body.text = text; }
+    if (startsQuote(typedLines(body.text))) { step = "typed"; body.text = typedLines(body.text); }
     else if (!psid) return block("Thanks for the message. Our team will follow up with you shortly.", []);
     else return aiTurn(origin, psid, text, false);
   } else {
@@ -518,13 +526,15 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
       { key: "console", label: "Game console" },
       { key: "macbook", label: "MacBook" },
     ];
+    // No "type it" button: typing is always open, and the message says so.
+    // The welcome is short and carries both languages, since nobody has
+    // typed anything yet when they first see it.
     const qrs = [
-      cb(origin, "Type it (fastest)", { step: "type" }),
       ...cats.map((c) => cb(origin, c.label, { step: "line", cat: c.key })),
       cb(origin, "Several devices", { step: "type" }),
       cb(origin, "Something else", { step: "other" }),
     ];
-    return block("Welcome to Top Cash Cellular. What are you selling today?\n\nChoose a category below, or tap \"Type it\" to enter your device in one message. It also takes a full list if you're selling several.\n\nHave a question first? Just type it and we will answer right here.", qrs);
+    return block("Top Cash Cellular: type or select your device to see its value.\n\nWe buy most phones, iPads, MacBooks and consoles: iPhone 13 and up, carrier locked or unlocked, most conditions, one or in bulk.\n\nEscribe o selecciona tu equipo para ver su valor.\n\nCompramos casi todos los teléfonos, iPads, MacBooks y consolas: iPhone 13 en adelante, bloqueados o desbloqueados, casi cualquier condición, uno o por mayoreo.", qrs);
   }
 
   // ---- fast path: wait for one typed message (a device, or a list) ----

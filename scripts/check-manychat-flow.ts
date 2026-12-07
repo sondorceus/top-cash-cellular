@@ -82,7 +82,12 @@ async function main() {
 
   // ---- flow ----
   let r = await call({});
-  ok("cat has type button", r.qrs.some((q) => q.payload.step === "type") && r.qrs.length <= 11, String(r.qrs.length));
+  ok("cat has the list button", r.qrs.some((q) => q.payload.step === "type") && r.qrs.length <= 11, String(r.qrs.length));
+  ok("cat has no 'Type it' button, says to type", !r.qrs.some((q) => /type it/i.test(q.caption)) && /type or select your device/.test(r.text) && /Escribe o selecciona/.test(r.text) && r.text.length < 420, r.text);
+  r = await call({ step: "dr", id: "7770001", text: "iphone 15 pro 256 good unlocked\niphone 14 128 good att\nipad air 64 good wifi\n2 ps5 disc good" });
+  ok("typed list at the menu → lot", /Your lot: /.test(r.text), r.text);
+  r = await call({ step: "dr", id: "7770002", text: "Do you take Apple Watches" });
+  ok("no 'Type it' under AI replies", !r.qrs.some((q) => /type it/i.test(q.caption)), r.qrs.map((q) => q.caption).join("|"));
   ok("captions <= 20", r.qrs.every((q) => q.caption.length <= 20), r.qrs.map((q) => q.caption).join("|"));
   r = await call({ step: "type" });
   ok("type waits for text", r.emc?.payload.step === "typed" && r.emc?.payload.text === "{{last_input_text}}");
@@ -171,12 +176,12 @@ async function main() {
   // asking for the menu while the AI is listening brings the buttons back
   for (const w of ["sell", "Give me auto select menu", "Menu", "start over"]) {
     r = await call({ step: "ai", id: "1234567", text: w });
-    ok(`"${w}" to the AI → menu`, r.qrs.some((q) => q.payload.step === "type") && /What are you selling/.test(r.text), r.text);
+    ok(`"${w}" to the AI → menu`, r.qrs.some((q) => q.payload.step === "type") && /to see its value/.test(r.text), r.text);
   }
   r = await call({ step: "dr", id: "1234567", text: "show me the options" });
   ok("default reply: options → menu", r.qrs.some((q) => q.payload.step === "type"), r.text);
   r = await call({ step: "ai", id: "1234567", text: "can I sell it tomorrow instead" });
-  ok("a real question is not turned into the menu", !/What are you selling/.test(r.text), r.text);
+  ok("a real question is not turned into the menu", !/to see its value/.test(r.text), r.text);
 
   // ---- buttons under AI replies ----
   r = await call({ step: "dr", id: "7778889", text: "do you guys buy iphones?" });
@@ -201,7 +206,7 @@ async function main() {
   p = P("tengo 3 iphone 15 sellados");
   eq("spanish count", [p.qty, p.model, p.condition], [3, "ip15", "sealed"]);
   r = await call({ step: "dr", id: "9990001", text: "vender" });
-  ok("'vender' → Spanish menu", /¿Qué quieres vender hoy\?/.test(r.text) && r.qrs.some((q) => q.caption === "Escribirlo (rápido)") && r.qrs.every((q) => q.payload.lang === "es"), r.text);
+  ok("'vender' → Spanish menu", /para ver su valor/.test(r.text) && r.qrs.some((q) => q.caption === "Varios equipos") && /Escribe o selecciona/.test(r.text) && r.qrs.every((q) => q.payload.lang === "es"), r.text);
   ok("spanish captions <= 20", r.qrs.every((q) => q.caption.length <= 20), r.qrs.map((q) => q.caption).join("|"));
   r = await call({ step: "line", cat: "iphone", lang: "es" });
   ok("spanish line step", /¿Qué iPhone tienes\?/.test(r.text) && r.qrs.some((q) => q.caption === "Empezar de nuevo"), r.text);
@@ -219,7 +224,23 @@ async function main() {
   ok("language is remembered for the contact", /¿Cuánto almacenamiento tiene\?/.test(r.text), r.text);
   r = await call({ step: "dr", id: "9990001", text: "do you have a store I can visit" });
   r = await call({ step: "dr", id: "9990001", text: "menu" });
-  ok("English again after an English message", /What are you selling today/.test(r.text), r.text);
+  ok("English again after an English message", /to see its value/.test(r.text), r.text);
+  // English after Spanish: one English word is enough to switch back.
+  for (const [es, en, want] of [
+    ["vender", "iphone 17 pro 256 good unlocked", /Your offer: /],
+    ["vender", "sell", /to see its value/],
+    ["hola quiero vender", "yes", /./],
+    ["vender", "start over", /to see its value/],
+  ] as [string, string, RegExp][]) {
+    await call({ step: "dr", id: "9990077", text: es });
+    r = await call({ step: "dr", id: "9990077", text: en });
+    ok(`English "${en}" after Spanish → English`, want.test(r.text) && !/Tu oferta|Tu lote/.test(r.text) && r.qrs.every((q) => !q.payload.lang), r.text);
+  }
+  r = await call({ step: "dr", id: "9990078", text: "Do you take Apple Watches" });
+  ok("plain English never turns Spanish", r.qrs.every((q) => !q.payload.lang), r.text);
+  r = await call({ step: "dr", id: "9990078", text: "how much for a new iphone, sealed" });
+  ok("'new'/'sealed' in English stay English", r.qrs.every((q) => !q.payload.lang), r.text);
+
   r = await call({ step: "line", cat: "iphone" });
   ok("English untouched", /Which iPhone do you have\?/.test(r.text) && r.qrs.every((q) => !q.payload.lang), r.text);
 
@@ -235,7 +256,7 @@ async function main() {
   ok("wrong ?s= is refused", res.status === 401);
   res = await drReq('{"text":"he said "cash today" is that right","ctx":"","psid":"5556668"}', "s=local-bot&step=dr");
   j = await res.json();
-  ok("a quote mark in the message does not lose it", (j.content.messages?.[0]?.text || "").length > 5 && !/What are you selling/.test(j.content.messages?.[0]?.text || ""), JSON.stringify(j).slice(0, 200));
+  ok("a quote mark in the message does not lose it", (j.content.messages?.[0]?.text || "").length > 5 && !/to see its value/.test(j.content.messages?.[0]?.text || ""), JSON.stringify(j).slice(0, 200));
 
   console.log(`${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
