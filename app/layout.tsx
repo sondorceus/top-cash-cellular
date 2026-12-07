@@ -6,6 +6,7 @@ import MetaPixel from "./components/MetaPixel";
 import SiteChat from "./components/SiteChat";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { DEVICES } from "./data/sell-catalog";
+import { BUSINESS, BUY, SHARE_IMAGE, SITE_URL, WEBSITE_ID } from "./lib/seo";
 import "./globals.css";
 
 // Figtree, the one font of the whole site (2026-12-04, was Cabinet Grotesk). next/font
@@ -33,27 +34,20 @@ export const metadata: Metadata = {
   title: "Sell Your Phone for Cash in Austin TX | Top Cash Cellular — iPhone, Samsung, MacBook Buyback",
   description: "Sell your iPhone, Samsung Galaxy, MacBook, or game console for top dollar in Austin TX. Instant quote, same-day cash payout. Any condition — even cracked. Cash, Cash App, Zelle, BTC. Free shipping available.",
   keywords: "sell iPhone Austin, sell phone for cash Austin TX, phone buyback near me, sell Samsung Galaxy, sell MacBook, trade in iPhone, sell used phone, Top Cash Cellular, sell PS5, sell Xbox, device buyback Austin, cash for phones",
+  // Inherited by every page that sets no openGraph of its own (FAQ, how it works, the policy
+  // pages...). So no title, description or fixed address here (2026-12-07): those pages shared
+  // as the homepage, and a link card falls back to the page's own title and description.
+  // "./" is the page being rendered, like the canonical below.
   openGraph: {
-    title: "Top Cash Cellular — Sell Your Phone for Top Dollar",
-    description: "Instant quotes. Same-day payout. Cash, Cash App, Zelle, or BTC. Austin, TX.",
     type: "website",
     locale: "en_US",
     siteName: "Top Cash Cellular",
-    url: "https://topcashcellular.com",
-    images: [
-      {
-        url: "https://topcashcellular.com/logo.jpg",
-        width: 1376,
-        height: 768,
-        alt: "Top Cash Cellular — sell your phone for top dollar in Austin, TX",
-      },
-    ],
+    url: "./",
+    images: [SHARE_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Top Cash Cellular — Sell Your Phone for Top Dollar",
-    description: "Instant quotes. Same-day payout. Cash, Cash App, Zelle, or BTC. Austin, TX.",
-    images: ["https://topcashcellular.com/logo.jpg"],
+    images: [SHARE_IMAGE.url],
   },
   robots: { index: true, follow: true },
   // metadataBase makes every page-level relative canonical absolute.
@@ -91,6 +85,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     .filter(Boolean)
     .map((d) => ({
       "@type": "Offer",
+      "businessFunction": BUY,
       "itemOffered": { "@type": "Product", "name": d.name },
       "price": String(d.price),
       "priceCurrency": "USD",
@@ -168,22 +163,28 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
+            // The business (same id on every page, see app/lib/seo.ts) and the site's name,
+            // which Google shows above the result.
             __html: JSON.stringify({
               "@context": "https://schema.org",
-              "@type": "LocalBusiness",
-              "name": "Top Cash Cellular",
-              "description": "Austin's trusted phone and device buyback service. Sell your iPhone, Samsung, MacBook, or game console for top dollar.",
-              "url": "https://topcashcellular.com",
-              "email": "support@topcashcellular.com",
-              "address": { "@type": "PostalAddress", "addressLocality": "Austin", "addressRegion": "TX", "addressCountry": "US" },
-              "areaServed": { "@type": "City", "name": "Austin" },
-              "priceRange": "$$",
-              "sameAs": [],
-              "hasOfferCatalog": {
-                "@type": "OfferCatalog",
-                "name": "Device Buyback Prices",
-                "itemListElement": buybackOffers
-              }
+              "@graph": [
+                {
+                  ...BUSINESS,
+                  "description": "Austin's trusted phone and device buyback service. Sell your iPhone, Samsung, MacBook, or game console for top dollar.",
+                  "hasOfferCatalog": {
+                    "@type": "OfferCatalog",
+                    "name": "Device Buyback Prices",
+                    "itemListElement": buybackOffers
+                  }
+                },
+                {
+                  "@type": "WebSite",
+                  "@id": WEBSITE_ID,
+                  "name": "Top Cash Cellular",
+                  "url": `${SITE_URL}/`,
+                  "publisher": { "@id": BUSINESS["@id"] },
+                },
+              ],
             }),
           }}
         />

@@ -7,5 +7,5 @@
 //
 // To turn it on: set NEXT_PUBLIC_SHOP_ENABLED=1 in Vercel prod and redeploy
 // (NEXT_PUBLIC_ values are inlined at build time, so a redeploy is required),
-// then re-add the /shop URLs to public/sitemap.xml.
+// (app/sitemap.ts then lists /shop by itself).
 export const SHOP_ENABLED = process.env.NEXT_PUBLIC_SHOP_ENABLED === "1";

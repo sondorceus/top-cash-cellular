@@ -6,6 +6,7 @@ import { HeaderSearch } from "../../components/HeaderSearch";
 import { DEVICES, OEM_SLUG_TO_MODEL, getOemComparison, getDevice, type Device } from "../../data/sell-catalog";
 import { PRICE_TABLE } from "../../data/prices";
 import { quoteDeviceSync, EMPTY_OVERRIDES } from "../../lib/quote-engine";
+import { BUSINESS_ID, BUY, SHARE_IMAGE, breadcrumbs } from "../../lib/seo";
 
 // The least the quote engine pays for a GOOD-condition unit of this phone:
 // every storage row and carrier (locked Verizon included). Samsung/Google pay
@@ -53,6 +54,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
         description: `Get a custom cash quote for your ${device.name}. Same-day payout in Austin TX.`,
         type: "website",
         url: `https://topcashcellular.com/sell/${device.slug}`,
+        images: [SHARE_IMAGE],
       },
     };
   }
@@ -74,6 +76,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       description: `Get up to $${device.price} for your ${device.name}. Instant quote, same-day cash payout in Austin TX.`,
       type: "website",
       url: `https://topcashcellular.com/sell/${device.slug}`,
+      images: [SHARE_IMAGE],
     },
   };
 }
@@ -213,21 +216,23 @@ export default async function SellDevicePage({ params }: { params: Promise<{ slu
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
+          // An offer to buy (businessFunction), made by the business on every page's record,
+          // plus Home › device breadcrumbs for the search result.
           __html: JSON.stringify({
             "@context": "https://schema.org",
+            "@graph": [{
             "@type": "Offer",
             "name": `Sell ${device.name}`,
+            "businessFunction": BUY,
+            "itemOffered": { "@type": "Product", "name": device.name },
             "description": custom
               ? `Sell your ${device.name} in Austin TX for a custom cash quote. Same-day payout on local meetups; same-day after inspection on shipped trades.`
               : `Sell your ${device.name} for up to $${device.price} in Austin TX. Same-day payout on local meetups; same-day after inspection on shipped trades.`,
             // No price on a custom-quote Offer — schema.org treats it as optional.
             ...(custom ? {} : { "price": device.price, "priceCurrency": "USD" }),
             "url": `https://topcashcellular.com/sell/${device.slug}`,
-            "seller": {
-              "@type": "LocalBusiness",
-              "name": "Top Cash Cellular",
-              "address": { "@type": "PostalAddress", "addressLocality": "Austin", "addressRegion": "TX" },
-            },
+            "offeredBy": { "@id": BUSINESS_ID },
+            }, breadcrumbs([[`Sell ${device.name}`, `/sell/${device.slug}`]])],
           }),
         }}
       />

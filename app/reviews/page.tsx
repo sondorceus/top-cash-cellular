@@ -4,6 +4,7 @@ import type { Review } from "../api/reviews/route";
 import { SlideOnScrollNav } from "../components/SlideOnScrollNav";
 import { HeaderSearch } from "../components/HeaderSearch";
 import SiteFooter from "../components/SiteFooter";
+import { BUSINESS_ID, SHARE_IMAGE } from "../lib/seo";
 
 const MC_API = "https://missioncontrolsdjg-production.up.railway.app";
 const MC_KEY = process.env.MC_API_KEY || "";
@@ -17,6 +18,7 @@ export const metadata: Metadata = {
     description: "Real reviews from real sellers. See what customers say about our buyback service.",
     url: "https://topcashcellular.com/reviews",
     type: "website",
+    images: [SHARE_IMAGE],
   },
 };
 
@@ -76,9 +78,11 @@ export default async function ReviewsPage() {
           dangerouslySetInnerHTML={{
             __html: JSON.stringify({
               "@context": "https://schema.org",
+              // The same id as every page's business record, so the rating belongs to it.
               "@type": "LocalBusiness",
+              "@id": BUSINESS_ID,
               "name": "Top Cash Cellular",
-              "url": "https://topcashcellular.com",
+              "url": "https://topcashcellular.com/",
               "aggregateRating": {
                 "@type": "AggregateRating",
                 "ratingValue": Number(avg.toFixed(1)),
