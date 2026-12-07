@@ -374,6 +374,19 @@ async function main() {
   r = await call({ step: "dr", id: "9990507", text: "I have two 18 pro max sealed never open or activated" });
   ok("'never open or activated' is sealed", /2× iPhone 18 Pro Max \(Sealed \/ New\)/.test(r.text), r.text);
 
+  // ---- two models run together on one line ----
+  {
+    const { parseTyped: PT } = await import("../app/lib/manychat-parse");
+    let p = PT("I Have   18 pro max 2 17 pro max  Verizon financed");
+    ok("two models on one line: both are read", p.length === 2 && p[0].model === "ip18pm" && p[0].qty === 1 && p[1].model === "ip17pm" && p[1].qty === 2 && p[1].carrier === "verizon", JSON.stringify(p));
+    p = PT("iphone 15 pro max 256 good unlocked iphone 14 128 fair att");
+    ok("two full devices on one line", p.length === 2 && p[0].storage === "256" && p[0].carrier === "unlocked" && p[1].storage === "128" && p[1].condition === "fair" && p[1].carrier === "att", JSON.stringify(p));
+    for (const one of ["iPhone 15 Pro 256 good unlocked", "samsung galaxy s24 ultra 512 good unlocked", "iphone 13 pro max 256 with iphone box", "13 64 good", "ipad pro 11 256 wifi", "I got 2 18 pro max burgundy Verizon closed", "3x iPhone 14 128 good att"])
+      ok(`still one device: "${one}"`, PT(one).length === 1, JSON.stringify(PT(one)));
+  }
+  r = await call({ step: "dr", id: "9990601", text: "I Have   18 pro max 2 17 pro max  Verizon financed" });
+  ok("two models on one line → a lot of 3", /Your lot: 3 devices/.test(r.text) && /iPhone 18 Pro Max/.test(r.text) && /2× iPhone 17 Pro Max/.test(r.text), r.text);
+
   // the request exactly as the page's Default Reply block sends it
   process.env.MSGR_BOT_SECRET = "local-bot";
   const drReq = (raw: string, qs: string) => POST(new NextRequest(`https://topcashcellular.com/api/manychat/flow?${qs}`, {

@@ -167,6 +167,26 @@ export function parseLine(line: string): ParsedItem {
   return item;
 }
 
+// Several models run together on one line with nothing between them:
+// "I have 18 pro max 2 17 pro max verizon". A new device starts where a count,
+// a brand word, or a model number with its variant ("17 pro") begins — and
+// only if what came before it already names a model, so "iPhone 15 Pro 256"
+// and "iPhone 13 with iPhone box" stay one device.
+const STARTS_DEVICE = /^(?:(?:\d{1,2}|two|three|four|five|six|seven|eight|nine|ten|dos|tres|cuatro|cinco|seis)\s*x?\s+)?(?:(?:iphones?|ipads?|galaxy|samsung|macbooks?|playstation|ps\s?\d|xbox|switch|pixel)\b|s?\d{2}s?\s+(?:pro|max|plus|mini|ultra|fe|e)\b)/i;
+function splitModels(line: string): ParsedItem[] {
+  const words = line.split(/\s+/).filter(Boolean);
+  const cuts: number[] = [0];
+  for (let k = 1; k < words.length; k++) {
+    if (!STARTS_DEVICE.test(words.slice(k).join(" "))) continue;
+    const last = cuts[cuts.length - 1];
+    if (parseLine(words.slice(last, k).join(" ")).model) cuts.push(k);
+  }
+  // The tail has to name a model too; if it doesn't, it belongs to the one before.
+  while (cuts.length > 1 && !parseLine(words.slice(cuts[cuts.length - 1]).join(" ")).model) cuts.pop();
+  if (cuts.length < 2) return [];
+  return cuts.map((c, i) => parseLine(words.slice(c, cuts[i + 1] ?? words.length).join(" ")));
+}
+
 // Split a typed message into device lines. Newlines and semicolons always
 // split; commas / "and" split only when every piece names a model (so
 // "iPhone 15, 256, good" stays one device).
@@ -179,6 +199,8 @@ export function parseTyped(text: string): ParsedItem[] {
       const parts = soft.map(parseLine);
       if (parts.every((p) => p.model)) { out.push(...parts); continue; }
     }
+    const run = splitModels(line);
+    if (run.length > 1) { out.push(...run); continue; }
     out.push(parseLine(line));
   }
   return out.slice(0, 40);
