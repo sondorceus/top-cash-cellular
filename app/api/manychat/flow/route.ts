@@ -10,11 +10,10 @@
 // /go board + engine, so the Messenger wizard can never drift from the site,
 // and new models appear here the moment they're quotable (no ManyChat edit).
 //
-// At the price step we stash the full spec + offer into ManyChat custom
-// fields (cf_spec / cf_offer / cf_price_text) via `actions`, then hand off
-// with a `flow`-type quick reply to the native "Capture & Lock" automation
-// (phone collect -> /api/manychat/lead -> confirm). Dynamic Blocks can't
-// collect a phone number, so that last mile stays native ManyChat.
+// At the price step we show the number and attach an `external_message_callback`:
+// when the seller types their phone, ManyChat POSTs it back here (step "lead")
+// and we record the lead in-code (recordManychatLead -> Mission Control + owner
+// SMS) and confirm — no native capture step and no custom fields needed.
 //
 // AUTH: Bearer <MANYCHAT_TOKEN> (or ?token=), same token as quote/lead. The
 // initial node carries the header in its config; callbacks carry it in the
@@ -30,6 +29,7 @@ import { clientIp, rateLimit } from "../../../lib/rate-limit";
 import { resolveGoSpec, goQuote, STORAGE_DISPLAY } from "../../../go/spec";
 import { BOARD_MODELS, BOARD_BY_ID, storageKeysFor, type BoardModel, type GoStep } from "../../../go/board";
 import { macOptions } from "../../../lib/macbook-quote";
+import { recordManychatLead } from "../../../lib/manychat-lead";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -154,6 +154,25 @@ function block(text: string, quick_replies: QR[], actions: Record<string, unknow
 function restart(origin: string): QR {
   return cb(origin, "↩️ Start over", { step: "cat" });
 }
+// A block that WAITS for the seller's next message (their phone number) and
+// POSTs it back to us via external_message_callback — this is how we capture
+// the lead with no native ManyChat step. {{last_input_text}} = what they type;
+// {{user_id}} / {{first_name}} are ManyChat merge fields filled when it fires.
+function emc(origin: string, payload: Record<string, unknown>): Record<string, unknown> {
+  return {
+    url: `${origin}/api/manychat/flow`,
+    method: "post",
+    headers: { Authorization: `Bearer ${token()}` },
+    payload: { id: "{{user_id}}", name: "{{first_name}} {{last_name}}", phone: "{{last_input_text}}", ...payload },
+    timeout: 86_400,
+  };
+}
+function blockAsk(text: string, external_message_callback: Record<string, unknown>): NextResponse {
+  return NextResponse.json({
+    version: "v2",
+    content: { messages: [{ type: "text", text }], external_message_callback },
+  });
+}
 
 // ---- next chip step in a model's sequence ----------------------------
 function nextChip(entry: BoardModel, current: GoStep | null): GoStep | "price" {
@@ -194,16 +213,11 @@ export async function POST(req: NextRequest) {
     return block("👋 What are you selling today? Tap it for an instant cash offer 👇", qrs);
   }
 
-  // ---- "something else" → straight to hand-off (priced by hand) ----
+  // ---- "something else" → grab the number, price by hand ----
   if (step === "other") {
-    const flowId = process.env.MANYCHAT_CAPTURE_FLOW_ID || "";
-    const qrs: QR[] = [];
-    if (flowId) qrs.push({ type: "flow", caption: "📲 Get my offer", target: flowId });
-    qrs.push(restart(origin));
-    return block(
-      "No problem — we buy way more than what's on the list. Drop your number and we'll text you a real offer for it 📲",
-      qrs,
-      [{ action: "set_field_value", field_name: "cf_spec", value: "other~~~~~~~" }, { action: "set_field_value", field_name: "cf_price_text", value: "by text" }],
+    return blockAsk(
+      "No problem — we buy way more than what's on the list! 💵 Reply with your number (and what you've got) and we'll text you a real offer 📲",
+      emc(origin, { step: "lead", spec: "other~~~~~~~" }),
     );
   }
 
@@ -233,43 +247,58 @@ export async function POST(req: NextRequest) {
     return block("Which one exactly? 👇", qrs);
   }
 
-  // ---- price (all chips answered) ----
+  // ---- price (all chips answered) → show it, then wait for the number ----
   if (step === "price") {
     const entry = BOARD_BY_ID.get(String(s.model || ""));
-    const specInput = {
+    const res = resolveGoSpec({
       model: s.model, storage: s.storage, condition: s.condition, carrier: s.carrier,
       opt: s.opt, processor: s.processor, memory: s.memory, extras: s.extras,
-    };
-    const res = resolveGoSpec(specInput);
-    let offer: number | null = null;
-    let specLine = entry?.label || "your device";
-    if (res.ok) { offer = await goQuote(res.spec); specLine = res.spec.specLine; }
-
+    });
+    const offer = res.ok ? await goQuote(res.spec) : null;
     const encoded = [s.model, s.storage, s.condition, s.carrier, s.opt, s.processor, s.memory, s.extras].map((x) => x || "").join("~");
-    const flowId = process.env.MANYCHAT_CAPTURE_FLOW_ID || "";
-    const handoff: QR[] = [];
-    if (flowId) handoff.push({ type: "flow", caption: offer != null ? "🔒 Lock my price" : "📲 Get my offer", target: flowId });
-    handoff.push(restart(origin));
+    const chips = [
+      s.storage && (STORAGE_DISPLAY[s.storage] || s.storage),
+      s.condition && CONDITION_LABEL[s.condition],
+      s.carrier && CARRIER_LABEL[s.carrier],
+    ].filter(Boolean).join(" · ");
+    const label = entry?.label || "device";
+    const ask = emc(origin, { step: "lead", spec: encoded, offer: offer ?? "" });
 
     if (offer != null) {
-      return block(
-        `💰 We'll pay you *$${offer}* for your ${entry?.label || "device"}!\n(${[s.storage && (STORAGE_DISPLAY[s.storage] || s.storage), s.condition && CONDITION_LABEL[s.condition], s.carrier && CARRIER_LABEL[s.carrier]].filter(Boolean).join(" · ")})\n\nLock it for 14 days? 🔒`,
-        handoff,
-        [
-          { action: "set_field_value", field_name: "cf_spec", value: encoded },
-          { action: "set_field_value", field_name: "cf_offer", value: offer },
-          { action: "set_field_value", field_name: "cf_price_text", value: `$${offer}` },
-        ],
+      return blockAsk(
+        `💰 We'll pay you *$${offer}* for your ${label}!\n${chips ? `(${chips})\n` : ""}\n🔒 To lock this for 14 days, reply with the best number to text you 📲`,
+        ask,
       );
     }
-    // No instant number — still grab the lead and quote by hand.
+    return blockAsk(
+      `Your ${label} is one we price by hand to get you the most 💵\nReply with your number and we'll text your exact offer 📲`,
+      ask,
+    );
+  }
+
+  // ---- lead capture (seller typed their number; external_message_callback) ----
+  if (step === "lead") {
+    const phoneRaw = String(body.phone || "");
+    const spec = String(body.spec || "");
+    const rawName = String(body.name || "");
+    const rawId = String(body.id || "");
+    if (phoneRaw.replace(/\D/g, "").length < 7) {
+      // That wasn't a number — ask once more, keeping the spec/offer.
+      return blockAsk(
+        "Hmm, I didn't catch a number there — reply with your best 10-digit number and we'll lock it in 📲",
+        emc(origin, { step: "lead", spec, offer: body.offer ?? "" }),
+      );
+    }
+    const r = await recordManychatLead({
+      spec, phone: phoneRaw,
+      name: rawName.includes("{{") ? "" : rawName,   // guard un-interpolated merge fields
+      psid: rawId.includes("{{") ? "" : rawId,
+    });
+    const lockBit = r.lock_until ? ` till ${r.lock_until}` : "";
+    const offerBit = r.offer != null ? ` your $${r.offer} offer` : " your exact offer";
     return block(
-      `Your ${entry?.label || "device"} is one we price by hand to get you the most 💵 Drop your number and we'll text your exact offer 📲`,
-      handoff,
-      [
-        { action: "set_field_value", field_name: "cf_spec", value: encoded },
-        { action: "set_field_value", field_name: "cf_price_text", value: "by text" },
-      ],
+      `🔒 Locked${lockBit}! We'll text${offerBit} to set up a quick Austin meetup or a free FedEx label — cash the same day. 🙌`,
+      [],
     );
   }
 
