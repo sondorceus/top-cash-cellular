@@ -1264,6 +1264,9 @@ async function handleTurn(req: NextRequest, payload: ChatPayload): Promise<NextR
       // already on the seller's label (2026-09-28); labels never wait on us.
       // The one team case gets no time either (2026-09-30, review).
       `FOLLOW-UP TIMING: it is currently ${isDay ? "business hours — when the team takes over, the only promise you make is 'our team will text you shortly'" : "after hours — when the team takes over, the only promise you make is 'our team will text you first thing in the morning'"}. Never invent a more specific window.${onGo && !labelFailed ? " Shipping labels are never a team follow-up and never 'first thing in the morning' — they print immediately here in the chat, day or night — even for the one team case (NEW LABEL NEEDED) never say 'first thing in the morning' — just 'our team will text you'." : ""}`,
+      // The Messenger wizard hands its free-text turns to this same brain
+      // (app/api/manychat/flow). Nothing on this route's page exists there.
+      srcTag === "fbmsgr" ? "CHANNEL: this conversation is happening in Facebook Messenger, not on the website. The seller sees plain text only — there is no page, card, button, form or 'instant quote flow' on their screen, so never point at one. Any QUOTES ALREADY GIVEN were shown to them by the Messenger wizard a moment ago. Keep each reply to a few short lines." : "",
     ].filter(Boolean).join("\n\n");
 
     const system = [

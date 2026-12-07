@@ -15,6 +15,7 @@ import { notifyOwnerSms } from "./owner-sms";
 import { LOCK_DAYS } from "./lock-confirmation";
 import { resolveGoSpec, goQuote } from "../go/spec";
 import { MANUAL_REVIEW_DEVICES } from "../data/prices";
+import { BOARD_BY_ID } from "../go/board";
 
 const MC_API = "https://missioncontrolsdjg-production.up.railway.app";
 const MC_KEY = process.env.MC_API_KEY || "";
@@ -22,6 +23,10 @@ const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 
 export type ManychatLeadResult = {
   ok: boolean; recorded: boolean; lead_id: string | null; lock_until: string; offer: number | null; error?: string;
+  // What was quoted, in the engine's own spec spelling, and the number we can
+  // reach the seller on — the wizard writes these into the chat store so the
+  // AI closer knows what's on the table.
+  quotes?: { spec: string; offer: number }[]; contact?: string;
 };
 
 export async function recordManychatLead(body: Record<string, unknown>): Promise<ManychatLeadResult> {
@@ -58,6 +63,35 @@ export async function recordManychatLead(body: Record<string, unknown>): Promise
     deviceLine = m || "(custom — seller to confirm)";
   }
 
+  // Bulk lot from the typed fast path: `items` = "qty*spec|qty*spec…". Each
+  // line is re-quoted here; the lot total is the lead's quote only when every
+  // line priced (otherwise it's a hand quote with the priced part noted).
+  const bulkLines: string[] = [];
+  const quotes: { spec: string; offer: number }[] = [];
+  const itemsRaw = str(body.items);
+  if (itemsRaw) {
+    let total = 0, units = 0, unpriced = 0;
+    for (const part of itemsRaw.split("|").slice(0, 40)) {
+      const star = part.indexOf("*");
+      const qty = Math.max(1, parseInt(part.slice(0, star), 10) || 1);
+      const [model, storage, condition, carrier, opt, processor, memory, extras] = part.slice(star + 1).split("~");
+      const r = resolveGoSpec({ model, storage, condition, carrier, opt, processor, memory, extras });
+      const o = r.ok ? await goQuote(r.spec) : null;
+      const label = r.ok ? r.spec.specLine : [BOARD_BY_ID.get(model)?.label || model, storage, condition, carrier, opt].filter(Boolean).join(" ");
+      units += qty;
+      if (MANUAL_REVIEW_DEVICES.has(model)) modelId = model;
+      if (o != null && r.ok) quotes.push({ spec: r.spec.specLine, offer: o });
+      if (o != null) { total += o * qty; bulkLines.push(`Item: ${qty}× ${label} — $${o} each`); }
+      else { unpriced += qty; bulkLines.push(`Item: ${qty}× ${label} — needs manual quote`); }
+    }
+    deviceLine = `Bulk lot — ${units} devices`;
+    specLine = `bulk lot, ${units} devices`;
+    offer = unpriced ? null : total;
+    if (unpriced && total) bulkLines.push(`Priced so far: $${total} (${unpriced} still to quote)`);
+  }
+  if (!itemsRaw && res.ok && offer != null) quotes.push({ spec: res.spec.specLine, offer });
+  const note = str(body.note).replace(/\s+/g, " ").slice(0, 300);
+
   const lockUntil = new Date(Date.now() + LOCK_DAYS * 86_400_000).toISOString().slice(0, 10);
 
   const mcBody = [
@@ -69,6 +103,8 @@ export async function recordManychatLead(body: Record<string, unknown>): Promise
     res.ok ? `Storage: ${res.spec.display.storage}` : null,
     res.ok && res.spec.display.secondaryKey ? `${res.spec.display.secondaryKey}: ${res.spec.display.secondaryValue}` : null,
     res.ok ? `Condition: ${res.spec.display.condition}` : `Spec: ${specLine}`,
+    ...bulkLines,
+    note ? `Seller wrote: ${note}` : null,
     offer != null ? `Quote: $${offer}` : `Quote: TBD (custom)`,
     `Payout: TBD`,
     phone ? `SMS opt-in: via ManyChat (Messenger)` : null,
@@ -122,5 +158,5 @@ export async function recordManychatLead(body: Record<string, unknown>): Promise
   if (recorded) after(() => alertP);  // lead is saved; finish the alert in the background
   else alerted = await alertP;        // MC refused — the alert is the only record, so wait on it
 
-  return { ok: recorded || alerted, recorded, lead_id: leadId, lock_until: lockUntil, offer };
+  return { ok: recorded || alerted, recorded, lead_id: leadId, lock_until: lockUntil, offer, quotes, contact: contact || "" };
 }

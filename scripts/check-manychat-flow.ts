@@ -1,0 +1,134 @@
+// Local check for the Messenger wizard (/api/manychat/flow): the typed fast
+// path, bulk lots and the button path. Run: npx tsx scripts/check-manychat-flow.ts
+// Uses a throwaway token and no Mission Control key, so nothing is posted.
+process.env.MANYCHAT_TOKEN = "local-check";
+delete process.env.MC_API_KEY;
+
+import { NextRequest } from "next/server";
+import { parseLine, parseTyped } from "../app/lib/manychat-parse";
+
+let pass = 0, fail = 0;
+function ok(name: string, cond: boolean, detail = "") {
+  if (cond) pass++; else { fail++; console.log(`FAIL ${name} ${detail}`); }
+}
+
+async function main() {
+  const { POST } = await import("../app/api/manychat/flow/route");
+  async function call(body: unknown, raw?: string) {
+    const req = new NextRequest("https://topcashcellular.com/api/manychat/flow", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: "Bearer local-check", host: "topcashcellular.com" },
+      body: raw ?? JSON.stringify(body),
+    });
+    const j = await (await POST(req)).json();
+    const c = j.content || {};
+    return {
+      text: (c.messages?.[0]?.text as string) || "",
+      qrs: (c.quick_replies || []) as { caption: string; payload: Record<string, string> }[],
+      emc: c.external_message_callback as { payload: Record<string, string> } | undefined,
+    };
+  }
+
+  // ---- parser ----
+  const P = (s: string) => parseLine(s);
+  const eq = (name: string, got: unknown, want: unknown) => ok(name, JSON.stringify(got) === JSON.stringify(want), `got ${JSON.stringify(got)}`);
+  let p = P("iPhone 15 Pro 256 good unlocked");
+  eq("full iphone", [p.model, p.storage, p.condition, p.carrier], ["ip15p", "256", "good", "unlocked"]);
+  p = P("15 pro max 512gb cracked at&t");
+  eq("no brand", [p.model, p.storage, p.condition, p.carrier], ["ip15pm", "512", "broken", "att"]);
+  p = P("iphone 15pm 1tb like new t-mobile");
+  eq("15pm", [p.model, p.storage, p.condition, p.carrier], ["ip15pm", "1tb", "mint", "tmobile"]);
+  p = P("3x iPhone 14 128 good att");
+  eq("qty", [p.qty, p.model, p.storage, p.condition, p.carrier], [3, "ip14", "128", "good", "att"]);
+  p = P("s24 ultra 256 fair verizon");
+  eq("galaxy", [p.model, p.storage, p.condition, p.carrier], ["gs24u", "256", "fair", "verizon"]);
+  p = P("Galaxy S25+ 256 sealed unlocked");
+  eq("galaxy plus", [p.model, p.condition], ["gs25p", "sealed"]);
+  p = P("iphone 16e 128 good");
+  eq("16e, carrier missing", [p.model, p.storage, p.carrier], ["ip16e", "128", undefined]);
+  p = P("iphone 13");
+  eq("model only", [p.model, p.storage, p.condition], ["ip13", undefined, undefined]);
+  p = P("ipad pro 11");
+  eq("ipad pro without chip is not the plain iPad", p.model, undefined);
+  p = P("ipad pro 13 m5 256 good wifi");
+  eq("ipad", [p.model, p.storage, p.opt], ["ipadpro13m5", "256", "wifi"]);
+  p = P("ipad 11th gen 128 good cellular");
+  eq("ipad 11", [p.model, p.opt], ["ipad11", "cellular"]);
+  p = P("ps5 digital good");
+  eq("ps5", [p.model, p.opt, p.condition], ["ps5", "digital", "good"]);
+  p = P("ps5 pro good");
+  eq("ps5 pro", p.model, "ps5pro");
+  p = P("iphone 12 512 good unlocked");
+  eq("512 is not read as the model", p.model, "ip12");
+  ok("iphone 11 128", P("iphone 11 128").model === "ip11" && P("iphone 11 128").storage === "128");
+  eq("hello", P("hello do you buy phones").model, undefined);
+  eq("pixel", P("pixel 9 pro 128").model, undefined);
+  eq("comma stays one device", parseTyped("iPhone 15, 256, good, unlocked").length, 1);
+  eq("comma list splits", parseTyped("iphone 15 256 good unlocked, s24 256 good att").map((i) => i.model), ["ip15", "gs24"]);
+  eq("newline list", parseTyped("3x iphone 14 128 good att\niphone 13 128 fair unlocked\nps5 disc good").map((i) => i.model), ["ip14", "ip13", "ps5"]);
+
+  // ---- flow ----
+  let r = await call({});
+  ok("cat has type button", r.qrs.some((q) => q.payload.step === "type") && r.qrs.length <= 11, String(r.qrs.length));
+  ok("captions <= 20", r.qrs.every((q) => q.caption.length <= 20), r.qrs.map((q) => q.caption).join("|"));
+  r = await call({ step: "type" });
+  ok("type waits for text", r.emc?.payload.step === "typed" && r.emc?.payload.text === "{{last_input_text}}");
+
+  r = await call({ step: "typed", text: "iPhone 17 Pro 256 good unlocked", id: "1", name: "A B" });
+  ok("typed full → price", /\$590/.test(r.text) && r.emc?.payload.step === "lead" && r.emc?.payload.spec.startsWith("ip17p~256~good~unlocked"), r.text);
+
+  r = await call({ step: "typed", text: "iphone 17 pro 256" });
+  ok("typed partial → condition buttons", /condition/i.test(r.text) && r.qrs.some((q) => q.payload.condition === "good" && q.payload.step === "carrier" && q.payload.storage === "256"), r.text);
+  r = await call({ step: "carrier", model: "ip17p", storage: "256", condition: "good" });
+  ok("carrier → price", r.qrs.some((q) => q.payload.carrier === "unlocked" && q.payload.step === "price"));
+  r = await call({ step: "price", model: "ip17p", storage: "256", condition: "good", carrier: "unlocked" });
+  ok("button price unchanged", /\$590/.test(r.text), r.text);
+
+  r = await call({ step: "typed", text: "3x iphone 15 pro 256 good unlocked\niphone 13 128 fair unlocked\niphone 15" });
+  ok("bulk prices lines", /5 devices/.test(r.text) && /each =/.test(r.text) && /need storage/.test(r.text) && !!r.emc?.payload.items, r.text);
+  console.log("--- bulk message ---\n" + r.text + "\n--------------------");
+  const items = r.emc!.payload.items;
+  r = await call({ step: "lead", items, phone: "512-555-0142", id: "1", name: "A B" });
+  ok("bulk lead confirms", /locked/i.test(r.text), r.text);
+  r = await call({ step: "lead", items, phone: "call me" });
+  ok("bulk lead re-asks and keeps items", r.emc?.payload.items === items, r.text);
+
+  // raw newlines inside the JSON string, as ManyChat may send them
+  r = await call(null, '{"step":"typed","text":"2x iphone 14 128 good att\niphone 13 128 fair unlocked"}');
+  ok("raw newline body", /3 devices/.test(r.text), r.text);
+
+  r = await call({ step: "typed", text: "you buy pixels?" });
+  ok("no match → retry buttons", r.qrs.some((q) => q.payload.step === "type") && !r.emc, r.text);
+  r = await call({ step: "typed", text: "iphone xr" });
+  ok("no match with brand → category buttons", r.qrs.some((q) => q.payload.step === "line" && q.payload.cat === "iphone"));
+
+  r = await call({ step: "line", cat: "iphone" });
+  const duo = r.qrs.find((q) => q.caption === "iPhone Duo");
+  ok("single-model line skips model step", duo?.payload.model === "ipduo" && duo?.payload.step === "storage", JSON.stringify(duo?.payload));
+  r = await call({ step: "model", cat: "iphone", line: "iPhone 15" });
+  ok("model → storage", r.qrs.some((q) => q.payload.model === "ip15pm" && q.payload.step === "storage"));
+  r = await call({ step: "storage", cat: "console", model: "xsx" });
+  ok("xbox storage → condition", r.qrs.some((q) => q.payload.step === "condition"));
+
+  // ---- AI closer plumbing (no model key here, so the chat route answers
+  // with its canned fallback — this checks the hand-off, not the wording) ----
+  let t0 = Date.now();
+  r = await call({ step: "ai", id: "1234567", text: "do you guys buy cracked phones?" });
+  console.log(`--- ai reply (${Date.now() - t0}ms) ---\n${r.text}\n--------------------`);
+  ok("ai turn replies and keeps listening", r.text.length > 5 && (r.emc?.payload.step === "ai" || r.qrs.some((q) => q.payload.step === "ai_wait")), r.text);
+  ok("ai listen sends typed text", !r.emc || r.emc.payload.text === "{{last_input_text}}");
+  r = await call({ step: "ai", id: "{{user_id}}", text: "hello there" });
+  ok("ai without a contact id still answers", r.text.length > 5 && r.emc?.payload.step === "ai", r.text);
+  r = await call({ step: "lead", spec: "ip17p~256~good~unlocked~~~~", phone: "can you do any better on that", id: "1234567" });
+  ok("question at the number ask goes to the AI", !/didn't catch a phone number/.test(r.text) && (r.emc?.payload.step === "ai" || r.qrs.some((q) => q.payload.step === "ai_wait")), r.text);
+  r = await call({ step: "lead", spec: "ip17p~256~good~unlocked~~~~", phone: "idk", id: "1234567" });
+  ok("junk at the number ask re-asks", /phone number/.test(r.text) && r.emc?.payload.step === "lead", r.text);
+  r = await call({ step: "lead", spec: "ip17p~256~good~unlocked~~~~", phone: "512-555-0142", id: "1234567", name: "A B" });
+  ok("after locking, replies go to the AI", /locked/i.test(r.text) && r.emc?.payload.step === "ai", r.text);
+  r = await call({ step: "ai_wait", psid: "1234567", since: String(Date.now()), tries: "3" });
+  ok("ai_wait gives up politely", /follow up/.test(r.text) && r.emc?.payload.step === "ai", r.text);
+
+  console.log(`${pass} passed, ${fail} failed`);
+  process.exit(fail ? 1 : 0);
+}
+main();

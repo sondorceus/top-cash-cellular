@@ -23,16 +23,20 @@
 // ManyChat to hold wizard state between taps) — {step, cat, line, model,
 // storage, condition, carrier, opt, processor, memory, extras}.
 // =========================================================================
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { safeEqual } from "../../../lib/admin-auth";
 import { clientIp, rateLimit } from "../../../lib/rate-limit";
 import { resolveGoSpec, goQuote, STORAGE_DISPLAY } from "../../../go/spec";
 import { BOARD_MODELS, BOARD_BY_ID, storageKeysFor, type BoardModel, type GoStep } from "../../../go/board";
 import { macOptions } from "../../../lib/macbook-quote";
 import { recordManychatLead } from "../../../lib/manychat-lead";
+import { parseTyped, guessCategory, type ParsedItem } from "../../../lib/manychat-parse";
+import { appendChatMsg, readChat } from "../../../lib/gochat-store";
+import { POST as chatTurn } from "../../chat/route";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 // ---- auth -------------------------------------------------------------
 function token(): string {
@@ -123,15 +127,15 @@ function fieldFor(step: GoStep): keyof Answers {
 }
 function stepPrompt(step: GoStep): string {
   switch (step) {
-    case "storage": return "How much storage? 💾";
-    case "condition": return "What condition is it in? ✨";
-    case "carrier": return "Which carrier is it on? 📶";
-    case "connectivity": return "Wi-Fi only, or Cellular too? 📶";
-    case "disc": return "Disc drive, or digital? 💿";
-    case "processor": return "Which chip? 🧠";
-    case "memory": return "How much RAM? 🧠";
-    case "extras": return "Anything off with it? 🔋";
-    default: return "Pick one 👇";
+    case "storage": return "How much storage does it have?";
+    case "condition": return "What condition is it in?";
+    case "carrier": return "Which carrier is it on?";
+    case "connectivity": return "Wi-Fi only, or Wi-Fi + Cellular?";
+    case "disc": return "Disc drive or digital edition?";
+    case "processor": return "Which chip does it have?";
+    case "memory": return "How much memory (RAM)?";
+    case "extras": return "Anything we should know about the battery or charger?";
+    default: return "Please choose one:";
   }
 }
 
@@ -159,18 +163,18 @@ function block(text: string, quick_replies: QR[], actions: Record<string, unknow
   });
 }
 function restart(origin: string): QR {
-  return cb(origin, "↩️ Start over", { step: "cat" });
+  return cb(origin, "Start over", { step: "cat" });
 }
 // A block that WAITS for the seller's next message (their phone number) and
 // POSTs it back to us via external_message_callback — this is how we capture
 // the lead with no native ManyChat step. {{last_input_text}} = what they type;
 // {{user_id}} / {{first_name}} are ManyChat merge fields filled when it fires.
-function emc(origin: string, payload: Record<string, unknown>): Record<string, unknown> {
+function emc(origin: string, payload: Record<string, unknown>, field: "phone" | "text" = "phone"): Record<string, unknown> {
   return {
     url: `${origin}/api/manychat/flow`,
     method: "post",
     headers: { Authorization: `Bearer ${token()}` },
-    payload: { id: "{{user_id}}", name: "{{first_name}} {{last_name}}", phone: "{{last_input_text}}", ...payload },
+    payload: { id: "{{user_id}}", name: "{{first_name}} {{last_name}}", [field]: "{{last_input_text}}", ...payload },
     timeout: 86_400,
   };
 }
@@ -182,22 +186,171 @@ function blockAsk(text: string, external_message_callback: Record<string, unknow
 }
 
 // ---- next chip step in a model's sequence ----------------------------
-function nextChip(entry: BoardModel, current: GoStep | null): GoStep | "price" {
-  const steps = entry.steps;
-  if (current == null) return steps[0] ?? "price";
-  const i = steps.indexOf(current);
-  return i >= 0 && i + 1 < steps.length ? steps[i + 1] : "price";
+// The first question this model still needs answered — "price" when none.
+// Skipping what's already known is what lets a typed "iPhone 15 Pro 256"
+// land straight on the condition buttons.
+function firstMissing(entry: BoardModel, s: Partial<State>): GoStep | "price" {
+  for (const st of entry.steps) {
+    const v = s[fieldFor(st)];
+    if (v == null || v === "") return st;
+  }
+  return "price";
+}
+
+const TYPE_HINT =
+  "Type your device in one message. For example:\n\niPhone 15 Pro 256 good unlocked\n\nSelling more than one? Put each device on its own line (for example: 3x iPhone 14 128 good att) and we'll price the whole lot.";
+
+function money(n: number): string { return `$${n.toLocaleString("en-US")}`; }
+function specOf(i: { model?: string; storage?: string; condition?: string; carrier?: string; opt?: string; processor?: string; memory?: string; extras?: string }): string {
+  return [i.model, i.storage, i.condition, i.carrier, i.opt, i.processor, i.memory, i.extras].map((x) => x || "").join("~");
+}
+
+async function priceBlock(origin: string, s: State): Promise<NextResponse> {
+  const entry = BOARD_BY_ID.get(String(s.model || ""));
+  const res = resolveGoSpec({
+    model: s.model, storage: s.storage, condition: s.condition, carrier: s.carrier,
+    opt: s.opt, processor: s.processor, memory: s.memory, extras: s.extras,
+  });
+  const offer = res.ok ? await goQuote(res.spec) : null;
+  const encoded = specOf(s);
+  const chips = [
+    s.storage && (STORAGE_DISPLAY[s.storage] || s.storage),
+    s.condition && CONDITION_LABEL[s.condition],
+    s.carrier && CARRIER_LABEL[s.carrier],
+  ].filter(Boolean).join(" · ");
+  const label = entry?.label || "device";
+  const ask = emc(origin, { step: "lead", spec: encoded, offer: offer ?? "" });
+
+  if (offer != null) {
+    return blockAsk(
+      `Your offer: $${offer.toLocaleString("en-US")}\n${label}${chips ? ` · ${chips}` : ""}\n\nThis price is good for 14 days. To lock it in, reply with the best number to text you.`,
+      ask,
+    );
+  }
+  return blockAsk(
+    `We price the ${label} by hand so you get the most for it.\n\nReply with the best number to text you and we'll send your exact offer.`,
+    ask,
+  );
+}
+
+// ---- bulk lot: price every line the seller fully described ------------
+async function bulkBlock(origin: string, items: ParsedItem[]): Promise<NextResponse> {
+  const lines: string[] = [];
+  let total = 0, units = 0, unpriced = 0;
+  for (const it of items) {
+    const entry = BOARD_BY_ID.get(it.model!)!;
+    units += it.qty;
+    const bits = [
+      it.storage && (entry.storageLabels?.[it.storage] ?? STORAGE_DISPLAY[it.storage] ?? it.storage),
+      it.condition && CONDITION_LABEL[it.condition],
+      it.carrier && CARRIER_LABEL[it.carrier],
+    ].filter(Boolean).join(" · ");
+    const name = `${it.qty > 1 ? `${it.qty}× ` : ""}${entry.label}${bits ? ` (${bits})` : ""}`;
+    const missing = entry.steps.filter((st) => { const v = it[fieldFor(st) as keyof ParsedItem]; return v == null || v === ""; });
+    let offer: number | null = null;
+    if (!missing.length) {
+      const res = resolveGoSpec({ model: it.model, storage: it.storage, condition: it.condition, carrier: it.carrier, opt: it.opt });
+      offer = res.ok ? await goQuote(res.spec) : null;
+    }
+    if (offer != null) {
+      total += offer * it.qty;
+      lines.push(`• ${name} — ${money(offer)}${it.qty > 1 ? ` each = ${money(offer * it.qty)}` : ""}`);
+    } else {
+      unpriced += it.qty;
+      lines.push(`• ${name} — ${missing.length ? `need ${missing.join(" + ")}` : "priced by hand"}`);
+    }
+  }
+  const shown = lines.slice(0, 15);
+  if (lines.length > shown.length) shown.push(`…and ${lines.length - shown.length} more`);
+  const encoded = items.map((it) => `${it.qty}*${specOf(it)}`).join("|");
+  const head = total > 0
+    ? `Your lot: ${units} devices, ${money(total)}${unpriced ? ` so far (${unpriced} still to price)` : " total"}`
+    : `Your lot: ${units} devices. We'll price this one by hand.`;
+  return blockAsk(
+    `${head}\n\n${shown.join("\n")}\n\nThese prices are good for 14 days. To lock them in, reply with the best number to text you.`,
+    emc(origin, { step: "lead", items: encoded }),
+  );
+}
+
+// =========================================================================
+// THE AI CLOSER. Once the wizard has shown a price (or can't place what the
+// seller typed), free text goes to the SAME brain as the website chat
+// (/api/chat): same engine quotes, same pricing rules, same team hand-off,
+// same owner takeover console. Each Messenger contact gets one chat-store
+// session ("fbm-<contact id>"), so the conversation has memory and shows up
+// in /admin/chats next to the site chats.
+//
+// ManyChat drops a dynamic block that takes longer than ~10 s, and a model
+// turn with a tool call can run past that. So the turn is raced against a
+// short clock: on time, the reply goes straight back; late, the seller gets a
+// holding line with one button, the turn finishes in the background (its
+// reply lands in the chat store) and the button fetches it.
+// =========================================================================
+const AI_ANSWER_MS = 8_000;
+const psidOf = (raw: unknown): string => {
+  const v = String(raw ?? "").trim().replace(/^\{([\s\S]*)\}$/, "$1").trim();
+  return /^\d{3,20}$/.test(v) ? v : "";
+};
+const sidOf = (psid: string) => `fbm-${psid}`;
+// Keeps the conversation open: whatever the seller types next comes back here.
+function listen(origin: string): Record<string, unknown> {
+  return emc(origin, { step: "ai" }, "text");
+}
+function sayAndListen(origin: string, text: string): NextResponse {
+  return blockAsk(text.slice(0, 1900), listen(origin));
+}
+async function aiTurn(origin: string, psid: string, text: string): Promise<NextResponse> {
+  const since = Date.now();
+  const req = new NextRequest(`${origin}/api/chat`, {
+    method: "POST",
+    // Per-contact key for the chat route's own rate limit (it keys on the
+    // caller address, and every Messenger turn arrives from this server).
+    headers: { "content-type": "application/json", "x-forwarded-for": sidOf(psid) },
+    body: JSON.stringify({ message: text.slice(0, 1500), sessionId: sidOf(psid), src: "fbmsgr", history: [], turnId: `fbm${psid}${since}` }),
+  });
+  const run: Promise<{ reply?: string | null; takeover?: boolean } | null> = chatTurn(req)
+    .then((r) => r.json())
+    .catch((e) => { console.error("[manychat/flow] ai turn threw:", e); return null; });
+  const late = Symbol("late");
+  const got = await Promise.race([run, new Promise<typeof late>((r) => setTimeout(() => r(late), AI_ANSWER_MS))]);
+  if (got === late) {
+    after(() => run); // let the turn finish; its reply is written to the chat store
+    return block("One moment while we check on that for you.", [cb(origin, "Show the reply", { step: "ai_wait", psid, since: String(since) })]);
+  }
+  // Owner has taken this chat over in the console: say nothing, keep listening.
+  if (got?.takeover) return NextResponse.json({ version: "v2", content: { messages: [], external_message_callback: listen(origin) } });
+  const reply = (got?.reply || "").trim();
+  return sayAndListen(origin, reply || "Thanks for the message. Our team will follow up with you shortly.");
+}
+// Brief the AI on what the wizard already did, in the note formats it reads.
+async function briefAi(psid: string, quotes: { spec: string; offer: number }[], contact?: string, locked?: boolean) {
+  const sid = sidOf(psid);
+  try {
+    for (const q of quotes.slice(0, 15)) await appendChatMsg(sid, "note", `quote shown: ${q.spec} → $${q.offer}`);
+    if (contact) {
+      await appendChatMsg(sid, "note", `CONTACT: ${contact}`);
+      if (locked) for (const q of quotes.slice(0, 15)) await appendChatMsg(sid, "note", `LOCKED: ${q.spec} $${q.offer} — ${contact.slice(0, 60)}`);
+    }
+  } catch (e) { console.error("[manychat/flow] briefAi failed:", e); }
 }
 
 export async function POST(req: NextRequest) {
   if (!authed(req)) return NextResponse.json({ version: "v2", content: { messages: [{ type: "text", text: "unauthorized" }] } }, { status: 401 });
   if (!rateLimit(`mcf:${clientIp(req)}`, 600, 5 * 60_000).ok) {
-    return NextResponse.json({ version: "v2", content: { messages: [{ type: "text", text: "Give me a sec and tap again 🙏" }] } });
+    return NextResponse.json({ version: "v2", content: { messages: [{ type: "text", text: "One moment, then please tap again." }] } });
   }
 
+  // ManyChat drops the seller's typed text into the JSON as-is; a multi-line
+  // list can arrive with raw newlines, which strict JSON rejects — retry with
+  // them escaped before giving up.
   let body: Record<string, unknown>;
-  try { body = (await req.json()) as Record<string, unknown>; }
-  catch { body = {}; }
+  const rawBody = await req.text();
+  try { body = JSON.parse(rawBody) as Record<string, unknown>; }
+  catch {
+    try { body = JSON.parse(rawBody.replace(/\r?\n/g, "\\n").replace(/\t/g, " ")) as Record<string, unknown>; }
+    catch { body = {}; }
+  }
+  if (!body || typeof body !== "object") body = {};
   const s = body as State;
   const origin = `https://${req.headers.get("host") || "topcashcellular.com"}`;
   const step = String(s.step || "cat");
@@ -205,25 +358,76 @@ export async function POST(req: NextRequest) {
   // ---- category ----
   if (step === "cat") {
     const cats: { key: Cat; label: string }[] = [
-      { key: "iphone", label: "📱 iPhone" },
-      { key: "galaxy", label: "📱 Galaxy" },
-      { key: "ipad", label: "📲 iPad" },
-      { key: "console", label: "🎮 Game console" },
-      { key: "macbook", label: "💻 MacBook" },
-      { key: "other", label: "Something else" },
+      { key: "iphone", label: "iPhone" },
+      { key: "galaxy", label: "Samsung Galaxy" },
+      { key: "ipad", label: "iPad" },
+      { key: "console", label: "Game console" },
+      { key: "macbook", label: "MacBook" },
     ];
-    const qrs = cats.map((c) =>
-      c.key === "other"
-        ? cb(origin, c.label, { step: "other" })
-        : cb(origin, c.label, { step: "line", cat: c.key }),
-    );
-    return block("👋 What are you selling today? Tap it for an instant cash offer 👇", qrs);
+    const qrs = [
+      cb(origin, "Type it (fastest)", { step: "type" }),
+      ...cats.map((c) => cb(origin, c.label, { step: "line", cat: c.key })),
+      cb(origin, "Several devices", { step: "type" }),
+      cb(origin, "Something else", { step: "other" }),
+    ];
+    return block("Welcome to Top Cash Cellular. What are you selling today?\n\nChoose a category below, or tap \"Type it\" to enter your device in one message. It also takes a full list if you're selling several.", qrs);
+  }
+
+  // ---- fast path: wait for one typed message (a device, or a list) ----
+  if (step === "type") {
+    return blockAsk(TYPE_HINT, emc(origin, { step: "typed" }, "text"));
+  }
+
+  // ---- fast path: the typed message came back ----
+  if (step === "typed") {
+    const text = String(body.text || "").trim();
+    const items = parseTyped(text).filter((i) => i.model);
+
+    if (!items.length) {
+      // A phone number with no device we know → hand-priced lead, keep their words.
+      if (text.replace(/\D/g, "").length >= 10) {
+        const rawName = String(body.name || ""), rawId = String(body.id || "");
+        await recordManychatLead({
+          spec: "other~~~~~~~", phone: text, note: text,
+          name: rawName.includes("{{") ? "" : rawName, psid: rawId.includes("{{") ? "" : rawId,
+        });
+        return block("Thank you. We'll text you an offer shortly.", []);
+      }
+      const asker = psidOf(body.id);
+      if (asker && /[a-z]{2,}/i.test(text)) return aiTurn(origin, asker, text);
+      const guess = guessCategory(text);
+      const qrs = [cb(origin, "Type it again", { step: "type" })];
+      if (guess) qrs.push(cb(origin, "Pick it with buttons", { step: "line", cat: guess }));
+      qrs.push(cb(origin, "Something else", { step: "other" }), restart(origin));
+      return block("Sorry, we couldn't match that to a model. Try it like this: iPhone 15 Pro 256 good unlocked. Or use the buttons below.", qrs);
+    }
+
+    if (items.length === 1 && items[0].qty === 1) {
+      // One device: jump to the price, or to the first thing they left out.
+      const it = items[0];
+      const entry = BOARD_BY_ID.get(it.model!)!;
+      const st: State = { step: "", model: it.model, storage: it.storage, condition: it.condition, carrier: it.carrier, opt: it.opt };
+      const next = firstMissing(entry, st);
+      if (next !== "price") {
+        const field = fieldFor(next);
+        const qrs = stepOptions(entry, next).slice(0, 10).map((o) => {
+          const filled = { ...st, [field]: o.key };
+          return cb(origin, o.label, { ...carry(filled), step: firstMissing(entry, filled) });
+        });
+        qrs.push(restart(origin));
+        return block(`${entry.label}. ${stepPrompt(next)}`, qrs);
+      }
+      Object.assign(s, st);
+      return priceBlock(origin, s);
+    }
+
+    return bulkBlock(origin, items);
   }
 
   // ---- "something else" → grab the number, price by hand ----
   if (step === "other") {
     return blockAsk(
-      "No problem — we buy way more than what's on the list! 💵 Reply with your number (and what you've got) and we'll text you a real offer 📲",
+      "No problem. We buy more than what's on the list.\n\nReply with the best number to text you and what you have, and we'll send you an offer.",
       emc(origin, { step: "lead", spec: "other~~~~~~~" }),
     );
   }
@@ -233,10 +437,15 @@ export async function POST(req: NextRequest) {
     const cat = s.cat as Cat;
     const lines: string[] = [];
     for (const m of BOARD_MODELS) if (inCat(m, cat) && !lines.includes(m.line)) lines.push(m.line);
-    const qrs = lines.slice(0, 10).map((ln) => cb(origin, ln, { ...carry({ ...s, step: "" }), step: "model", line: ln }));
+    const qrs = lines.slice(0, 10).map((ln) => {
+      const inLine = BOARD_MODELS.filter((m) => inCat(m, cat) && m.line === ln);
+      // A line with a single model skips the "which one exactly?" tap.
+      if (inLine.length === 1) return cb(origin, ln, { cat, line: ln, model: inLine[0].id, step: firstMissing(inLine[0], {}) });
+      return cb(origin, ln, { ...carry({ ...s, step: "" }), step: "model", line: ln });
+    });
     qrs.push(restart(origin));
     const noun = cat === "iphone" ? "iPhone" : cat === "galaxy" ? "Galaxy" : cat === "ipad" ? "iPad" : cat === "console" ? "console" : "MacBook";
-    return block(`Which ${noun}? 👇`, qrs);
+    return block(`Which ${noun} do you have?`, qrs);
   }
 
   // ---- model (within a line) ----
@@ -247,40 +456,32 @@ export async function POST(req: NextRequest) {
     const qrs = models.slice(0, 10).map((m) => {
       // Shorten the caption to the part past the line name ("Pro Max", "Pro"…).
       const short = m.label.replace(line, "").trim() || m.label;
-      const first = m.steps[0] ?? "price";
-      return cb(origin, short, { ...carry({ ...s, step: "" }), step: first, model: m.id });
+      return cb(origin, short, { cat, line, step: firstMissing(m, {}), model: m.id });
     });
     qrs.push(restart(origin));
-    return block("Which one exactly? 👇", qrs);
+    return block("Which model exactly?", qrs);
   }
 
   // ---- price (all chips answered) → show it, then wait for the number ----
-  if (step === "price") {
-    const entry = BOARD_BY_ID.get(String(s.model || ""));
-    const res = resolveGoSpec({
-      model: s.model, storage: s.storage, condition: s.condition, carrier: s.carrier,
-      opt: s.opt, processor: s.processor, memory: s.memory, extras: s.extras,
-    });
-    const offer = res.ok ? await goQuote(res.spec) : null;
-    const encoded = [s.model, s.storage, s.condition, s.carrier, s.opt, s.processor, s.memory, s.extras].map((x) => x || "").join("~");
-    const chips = [
-      s.storage && (STORAGE_DISPLAY[s.storage] || s.storage),
-      s.condition && CONDITION_LABEL[s.condition],
-      s.carrier && CARRIER_LABEL[s.carrier],
-    ].filter(Boolean).join(" · ");
-    const label = entry?.label || "device";
-    const ask = emc(origin, { step: "lead", spec: encoded, offer: offer ?? "" });
+  if (step === "price") return priceBlock(origin, s);
 
-    if (offer != null) {
-      return blockAsk(
-        `💰 We'll pay you *$${offer}* for your ${label}!\n${chips ? `(${chips})\n` : ""}\n🔒 To lock this for 14 days, reply with the best number to text you 📲`,
-        ask,
-      );
-    }
-    return blockAsk(
-      `Your ${label} is one we price by hand to get you the most 💵\nReply with your number and we'll text your exact offer 📲`,
-      ask,
-    );
+  // ---- AI closer: a free-text turn ----
+  if (step === "ai") {
+    const psid = psidOf(body.id);
+    const text = String(body.text || "").trim();
+    if (!psid || !text) return sayAndListen(origin, "Thanks for the message. Our team will follow up with you shortly.");
+    return aiTurn(origin, psid, text);
+  }
+  // ---- AI closer: fetch a reply that took longer than ManyChat waits ----
+  if (step === "ai_wait") {
+    const psid = psidOf(body.psid);
+    const since = Number(body.since) || 0;
+    const tries = Number(body.tries) || 0;
+    const state = psid ? await readChat(sidOf(psid), since, 20).catch(() => null) : null;
+    const reply = state?.msgs.filter((m) => m.role === "bot" && m.ts > since).pop()?.text;
+    if (reply) return sayAndListen(origin, reply);
+    if (tries >= 3) return sayAndListen(origin, "Thanks for your patience. Our team will follow up with you shortly.");
+    return block("Still checking. One more moment.", [cb(origin, "Show the reply", { step: "ai_wait", psid, since: String(since), tries: String(tries + 1) })]);
   }
 
   // ---- lead capture (seller typed their number; external_message_callback) ----
@@ -289,23 +490,38 @@ export async function POST(req: NextRequest) {
     const spec = String(body.spec || "");
     const rawName = String(body.name || "");
     const rawId = String(body.id || "");
+    const psid = psidOf(rawId);
+    // Not a number but real words ("can you do more?", "where do we meet?"):
+    // that's a question about the offer, so the AI closer answers it — with
+    // the quote on the table — instead of asking for the number again.
+    if (psid && phoneRaw.replace(/\D/g, "").length < 7 && /[a-z]{2,}\s+[a-z]{2,}/i.test(phoneRaw)) {
+      const [model, storage, condition, carrier, opt, processor, memory, extras] = spec.split("~");
+      const res = resolveGoSpec({ model, storage, condition, carrier, opt, processor, memory, extras });
+      const offer = res.ok ? await goQuote(res.spec) : null;
+      if (res.ok && offer != null) await briefAi(psid, [{ spec: res.spec.specLine, offer }]);
+      return aiTurn(origin, psid, phoneRaw);
+    }
     if (phoneRaw.replace(/\D/g, "").length < 7) {
       // That wasn't a number — ask once more, keeping the spec/offer.
       return blockAsk(
-        "Hmm, I didn't catch a number there — reply with your best 10-digit number and we'll lock it in 📲",
-        emc(origin, { step: "lead", spec, offer: body.offer ?? "" }),
+        "We didn't catch a phone number there. Please reply with your 10-digit number and we'll lock it in.",
+        emc(origin, { step: "lead", spec, items: body.items ?? "", offer: body.offer ?? "" }),
       );
     }
     const r = await recordManychatLead({
       spec, phone: phoneRaw,
+      items: typeof body.items === "string" ? body.items : "",
+      // "Something else" sellers describe the device next to their number.
+      note: /[a-z]{3}/i.test(phoneRaw) ? phoneRaw : "",
       name: rawName.includes("{{") ? "" : rawName,   // guard un-interpolated merge fields
       psid: rawId.includes("{{") ? "" : rawId,
     });
-    const lockBit = r.lock_until ? ` till ${r.lock_until}` : "";
+    if (psid) await briefAi(psid, r.quotes || [], r.contact, true);
+    const lockBit = r.lock_until ? ` until ${r.lock_until}` : "";
     const offerBit = r.offer != null ? ` your $${r.offer} offer` : " your exact offer";
-    return block(
-      `🔒 Locked${lockBit}! We'll text${offerBit} to set up a quick Austin meetup or a free FedEx label — cash the same day. 🙌`,
-      [],
+    return blockAsk(
+      `Your price is locked${lockBit}. We'll text${offerBit} to set up a quick Austin meetup or a free FedEx label, with cash the same day.\n\nThank you for choosing Top Cash Cellular. If you have any questions in the meantime, just reply here.`,
+      listen(origin),
     );
   }
 
@@ -315,14 +531,14 @@ export async function POST(req: NextRequest) {
     const chip = step as GoStep;
     const opts = stepOptions(entry, chip);
     const field = fieldFor(chip);
-    const after = nextChip(entry, chip);
-    const qrs = opts.slice(0, 10).map((o) =>
-      cb(origin, o.label, { ...carry({ ...s, step: "" }), [field]: o.key, step: after }),
-    );
+    const qrs = opts.slice(0, 10).map((o) => {
+      const filled = { ...s, step: "", [field]: o.key };
+      return cb(origin, o.label, { ...carry(filled), step: firstMissing(entry, filled) });
+    });
     qrs.push(restart(origin));
     return block(stepPrompt(chip), qrs);
   }
 
   // Fallback — unknown step, start over.
-  return block("Let's start over 👇", [restart(origin)]);
+  return block("Let's start again.", [restart(origin)]);
 }

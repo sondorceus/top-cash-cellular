@@ -1,0 +1,166 @@
+// =========================================================================
+// Typed-device parser for the Messenger wizard's fast path.
+// =========================================================================
+// A seller who doesn't want to tap seven buttons types the whole thing in one
+// message — "iPhone 15 Pro 256 good unlocked" — or a list, one device per
+// line, for a bulk lot ("3x iPhone 14 128 good att"). This turns each line
+// into the same answers the buttons would have collected. It only ever fills
+// in what the seller actually said: anything missing stays undefined and the
+// wizard asks for it with buttons (single device) or flags it (bulk). It never
+// guesses a storage, condition or carrier, so it can never quote a price the
+// seller's own words don't support.
+// =========================================================================
+import { BOARD_MODELS, storageKeysFor, type BoardModel, type GoStep } from "../go/board";
+
+export type ParsedItem = {
+  qty: number;
+  raw: string;
+  model?: string;
+  storage?: string; condition?: string; carrier?: string; opt?: string;
+};
+
+// Words that pick a variant inside a line. If the seller typed one that the
+// candidate model's name doesn't have, it's a different model — reject it
+// ("ipad pro 11" must not land on the plain iPad 11th Gen).
+const VARIANT = new Set(["pro", "max", "plus", "ultra", "fe", "edge", "air", "mini", "duo", "slim", "lite", "oled"]);
+// Name words a seller routinely leaves out.
+const OPTIONAL = new Set(["iphone", "galaxy", "samsung", "apple", "gen", "nintendo"]);
+
+function norm(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[“”″"]/g, " ")
+    .replace(/\(.*?\)/g, " ")
+    .replace(/at\s*&\s*t/g, "att")
+    .replace(/t[\s-]?mobile/g, "tmobile")
+    .replace(/wi[\s-]?fi/g, "wifi")
+    .replace(/brand\s+new/g, "sealed")
+    .replace(/like\s+new/g, "mint")
+    .replace(/play\s*station\s*(\d)/g, "playstation $1")
+    .replace(/\bps\s*(\d)/g, "playstation $1")
+    .replace(/pro\s*max/g, "pro max")
+    .replace(/\b(\d{2})\s*pm\b/g, "$1 pro max")
+    .replace(/\b(s\d{2})\s*u\b/g, "$1 ultra")
+    .replace(/\b(s\d{2})\s*\+/g, "$1 plus")
+    .replace(/\+/g, " plus ")
+    .replace(/\b(\d+)\s*(?:gb|gig|gigs)\b/g, "$1gb")
+    .replace(/\b(\d{2,4})\s*g\b/g, "$1gb")
+    .replace(/\b(\d)\s*(?:tb|tera|t)\b/g, "$1tb")
+    .replace(/\b(\d+)(?:st|nd|rd|th)\b/g, "$1")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+const MODEL_TOKENS: { m: BoardModel; need: string[]; all: Set<string> }[] = BOARD_MODELS.map((m) => {
+  const all = norm(m.label).split(" ").filter(Boolean);
+  return { m, need: all.filter((t) => !OPTIONAL.has(t)), all: new Set(all) };
+});
+
+function matchModel(tokens: Set<string>): { m: BoardModel; used: Set<string> } | null {
+  let best: { m: BoardModel; used: Set<string>; n: number } | null = null;
+  for (const c of MODEL_TOKENS) {
+    if (!c.need.length || !c.need.every((t) => tokens.has(t))) continue;
+    // A variant word the seller typed that this model lacks → not this model.
+    let clash = false;
+    for (const t of tokens) if (VARIANT.has(t) && !c.all.has(t)) { clash = true; break; }
+    if (clash) continue;
+    // Brand sanity: "iphone" typed can't be a Galaxy/iPad and vice versa.
+    if (tokens.has("iphone") && !c.all.has("iphone")) continue;
+    if (tokens.has("ipad") && !c.all.has("ipad")) continue;
+    if ((tokens.has("galaxy") || tokens.has("samsung")) && !c.all.has("galaxy")) continue;
+    if (!best || c.need.length > best.n) best = { m: c.m, used: new Set(c.need), n: c.need.length };
+  }
+  return best;
+}
+
+const CONDITION_WORDS: [string, string[]][] = [
+  ["sealed", ["sealed", "unopened", "new"]],
+  ["mint", ["mint", "excellent", "perfect", "flawless", "pristine"]],
+  ["good", ["good", "great", "clean"]],
+  ["fair", ["fair", "scratched", "scratches", "worn", "rough"]],
+  ["broken", ["broken", "cracked", "crack", "shattered", "damaged", "bad"]],
+];
+const CARRIER_WORDS: [string, string[]][] = [
+  ["unlocked", ["unlocked"]],
+  ["att", ["att"]],
+  ["tmobile", ["tmobile", "tmo", "metro"]],
+  ["verizon", ["verizon", "vzw"]],
+  ["other", ["cricket", "boost", "sprint", "xfinity", "spectrum", "visible", "tracfone"]],
+];
+
+export function parseLine(line: string): ParsedItem {
+  let raw = line.trim();
+  // Quantity: "3x …", "3 x …", "… x3", "qty 3".
+  let qty = 1;
+  const q = raw.match(/^\s*(\d{1,3})\s*[x×]\s+/i) || raw.match(/\s[x×]\s*(\d{1,3})\s*$/i) || raw.match(/\bqty:?\s*(\d{1,3})\b/i);
+  if (q) { qty = Math.max(1, Math.min(999, parseInt(q[1], 10))); raw = raw.replace(q[0], " "); }
+
+  const tokens = new Set(norm(raw).split(" ").filter(Boolean));
+  const item: ParsedItem = { qty, raw: line.trim() };
+  const hit = matchModel(tokens);
+  if (!hit) return item;
+  const entry = hit.m;
+  item.model = entry.id;
+  const steps = entry.steps as GoStep[];
+  const rest = [...tokens].filter((t) => !hit.used.has(t));
+
+  if (steps.includes("storage") && entry.cat !== "macbook") {
+    const keys = storageKeysFor(entry.id);
+    for (const t of rest) {
+      const m = t.match(/^(\d+)(gb|tb)?$/);
+      if (!m) continue;
+      const key = m[2] === "tb" ? `${m[1]}tb` : m[1] === "1024" ? "1tb" : m[1];
+      if (keys.includes(key)) { item.storage = key; break; }
+    }
+  }
+  if (steps.includes("condition")) {
+    const allowMint = entry.conditions !== 4;
+    for (const [key, words] of CONDITION_WORDS) {
+      if (key === "mint" && !allowMint) continue;
+      if (words.some((w) => rest.includes(w))) { item.condition = key; break; }
+    }
+  }
+  if (steps.includes("carrier")) {
+    for (const [key, words] of CARRIER_WORDS) {
+      if (words.some((w) => rest.includes(w))) { item.carrier = key; break; }
+    }
+  }
+  if (steps.includes("connectivity")) {
+    if (rest.some((t) => ["cellular", "lte", "5g", "sim"].includes(t))) item.opt = "cellular";
+    else if (rest.includes("wifi")) item.opt = "wifi";
+  }
+  if (steps.includes("disc")) {
+    if (rest.includes("digital")) item.opt = "digital";
+    else if (rest.includes("disc") || rest.includes("disk")) item.opt = "disc";
+  }
+  return item;
+}
+
+// Split a typed message into device lines. Newlines and semicolons always
+// split; commas / "and" split only when every piece names a model (so
+// "iPhone 15, 256, good" stays one device).
+export function parseTyped(text: string): ParsedItem[] {
+  const hard = text.split(/[\r\n;]+|\\n/).map((s) => s.trim()).filter(Boolean);
+  const out: ParsedItem[] = [];
+  for (const line of hard) {
+    const soft = line.split(/,|\s+and\s+|\s+&\s+/i).map((s) => s.trim()).filter(Boolean);
+    if (soft.length > 1) {
+      const parts = soft.map(parseLine);
+      if (parts.every((p) => p.model)) { out.push(...parts); continue; }
+    }
+    out.push(parseLine(line));
+  }
+  return out.slice(0, 40);
+}
+
+// Which category the seller seems to mean when no exact model matched —
+// lets the wizard jump to that category's buttons instead of starting over.
+export function guessCategory(text: string): "iphone" | "galaxy" | "ipad" | "console" | "macbook" | null {
+  const t = norm(text);
+  if (/\biphone\b/.test(t)) return "iphone";
+  if (/\b(galaxy|samsung|s2\d)\b/.test(t)) return "galaxy";
+  if (/\bipad\b/.test(t)) return "ipad";
+  if (/\b(macbook|mac)\b/.test(t)) return "macbook";
+  if (/\b(playstation|xbox|switch|nintendo)\b/.test(t)) return "console";
+  return null;
+}
