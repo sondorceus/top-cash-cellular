@@ -30,7 +30,8 @@ import { resolveGoSpec, goQuote, STORAGE_DISPLAY } from "../../../go/spec";
 import { BOARD_MODELS, BOARD_BY_ID, storageKeysFor, type BoardModel, type GoStep } from "../../../go/board";
 import { macOptions } from "../../../lib/macbook-quote";
 import { recordManychatLead } from "../../../lib/manychat-lead";
-import { parseTyped, guessCategory, type ParsedItem } from "../../../lib/manychat-parse";
+import { notifyOwnerSms } from "../../../lib/owner-sms";
+import { parseTyped, parseLine, guessCategory, type ParsedItem } from "../../../lib/manychat-parse";
 import { appendChatMsg, readChat } from "../../../lib/gochat-store";
 import { looksSpanish, looksEnglish, esText, esCaption } from "../../../lib/manychat-es";
 import { POST as chatTurn } from "../../chat/route";
@@ -303,10 +304,12 @@ async function bulkBlock(origin: string, items: ParsedItem[]): Promise<NextRespo
   const head = total > 0
     ? `Your lot: ${units} devices, ${money(total)}${unpriced ? ` so far (${unpriced} still to price)` : " total"}`
     : `Your lot: ${units} devices. We'll price this one by hand.`;
-  return offerBlock(origin,
-    `${head}\n\n${shown.join("\n")}\n\nThese prices are good for 14 days. Tap Proceed to lock them in, or type any question.`,
-    { items: encoded },
-  );
+  const tail = total > 0
+    ? "These prices are good for 14 days. Tap Proceed to lock them in, or type any question."
+    : items.length === 1 && unpriced
+      ? "Type what's missing and we'll price it now, or tap Proceed and we'll text you."
+      : "Tap Proceed and we'll text you the offer, or type any question.";
+  return offerBlock(origin, `${head}\n\n${shown.join("\n")}\n\n${tail}`, { items: encoded });
 }
 
 // =========================================================================
@@ -353,10 +356,66 @@ function chipsFor(origin: string, text: string): QR[] {
 // A short message that names a model and isn't a question ("18 pro max",
 // "iphone 15 128 good") is the seller starting a quote: the wizard takes it.
 function startsQuote(text: string): boolean {
-  if (text.includes("?")) return false;
-  const named = parseTyped(text).filter((i) => i.model).length;
-  // One device in a short message, or a list (several lines that name models).
-  return named >= 2 || (named === 1 && text.split(/\s+/).length <= 12);
+  if (text.includes("?") || priorQuoteClaim(text)) return false;
+  const named = parseTyped(text).filter((i) => i.model);
+  // One device in a short line, or a list (several lines that name models).
+  // The count is of the line that names it: a greeting on the line above
+  // ("hey boss, couldn't find our chat") doesn't make it a question.
+  return named.length >= 2 || (named.length === 1 && named[0].raw.split(/\s+/).length <= 12);
+}
+
+// A phone number as people type one — 10 digits (with or without +1), 7 local,
+// or a 15-digit IMEI — not "seven digits somewhere in the message". A seller
+// who wrote "you told me 870 on the 30th, was it not good for 14 days" was
+// taken for a phone number and told his price was locked (2026-12-07).
+const PHONE_RE = /(?:^|\D)((?:\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4})(?!\d)|(?:^|\D)(\d{3}[\s.-]?\d{4})(?!\d)/;
+function phoneOf(t: unknown): string {
+  const m = String(t ?? "").match(PHONE_RE);
+  return m ? (m[1] || m[2]) : "";
+}
+function hasPhone(t: unknown): boolean {
+  return !!phoneOf(t) || /(?:^|\D)\d{15}(?!\d)/.test(String(t ?? ""));
+}
+
+// "You told me 870 on the 30th" / "I want 870 like you said": a price the
+// seller says we already gave them (the owner quotes by hand too, in chats
+// this bot never saw). Returns the amount, or "".
+function priorQuoteClaim(t: string): string {
+  const said = /\b(you|u|ya?ll|y['’]all|he|she|they|sonny|owner|the guy|someone|somebody)\b[^.?!\n]{0,30}\b(told|said|quoted|offered|promised|gave)\b|\b(was|were|got|been)\s+(told|quoted|offered|promised)\b|\blike (you|u|he|they) said\b|\b(me\s+)?(dij(o|eron|iste)|ofreci(o|ó|eron)|ofreciste)\b/i.test(t);
+  if (!said) return "";
+  const m = t.match(/\$\s?(\d{2,4})\b/) || t.match(/\b(\d{3,4})\b(?!\s*(?:gb|tb|g\b|pro\b|plus\b|max\b))/i);
+  return m ? m[1] : "";
+}
+const claimAlerted = new Map<string, number>();
+function alertPriorQuote(psid: string, amount: string, words: string) {
+  const key = `${psid}|${amount}`;
+  if (Date.now() - (claimAlerted.get(key) || 0) < 3600_000) return;
+  if (claimAlerted.size > 2000) claimAlerted.clear();
+  claimAlerted.set(key, Date.now());
+  const on = offerFor(psid);
+  const p = notifyOwnerSms(
+    `💬 Messenger: a seller says we already quoted $${amount}. The bot told them it stands inside 14 days and that you'll confirm.\nTheir words: "${words.slice(0, 300)}"${on ? `\nOn the table: ${on}` : ""}\nReply in the chat: https://app.manychat.com/fb1156424260895883/chat/${psid}`,
+  ).catch((e) => { console.error("[manychat/flow] prior-quote alert threw:", e); return false; });
+  try { after(() => p); } catch { void p; }
+  void appendChatMsg(sidOf(psid), "note", `HANDOFF: seller says we already quoted $${amount} — owner to confirm. Never deny it.`).catch(() => {});
+}
+const PRIOR_QUOTE_REPLY = (amount: string) => `Got it. If we quoted you $${amount} in the last 14 days, it stands. The owner will confirm it here shortly.`;
+
+// A lot of one model that is still missing something ("2 iPhone 18 Pro Max —
+// need storage + carrier"), and the seller types the missing part ("256
+// verizon"): fill it in and price the lot, instead of sending it to the AI.
+function lotFill(itemsRaw: unknown, typed: string): ParsedItem | null {
+  const lot = String(itemsRaw || "").split("|").filter(Boolean);
+  const one = lot.length === 1 ? lot[0].match(/^(\d+)\*(.+)$/) : null;
+  if (!one) return null;
+  const [model, storage, condition, carrier, opt] = one[2].split("~");
+  const entry = BOARD_BY_ID.get(model);
+  if (!entry || typed.split(/\s+/).length > 8) return null;
+  const add = parseLine(`${entry.label} ${typed}`);
+  if (add.model !== model) return null;
+  const gained = (!storage && add.storage) || (!condition && add.condition) || (!carrier && add.carrier) || (!opt && add.opt);
+  if (!gained) return null;
+  return { qty: Number(one[1]) || 1, raw: typed, model, storage: storage || add.storage, condition: condition || add.condition, carrier: carrier || add.carrier, opt: opt || add.opt };
 }
 
 // `backTo`: the wizard step to return to after the answer. A question asked
@@ -379,6 +438,15 @@ async function aiTurn(origin: string, psid: string, text: string, keepListening 
   // With buttons attached there is no typed-reply callback on the block: a
   // typed answer goes to the page's Default Reply, which is this same AI.
   const say = (line: string) => (chips.length ? block(line.slice(0, 1900), chips) : backTo ? blockAsk(line.slice(0, 1900), emc(origin, backTo)) : keepListening ? sayAndListen(origin, line) : block(line.slice(0, 1900), []));
+  // A price they say we already gave: it stands inside the 14 days, and the
+  // owner hears about it now. The AI is not asked; it has no record to check.
+  const claimed = priorQuoteClaim(text);
+  if (claimed) {
+    alertPriorQuote(psid, claimed, text);
+    void appendChatMsg(sidOf(psid), "user", text.slice(0, 1500)).catch(() => {});
+    const line = PRIOR_QUOTE_REPLY(claimed);
+    return backTo ? blockAsk(line, emc(origin, backTo)) : keepListening ? sayAndListen(origin, line) : block(line, []);
+  }
   const since = Date.now();
   const req = new NextRequest(`${origin}/api/chat`, {
     method: "POST",
@@ -542,11 +610,13 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
   // The same while an offer is waiting for a number: "menu" / "sell" opens the
   // menu, and a new device typed there starts a new quote. Neither is a
   // question for the AI.
-  if (step === "lead" && String(body.phone || "").replace(/\D/g, "").length < 7) {
+  if (step === "lead" && !hasPhone(body.phone)) {
     const t = cleanTyped(body.phone);
     const tap = tapStep(t, true);
+    const filled = tap ? null : lotFill(body.items, t);
     if (tap) { markTurn(psidOf(body.id), t); step = tap; if (tap === "menu") body.text = t; if (/^(start over|empezar de nuevo)$/i.test(t)) startOverTap = true; }
     else if (wantsMenu(t)) step = "cat";
+    else if (filled) { markTurn(psidOf(body.id), t); return bulkBlock(origin, [filled]); }
     else if (/[a-z]{2,}/i.test(t) && startsQuote(typedLines(body.phone))) {
       // "I did the 18 pro max" — naming the device already quoted, with nothing
       // new, is talk about this offer, not a fresh quote.
@@ -634,7 +704,7 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
 
     if (!items.length) {
       // A phone number with no device we know → hand-priced lead, keep their words.
-      if (text.replace(/\D/g, "").length >= 10) {
+      if (hasPhone(text)) {
         const rawName = String(body.name || ""), rawId = String(body.id || "");
         await recordManychatLead({
           spec: "other~~~~~~~", phone: text, note: text,
@@ -755,10 +825,10 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
     // the quote on the table — instead of asking for the number again.
     const back = { step: "lead", spec, items: body.items ?? "", offer: body.offer ?? "" };
     // "Yes" / "ok" / "proceed": they want to go ahead, so ask for the number.
-    if (phoneRaw.replace(/\D/g, "").length < 7 && /^\s*(yes|yeah|yep|yup|ok|okay|sure|proceed|lets do it|let's do it|lock it|lock it in|deal|si|sí|claro|dale|listo|de acuerdo)\b[\s.!]*$/i.test(phoneRaw)) {
+    if (!hasPhone(phoneRaw) && /^\s*(yes|yeah|yep|yup|ok|okay|sure|proceed|lets do it|let's do it|lock it|lock it in|deal|si|sí|claro|dale|listo|de acuerdo)\b[\s.!]*$/i.test(phoneRaw)) {
       return blockAsk("Great. What's the best number to text you?", emc(origin, back));
     }
-    if (psid && phoneRaw.replace(/\D/g, "").length < 7 && /[a-z]{2,}/i.test(phoneRaw)) {
+    if (psid && !hasPhone(phoneRaw) && /[a-z]{2,}/i.test(phoneRaw)) {
       const [model, storage, condition, carrier, opt, processor, memory, extras] = spec.split("~");
       const res = resolveGoSpec({ model, storage, condition, carrier, opt, processor, memory, extras });
       const offer = res.ok ? await goQuote(res.spec) : null;
@@ -768,7 +838,7 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
       } else if (body.offer) noteOffer(psid, `Offer $${body.offer} shown by the wizard a moment ago. Not locked yet.`);
       return aiTurn(origin, psid, phoneRaw, true, back);
     }
-    if (phoneRaw.replace(/\D/g, "").length < 7) {
+    if (!hasPhone(phoneRaw)) {
       // That wasn't a number — ask once more, keeping the spec/offer.
       return blockAsk(
         "We didn't catch a phone number there. Please reply with your 10-digit number and we'll lock it in.",
@@ -782,7 +852,7 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
         emc(origin, { step: "lead", spec, items: body.items ?? "", offer: body.offer ?? "", imei: phoneRaw.replace(/\D/g, "") }));
     }
     const r = await recordManychatLead({
-      spec, phone: phoneRaw,
+      spec, phone: phoneOf(phoneRaw) || phoneRaw,
       items: typeof body.items === "string" ? body.items : "",
       // "Something else" sellers describe the device next to their number.
       note: [/[a-z]{3}/i.test(phoneRaw) ? phoneRaw : "", imei ? `IMEI ${imei}` : ""].filter(Boolean).join(" · "),
@@ -790,6 +860,7 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
       psid: rawId.includes("{{") ? "" : rawId,
     });
     if (psid) await briefAi(psid, r.quotes || [], r.contact, true);
+    if (psid && r.offer != null) noteOffer(psid, `LOCKED at $${r.offer} (the offer the wizard showed), number on file. They may still ask about it.`);
     const lockBit = r.lock_until ? ` until ${r.lock_until}` : "";
     const offerBit = r.offer != null ? ` your $${r.offer} offer` : " your exact offer";
     // Carrier "Not sure" and no IMEI yet: it's needed to verify the carrier.

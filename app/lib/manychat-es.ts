@@ -109,6 +109,8 @@ const SENTENCES: [string, string][] = [
   ["Carrier not sure? We'll need the IMEI to verify it (dial *#06#).", "¿No sabes la compañía? Necesitamos el IMEI para verificarla (marca *#06#)."],
   [" Send your IMEI (dial *#06#) so we can verify the carrier.", " Envía tu IMEI (marca *#06#) para verificar la compañía."],
   ["— priced by hand", "— se cotiza a mano"],
+  ["Type what's missing and we'll price it now, or tap Proceed and we'll text you.", "Escribe lo que falta y lo cotizamos ahora, o toca Continuar y te escribimos."],
+  ["Tap Proceed and we'll text you the offer, or type any question.", "Toca Continuar y te enviamos la oferta, o escribe cualquier pregunta."],
 ];
 
 const STEP_ES: Record<string, string> = {
@@ -129,6 +131,8 @@ export function esText(text: string): string {
   t = t.replace(/Your lot: (\d+) devices, (\$[\d,]+) total/, (_m, n, total) => `Tu lote: ${n} equipos, ${total} en total`);
   t = t.replace(/Your lot: (\d+) devices\. We'll price this one by hand\./, (_m, n) => `Tu lote: ${n} equipos. Este lo cotizamos a mano.`);
   t = t.replace(/ each = /g, " c/u = ");
+  t = t.replace(/Got it\. If we quoted you (\$[\d,]+) in the last 14 days, it stands\. The owner will confirm it here shortly\./,
+    (_m, amt) => `Entendido. Si te cotizamos ${amt} en los últimos 14 días, se respeta. El dueño lo confirmará aquí en breve.`);
   t = t.replace(/— need (.+)$/gm, (_m, list: string) => `— falta: ${list.split(" + ").map((w) => STEP_ES[w] || w).join(" + ")}`);
   t = t.replace(/…and (\d+) more/, (_m, n) => `…y ${n} más`);
   t = t.replace(/Which (.+) do you have\?/, (_m, noun: string) => `¿Qué ${noun === "console" ? "consola" : noun} tienes?`);

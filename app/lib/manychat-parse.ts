@@ -37,6 +37,11 @@ function norm(text: string): string {
     .replace(/t[\s-]?mobile/g, "tmobile")
     .replace(/wi[\s-]?fi/g, "wifi")
     .replace(/brand\s+new/g, "sealed")
+    // A sealed box, the way sellers say it: "closed", "never opened",
+    // "not opened", "never activated", "BNIB".
+    .replace(/\b(never|not|un)[\s-]*(been\s+)?open(ed)?(\s+(or|nor|and)\s+(activated|used))?\b/g, "sealed")
+    .replace(/\b(never|not)\s+(been\s+)?activated\b/g, "sealed")
+    .replace(/\b(closed|bnib|nib|unactivated|factory\s+sealed|shrink\s*wrapped|in\s+(the\s+)?plastic)\b/g, "sealed")
     .replace(/like\s+new/g, "mint")
     // Spanish, in the seller's own words.
     .replace(/como\s+nuev[oa]s?/g, "mint")

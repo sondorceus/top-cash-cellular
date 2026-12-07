@@ -354,6 +354,26 @@ async function main() {
   r = await call({ step: "lead", spec: "ip18pm~256~sealed~other~~~~", phone: "iphone 17 pro 256 good unlocked", id: "9990401" });
   ok("a different device at the offer is still a new quote", /Your offer: /.test(r.text) && /iPhone 17 Pro/.test(r.text), r.text);
 
+  // ---- a real seller's chat, 2026-12-07 (he had a $870 quote from the owner) ----
+  r = await call({ step: "lead", spec: "ip18pm~256~sealed~verizon~~~~", offer: "800", phone: "You told me 870 on the 30th of November was it not good for 14days then", id: "9990501" });
+  ok("digits in a sentence are not a phone number: nothing is locked", !/locked/i.test(r.text) && r.emc?.payload.step === "lead", r.text);
+  ok("a price they say we gave is honored, not denied", /If we quoted you \$870 in the last 14 days, it stands/.test(r.text) && !/no record/i.test(r.text), r.text);
+  r = await call({ step: "dr", id: "9990502", text: "I want 870 like you said on the 30th" });
+  ok("the same through Default Reply", /quoted you \$870/.test(r.text), r.text);
+  r = await call({ step: "lead", spec: "ip18pm~256~sealed~verizon~~~~", offer: "800", phone: "Oscar Fabela \n210-633-7201", id: "9990503", name: "O F" });
+  ok("name + number on two lines locks", /Your price is locked/.test(r.text), r.text);
+  r = await call({ step: "lead", spec: "ip18pm~256~sealed~verizon~~~~", offer: "800", phone: "(512) 555-0142", id: "9990504", name: "O F" });
+  ok("(512) 555-0142 locks", /Your price is locked/.test(r.text), r.text);
+  r = await call({ step: "dr", id: "9990505", text: "18 pro max 256 gb burgundy - closed - Verizon" });
+  ok("'closed' is sealed: straight to the price", /Your offer: /.test(r.text) && /Sealed \/ New · Verizon/.test(r.text), r.text);
+  r = await call({ step: "dr", id: "9990506", text: "Hey boss sorry could not find out chat !!! \n\nI got 2 18 pro max burgundy Verizon closed" });
+  ok("greeting line + a lot line is still a quote", /Your lot: 2 devices/.test(r.text) && /need storage/.test(r.text) && /Type what's missing/.test(r.text) && !/These prices/.test(r.text), r.text);
+  const lotItems = String(r.emc?.payload.items || "");
+  r = await call({ step: "lead", items: lotItems, phone: "256GB", id: "9990506" });
+  ok("typing the missing storage prices the lot", /Your lot: 2 devices, \$[\d,]+ total/.test(r.text) && /each/.test(r.text), r.text);
+  r = await call({ step: "dr", id: "9990507", text: "I have two 18 pro max sealed never open or activated" });
+  ok("'never open or activated' is sealed", /2× iPhone 18 Pro Max \(Sealed \/ New\)/.test(r.text), r.text);
+
   // the request exactly as the page's Default Reply block sends it
   process.env.MSGR_BOT_SECRET = "local-bot";
   const drReq = (raw: string, qs: string) => POST(new NextRequest(`https://topcashcellular.com/api/manychat/flow?${qs}`, {
