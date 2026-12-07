@@ -54,6 +54,10 @@ function authed(req: NextRequest): boolean {
   const botSecret = process.env.MSGR_BOT_SECRET || "";
   const xbs = req.headers.get("x-bot-secret")?.trim();
   if (botSecret && xbs && safeEqual(xbs, botSecret)) return true;
+  // The page's Default Reply block has always carried the same secret as
+  // "?s=" on its address (the retired /api/msgr-ai read it there).
+  const qs = req.nextUrl.searchParams.get("s")?.trim();
+  if (botSecret && qs && safeEqual(qs, botSecret)) return true;
   return false;
 }
 
@@ -299,7 +303,8 @@ function listen(origin: string): Record<string, unknown> {
 function sayAndListen(origin: string, text: string): NextResponse {
   return blockAsk(text.slice(0, 1900), listen(origin));
 }
-async function aiTurn(origin: string, psid: string, text: string): Promise<NextResponse> {
+async function aiTurn(origin: string, psid: string, text: string, keepListening = true): Promise<NextResponse> {
+  const say = (line: string) => (keepListening ? sayAndListen(origin, line) : block(line.slice(0, 1900), []));
   const since = Date.now();
   const req = new NextRequest(`${origin}/api/chat`, {
     method: "POST",
@@ -318,9 +323,9 @@ async function aiTurn(origin: string, psid: string, text: string): Promise<NextR
     return block("One moment while we check on that for you.", [cb(origin, "Show the reply", { step: "ai_wait", psid, since: String(since) })]);
   }
   // Owner has taken this chat over in the console: say nothing, keep listening.
-  if (got?.takeover) return NextResponse.json({ version: "v2", content: { messages: [], external_message_callback: listen(origin) } });
+  if (got?.takeover) return NextResponse.json({ version: "v2", content: { messages: [], ...(keepListening ? { external_message_callback: listen(origin) } : {}) } });
   const reply = (got?.reply || "").trim();
-  return sayAndListen(origin, reply || "Thanks for the message. Our team will follow up with you shortly.");
+  return say(reply || "Thanks for the message. Our team will follow up with you shortly.");
 }
 // Brief the AI on what the wizard already did, in the note formats it reads.
 async function briefAi(psid: string, quotes: { spec: string; offer: number }[], contact?: string, locked?: boolean) {
@@ -333,6 +338,37 @@ async function briefAi(psid: string, quotes: { spec: string; offer: number }[], 
     }
   } catch (e) { console.error("[manychat/flow] briefAi failed:", e); }
 }
+
+// One answer per message. With the page's Default Reply pointed here (step
+// "dr"), a message typed while the wizard is waiting for one can reach us
+// twice — once through the wizard's own callback and once through Default
+// Reply. The wizard's copy carries the context (which quote, which step), so
+// it wins: the Default Reply copy waits a beat and stands down if the same
+// contact + text already came in the other way. Per server instance, best
+// effort.
+const recentTurns = new Map<string, number>();
+// Default Reply shows "typing" for 30 s before it calls us, so its copy of a
+// message lands well after the wizard's.
+const DUP_WINDOW_MS = 90_000;
+const turnKey = (psid: string, text: string) => `${psid}|${text.trim().toLowerCase().slice(0, 200)}`;
+function markTurn(psid: string, text: string) {
+  if (!psid || !text.trim()) return;
+  if (recentTurns.size > 2000) recentTurns.clear();
+  recentTurns.set(turnKey(psid, text), Date.now());
+}
+const sawTurn = (psid: string, text: string) => Date.now() - (recentTurns.get(turnKey(psid, text)) || 0) < DUP_WINDOW_MS;
+const SILENT = () => NextResponse.json({ version: "v2", content: { messages: [] } });
+// ManyChat wraps a field value in literal braces, and hands over a photo or
+// voice note as its CDN link.
+function cleanTyped(raw: unknown): string {
+  return String(raw ?? "").trim().replace(/^\{([\s\S]*)\}$/, "$1")
+    .replace(/https?:\/\/(?:[a-z0-9.-]+\.)?(?:fbcdn\.net|fbsbx\.com)\/\S+/gi, " (sent a photo) ")
+    .replace(/\s+/g, " ").trim().slice(0, 1500);
+}
+
+const wantsMenu = (text: string) =>
+  /^(sell|sell now|sell (a |my )?(device|phone)|menu|main menu|start|start over|restart|get started|new quote|another (one|device|phone)|quote)[.!?]*$/i.test(text)
+  || (/\b(menu|buttons|options)\b/i.test(text) && text.length <= 60);
 
 export async function POST(req: NextRequest) {
   if (!authed(req)) return NextResponse.json({ version: "v2", content: { messages: [{ type: "text", text: "unauthorized" }] } }, { status: 401 });
@@ -348,12 +384,49 @@ export async function POST(req: NextRequest) {
   try { body = JSON.parse(rawBody) as Record<string, unknown>; }
   catch {
     try { body = JSON.parse(rawBody.replace(/\r?\n/g, "\\n").replace(/\t/g, " ")) as Record<string, unknown>; }
-    catch { body = {}; }
+    catch {
+      // Still not JSON — usually a quote mark inside what the seller typed.
+      // Pull the two fields that matter out by hand rather than lose the message.
+      body = {};
+      const mt = rawBody.match(/"text"\s*:\s*"([\s\S]*?)"\s*(?:,\s*"(?:ctx|psid|id|name|step)"\s*:|\}\s*$)/);
+      const mp = rawBody.match(/"(?:psid|id)"\s*:\s*"\{?(\d{3,20})\}?"/);
+      if (mt) body.text = mt[1];
+      if (mp) body.id = mp[1];
+    }
   }
   if (!body || typeof body !== "object") body = {};
+  // The Default Reply block keeps the body it always sent ({text, ctx, psid});
+  // it says which step it is on its address (?step=dr) and names the contact "psid".
+  const qStep = req.nextUrl.searchParams.get("step");
+  if (qStep && !body.step) body.step = qStep;
+  if (body.id == null && body.psid != null) body.id = body.psid;
   const s = body as State;
   const origin = `https://${req.headers.get("host") || "topcashcellular.com"}`;
   let step = String(s.step || "cat");
+
+  // ---- asking for the menu, in words ----
+  // While the AI is listening, a typed "sell" or "menu" reaches it instead of
+  // the page's keyword trigger. It must bring the buttons back, not be answered
+  // as chat.
+  if ((step === "ai" || step === "dr") && wantsMenu(cleanTyped(body.text))) step = "cat";
+
+  // ---- DEFAULT REPLY: any message no wizard step was waiting for ----
+  // The AI answers it. A message that already names a whole device skips the
+  // back-and-forth and goes through the typed fast path instead.
+  if (step === "dr") {
+    const psid = psidOf(body.id);
+    const text = cleanTyped(body.text);
+    if (!text) return SILENT();
+    await new Promise((r) => setTimeout(r, 1200));
+    if (psid && sawTurn(psid, text)) return SILENT();
+    if (parseTyped(text).some((i) => i.model)) { step = "typed"; body.text = text; }
+    else if (!psid) return block("Thanks for the message. Our team will follow up with you shortly.", []);
+    else return aiTurn(origin, psid, text, false);
+  } else {
+    // A wizard callback carrying typed text: note it so Default Reply's copy stands down.
+    const typed = cleanTyped(body.text ?? body.phone);
+    if (typed && (step === "ai" || step === "typed" || step === "lead")) markTurn(psidOf(body.id), typed);
+  }
 
   // ---- a tap on the STATIC first message ----
   // The first message of the ManyChat flow is a fixed menu (Facebook ads need

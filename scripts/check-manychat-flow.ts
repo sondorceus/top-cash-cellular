@@ -142,6 +142,43 @@ async function main() {
   r = await call({ step: "ai_wait", psid: "1234567", since: String(Date.now()), tries: "3" });
   ok("ai_wait gives up politely", /follow up/.test(r.text) && r.emc?.payload.step === "ai", r.text);
 
+  // ---- Default Reply (any message nothing else was waiting for) ----
+  r = await call({ step: "dr", id: "{2223334}", text: "{Galaxy S24 Ultra 256 good unlocked}" });
+  ok("default reply with a whole device → price path", (/offer/i.test(r.text) || /by hand/.test(r.text)) && r.emc?.payload.step === "lead", r.text);
+  r = await call({ step: "dr", id: "2223334", text: "are you guys open today" });
+  ok("default reply → AI answer, no second listener", r.text.length > 5 && !r.emc, r.text);
+  r = await call({ step: "dr", id: "2223334", text: "" });
+  ok("default reply with nothing typed stays silent", r.text === "" && !r.emc);
+  await call({ step: "ai", id: "2223334", text: "where do we meet" });
+  r = await call({ step: "dr", id: "2223334", text: "Where do we meet" });
+  ok("default reply stands down when the wizard already took the message", r.text === "" && !r.emc, r.text);
+  r = await call({ step: "dr", id: "2223334", text: "https://scontent.xx.fbcdn.net/v/t1.15752-9/abc.jpg?x=1" });
+  ok("photo link is not read out as text", !/fbcdn/.test(r.text), r.text);
+
+  // asking for the menu while the AI is listening brings the buttons back
+  for (const w of ["sell", "Give me auto select menu", "Menu", "start over"]) {
+    r = await call({ step: "ai", id: "1234567", text: w });
+    ok(`"${w}" to the AI → menu`, r.qrs.some((q) => q.payload.step === "type") && /What are you selling/.test(r.text), r.text);
+  }
+  r = await call({ step: "dr", id: "1234567", text: "show me the options" });
+  ok("default reply: options → menu", r.qrs.some((q) => q.payload.step === "type"), r.text);
+  r = await call({ step: "ai", id: "1234567", text: "can I sell it tomorrow instead" });
+  ok("a real question is not turned into the menu", !r.qrs.some((q) => q.payload.step === "type"), r.text);
+
+  // the request exactly as the page's Default Reply block sends it
+  process.env.MSGR_BOT_SECRET = "local-bot";
+  const drReq = (raw: string, qs: string) => POST(new NextRequest(`https://topcashcellular.com/api/manychat/flow?${qs}`, {
+    method: "POST", headers: { "content-type": "application/json", host: "topcashcellular.com" }, body: raw,
+  }));
+  let res = await drReq('{"text":"{do you buy ipads}","ctx":"{ai_ctx}","psid":"{5556667}"}', "s=local-bot&step=dr");
+  let j = await res.json();
+  ok("default reply's own request shape is accepted", res.status === 200 && (j.content.messages?.[0]?.text || "").length > 5 && !j.content.external_message_callback, JSON.stringify(j).slice(0, 200));
+  res = await drReq('{"text":"x","psid":"5556667"}', "s=wrong&step=dr");
+  ok("wrong ?s= is refused", res.status === 401);
+  res = await drReq('{"text":"he said "cash today" is that right","ctx":"","psid":"5556668"}', "s=local-bot&step=dr");
+  j = await res.json();
+  ok("a quote mark in the message does not lose it", (j.content.messages?.[0]?.text || "").length > 5 && !/What are you selling/.test(j.content.messages?.[0]?.text || ""), JSON.stringify(j).slice(0, 200));
+
   console.log(`${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 }
