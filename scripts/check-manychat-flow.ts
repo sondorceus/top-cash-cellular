@@ -313,11 +313,23 @@ async function main() {
   r = await call({ step: "lead", spec: leadSpec, phone: "is that your best price", id: "9990101" });
   ok("a price question keeps the offer too (no menu buttons)", r.emc?.payload.step === "lead" && r.qrs.length === 0, r.text);
   r = await call({ step: "lead", spec: leadSpec, phone: "512-555-0142", id: "9990101", name: "A B" });
-  ok("then the number locks it, with a cheer", /You did it! 🎉 Your price is locked/.test(r.text), r.text);
+  ok("then the number locks it, with a cheer, no shipping label", /You did it! 🎉 Your price is locked/.test(r.text) && /quick Austin meetup, with cash the same day/.test(r.text) && !/fedex|label/i.test(r.text), r.text);
   r = await call({ step: "typed", text: "iphone 17 256 bueno att", id: "9990101", lang: "es" });
   ok("Spanish offer: Continuar", /Toca Continuar para asegurarlo/.test(r.text) && r.qrs.some((q) => q.caption === "Continuar" && q.payload.step === "proceed"), r.text);
   r = await call({ step: "lead", spec: leadSpec, phone: "512-555-0142", id: "9990101", name: "A B", lang: "es" });
-  ok("Spanish lock cheers too", /¡Lo lograste! 🎉 Tu precio quedó asegurado/.test(r.text), r.text);
+  ok("Spanish lock cheers too, no label", /¡Lo lograste! 🎉 Tu precio quedó asegurado/.test(r.text) && !/fedex|etiqueta/i.test(r.text), r.text);
+
+  // ---- a real Spanish seller's messages (each must read as Spanish) ----
+  {
+    const { looksSpanish: LS, looksEnglish: LE } = await import("../app/lib/manychat-es");
+    for (const m of ["Tengo una traelal de comida y ahi los w encontrado", "2 iPhone y un Samsung", "Tienen el password no tengo acceso", "Estan en perfectas condition", "Me parece que los iPhone son 14"])
+      ok(`Spanish: "${m}"`, LS(m) && !LE(m), m);
+    for (const m of ["Do you take Apple Watches", "i have 2 iphone and a samsung", "how much for iphone 14 pro", "is that your best price", "no thank you", "iPhone", "18 pro max", "Pro", "256GB", "El Paso", "y", "menu"])
+      ok(`not Spanish: "${m}"`, !LS(m), m);
+  }
+  await call({ step: "dr", id: "9990201", text: "Me parece que los iPhone son 14" });
+  r = await call({ step: "dr", id: "9990201", text: "menu" });
+  ok("Spanish seller asking for the menu → Spanish buttons that stay Spanish", r.qrs.length > 3 && r.qrs.every((q) => q.payload.lang === "es") && r.qrs.some((q) => q.caption === "Varios equipos"), r.qrs.map((q) => q.caption).join("|"));
 
   // the request exactly as the page's Default Reply block sends it
   process.env.MSGR_BOT_SECRET = "local-bot";

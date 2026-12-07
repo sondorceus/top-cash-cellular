@@ -12,7 +12,7 @@
 // Words that only a Spanish speaker types, and words that only an English
 // speaker types. A message is judged by which side has more of them; a message
 // with neither (a bare model name, a phone number) says nothing about language.
-const ES_WORDS = /\b(hola|buenas|buenos|gracias|quiero|quisiera|tengo|vendo|vender|vendes|compran|compras|comprar|cuanto|cuánto|precio|pagan|pagas|telefono|teléfono|celular|reloj|sellado|sellada|sellados|nuevo|nueva|usado|usada|desbloqueado|desbloqueados|liberado|roto|rota|quebrado|bueno|buena|buenos|por favor|cómo|donde|dónde|necesito|puedo|pueden|tienes|tienen|estan|están|estoy|español|espanol|cotizar|cotizacion|cotización|oferta|efectivo|mañana|menú|opciones|botones|empezar|iniciar|equipo|equipos)\b/gi;
+const ES_WORDS = /\b(hola|buenas|buenos|gracias|quiero|quisiera|tengo|vendo|vender|vendes|compran|compras|comprar|cuanto|cuánto|precio|pagan|pagas|telefono|teléfono|celular|reloj|sellado|sellada|sellados|nuevo|nueva|usado|usada|desbloqueado|desbloqueados|liberado|roto|rota|quebrado|bueno|buena|buenos|por favor|cómo|donde|dónde|necesito|puedo|pueden|tienes|tienen|estan|están|estoy|español|espanol|cotizar|cotizacion|cotización|oferta|efectivo|mañana|menú|opciones|botones|empezar|iniciar|equipo|equipos|los|las|el|un|una|y|de|del|que|es|en|para|por|mi|pero|tambien|también|sí|hay|está|estan|tienen|parece|creo|ahi|ahí|aqui|aquí|eso|esto|muy|más|mas|bien|problema|perfecto|perfecta|perfectas|perfectos|condicion|condición|condiciones|marca|acceso|contraseña|comida|lo|le|te|nos|uno|dos|tres|cuatro|cinco|cada|otro|otra|todos|todo|nada|algo|tal|vez|solo|encontrado|encontré|modelo|modelos)\b/gi;
 const EN_WORDS = /\b(the|you|your|how|what|where|when|which|who|why|do|does|did|is|are|was|it|its|this|that|my|i|im|have|has|got|sell|selling|sale|buy|buying|much|many|can|could|would|will|please|thanks|thank|hello|hi|hey|yes|yeah|yep|ok|okay|want|need|for|with|and|or|not|good|great|fair|mint|sealed|new|used|broken|cracked|unlocked|locked|like|quote|offer|price|worth|cash|phone|phones|watch|watches|store|today|tomorrow|start|over|again|options|buttons|get|started|trade|take|pay|paid|meet|ship|shipping|there|here|still|about|just|one|two|three|some|any)\b/gi;
 
 function score(text: string): { es: number; en: number } {
@@ -29,7 +29,7 @@ export function looksSpanish(text: string): boolean {
 // English: at least one English word and more of them than Spanish ones.
 export function looksEnglish(text: string): boolean {
   const s = score(text);
-  return s.en > 0 && s.en >= s.es;
+  return s.en > 0 && s.en > s.es;
 }
 
 const CAPTIONS: Record<string, string> = {
@@ -130,9 +130,9 @@ export function esText(text: string): string {
   t = t.replace(/…and (\d+) more/, (_m, n) => `…y ${n} más`);
   t = t.replace(/Which (.+) do you have\?/, (_m, noun: string) => `¿Qué ${noun === "console" ? "consola" : noun} tienes?`);
   t = t.replace(
-    /Your price is locked(?: until (\S+))?\. We'll text(?: your (\$[\d,]+) offer| your exact offer) to set up a quick Austin meetup or a free FedEx label, with cash the same day\.\n\nThank you for choosing Top Cash Cellular\. If you have any questions in the meantime, just reply here\./,
+    /Your price is locked(?: until (\S+))?\. We'll text(?: your (\$[\d,]+) offer| your exact offer) to set up a quick Austin meetup, with cash the same day\.\n\nThank you for choosing Top Cash Cellular\. If you have any questions in the meantime, just reply here\./,
     (_m, until?: string, offer?: string) =>
-      `Tu precio quedó asegurado${until ? ` hasta el ${until}` : ""}. Te enviaremos por mensaje de texto ${offer ? `tu oferta de ${offer}` : "tu oferta exacta"} para coordinar un encuentro rápido en Austin o una etiqueta de FedEx gratis, con pago en efectivo el mismo día.\n\nGracias por elegir Top Cash Cellular. Si tienes alguna pregunta mientras tanto, solo responde aquí.`);
+      `Tu precio quedó asegurado${until ? ` hasta el ${until}` : ""}. Te enviaremos por mensaje de texto ${offer ? `tu oferta de ${offer}` : "tu oferta exacta"} para coordinar un encuentro rápido en Austin, con pago en efectivo el mismo día.\n\nGracias por elegir Top Cash Cellular. Si tienes alguna pregunta mientras tanto, solo responde aquí.`);
 
   for (const label of LABELS) {
     const esc = label.replace(/[/\\^$*+?.()|[\]{}]/g, "\\$&");

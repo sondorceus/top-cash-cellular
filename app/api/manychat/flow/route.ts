@@ -765,7 +765,7 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
     const lockBit = r.lock_until ? ` until ${r.lock_until}` : "";
     const offerBit = r.offer != null ? ` your $${r.offer} offer` : " your exact offer";
     return blockAsk(
-      `You did it! 🎉 Your price is locked${lockBit}. We'll text${offerBit} to set up a quick Austin meetup or a free FedEx label, with cash the same day.\n\nThank you for choosing Top Cash Cellular. If you have any questions in the meantime, just reply here.`,
+      `You did it! 🎉 Your price is locked${lockBit}. We'll text${offerBit} to set up a quick Austin meetup, with cash the same day.\n\nThank you for choosing Top Cash Cellular. If you have any questions in the meantime, just reply here.`,
       listen(origin),
     );
   }
