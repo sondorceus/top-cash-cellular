@@ -32,6 +32,7 @@ import { macOptions } from "../../../lib/macbook-quote";
 import { recordManychatLead } from "../../../lib/manychat-lead";
 import { parseTyped, guessCategory, type ParsedItem } from "../../../lib/manychat-parse";
 import { appendChatMsg, readChat } from "../../../lib/gochat-store";
+import { looksSpanish, looksEnglish, esText, esCaption } from "../../../lib/manychat-es";
 import { POST as chatTurn } from "../../chat/route";
 
 export const runtime = "nodejs";
@@ -312,7 +313,7 @@ function chipsFor(origin: string, text: string): QR[] {
   const cat = guessCategory(text);
   if (cat) return [cb(origin, `Pick my ${CAT_NOUN[cat]}`, { step: "line", cat }), cb(origin, "Type it (fastest)", { step: "type" }), cb(origin, "Full menu", { step: "cat" })];
   // Word stems, so plurals and endings count too ("watches", "selling", "phones").
-  if (/\b(sell|sale|quote|offer|price|worth|how much|buy|trade|take|accept|watch|airpod|pixel|phone|tablet|laptop|device|mac|computer|cash)/i.test(text)) {
+  if (/\b(sell|sale|quote|offer|price|worth|how much|buy|trade|take|accept|watch|airpod|pixel|phone|tablet|laptop|device|mac|computer|cash|vend|cotiz|precio|cu[aá]nto|compra|reloj|tel[eé]fono|celular|tableta|oferta|pagan|efectivo|equipo)/i.test(text)) {
     return [cb(origin, "Get instant quote", { step: "cat" }), cb(origin, "Type it (fastest)", { step: "type" })];
   }
   return [];
@@ -391,9 +392,39 @@ function cleanTyped(raw: unknown): string {
 
 const wantsMenu = (text: string) =>
   /^(sell|sell now|sell (a |my )?(device|phone)|menu|main menu|start|start over|restart|get started|new quote|another (one|device|phone)|quote)[.!?]*$/i.test(text)
-  || (/\b(menu|buttons|options)\b/i.test(text) && text.length <= 60);
+  || /^(vender|vendo|quiero vender|men[uú]|empezar|inicio|iniciar|cotizar|cotizaci[oó]n|nueva cotizaci[oó]n|otro|otra)[.!?]*$/i.test(text)
+  || (/\b(menu|buttons|options|botones|opciones)\b|men[uú]/i.test(text) && text.length <= 60);
+
+// ---- Spanish ----
+// A seller who writes Spanish gets the wizard in Spanish. The language rides
+// along in every button and callback payload ("lang"), and is remembered per
+// contact for messages that arrive without one (best effort, per instance).
+const langOf = new Map<string, "es">();
+type Ctx = { lang: "en" | "es" };
+async function toSpanish(res: NextResponse): Promise<NextResponse> {
+  let j: { content?: Record<string, unknown> } & Record<string, unknown>;
+  try { j = await res.json(); } catch { return res; }
+  const c = (j.content || {}) as {
+    messages?: { text?: string }[];
+    quick_replies?: { caption?: string; payload?: Record<string, unknown> }[];
+    external_message_callback?: { payload?: Record<string, unknown> };
+  };
+  for (const m of c.messages || []) if (typeof m.text === "string") m.text = esText(m.text);
+  for (const q of c.quick_replies || []) {
+    if (typeof q.caption === "string") q.caption = esCaption(q.caption).slice(0, 20);
+    q.payload = { ...(q.payload || {}), lang: "es" };
+  }
+  if (c.external_message_callback) c.external_message_callback.payload = { ...(c.external_message_callback.payload || {}), lang: "es" };
+  return NextResponse.json(j, { status: res.status });
+}
 
 export async function POST(req: NextRequest) {
+  const ctx: Ctx = { lang: "en" };
+  const res = await handle(req, ctx);
+  return ctx.lang === "es" ? toSpanish(res) : res;
+}
+
+async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
   if (!authed(req)) return NextResponse.json({ version: "v2", content: { messages: [{ type: "text", text: "unauthorized" }] } }, { status: 401 });
   if (!rateLimit(`mcf:${clientIp(req)}`, 600, 5 * 60_000).ok) {
     return NextResponse.json({ version: "v2", content: { messages: [{ type: "text", text: "One moment, then please tap again." }] } });
@@ -426,6 +457,16 @@ export async function POST(req: NextRequest) {
   const s = body as State;
   const origin = `https://${req.headers.get("host") || "topcashcellular.com"}`;
   let step = String(s.step || "cat");
+
+  // Which language this turn is in.
+  {
+    const said = cleanTyped(body.text ?? body.phone);
+    const who = psidOf(body.id) || psidOf(body.psid);
+    if (looksSpanish(said)) ctx.lang = "es";
+    else if (looksEnglish(said)) ctx.lang = "en";
+    else if (body.lang === "es" || (who && langOf.get(who) === "es")) ctx.lang = "es";
+    if (who) { if (ctx.lang === "es") { if (langOf.size > 5000) langOf.clear(); langOf.set(who, "es"); } else if (said) langOf.delete(who); }
+  }
 
   // ---- asking for the menu, in words ----
   // While the AI is listening, a typed "sell" or "menu" reaches it instead of
@@ -483,7 +524,7 @@ export async function POST(req: NextRequest) {
       cb(origin, "Several devices", { step: "type" }),
       cb(origin, "Something else", { step: "other" }),
     ];
-    return block("Welcome to Top Cash Cellular. What are you selling today?\n\nChoose a category below, or tap \"Type it\" to enter your device in one message. It also takes a full list if you're selling several.", qrs);
+    return block("Welcome to Top Cash Cellular. What are you selling today?\n\nChoose a category below, or tap \"Type it\" to enter your device in one message. It also takes a full list if you're selling several.\n\nHave a question first? Just type it and we will answer right here.", qrs);
   }
 
   // ---- fast path: wait for one typed message (a device, or a list) ----

@@ -1,0 +1,131 @@
+// =========================================================================
+// Spanish for the Messenger wizard.
+// =========================================================================
+// The wizard (app/api/manychat/flow) writes its messages and button captions
+// in English. When the seller writes Spanish, the finished block is put
+// through here on its way out: every wizard sentence and caption has a
+// Spanish version below. Text that isn't one of the wizard's own sentences
+// (an AI reply, which already answers in the seller's language) passes
+// through untouched. Prices, model names and dates are never altered.
+// =========================================================================
+
+const ES_WORDS = /\b(hola|buenas|buenos|gracias|quiero|quisiera|tengo|vendo|vender|vendes|compran|compras|comprar|cuanto|cuánto|precio|pagan|pagas|telefono|teléfono|celular|reloj|sellado|sellada|nuevo|nueva|usado|usada|desbloqueado|liberado|roto|rota|quebrado|bueno|buena|por favor|como|cómo|donde|dónde|necesito|puedo|puede|pueden|tienes|tienen|estan|están|estoy|español|espanol|cotizar|cotizacion|cotización|oferta|efectivo|hoy|mañana|si señor|claro|vale|menú|opciones|botones|empezar|iniciar)\b/i;
+const EN_WORDS = /\b(the|you|your|how|what|where|when|do|does|is|are|my|have|sell|selling|buy|much|can|please|thanks|hello|hi|hey|want|need|for|with|and)\b/gi;
+
+export function looksSpanish(text: string): boolean {
+  if (!text) return false;
+  return /[ñ¿¡áéíóú]/i.test(text) || ES_WORDS.test(text);
+}
+// Clearly English: a few everyday English words and nothing Spanish.
+export function looksEnglish(text: string): boolean {
+  if (!text || looksSpanish(text)) return false;
+  return (text.match(EN_WORDS) || []).length >= 2;
+}
+
+const CAPTIONS: Record<string, string> = {
+  "Type it (fastest)": "Escribirlo (rápido)",
+  "Samsung Galaxy": "Samsung Galaxy",
+  "Game console": "Consola",
+  "Several devices": "Varios equipos",
+  "Something else": "Otra cosa",
+  "Start over": "Empezar de nuevo",
+  "Sealed / New": "Sellado / Nuevo",
+  "Like New": "Como nuevo",
+  "Good": "Bueno",
+  "Fair": "Regular",
+  "Broken / Cracked": "Roto / Quebrado",
+  "Unlocked": "Desbloqueado",
+  "Other carrier": "Otra compañía",
+  "Not sure": "No sé",
+  "All good": "Todo bien",
+  "Weak battery": "Batería débil",
+  "No charger": "Sin cargador",
+  "Both": "Ambos",
+  "Wi-Fi only": "Solo Wi-Fi",
+  "Wi-Fi + Cellular": "Wi-Fi + Celular",
+  "Disc drive": "Con disco",
+  "Digital (no disc)": "Digital (sin disco)",
+  "Standard": "Estándar",
+  "Type it again": "Escribir otra vez",
+  "Pick it with buttons": "Usar los botones",
+  "Show the reply": "Ver respuesta",
+  "Full menu": "Menú completo",
+  "Get instant quote": "Cotizar al instante",
+  "Pick my console": "Elegir mi consola",
+};
+
+export function esCaption(caption: string): string {
+  if (CAPTIONS[caption]) return CAPTIONS[caption];
+  const pick = caption.match(/^Pick my (.+)$/);
+  if (pick) return `Elegir mi ${pick[1]}`.slice(0, 20);
+  return caption;
+}
+
+// Whole wizard sentences, exact.
+const SENTENCES: [string, string][] = [
+  ["Welcome to Top Cash Cellular. What are you selling today?\n\nChoose a category below, or tap \"Type it\" to enter your device in one message. It also takes a full list if you're selling several.\n\nHave a question first? Just type it and we will answer right here.",
+   "Bienvenido a Top Cash Cellular. ¿Qué quieres vender hoy?\n\nElige una categoría abajo, o toca \"Escribirlo\" para poner tu equipo en un solo mensaje. También acepta una lista completa si vendes varios.\n\n¿Tienes una pregunta primero? Escríbela y te respondemos aquí mismo."],
+  ["Type your device in one message. For example:\n\niPhone 15 Pro 256 good unlocked\n\nSelling more than one? Put each device on its own line (for example: 3x iPhone 14 128 good att) and we'll price the whole lot.",
+   "Escribe tu equipo en un solo mensaje. Por ejemplo:\n\niPhone 15 Pro 256 bueno desbloqueado\n\n¿Vendes más de uno? Pon cada equipo en su propia línea (por ejemplo: 3x iPhone 14 128 bueno att) y te damos precio por todo el lote."],
+  ["How much storage does it have?", "¿Cuánto almacenamiento tiene?"],
+  ["What condition is it in?", "¿En qué condición está?"],
+  ["Which carrier is it on?", "¿Con qué compañía está?"],
+  ["Wi-Fi only, or Wi-Fi + Cellular?", "¿Solo Wi-Fi, o Wi-Fi + Celular?"],
+  ["Disc drive or digital edition?", "¿Con lector de disco o edición digital?"],
+  ["Which chip does it have?", "¿Qué chip tiene?"],
+  ["How much memory (RAM)?", "¿Cuánta memoria (RAM)?"],
+  ["Anything we should know about the battery or charger?", "¿Algo que debamos saber de la batería o el cargador?"],
+  ["Please choose one:", "Elige una opción:"],
+  ["Your offer: ", "Tu oferta: "],
+  ["This price is good for 14 days. To lock it in, reply with the best number to text you.",
+   "Este precio es válido por 14 días. Para asegurarlo, responde con el mejor número para enviarte un mensaje de texto."],
+  ["These prices are good for 14 days. To lock them in, reply with the best number to text you.",
+   "Estos precios son válidos por 14 días. Para asegurarlos, responde con el mejor número para enviarte un mensaje de texto."],
+  ["Sorry, we couldn't match that to a model. Try it like this: iPhone 15 Pro 256 good unlocked. Or use the buttons below.",
+   "No pudimos identificar ese modelo. Intenta así: iPhone 15 Pro 256 bueno desbloqueado. O usa los botones de abajo."],
+  ["Thank you. We'll text you an offer shortly.", "Gracias. En breve te enviamos una oferta por mensaje de texto."],
+  ["No problem. We buy more than what's on the list.\n\nReply with the best number to text you and what you have, and we'll send you an offer.",
+   "Sin problema. Compramos más de lo que está en la lista.\n\nResponde con el mejor número para enviarte un mensaje de texto y qué tienes, y te mandamos una oferta."],
+  ["Which model exactly?", "¿Qué modelo exactamente?"],
+  ["Thanks for the message. Our team will follow up with you shortly.", "Gracias por tu mensaje. Nuestro equipo te responderá en breve."],
+  ["Thanks for your patience. Our team will follow up with you shortly.", "Gracias por tu paciencia. Nuestro equipo te responderá en breve."],
+  ["One moment while we check on that for you.", "Un momento mientras lo revisamos."],
+  ["Still checking. One more moment.", "Seguimos revisando. Un momento más."],
+  ["We didn't catch a phone number there. Please reply with your 10-digit number and we'll lock it in.",
+   "No vimos un número de teléfono. Responde con tu número de 10 dígitos y lo aseguramos."],
+  ["Let's start again.", "Empecemos de nuevo."],
+  ["— priced by hand", "— se cotiza a mano"],
+];
+
+const STEP_ES: Record<string, string> = {
+  storage: "almacenamiento", condition: "condición", carrier: "compañía", connectivity: "conexión",
+  disc: "disco", processor: "chip", memory: "memoria", extras: "batería/cargador",
+};
+// Option labels as they appear inside a spec line: after " · " or "(".
+const LABELS = ["Sealed / New", "Like New", "Good", "Fair", "Broken / Cracked", "Unlocked", "Other carrier", "Not sure"];
+
+export function esText(text: string): string {
+  let t = text;
+  for (const [en, es] of SENTENCES) if (t.includes(en)) t = t.split(en).join(es);
+
+  t = t.replace(/We price the (.+) by hand so you get the most for it\.\n\nReply with the best number to text you and we'll send your exact offer\./,
+    (_m, label) => `El ${label} lo cotizamos a mano para que recibas lo máximo.\n\nResponde con el mejor número para enviarte un mensaje de texto y te mandamos tu oferta exacta.`);
+  t = t.replace(/Your lot: (\d+) devices, (\$[\d,]+) so far \((\d+) still to price\)/,
+    (_m, n, total, left) => `Tu lote: ${n} equipos, ${total} hasta ahora (${left === "1" ? "falta 1" : `faltan ${left}`} por cotizar)`);
+  t = t.replace(/Your lot: (\d+) devices, (\$[\d,]+) total/, (_m, n, total) => `Tu lote: ${n} equipos, ${total} en total`);
+  t = t.replace(/Your lot: (\d+) devices\. We'll price this one by hand\./, (_m, n) => `Tu lote: ${n} equipos. Este lo cotizamos a mano.`);
+  t = t.replace(/ each = /g, " c/u = ");
+  t = t.replace(/— need (.+)$/gm, (_m, list: string) => `— falta: ${list.split(" + ").map((w) => STEP_ES[w] || w).join(" + ")}`);
+  t = t.replace(/…and (\d+) more/, (_m, n) => `…y ${n} más`);
+  t = t.replace(/Which (.+) do you have\?/, (_m, noun: string) => `¿Qué ${noun === "console" ? "consola" : noun} tienes?`);
+  t = t.replace(
+    /Your price is locked(?: until (\S+))?\. We'll text(?: your (\$[\d,]+) offer| your exact offer) to set up a quick Austin meetup or a free FedEx label, with cash the same day\.\n\nThank you for choosing Top Cash Cellular\. If you have any questions in the meantime, just reply here\./,
+    (_m, until?: string, offer?: string) =>
+      `Tu precio quedó asegurado${until ? ` hasta el ${until}` : ""}. Te enviaremos por mensaje de texto ${offer ? `tu oferta de ${offer}` : "tu oferta exacta"} para coordinar un encuentro rápido en Austin o una etiqueta de FedEx gratis, con pago en efectivo el mismo día.\n\nGracias por elegir Top Cash Cellular. Si tienes alguna pregunta mientras tanto, solo responde aquí.`);
+
+  for (const label of LABELS) {
+    const esc = label.replace(/[/\\^$*+?.()|[\]{}]/g, "\\$&");
+    t = t.replace(new RegExp(`(?<=· |\\()${esc}(?= ·|\\)|\\n|$)`, "g"), CAPTIONS[label]);
+  }
+  return t;
+}

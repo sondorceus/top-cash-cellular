@@ -195,6 +195,34 @@ async function main() {
   r = await call({ step: "ai", id: "7778889", text: "where are you located" });
   ok("plain chat has no buttons and keeps listening", !r.qrs.length && r.emc?.payload.step === "ai", r.text);
 
+  // ---- Spanish ----
+  p = P("iphone 17 pro 256 bueno desbloqueado");
+  eq("spanish words parse", [p.model, p.storage, p.condition, p.carrier], ["ip17p", "256", "good", "unlocked"]);
+  p = P("tengo 3 iphone 15 sellados");
+  eq("spanish count", [p.qty, p.model, p.condition], [3, "ip15", "sealed"]);
+  r = await call({ step: "dr", id: "9990001", text: "vender" });
+  ok("'vender' → Spanish menu", /¿Qué quieres vender hoy\?/.test(r.text) && r.qrs.some((q) => q.caption === "Escribirlo (rápido)") && r.qrs.every((q) => q.payload.lang === "es"), r.text);
+  ok("spanish captions <= 20", r.qrs.every((q) => q.caption.length <= 20), r.qrs.map((q) => q.caption).join("|"));
+  r = await call({ step: "line", cat: "iphone", lang: "es" });
+  ok("spanish line step", /¿Qué iPhone tienes\?/.test(r.text) && r.qrs.some((q) => q.caption === "Empezar de nuevo"), r.text);
+  r = await call({ step: "condition", model: "ip17p", storage: "256", lang: "es" });
+  ok("spanish condition buttons", /¿En qué condición está\?/.test(r.text) && r.qrs.some((q) => q.caption === "Bueno" && q.payload.condition === "good" && q.payload.lang === "es"), r.text + r.qrs.map((q) => q.caption).join("|"));
+  r = await call({ step: "typed", text: "iphone 17 pro 256 bueno desbloqueado", lang: "es", id: "9990001" });
+  ok("spanish price", /Tu oferta: \$590/.test(r.text) && /Bueno · Desbloqueado/.test(r.text) && /válido por 14 días/.test(r.text) && r.emc?.payload.lang === "es", r.text);
+  console.log("--- spanish price ---\n" + r.text + "\n--------------------");
+  r = await call({ step: "lead", spec: "ip17p~256~good~unlocked~~~~", phone: "512-555-0142", id: "9990001", name: "A B", lang: "es" });
+  ok("spanish lock", /Tu precio quedó asegurado/.test(r.text) && !/Your price/.test(r.text), r.text);
+  r = await call({ step: "typed", text: "tengo 3 iphone 15 pro 256 buenos desbloqueados\niphone 13", id: "9990001" });
+  ok("spanish bulk", /Tu lote: 4 equipos/.test(r.text) && /falta: almacenamiento/.test(r.text) && /c\/u =/.test(r.text), r.text);
+  console.log("--- spanish bulk ---\n" + r.text + "\n--------------------");
+  r = await call({ step: "dr", id: "9990001", text: "18 pro max" });
+  ok("language is remembered for the contact", /¿Cuánto almacenamiento tiene\?/.test(r.text), r.text);
+  r = await call({ step: "dr", id: "9990001", text: "do you have a store I can visit" });
+  r = await call({ step: "dr", id: "9990001", text: "menu" });
+  ok("English again after an English message", /What are you selling today/.test(r.text), r.text);
+  r = await call({ step: "line", cat: "iphone" });
+  ok("English untouched", /Which iPhone do you have\?/.test(r.text) && r.qrs.every((q) => !q.payload.lang), r.text);
+
   // the request exactly as the page's Default Reply block sends it
   process.env.MSGR_BOT_SECRET = "local-bot";
   const drReq = (raw: string, qs: string) => POST(new NextRequest(`https://topcashcellular.com/api/manychat/flow?${qs}`, {

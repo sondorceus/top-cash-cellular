@@ -29,6 +29,8 @@ const OPTIONAL = new Set(["iphone", "galaxy", "samsung", "apple", "gen", "ninten
 function norm(text: string): string {
   return text
     .toLowerCase()
+    // Accents off, so Spanish words match however they're typed.
+    .normalize("NFD").replace(/[̀-ͯ]/g, "")
     .replace(/[“”″"]/g, " ")
     .replace(/\(.*?\)/g, " ")
     .replace(/at\s*&\s*t/g, "att")
@@ -36,6 +38,13 @@ function norm(text: string): string {
     .replace(/wi[\s-]?fi/g, "wifi")
     .replace(/brand\s+new/g, "sealed")
     .replace(/like\s+new/g, "mint")
+    // Spanish, in the seller's own words.
+    .replace(/como\s+nuev[oa]s?/g, "mint")
+    .replace(/\b(sellad[oa]s?|nuev[oa]s?|sin\s+abrir)\b/g, "sealed")
+    .replace(/\b(buen[oa]s?|buen\s+estado)\b/g, "good")
+    .replace(/\b(regular|rayad[oa]s?|usad[oa]s?)\b/g, "fair")
+    .replace(/\b(rot[oa]s?|quebrad[oa]s?|estrellad[oa]s?|danad[oa]s?)\b/g, "broken")
+    .replace(/\b(desbloquead[oa]s?|liberad[oa]s?|libres?)\b/g, "unlocked")
     .replace(/play\s*station\s*(\d)/g, "playstation $1")
     .replace(/\bps\s*(\d)/g, "playstation $1")
     // Plurals, as people say them for a lot: "pro maxes", "iphones", "15s".
@@ -92,7 +101,7 @@ const CARRIER_WORDS: [string, string[]][] = [
   ["other", ["cricket", "boost", "sprint", "xfinity", "spectrum", "visible", "tracfone"]],
 ];
 
-const COUNT_WORDS: Record<string, number> = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+const COUNT_WORDS: Record<string, number> = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6 };
 
 export function parseLine(line: string): ParsedItem {
   let raw = line.trim();
@@ -106,7 +115,7 @@ export function parseLine(line: string): ParsedItem {
   // A count said in words: "I have 3 18 pro maxes", "2 iphone 15", "two ps5".
   // Only taken when what's left still names a model, so "13 64 good" stays an iPhone 13.
   if (!q) {
-    const c = raw.match(/(?:^|\b(?:have|got|selling|sell|with)\s+)(\d{1,2}|two|three|four|five|six|seven|eight|nine|ten)\s+(?=(?:iphones?|galaxy|samsung|ipads?|macbooks?|xbox|switch|playstation|ps\s?\d|s?\d{2}s?\b))/i);
+    const c = raw.match(/(?:^|\b(?:have|got|selling|sell|with|tengo|vendo|son)\s+)(\d{1,2}|two|three|four|five|six|seven|eight|nine|ten|dos|tres|cuatro|cinco|seis)\s+(?=(?:iphones?|galaxy|samsung|ipads?|macbooks?|xbox|switch|playstation|ps\s?\d|s?\d{2}s?\b))/i);
     if (c) {
       const n = COUNT_WORDS[c[1].toLowerCase()] ?? parseInt(c[1], 10);
       const t2 = new Set(norm(raw.replace(c[0], " ")).split(" ").filter(Boolean));
