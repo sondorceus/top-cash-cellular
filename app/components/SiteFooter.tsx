@@ -152,6 +152,7 @@ export default function SiteFooter() {
             <A href="/sell-ipad-austin" className="text-xs hover:text-[#00c853] transition">Sell iPad</A>
             <A href="/sell-locked-iphone" className="text-xs hover:text-[#00c853] transition">Carrier-Locked iPhone</A>
             <A href="/sell-financed-phone" className="text-xs hover:text-[#00c853] transition">Financed Phone</A>
+            <A href="/sell" className="text-xs hover:text-[#00c853] transition">All Devices</A>
           </div>
         </div>
 

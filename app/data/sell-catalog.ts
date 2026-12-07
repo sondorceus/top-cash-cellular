@@ -385,6 +385,18 @@ export function devicesByCategory(category: string): Device[] {
   return DEVICES.filter((d) => d.category === category);
 }
 
+// "Also Buying" on a model page: the models next to this one in its category's list
+// (which runs newest first, look-alikes side by side), a window of n kept inside the list.
+// Every model sits in its neighbours' windows, so every model page is linked from others,
+// where the old "first four of the category" left most pages with no link at all.
+export function nearbyDevices(device: Device, n = 4): Device[] {
+  const list = devicesByCategory(device.category);
+  const i = list.findIndex((d) => d.slug === device.slug);
+  if (i < 0 || list.length <= n + 1) return list.filter((d) => d.slug !== device.slug);
+  const start = Math.min(Math.max(i - Math.ceil(n / 2), 0), list.length - (n + 1));
+  return list.slice(start, start + n + 1).filter((d) => d.slug !== device.slug);
+}
+
 // Top N devices in a category by headline price (highest first) — used by
 // the landing pages to show the most valuable / most-searched models. A
 // price grid has no row for a custom-quote model.
