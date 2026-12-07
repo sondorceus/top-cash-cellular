@@ -39,11 +39,18 @@ function token(): string {
   return process.env.MANYCHAT_TOKEN || "";
 }
 function authed(req: NextRequest): boolean {
-  const expected = token();
-  if (!expected) return false;
+  const mcTok = token();
   const bearer = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "").trim();
   const qp = req.nextUrl.searchParams.get("token");
-  return safeEqual(bearer || qp, expected);
+  if (mcTok && safeEqual(bearer || qp, mcTok)) return true;
+  // Also accept the retired /api/msgr integration's "X-Bot-Secret" header, so
+  // the live `auto` flow's dynamic block authenticates with the header it
+  // already carries — no token re-entry in ManyChat. MSGR_BOT_SECRET is the
+  // env var that header was always matched against.
+  const botSecret = process.env.MSGR_BOT_SECRET || "";
+  const xbs = req.headers.get("x-bot-secret")?.trim();
+  if (botSecret && xbs && safeEqual(xbs, botSecret)) return true;
+  return false;
 }
 
 // ---- the running wizard state (lives in callback payloads) ------------
