@@ -52,6 +52,15 @@ export async function POST(req: NextRequest) {
   try { body = (await req.json()) as Record<string, unknown>; }
   catch { return NextResponse.json({ ok: false, error: "bad json" }, { status: 400 }); }
 
+  // The Messenger wizard (/api/manychat/flow) packs the whole spec into one
+  // ManyChat custom field `cf_spec` ("model~storage~condition~carrier~opt~
+  // processor~memory~extras"), so the capture flow can send it as a single
+  // field. Unpack it into the GoSpecInput shape when discrete fields are absent.
+  if (typeof body.spec === "string" && body.spec.includes("~") && !body.model) {
+    const [model, storage, condition, carrier, opt, processor, memory, extras] = body.spec.split("~");
+    Object.assign(body, { model, storage, condition, carrier, opt, processor, memory, extras });
+  }
+
   // Contact — a reachable phone OR an email, same gate as /go/lock.
   const name = str(body.name);
   const rawPhone = str(body.phone);
