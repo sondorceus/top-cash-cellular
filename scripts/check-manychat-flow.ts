@@ -346,6 +346,14 @@ async function main() {
   r = await call({ step: "cat" });
   ok("welcome is short", r.text.length < 260, String(r.text.length));
 
+  // ---- the offer's own model named again is not a new quote ----
+  r = await call({ step: "lead", spec: "ip18pm~256~sealed~other~~~~", phone: "I did the 18 pro max", id: "9990401" });
+  ok("naming the quoted device again keeps the offer", r.emc?.payload.step === "lead" && r.emc?.payload.spec === "ip18pm~256~sealed~other~~~~" && !/How much storage/.test(r.text), r.text);
+  r = await call({ step: "lead", spec: "ip18pm~256~sealed~other~~~~", phone: "too low", id: "9990401" });
+  ok("'too low' keeps the offer on the table", r.emc?.payload.step === "lead" && r.emc?.payload.spec === "ip18pm~256~sealed~other~~~~", r.text);
+  r = await call({ step: "lead", spec: "ip18pm~256~sealed~other~~~~", phone: "iphone 17 pro 256 good unlocked", id: "9990401" });
+  ok("a different device at the offer is still a new quote", /Your offer: /.test(r.text) && /iPhone 17 Pro/.test(r.text), r.text);
+
   // the request exactly as the page's Default Reply block sends it
   process.env.MSGR_BOT_SECRET = "local-bot";
   const drReq = (raw: string, qs: string) => POST(new NextRequest(`https://topcashcellular.com/api/manychat/flow?${qs}`, {

@@ -362,6 +362,18 @@ function startsQuote(text: string): boolean {
 // `backTo`: the wizard step to return to after the answer. A question asked
 // while an offer is on the table is answered, and the next message (the
 // seller's number, or another question) still lands on that offer.
+// The last offer each contact was shown, so the AI can be told about it on
+// any later turn (per server instance, best effort; the chat store has it too).
+const lastOffer = new Map<string, { line: string; at: number }>();
+function noteOffer(psid: string, line: string) {
+  if (!psid || !line) return;
+  if (lastOffer.size > 2000) lastOffer.clear();
+  lastOffer.set(psid, { line, at: Date.now() });
+}
+function offerFor(psid: string): string {
+  const o = lastOffer.get(psid);
+  return o && Date.now() - o.at < 24 * 3600_000 ? o.line : "";
+}
 async function aiTurn(origin: string, psid: string, text: string, keepListening = true, backTo?: Record<string, unknown>): Promise<NextResponse> {
   const chips = backTo ? [] : chipsFor(origin, text);
   // With buttons attached there is no typed-reply callback on the block: a
@@ -372,8 +384,8 @@ async function aiTurn(origin: string, psid: string, text: string, keepListening 
     method: "POST",
     // Per-contact key for the chat route's own rate limit (it keys on the
     // caller address, and every Messenger turn arrives from this server).
-    headers: { "content-type": "application/json", "x-forwarded-for": sidOf(psid) },
-    body: JSON.stringify({ message: text.slice(0, 1500), sessionId: sidOf(psid), src: "fbmsgr", history: [], turnId: `fbm${psid}${since}` }),
+    headers: { "content-type": "application/json", "x-forwarded-for": sidOf(psid), "x-wizard-key": token() },
+    body: JSON.stringify({ message: text.slice(0, 1500), sessionId: sidOf(psid), src: "fbmsgr", history: [], turnId: `fbm${psid}${since}`, wizard: offerFor(psid) }),
   });
   const run: Promise<{ reply?: string | null; takeover?: boolean } | null> = chatTurn(req)
     .then((r) => r.json())
@@ -535,7 +547,14 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
     const tap = tapStep(t, true);
     if (tap) { markTurn(psidOf(body.id), t); step = tap; if (tap === "menu") body.text = t; if (/^(start over|empezar de nuevo)$/i.test(t)) startOverTap = true; }
     else if (wantsMenu(t)) step = "cat";
-    else if (/[a-z]{2,}/i.test(t) && startsQuote(typedLines(body.phone))) { step = "typed"; body.text = typedLines(body.phone); }
+    else if (/[a-z]{2,}/i.test(t) && startsQuote(typedLines(body.phone))) {
+      // "I did the 18 pro max" — naming the device already quoted, with nothing
+      // new, is talk about this offer, not a fresh quote.
+      const named = parseTyped(typedLines(body.phone)).filter((i) => i.model);
+      const same = named.length === 1 && named[0].qty === 1 && named[0].model === String(body.spec || "").split("~")[0]
+        && !named[0].storage && !named[0].condition && !named[0].carrier;
+      if (!same) { step = "typed"; body.text = typedLines(body.phone); }
+    }
   }
   // A button caption arriving as the reply the AI (or the "type it" step) was listening for.
   if (step === "ai" || step === "typed") {
@@ -743,7 +762,10 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
       const [model, storage, condition, carrier, opt, processor, memory, extras] = spec.split("~");
       const res = resolveGoSpec({ model, storage, condition, carrier, opt, processor, memory, extras });
       const offer = res.ok ? await goQuote(res.spec) : null;
-      if (res.ok && offer != null) await briefAi(psid, [{ spec: res.spec.specLine, offer }]);
+      if (res.ok && offer != null) {
+        noteOffer(psid, `Offer $${offer} for ${res.spec.specLine}, good for 14 days. Not locked yet: no phone number given.`);
+        await briefAi(psid, [{ spec: res.spec.specLine, offer }]);
+      } else if (body.offer) noteOffer(psid, `Offer $${body.offer} shown by the wizard a moment ago. Not locked yet.`);
       return aiTurn(origin, psid, phoneRaw, true, back);
     }
     if (phoneRaw.replace(/\D/g, "").length < 7) {

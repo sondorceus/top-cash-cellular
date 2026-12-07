@@ -259,7 +259,7 @@ const INSTANT_CATALOG = (() => {
   return ["iPhone", "Galaxy S", "Galaxy Z", "Galaxy Note", "Pixel"].filter((f) => fam[f]).map((f) => `${f}: ${fam[f].sort((a, b) => gen(b) - gen(a) || a.localeCompare(b)).join(", ")}`).join(" · ");
 })();
 
-type ChatPayload = { message?: unknown; history?: unknown; contact?: unknown; mode?: unknown; sessionId?: unknown; fbp?: unknown; fbc?: unknown; src?: unknown; landed?: unknown; turnId?: unknown };
+type ChatPayload = { message?: unknown; history?: unknown; contact?: unknown; mode?: unknown; sessionId?: unknown; fbp?: unknown; fbc?: unknown; src?: unknown; landed?: unknown; turnId?: unknown; wizard?: unknown };
 
 // One reply per client turn. The /go client retries a dropped fetch once,
 // and on a phone a request that reached us but lost its response looks
@@ -327,6 +327,11 @@ async function handleTurn(req: NextRequest, payload: ChatPayload): Promise<NextR
   // vs "Site visit · /sell-macbook-austin" (2026-09-12).
   const geo = clientGeo(req);
   const srcTag = (typeof payload.src === "string" ? payload.src : "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 10);
+  // What the Messenger wizard has on the table right now (the offer it just
+  // showed). Only the wizard itself may pass it: it calls this route
+  // in-process and proves it with the server's own token.
+  const wizKey = process.env.MANYCHAT_TOKEN || "";
+  const wizardCtx = wizKey && req.headers.get("x-wizard-key") === wizKey && typeof payload.wizard === "string" ? payload.wizard.slice(0, 600) : "";
   const landedPath = (typeof payload.landed === "string" ? payload.landed : "").replace(/[^a-zA-Z0-9_\-/?=&.]/g, "").slice(0, 80);
   // "human" mode = the visitor tapped "Talk to a human", so Theot runs the
   // warm concierge lead-capture flow and the lead is flagged for a real
@@ -1266,6 +1271,7 @@ async function handleTurn(req: NextRequest, payload: ChatPayload): Promise<NextR
       `FOLLOW-UP TIMING: it is currently ${isDay ? "business hours — when the team takes over, the only promise you make is 'our team will text you shortly'" : "after hours — when the team takes over, the only promise you make is 'our team will text you first thing in the morning'"}. Never invent a more specific window.${onGo && !labelFailed ? " Shipping labels are never a team follow-up and never 'first thing in the morning' — they print immediately here in the chat, day or night — even for the one team case (NEW LABEL NEEDED) never say 'first thing in the morning' — just 'our team will text you'." : ""}`,
       // The Messenger wizard hands its free-text turns to this same brain
       // (app/api/manychat/flow). Nothing on this route's page exists there.
+      wizardCtx ? `WIZARD STATE — AUTHORITATIVE, the seller is looking at this right now: ${wizardCtx} Treat it as a quote already given: never say they have not told you the model, never re-ask specs it already has. If they say the price is too low or push back, answer about THIS offer.` : "",
       srcTag === "fbmsgr" ? "CHANNEL: this conversation is happening in Facebook Messenger, not on the website. The seller sees plain text only — there is no page, card, form or 'instant quote flow' on their screen, so never point at one. There IS a button menu in this chat and you know it: iPhone, Samsung Galaxy, iPad, Game console, MacBook, Several devices, Something else. Tapping one walks model → storage → condition → carrier → instant price → Proceed. If they ask for the menu or buttons, tell them to type MENU and it comes up — never say there is no menu. They can also just type a device ('iPhone 15 Pro 256 good unlocked') and get the price at once. MORE THAN ONE of the same device, or a mixed lot: tell them to type the count and the device ('3 iPhone 14 128 good att'), or one device per line, and the whole lot is priced in one go — do not price them one at a time yourself. A message that makes no sense, is off-topic, or you cannot read: do not guess and do not make something up — say in one line that you did not follow, and ask what device they are selling or tell them to type MENU. Any QUOTES ALREADY GIVEN were shown to them by the Messenger wizard a moment ago. Do not offer a shipping label in this channel; the next step is a meetup in Austin. If they are not sure of the carrier, ask for the IMEI (dial *#06#) — it is needed to verify. Keep every reply super short: one or two short sentences, one question at most." : "",
     ].filter(Boolean).join("\n\n");
 
