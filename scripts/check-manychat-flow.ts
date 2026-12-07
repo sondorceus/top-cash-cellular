@@ -184,6 +184,10 @@ async function main() {
   r = await call({ step: "ai", id: "7778889", text: "do you take apple watch?" });
   ok("apple watch → AI answer with a quote button", r.text.length > 5 && r.qrs.some((q) => q.payload.step === "cat"), r.text);
   ok("button captions <= 20", r.qrs.every((q) => q.caption.length <= 20));
+  for (const w of ["Do you take Apple Watches", "Yes how much for Apple Watch", "what phones do you buy"]) {
+    r = await call({ step: "dr", id: "7778889", text: w });
+    ok(`"${w}" → quote button`, r.qrs.some((q) => q.payload.step === "cat" || q.payload.step === "line"), r.text);
+  }
   r = await call({ step: "ai", id: "7778889", text: "18 pro max" });
   ok("model named to the AI → wizard buttons", /iPhone 18 Pro Max/.test(r.text) && r.qrs.some((q) => q.payload.model === "ip18pm"), r.text);
   r = await call({ step: "ai", id: "7778889", text: "can you do more on the 18 pro max?" });

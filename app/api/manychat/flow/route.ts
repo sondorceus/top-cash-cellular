@@ -311,7 +311,8 @@ const CAT_NOUN: Record<string, string> = { iphone: "iPhone", galaxy: "Galaxy", i
 function chipsFor(origin: string, text: string): QR[] {
   const cat = guessCategory(text);
   if (cat) return [cb(origin, `Pick my ${CAT_NOUN[cat]}`, { step: "line", cat }), cb(origin, "Type it (fastest)", { step: "type" }), cb(origin, "Full menu", { step: "cat" })];
-  if (/\b(sell|selling|quote|offer|price|worth|how much|buy|buying|trade|watch|airpods|pixel|phone|tablet|laptop)\b/i.test(text)) {
+  // Word stems, so plurals and endings count too ("watches", "selling", "phones").
+  if (/\b(sell|sale|quote|offer|price|worth|how much|buy|trade|take|accept|watch|airpod|pixel|phone|tablet|laptop|device|mac|computer|cash)/i.test(text)) {
     return [cb(origin, "Get instant quote", { step: "cat" }), cb(origin, "Type it (fastest)", { step: "type" })];
   }
   return [];
