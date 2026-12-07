@@ -7,6 +7,8 @@ import { DEVICES, OEM_SLUG_TO_MODEL, getOemComparison, getDevice, nearbyDevices,
 import { PRICE_TABLE } from "../../data/prices";
 import { quoteDeviceSync, EMPTY_OVERRIDES } from "../../lib/quote-engine";
 import { BUSINESS_ID, BUY, SHARE_IMAGE, breadcrumbs } from "../../lib/seo";
+import { getModelGuide, storageLabels } from "../../data/model-guides";
+import { ModelGuideSection } from "../../components/ModelGuideSection";
 
 // The least the quote engine pays for a GOOD-condition unit of this phone:
 // every storage row and carrier (locked Verizon included). Samsung/Google pay
@@ -92,6 +94,9 @@ export default async function SellDevicePage({ params }: { params: Promise<{ slu
   if (!device) notFound();
 
   const related = nearbyDevices(device);
+  // The "what to know" text, on the models that have a guide (top 20 phones for now).
+  const guide = getModelGuide(device.slug);
+  const guideStorages = guide && device.modelId ? storageLabels(Object.keys(PRICE_TABLE[device.modelId] ?? {})) : [];
   // Inquiry-only model: every price slot below says "custom quote" instead.
   const custom = !!device.customQuote;
   const cmp = getOemComparison(slug, goodConditionFloor(device));
@@ -189,6 +194,8 @@ export default async function SellDevicePage({ params }: { params: Promise<{ slu
             <li className="flex items-start gap-2"><svg className="w-5 h-5 text-[#00c853] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg> Cash, Cash App, Zelle, or BTC</li>
           </ul>
         </div>
+
+        {guide && <ModelGuideSection device={device} guide={guide} storages={guideStorages} />}
 
         {related.length > 0 && (
           <div className="mb-8">
