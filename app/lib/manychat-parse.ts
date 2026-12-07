@@ -38,6 +38,10 @@ function norm(text: string): string {
     .replace(/like\s+new/g, "mint")
     .replace(/play\s*station\s*(\d)/g, "playstation $1")
     .replace(/\bps\s*(\d)/g, "playstation $1")
+    // Plurals, as people say them for a lot: "pro maxes", "iphones", "15s".
+    .replace(/\b(max|plus)es\b/g, "$1")
+    .replace(/\b(pro|max|ultra|mini|air|iphone|ipad|macbook|phone|fold|flip|watch)s\b/g, "$1")
+    .replace(/\b(s?\d{2})s\b/g, "$1")
     .replace(/pro\s*max/g, "pro max")
     .replace(/\b(\d{2})\s*pm\b/g, "$1 pro max")
     .replace(/\b(s\d{2})\s*u\b/g, "$1 ultra")
@@ -88,6 +92,8 @@ const CARRIER_WORDS: [string, string[]][] = [
   ["other", ["cricket", "boost", "sprint", "xfinity", "spectrum", "visible", "tracfone"]],
 ];
 
+const COUNT_WORDS: Record<string, number> = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+
 export function parseLine(line: string): ParsedItem {
   let raw = line.trim();
   // Quantity: "3x …", "3 x …", "… x3", "qty 3".
@@ -95,9 +101,20 @@ export function parseLine(line: string): ParsedItem {
   const q = raw.match(/^\s*(\d{1,3})\s*[x×]\s+/i) || raw.match(/\s[x×]\s*(\d{1,3})\s*$/i) || raw.match(/\bqty:?\s*(\d{1,3})\b/i);
   if (q) { qty = Math.max(1, Math.min(999, parseInt(q[1], 10))); raw = raw.replace(q[0], " "); }
 
-  const tokens = new Set(norm(raw).split(" ").filter(Boolean));
+  let tokens = new Set(norm(raw).split(" ").filter(Boolean));
+  let hit = matchModel(tokens);
+  // A count said in words: "I have 3 18 pro maxes", "2 iphone 15", "two ps5".
+  // Only taken when what's left still names a model, so "13 64 good" stays an iPhone 13.
+  if (!q) {
+    const c = raw.match(/(?:^|\b(?:have|got|selling|sell|with)\s+)(\d{1,2}|two|three|four|five|six|seven|eight|nine|ten)\s+(?=(?:iphones?|galaxy|samsung|ipads?|macbooks?|xbox|switch|playstation|ps\s?\d|s?\d{2}s?\b))/i);
+    if (c) {
+      const n = COUNT_WORDS[c[1].toLowerCase()] ?? parseInt(c[1], 10);
+      const t2 = new Set(norm(raw.replace(c[0], " ")).split(" ").filter(Boolean));
+      const h2 = matchModel(t2);
+      if (n >= 1 && h2) { qty = n; tokens = t2; hit = h2; }
+    }
+  }
   const item: ParsedItem = { qty, raw: line.trim() };
-  const hit = matchModel(tokens);
   if (!hit) return item;
   const entry = hit.m;
   item.model = entry.id;

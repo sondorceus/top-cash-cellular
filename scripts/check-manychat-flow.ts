@@ -67,6 +67,19 @@ async function main() {
   eq("comma list splits", parseTyped("iphone 15 256 good unlocked, s24 256 good att").map((i) => i.model), ["ip15", "gs24"]);
   eq("newline list", parseTyped("3x iphone 14 128 good att\niphone 13 128 fair unlocked\nps5 disc good").map((i) => i.model), ["ip14", "ip13", "ps5"]);
 
+  p = P("I have 3 18 pro maxes sealed");
+  eq("plural + spoken count", [p.qty, p.model, p.condition], [3, "ip18pm", "sealed"]);
+  p = P("2 iphone 15s 128 good unlocked");
+  eq("2 iphone 15s", [p.qty, p.model, p.storage], [2, "ip15", "128"]);
+  p = P("two ps5 disc good");
+  eq("two ps5", [p.qty, p.model], [2, "ps5"]);
+  p = P("13 64 good unlocked");
+  eq("13 64 is not a count", [p.qty, p.model], [1, "ip13"]);
+  p = P("13 pro max 256 good");
+  eq("13 pro max is not a count", [p.qty, p.model], [1, "ip13pm"]);
+  p = P("s24 ultras 256");
+  eq("ultras", p.model, "gs24u");
+
   // ---- flow ----
   let r = await call({});
   ok("cat has type button", r.qrs.some((q) => q.payload.step === "type") && r.qrs.length <= 11, String(r.qrs.length));
@@ -129,7 +142,7 @@ async function main() {
   let t0 = Date.now();
   r = await call({ step: "ai", id: "1234567", text: "do you guys buy cracked phones?" });
   console.log(`--- ai reply (${Date.now() - t0}ms) ---\n${r.text}\n--------------------`);
-  ok("ai turn replies and keeps listening", r.text.length > 5 && (r.emc?.payload.step === "ai" || r.qrs.some((q) => q.payload.step === "ai_wait")), r.text);
+  ok("ai turn replies, with quote buttons for a selling question", r.text.length > 5 && r.qrs.some((q) => q.payload.step === "cat" || q.payload.step === "ai_wait"), r.text);
   ok("ai listen sends typed text", !r.emc || r.emc.payload.text === "{{last_input_text}}");
   r = await call({ step: "ai", id: "{{user_id}}", text: "hello there" });
   ok("ai without a contact id still answers", r.text.length > 5 && r.emc?.payload.step === "ai", r.text);
@@ -163,7 +176,20 @@ async function main() {
   r = await call({ step: "dr", id: "1234567", text: "show me the options" });
   ok("default reply: options → menu", r.qrs.some((q) => q.payload.step === "type"), r.text);
   r = await call({ step: "ai", id: "1234567", text: "can I sell it tomorrow instead" });
-  ok("a real question is not turned into the menu", !r.qrs.some((q) => q.payload.step === "type"), r.text);
+  ok("a real question is not turned into the menu", !/What are you selling/.test(r.text), r.text);
+
+  // ---- buttons under AI replies ----
+  r = await call({ step: "dr", id: "7778889", text: "do you guys buy iphones?" });
+  ok("iphone question → AI answer with iPhone buttons", r.text.length > 5 && r.qrs.some((q) => q.payload.step === "line" && q.payload.cat === "iphone") && !r.emc, r.text);
+  r = await call({ step: "ai", id: "7778889", text: "do you take apple watch?" });
+  ok("apple watch → AI answer with a quote button", r.text.length > 5 && r.qrs.some((q) => q.payload.step === "cat"), r.text);
+  ok("button captions <= 20", r.qrs.every((q) => q.caption.length <= 20));
+  r = await call({ step: "ai", id: "7778889", text: "18 pro max" });
+  ok("model named to the AI → wizard buttons", /iPhone 18 Pro Max/.test(r.text) && r.qrs.some((q) => q.payload.model === "ip18pm"), r.text);
+  r = await call({ step: "ai", id: "7778889", text: "can you do more on the 18 pro max?" });
+  ok("a question about a model stays with the AI", !r.qrs.some((q) => q.payload.model === "ip18pm"), r.text);
+  r = await call({ step: "ai", id: "7778889", text: "where are you located" });
+  ok("plain chat has no buttons and keeps listening", !r.qrs.length && r.emc?.payload.step === "ai", r.text);
 
   // the request exactly as the page's Default Reply block sends it
   process.env.MSGR_BOT_SECRET = "local-bot";

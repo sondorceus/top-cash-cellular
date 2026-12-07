@@ -303,8 +303,30 @@ function listen(origin: string): Record<string, unknown> {
 function sayAndListen(origin: string, text: string): NextResponse {
   return blockAsk(text.slice(0, 1900), listen(origin));
 }
+// Shortcut buttons under an AI reply. When the seller's message is about
+// selling something, the AI's answer carries buttons into the wizard: tap one
+// and the quote comes from the buttons; type instead and Messenger drops the
+// buttons and the conversation simply carries on.
+const CAT_NOUN: Record<string, string> = { iphone: "iPhone", galaxy: "Galaxy", ipad: "iPad", console: "console", macbook: "MacBook" };
+function chipsFor(origin: string, text: string): QR[] {
+  const cat = guessCategory(text);
+  if (cat) return [cb(origin, `Pick my ${CAT_NOUN[cat]}`, { step: "line", cat }), cb(origin, "Type it (fastest)", { step: "type" }), cb(origin, "Full menu", { step: "cat" })];
+  if (/\b(sell|selling|quote|offer|price|worth|how much|buy|buying|trade|watch|airpods|pixel|phone|tablet|laptop)\b/i.test(text)) {
+    return [cb(origin, "Get instant quote", { step: "cat" }), cb(origin, "Type it (fastest)", { step: "type" })];
+  }
+  return [];
+}
+// A short message that names a model and isn't a question ("18 pro max",
+// "iphone 15 128 good") is the seller starting a quote: the wizard takes it.
+function startsQuote(text: string): boolean {
+  return !text.includes("?") && text.split(/\s+/).length <= 12 && parseTyped(text).some((i) => i.model);
+}
+
 async function aiTurn(origin: string, psid: string, text: string, keepListening = true): Promise<NextResponse> {
-  const say = (line: string) => (keepListening ? sayAndListen(origin, line) : block(line.slice(0, 1900), []));
+  const chips = chipsFor(origin, text);
+  // With buttons attached there is no typed-reply callback on the block: a
+  // typed answer goes to the page's Default Reply, which is this same AI.
+  const say = (line: string) => (chips.length ? block(line.slice(0, 1900), chips) : keepListening ? sayAndListen(origin, line) : block(line.slice(0, 1900), []));
   const since = Date.now();
   const req = new NextRequest(`${origin}/api/chat`, {
     method: "POST",
@@ -409,6 +431,8 @@ export async function POST(req: NextRequest) {
   // the page's keyword trigger. It must bring the buttons back, not be answered
   // as chat.
   if ((step === "ai" || step === "dr") && wantsMenu(cleanTyped(body.text))) step = "cat";
+  // …and so must a device named while the AI is listening ("18 pro max").
+  if (step === "ai" && startsQuote(cleanTyped(body.text))) { step = "typed"; body.text = cleanTyped(body.text); }
 
   // ---- DEFAULT REPLY: any message no wizard step was waiting for ----
   // The AI answers it. A message that already names a whole device skips the
@@ -419,7 +443,7 @@ export async function POST(req: NextRequest) {
     if (!text) return SILENT();
     await new Promise((r) => setTimeout(r, 1200));
     if (psid && sawTurn(psid, text)) return SILENT();
-    if (parseTyped(text).some((i) => i.model)) { step = "typed"; body.text = text; }
+    if (startsQuote(text)) { step = "typed"; body.text = text; }
     else if (!psid) return block("Thanks for the message. Our team will follow up with you shortly.", []);
     else return aiTurn(origin, psid, text, false);
   } else {
