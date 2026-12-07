@@ -11,7 +11,7 @@ import { SITE_URL } from "./lib/seo";
 const PAGES = [
   "/", "/faq", "/how-it-works", "/bulk", "/reviews", "/privacy", "/grading-guide",
   "/best-price-guarantee", "/it-asset-disposition", "/shipping-returns", "/terms",
-  "/accessibility", "/sms-policy",
+  "/accessibility", "/sms-policy", "/sell",
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {

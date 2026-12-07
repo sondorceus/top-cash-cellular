@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SlideOnScrollNav } from "../../components/SlideOnScrollNav";
 import { HeaderSearch } from "../../components/HeaderSearch";
-import { DEVICES, OEM_SLUG_TO_MODEL, getOemComparison, getDevice, type Device } from "../../data/sell-catalog";
+import { DEVICES, OEM_SLUG_TO_MODEL, getOemComparison, getDevice, nearbyDevices, type Device } from "../../data/sell-catalog";
 import { PRICE_TABLE } from "../../data/prices";
 import { quoteDeviceSync, EMPTY_OVERRIDES } from "../../lib/quote-engine";
 import { BUSINESS_ID, BUY, SHARE_IMAGE, breadcrumbs } from "../../lib/seo";
@@ -91,7 +91,7 @@ export default async function SellDevicePage({ params }: { params: Promise<{ slu
   // the 404 page with the correct status.
   if (!device) notFound();
 
-  const related = DEVICES.filter((d) => d.category === device.category && d.slug !== device.slug).slice(0, 4);
+  const related = nearbyDevices(device);
   // Inquiry-only model: every price slot below says "custom quote" instead.
   const custom = !!device.customQuote;
   const cmp = getOemComparison(slug, goodConditionFloor(device));
@@ -120,7 +120,7 @@ export default async function SellDevicePage({ params }: { params: Promise<{ slu
       </SlideOnScrollNav>
 
       <section className="max-w-lg mx-auto px-4 pt-10 pb-8">
-        <Link href="/" className="inline-flex items-center gap-2 text-[#00c853] text-sm font-semibold mb-6 px-4 py-2 rounded-full bg-white/5 border border-white/10 hover:bg-white/10 transition">
+        <Link href="/sell" className="inline-flex items-center gap-2 text-[#00c853] text-sm font-semibold mb-6 px-4 py-2 rounded-full bg-white/5 border border-white/10 hover:bg-white/10 transition">
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
           All Devices
         </Link>
@@ -217,7 +217,7 @@ export default async function SellDevicePage({ params }: { params: Promise<{ slu
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           // An offer to buy (businessFunction), made by the business on every page's record,
-          // plus Home › device breadcrumbs for the search result.
+          // plus Home › All devices › device breadcrumbs for the search result.
           __html: JSON.stringify({
             "@context": "https://schema.org",
             "@graph": [{
@@ -232,7 +232,7 @@ export default async function SellDevicePage({ params }: { params: Promise<{ slu
             ...(custom ? {} : { "price": device.price, "priceCurrency": "USD" }),
             "url": `https://topcashcellular.com/sell/${device.slug}`,
             "offeredBy": { "@id": BUSINESS_ID },
-            }, breadcrumbs([[`Sell ${device.name}`, `/sell/${device.slug}`]])],
+            }, breadcrumbs([["All devices", "/sell"], [`Sell ${device.name}`, `/sell/${device.slug}`]])],
           }),
         }}
       />

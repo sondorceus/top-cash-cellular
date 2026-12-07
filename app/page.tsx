@@ -16230,6 +16230,20 @@ export default function Home() {
               </div>
             </div>
           </div>
+          {/* SELL IN AUSTIN — the city pages and the all-models page, as on every other
+              page's footer, so the homepage links the model pages (SEO 2026-12-07). */}
+          <div className="border-t border-[#00c853]/15 pt-6 mb-6">
+            <p className="text-white font-semibold text-xs uppercase tracking-wider mb-3 text-center">Sell in Austin</p>
+            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+              <a href="/sell-iphone-austin" className="text-xs hover:text-[#00c853] transition">Sell iPhone</a>
+              <a href="/sell-samsung-austin" className="text-xs hover:text-[#00c853] transition">Sell Samsung</a>
+              <a href="/sell-macbook-austin" className="text-xs hover:text-[#00c853] transition">Sell MacBook</a>
+              <a href="/sell-ipad-austin" className="text-xs hover:text-[#00c853] transition">Sell iPad</a>
+              <a href="/sell-locked-iphone" className="text-xs hover:text-[#00c853] transition">Carrier-Locked iPhone</a>
+              <a href="/sell-financed-phone" className="text-xs hover:text-[#00c853] transition">Financed Phone</a>
+              <a href="/sell" className="text-xs hover:text-[#00c853] transition">All Devices</a>
+            </div>
+          </div>
           {/* CUSTOMER SERVICE CONTACT CARD — email displayed as readable
               text, not just behind a clickable label. Skywalker
               2026-05-18 "add that email for customers wanting to reach
