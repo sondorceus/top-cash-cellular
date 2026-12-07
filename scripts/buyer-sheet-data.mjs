@@ -311,6 +311,25 @@ export const IPAD_SEALED_1125 = {
 // out the old offer was already higher than the sheet's less our room. The S26s start
 // at 256 GB, their "128" is a label sellers get wrong. Offers: sealedOthers().
 export const SEALED_OTHER_1125 = {
+  // 2026-12-06, "check make sure we aren't over paying": the four the sheet lists cheapest
+  // (left alone before because some sell on eBay) now get the same room as the rest.
+  // First, so the S24 and S25 FE can stop at the S24 FE (LESSER in sealed-offers.mjs).
+  gs24fe: {
+    "128": [[125, 75, 75], [171, 154, 171, 171, 134]],
+    "256": [[125, 75, 75], [189, 172, 189, 189, 152]],
+  },
+  px9a: {
+    "128": [[185, 135, 135], [197, 137, 157, 157, 117]],
+    "256": [[205, 155, 155], [220, 160, 180, 180, 140]],
+  },
+  px8: {
+    "128": [[135, 85, 85], [161, 101, 121, 121, 81]],
+    "256": [[155, 105, 105], [184, 124, 144, 144, 104]],
+  },
+  px8a: {
+    "128": [[135, 85, 85], [171, 111, 131, 131, 91]],
+    "256": [[155, 105, 105], [193, 133, 153, 153, 113]],
+  },
   gzfold8u: {
     "256": [[null, 980, 980], [945, 820, 820, 820, 745]],
     "512": [[null, 1050, 1050], [972, 872, 892, 892, 772]],
@@ -451,9 +470,55 @@ export const SEALED_OTHER_1125 = {
     "1tb": [null, [429, 392, 412, 412, 372]],
   },
 };
-// The S24 FE pays this for a sealed unlocked one (under $200 on the sheet, so as it was).
-// The S24 and the S25 FE never pay less. Its 256 stands in for a 512.
-export const S24FE_SEALED_UN = { "128": 171, "256": 189, "512": 189 };
+
+// The same sheet's open-box price for those four, [unlocked, locked] (null = blank). A used
+// Excellent one stays the usual room under what the owner gets for it.
+export const OPEN_UNDER200_1125 = {
+  gs24fe: { "128": [105, null], "256": [105, null] },
+  px9a: { "128": [165, 115], "256": [185, 135] },
+  px8: { "128": [115, 65], "256": [135, 85] },
+  px8a: { "128": [115, 65], "256": [135, 85] },
+};
+
+// SEALED iPHONES 11 TO 15: the Atlas sheet's Sealed column, read 2026-12-04 (C:/Users/linda/AtlasPrices).
+// The 2026-11-25 sheet has no unlocked price for them and a locked one only for the 15s,
+// so these are the buyer's price there. "before" is what we paid on 2026-12-06 [unlocked,
+// T-Mobile, AT&T, Verizon-locked, small carrier]; offers only come down (sealedOffers).
+export const ATLAS_SEALED_OLD = {
+  ip15pm: { un: {"256": 555, "512": 640, "1tb": 695}, lk: {"256": 450, "512": 560, "1tb": 610}, before: {"256": [525, 430, 430, 430, 390], "512": [547, 480, 480, 480, 440], "1tb": [569, 530, 530, 530, 490]} },
+  ip15p: { un: {"128": 490, "256": 535, "512": 600, "1tb": 650}, lk: {"128": 340, "256": 430, "512": 460, "1tb": 515}, before: {"128": [410, 270, 270, 270, 230], "256": [455, 320, 320, 320, 280], "512": [477, 370, 370, 370, 330], "1tb": [522, 410, 410, 410, 370]} },
+  ip15plus: { un: {"128": 400, "256": 420, "512": 435}, lk: {"128": 250, "256": 275, "512": 290}, before: {"128": [338, 250, 250, 250, 210], "256": [383, 300, 300, 300, 260], "512": [405, 380, 380, 380, 340]} },
+  ip15: { un: {"128": 360, "256": 410, "512": 450}, lk: {"128": 240, "256": 255, "512": 265}, before: {"128": [288, 200, 200, 200, 160], "256": [333, 260, 260, 260, 220], "512": [378, 310, 310, 310, 270]} },
+  ip14pm: { un: {"128": 425, "256": 440, "512": 460, "1tb": 470}, lk: {"128": 325, "256": 345, "512": 355, "1tb": 355}, before: {"128": [396, 292, 232, 232, 192], "256": [423, 319, 259, 259, 219], "512": [432, 328, 268, 268, 228], "1tb": [450, 349, 289, 289, 249]} },
+  ip14p: { un: {"128": 380, "256": 395, "512": 410, "1tb": 370}, lk: {"128": 280, "256": 295, "512": 310, "1tb": 310}, before: {"128": [315, 267, 207, 207, 167], "256": [338, 289, 229, 229, 189], "512": [351, 311, 251, 251, 211], "1tb": [369, 331, 271, 271, 231]} },
+  ip14plus: { un: {"128": 340, "256": 380, "512": 420}, lk: {"128": 185, "256": 195, "512": 200}, before: {"128": [234, 154, 94, 94, 54], "256": [279, 199, 139, 139, 99], "512": [302, 217, 157, 157, 117]} },
+  ip14: { un: {"128": 340, "256": 380, "512": 420}, lk: {"128": 200, "256": 220, "512": 240}, before: {"128": [212, 40, 0, 0, 0], "256": [234, 126, 66, 66, 26], "512": [266, 188, 128, 128, 88]} },
+  ip13pm: { un: {"128": 390, "256": 410, "512": 430, "1tb": 440}, lk: {"128": 255, "256": 270, "512": 280, "1tb": 280}, before: {"128": [280, 168, 168, 168, 128], "256": [298, 186, 186, 186, 146], "512": [314, 202, 202, 202, 162], "1tb": [330, 218, 218, 218, 178]} },
+  ip13p: { un: {"128": 335, "256": 355, "512": 370, "1tb": 380}, lk: {"128": 220, "256": 235, "512": 245, "1tb": 245}, before: {"128": [242, 126, 126, 126, 86], "256": [259, 143, 143, 143, 103], "512": [272, 156, 156, 156, 116], "1tb": [280, 164, 164, 164, 124]} },
+  ip13: { un: {"128": 300, "256": 340, "512": 370}, lk: {"128": 170, "256": 190, "512": 210}, before: {"128": [189, 0, 0, 0, 0], "256": [216, 193, 188, 188, 173], "512": [234, 213, 208, 208, 193]} },
+  ip13mini: { un: {"128": 190, "256": 205, "512": 215}, lk: {"128": 115, "256": 145, "512": 160}, before: {"128": [171, 40, 40, 40, 0], "256": [180, 50, 50, 50, 0], "512": [189, 75, 75, 75, 35]} },
+  ip12pm: { un: {"128": 275, "256": 295, "512": 310}, lk: {"128": 180, "256": 225, "512": 260}, before: {"128": [225, 111, 111, 111, 71], "256": [261, 147, 147, 147, 107], "512": [288, 174, 174, 174, 134]} },
+  ip12p: { un: {"128": 235, "256": 250, "512": 265}, lk: {"128": 155, "256": 200, "512": 235}, before: {"128": [185, 81, 81, 81, 41], "256": [198, 94, 94, 94, 54], "512": [207, 104, 104, 104, 64]} },
+  ip12: { un: {"64": 195, "128": 210, "256": 220}, lk: {"64": 120, "128": 140, "256": 160}, before: {"64": [117, 0, 0, 0, 0], "128": [126, 54, 54, 54, 0], "256": [140, 59, 59, 59, 0]} },
+  ip12mini: { un: {"64": 150, "128": 165, "256": 175}, lk: {"64": 110, "128": 155, "256": 200}, before: {"64": [133, 34, 34, 34, 0], "128": [137, 38, 38, 38, 0], "256": [142, 43, 43, 43, 0]} },
+  ip11pm: { un: {"64": 190, "256": 205, "512": 220}, lk: {"64": 155, "256": 190, "512": 215}, before: {"64": [176, 86, 86, 86, 46], "256": [185, 94, 94, 94, 54], "512": [189, 99, 99, 99, 59]} },
+  ip11p: { un: {"64": 160, "256": 175, "512": 190}, lk: {"64": 110, "256": 135, "512": 160}, before: {"64": [108, 0, 0, 0, 0], "256": [135, 52, 52, 52, 0], "512": [153, 70, 70, 70, 30]} },
+  ip11: { un: {"64": 185, "128": 200, "256": 210}, lk: {"64": 100, "128": 110, "256": 120}, before: {"64": [117, 0, 0, 0, 0], "128": [131, 0, 0, 0, 0], "256": [144, 63, 63, 63, 0]} },
+};
+
+// APPLE TRADE IN, read 2026-12-06 from apple.com/shop/trade-in (copy in C:/Users/linda/AppleTradeIn).
+// Owner, 2026-12-06: where there is no buyer price, "pay 150-200 below Apple trade in". Apple
+// shows a value per model only for iPhones (all have Atlas prices) and the four current
+// watches; for iPads only one "up to" per family, so that is a ceiling for every iPad in it.
+// The older watches are Apple's September table (it no longer lists them). Macs: not applied
+// yet, the owner decides. The room is appleRoom(), smaller on cheap devices so an offer never
+// reaches zero. Rule 16 of check-buyer-sheet.mjs.
+export const APPLE_TRADEIN_1206 = {
+  watch: { awu3: 430, aws11: 200, awse3: 115, aws10: 155, awu2: 265, awu1: 190, aws9: 115, aws8: 90, aws7: 65, awse2: 60 },
+  ipadFamily: { ipadpro: 915, ipadair: 525, ipadmini: 340, ipad: 300 },
+};
+export const appleRoom = (a) => (a >= 800 ? 200 : a >= 600 ? 150 + (a - 600) / 4 : a >= 400 ? 150 : 0.375 * a);
+export const appleTop = (a) => Math.floor(a - appleRoom(a));
 
 // Apple Watch, same sheet: the cheapest Ultra 2 (2023) and the Ultra 3. An Ultra 2
 // with the metal band is $100 more on the sheet (sealedAdj in app/page.tsx).
