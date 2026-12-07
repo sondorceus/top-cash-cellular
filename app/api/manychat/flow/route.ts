@@ -191,14 +191,30 @@ function offerBlock(origin: string, text: string, back: Record<string, unknown>)
     version: "v2",
     content: {
       messages: [{ type: "text", text }],
-      quick_replies: [cb(origin, "Proceed", { ...back, step: "proceed" }), restart(origin)],
+      quick_replies: [cb(origin, "Proceed", { ...back, step: "proceed" }), cb(origin, "Start over", { ...back, step: "cat" })],
       external_message_callback: emc(origin, { ...back, step: "lead" }),
     },
   });
 }
-// Captions of the offer's own buttons. If a tap also reaches us as typed
-// text, the tap's own callback is the answer and this copy says nothing.
-const OFFER_TAPS = /^(proceed|continuar|start over|empezar de nuevo)$/i;
+// A button tap can reach us as plain text instead of as the button's own
+// callback: while a typed reply is being waited for (an offer, the AI
+// listening), Messenger hands the tapped caption over as that reply. So a
+// message that is exactly a button's caption does what the button does.
+function tapStep(t: string, atOffer: boolean): "proceed" | "cat" | "menu" | null {
+  if (atOffer && /^(proceed|continuar)$/i.test(t)) return "proceed";
+  if (/^(start over|empezar de nuevo|full menu|men[uú] completo|get instant quote|cotizar al instante|english|español)$/i.test(t)) return "cat";
+  if (/^(iphone|samsung galaxy|ipad|game console|consola|macbook|several devices|varios equipos|something else|otra cosa|pick my \S+|elegir mi \S+)$/i.test(t)) return "menu";
+  return null;
+}
+// If the same tap arrives both ways (its callback and as text), answer once.
+const recentTaps = new Map<string, number>();
+function tapSeen(key: string): boolean {
+  const now = Date.now();
+  if (now - (recentTaps.get(key) || 0) < 8000) return true;
+  if (recentTaps.size > 2000) recentTaps.clear();
+  recentTaps.set(key, now);
+  return false;
+}
 function blockAsk(text: string, external_message_callback: Record<string, unknown>): NextResponse {
   return NextResponse.json({
     version: "v2",
@@ -508,7 +524,25 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
   // While the AI is listening, a typed "sell" or "menu" reaches it instead of
   // the page's keyword trigger. It must bring the buttons back, not be answered
   // as chat.
+  // "Start over" tapped under an offer (its button carries the quote).
+  let startOverTap = step === "cat" && !!(body.spec || body.items);
   if ((step === "ai" || step === "dr") && wantsMenu(cleanTyped(body.text))) step = "cat";
+  // The same while an offer is waiting for a number: "menu" / "sell" opens the
+  // menu, and a new device typed there starts a new quote. Neither is a
+  // question for the AI.
+  if (step === "lead" && String(body.phone || "").replace(/\D/g, "").length < 7) {
+    const t = cleanTyped(body.phone);
+    const tap = tapStep(t, true);
+    if (tap) { markTurn(psidOf(body.id), t); step = tap; if (tap === "menu") body.text = t; if (/^(start over|empezar de nuevo)$/i.test(t)) startOverTap = true; }
+    else if (wantsMenu(t)) step = "cat";
+    else if (/[a-z]{2,}/i.test(t) && startsQuote(typedLines(body.phone))) { step = "typed"; body.text = typedLines(body.phone); }
+  }
+  // A button caption arriving as the reply the AI (or the "type it" step) was listening for.
+  if (step === "ai" || step === "typed") {
+    const t = cleanTyped(body.text);
+    const tap = tapStep(t, false);
+    if (tap) { markTurn(psidOf(body.id), t); step = tap; if (tap === "menu") body.text = t; }
+  }
   // …and so must a device named while the AI is listening ("18 pro max").
   if (step === "ai" && startsQuote(typedLines(body.text))) { step = "typed"; body.text = typedLines(body.text); }
 
@@ -521,7 +555,9 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
     if (!text) return SILENT();
     await new Promise((r) => setTimeout(r, 1200));
     if (psid && sawTurn(psid, text)) return SILENT();
-    if (startsQuote(typedLines(body.text))) { step = "typed"; body.text = typedLines(body.text); }
+    const tap = tapStep(text, false);
+    if (tap) { step = tap; if (tap === "menu") body.text = text; }
+    else if (startsQuote(typedLines(body.text))) { step = "typed"; body.text = typedLines(body.text); }
     else if (!psid) return block("Thanks for the message. Our team will follow up with you shortly.", []);
     else return aiTurn(origin, psid, text, false);
   } else {
@@ -538,15 +574,17 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
   if (step === "menu") {
     const t = String(body.text || "").replace(/^\{([\s\S]*)\}$/, "$1").toLowerCase();
     const cat: Cat | null = /iphone/.test(t) ? "iphone" : /galaxy|samsung/.test(t) ? "galaxy" : /ipad/.test(t) ? "ipad"
-      : /console|game/.test(t) ? "console" : /macbook/.test(t) ? "macbook" : null;
-    if (/type it|several/.test(t)) step = "type";
-    else if (/something else/.test(t)) step = "other";
+      : /consol|game/.test(t) ? "console" : /macbook/.test(t) ? "macbook" : null;
+    if (/type it|several|varios/.test(t)) step = "type";
+    else if (/something else|otra cosa/.test(t)) step = "other";
     else if (cat) { step = "line"; s.cat = cat; }
     else step = "cat";
   }
 
   // ---- category ----
   if (step === "cat") {
+    // "Start over" under an offer, arriving twice.
+    if (startOverTap && tapSeen(`c|${body.spec || ""}|${body.items || ""}`)) return SILENT();
     const cats: { key: Cat; label: string }[] = [
       { key: "iphone", label: "iPhone" },
       { key: "galaxy", label: "Samsung Galaxy" },
@@ -682,13 +720,13 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
   // ---- lead capture (seller typed their number; external_message_callback) ----
   // ---- Proceed tapped under an offer: ask for the number ----
   if (step === "proceed") {
+    if (tapSeen(`p|${body.spec || ""}|${body.items || ""}`)) return SILENT();
     return blockAsk("Great. What's the best number to text you? We'll lock it in.",
       emc(origin, { step: "lead", spec: String(body.spec || ""), items: body.items ?? "", offer: body.offer ?? "" }));
   }
 
   if (step === "lead") {
     const phoneRaw = String(body.phone || "");
-    if (OFFER_TAPS.test(cleanTyped(phoneRaw))) return SILENT();
     const spec = String(body.spec || "");
     const rawName = String(body.name || "");
     const rawId = String(body.id || "");

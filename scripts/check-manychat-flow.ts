@@ -280,7 +280,32 @@ async function main() {
   r = await call(tap.payload as Record<string, unknown>);
   ok("Proceed tapped → asks for the number, same offer", /best number to text you/.test(r.text) && r.emc?.payload.step === "lead" && r.emc?.payload.spec === leadSpec, r.text);
   r = await call({ step: "lead", spec: leadSpec, phone: "Proceed", id: "9990101" });
-  ok("a tap that also arrives as text says nothing", !r.text && !r.qrs.length, r.text);
+  ok("the same Proceed tap arriving again as text says nothing", !r.text && !r.qrs.length, r.text);
+  // A tap that arrives only as text still does what the button does.
+  r = await call({ step: "typed", text: "iphone 16 128 good att", id: "9990102" });
+  const spec2 = String(r.emc?.payload.spec || "");
+  r = await call({ step: "lead", spec: spec2, phone: "Proceed", id: "9990102" });
+  ok("Proceed arriving only as text → asks for the number", /best number to text you/.test(r.text) && r.emc?.payload.spec === spec2, r.text);
+  for (const [w, re] of [["iPhone", /Which iPhone do you have\?/], ["Samsung Galaxy", /Which Galaxy do you have\?/], ["Game console", /Which console do you have\?/], ["Pick my iPad", /Which iPad do you have\?/]] as [string, RegExp][]) {
+    r = await call({ step: "lead", spec: spec2, phone: w, id: "9990102" });
+    ok(`"${w}" tapped while an offer waits → the model list, not the AI`, re.test(r.text) && r.qrs.length > 2, r.text);
+    r = await call({ step: "ai", text: w, id: "9990103" });
+    ok(`"${w}" tapped while the AI listens → the model list`, re.test(r.text), r.text);
+    r = await call({ step: "typed", text: w, id: "9990103" });
+    ok(`"${w}" tapped while a typed device is awaited → the model list`, re.test(r.text), r.text);
+    r = await call({ step: "dr", text: w, id: "9990104" });
+    ok(`"${w}" reaching Default Reply → the model list`, re.test(r.text), r.text);
+  }
+  for (const w of ["Full menu", "Start over", "Get instant quote"]) {
+    r = await call({ step: "lead", spec: "ip15~128~good~att~~~~", phone: w, id: "9990105" });
+    ok(`"${w}" as text at an offer → the menu`, /to see its value/.test(r.text) || (!r.text && w === "Start over"), r.text);
+  }
+  for (const w of ["menu", "Menu", "sell", "main menu", "new quote"]) {
+    r = await call({ step: "lead", spec: leadSpec, phone: w, id: "9990101" });
+    ok(`"${w}" at the offer → the menu, not the AI`, /to see its value/.test(r.text) && r.qrs.some((q) => q.payload.step === "line"), r.text);
+  }
+  r = await call({ step: "lead", spec: leadSpec, phone: "iphone 15 pro 256 good unlocked", id: "9990101" });
+  ok("a new device at the offer → a new quote", /Your offer: /.test(r.text) && /iPhone 15 Pro/.test(r.text), r.text);
   r = await call({ step: "lead", spec: leadSpec, phone: "yes", id: "9990101" });
   ok("'yes' → asks for the number, offer kept", /best number to text you/.test(r.text) && r.emc?.payload.step === "lead" && r.emc?.payload.spec === leadSpec, r.text);
   r = await call({ step: "lead", spec: leadSpec, phone: "why?", id: "9990101" });
