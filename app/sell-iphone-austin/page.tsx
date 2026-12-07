@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import SellLandingPage from "../components/SellLandingPage";
 import { getLandingConfig } from "../data/landing-pages";
+import { SHARE_IMAGE } from "../lib/seo";
 
 // Austin SEO landing page — copy + device selection live in the shared
 // config (app/data/landing-pages.ts); layout in SellLandingPage.
@@ -15,6 +16,7 @@ export const metadata: Metadata = {
     description: config.metaDescription,
     type: "website",
     url: `https://topcashcellular.com/${config.slug}`,
+    images: [SHARE_IMAGE],
   },
 };
 
