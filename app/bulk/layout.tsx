@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SHARE_IMAGE } from "../lib/seo";
 
 // /bulk is a client component, so it cannot export metadata itself — without
 // this layout it inherited the root metadata and (before 2026-08-20) a
@@ -15,6 +16,7 @@ export const metadata: Metadata = {
     description: "Send your list, get a real number back. One payment for the whole batch, volume bonus pricing.",
     type: "website",
     url: "https://topcashcellular.com/bulk",
+    images: [SHARE_IMAGE],
   },
 };
 

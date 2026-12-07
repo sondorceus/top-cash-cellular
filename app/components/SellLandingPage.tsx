@@ -2,7 +2,7 @@ import Link from "next/link";
 import { SlideOnScrollNav } from "./SlideOnScrollNav";
 import { HeaderSearch } from "./HeaderSearch";
 import SiteFooter from "./SiteFooter";
-import { BRAND, EMAIL, MARKETING_DOMAIN } from "../lib/constants";
+import { EMAIL, MARKETING_DOMAIN } from "../lib/constants";
 import {
   topDevicesByCategory,
   maxPrice,
@@ -10,6 +10,7 @@ import {
   type Device,
 } from "../data/sell-catalog";
 import type { LandingConfig } from "../data/landing-pages";
+import { BUSINESS, breadcrumbs } from "../lib/seo";
 
 const CheckIcon = () => (
   <svg className="w-5 h-5 text-[#00c853] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
@@ -42,18 +43,12 @@ export default function SellLandingPage({ config }: { config: LandingConfig }) {
     "@context": "https://schema.org",
     "@graph": [
       {
-        "@type": "LocalBusiness",
-        "@id": `https://${MARKETING_DOMAIN}/#business`,
-        name: BRAND,
+        // The one business record (app/lib/seo.ts), same id as every other page.
+        ...BUSINESS,
         description:
           "Austin, TX phone, tablet, and laptop buyback — instant cash quotes, same-day payout, local meetup or free shipping.",
-        url: `https://${MARKETING_DOMAIN}/`,
-        email: EMAIL,
-        priceRange: "$$",
-        areaServed: { "@type": "City", name: "Austin", "@id": "https://www.wikidata.org/wiki/Q16559" },
-        address: { "@type": "PostalAddress", addressLocality: "Austin", addressRegion: "TX", addressCountry: "US" },
-        openingHours: "Mo-Sa 08:00-20:00",
       },
+      breadcrumbs([[config.h1, `/${config.slug}`]]),
       {
         "@type": "WebPage",
         "@id": `${canonical}#webpage`,
