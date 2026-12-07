@@ -152,9 +152,11 @@ async function main() {
   r = await call({ step: "ai", id: "{{user_id}}", text: "hello there" });
   ok("ai without a contact id still answers", r.text.length > 5 && r.emc?.payload.step === "ai", r.text);
   r = await call({ step: "lead", spec: "ip17p~256~good~unlocked~~~~", phone: "can you do any better on that", id: "1234567" });
-  ok("question at the number ask goes to the AI", !/didn't catch a phone number/.test(r.text) && (r.emc?.payload.step === "ai" || r.qrs.some((q) => q.payload.step === "ai_wait")), r.text);
+  ok("question at the number ask goes to the AI", !/didn't catch a phone number/.test(r.text) && (r.emc?.payload.step === "lead" || r.qrs.some((q) => q.payload.step === "ai_wait")), r.text);
   r = await call({ step: "lead", spec: "ip17p~256~good~unlocked~~~~", phone: "idk", id: "1234567" });
-  ok("junk at the number ask re-asks", /phone number/.test(r.text) && r.emc?.payload.step === "lead", r.text);
+  ok("a stray word at the number ask is answered, offer kept", !/didn't catch a phone number/.test(r.text) && r.emc?.payload.step === "lead", r.text);
+  r = await call({ step: "lead", spec: "ip17p~256~good~unlocked~~~~", phone: "12", id: "1234567" });
+  ok("digits that aren't a number re-ask", /phone number/.test(r.text) && r.emc?.payload.step === "lead", r.text);
   r = await call({ step: "lead", spec: "ip17p~256~good~unlocked~~~~", phone: "512-555-0142", id: "1234567", name: "A B" });
   ok("after locking, replies go to the AI", /locked/i.test(r.text) && r.emc?.payload.step === "ai", r.text);
   r = await call({ step: "ai_wait", psid: "1234567", since: String(Date.now()), tries: "3" });
@@ -223,7 +225,23 @@ async function main() {
   ok("spanish bulk", /Tu lote: 4 equipos/.test(r.text) && /falta: almacenamiento/.test(r.text) && /c\/u =/.test(r.text), r.text);
   console.log("--- spanish bulk ---\n" + r.text + "\n--------------------");
   r = await call({ step: "dr", id: "9990001", text: "18 pro max" });
-  ok("a bare model name is English", /How much storage does it have\?/.test(r.text), r.text);
+  ok("a bare model name after a Spanish list stays Spanish", /¿Cuánto almacenamiento tiene\?/.test(r.text), r.text);
+  r = await call({ step: "dr", id: "9990055", text: "18 pro max" });
+  ok("a bare model name from a new contact is English", /How much storage does it have\?/.test(r.text), r.text);
+  // Spanish is remembered once chosen or plainly written.
+  await call({ step: "line", cat: "iphone", lang: "es", id: "9990090" });
+  r = await call({ step: "dr", id: "9990090", text: "18 pro max" });
+  ok("Español chosen → remembered for a bare model name", /¿Cuánto almacenamiento tiene\?/.test(r.text), r.text);
+  r = await call({ step: "dr", id: "9990090", text: "iphone 17 pro 256 good unlocked" });
+  ok("…until one English word", /Your offer: /.test(r.text), r.text);
+  r = await call({ step: "dr", id: "9990090", text: "18 pro max" });
+  ok("…and English is then what's remembered", /How much storage does it have\?/.test(r.text), r.text);
+  await call({ step: "dr", id: "9990091", text: "hola quiero vender mi telefono" });
+  r = await call({ step: "dr", id: "9990091", text: "18 pro max" });
+  ok("plainly Spanish message → remembered", /¿Cuánto almacenamiento tiene\?/.test(r.text), r.text);
+  await call({ step: "line", cat: "iphone", lang: "en", id: "9990091" });
+  r = await call({ step: "dr", id: "9990091", text: "18 pro max" });
+  ok("English button clears it", /How much storage does it have\?/.test(r.text), r.text);
   r = await call({ step: "line", cat: "iphone" });
   ok("model list offers Español", r.qrs.some((q) => q.caption === "Español" && q.payload.lang === "es" && q.payload.step === "line") && /Which iPhone do you have\?/.test(r.text) && r.qrs.length <= 13, r.qrs.map((q) => q.caption).join("|"));
   r = await call({ step: "line", cat: "iphone", lang: "es" });
@@ -253,6 +271,19 @@ async function main() {
 
   r = await call({ step: "line", cat: "iphone" });
   ok("English untouched", /Which iPhone do you have\?/.test(r.text) && r.qrs.filter((q) => q.caption !== "Español").every((q) => !q.payload.lang), r.text);
+
+  // ---- the offer ends with "questions, or proceed" ----
+  r = await call({ step: "typed", text: "iphone 17 256 good att", id: "9990101" });
+  ok("offer asks: question or proceed", /Have a question\? Just ask\. Ready to proceed\?/.test(r.text) && r.emc?.payload.step === "lead", r.text);
+  const leadSpec = String(r.emc?.payload.spec || "");
+  r = await call({ step: "lead", spec: leadSpec, phone: "yes", id: "9990101" });
+  ok("'yes' → asks for the number, offer kept", /best number to text you/.test(r.text) && r.emc?.payload.step === "lead" && r.emc?.payload.spec === leadSpec, r.text);
+  r = await call({ step: "lead", spec: leadSpec, phone: "why?", id: "9990101" });
+  ok("a question is answered and the offer stays on the table", r.emc?.payload.step === "lead" && r.emc?.payload.spec === leadSpec && !/didn't catch/.test(r.text), r.text);
+  r = await call({ step: "lead", spec: leadSpec, phone: "is that your best price", id: "9990101" });
+  ok("a price question keeps the offer too (no menu buttons)", r.emc?.payload.step === "lead" && r.qrs.length === 0, r.text);
+  r = await call({ step: "lead", spec: leadSpec, phone: "512-555-0142", id: "9990101", name: "A B" });
+  ok("then the number locks it", /Your price is locked/.test(r.text), r.text);
 
   // the request exactly as the page's Default Reply block sends it
   process.env.MSGR_BOT_SECRET = "local-bot";

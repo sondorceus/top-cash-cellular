@@ -85,10 +85,10 @@ const SENTENCES: [string, string][] = [
   ["Anything we should know about the battery or charger?", "¿Algo que debamos saber de la batería o el cargador?"],
   ["Please choose one:", "Elige una opción:"],
   ["Your offer: ", "Tu oferta: "],
-  ["This price is good for 14 days. To lock it in, reply with the best number to text you.",
-   "Este precio es válido por 14 días. Para asegurarlo, responde con el mejor número para enviarte un mensaje de texto."],
-  ["These prices are good for 14 days. To lock them in, reply with the best number to text you.",
-   "Estos precios son válidos por 14 días. Para asegurarlos, responde con el mejor número para enviarte un mensaje de texto."],
+  ["This price is good for 14 days. Have a question? Just ask. Ready to proceed? Reply with the best number to text you and we'll lock it in.",
+   "Este precio es válido por 14 días. ¿Tienes una pregunta? Solo pregunta. ¿Listo para continuar? Responde con el mejor número para enviarte un mensaje de texto y lo aseguramos."],
+  ["These prices are good for 14 days. Have a question? Just ask. Ready to proceed? Reply with the best number to text you and we'll lock them in.",
+   "Estos precios son válidos por 14 días. ¿Tienes una pregunta? Solo pregunta. ¿Listo para continuar? Responde con el mejor número para enviarte un mensaje de texto y los aseguramos."],
   ["Sorry, we couldn't match that to a model. Try it like this: iPhone 15 Pro 256 good unlocked. Or use the buttons below.",
    "No pudimos identificar ese modelo. Intenta así: iPhone 15 Pro 256 bueno desbloqueado. O usa los botones de abajo."],
   ["Thank you. We'll text you an offer shortly.", "Gracias. En breve te enviamos una oferta por mensaje de texto."],
@@ -102,6 +102,7 @@ const SENTENCES: [string, string][] = [
   ["We didn't catch a phone number there. Please reply with your 10-digit number and we'll lock it in.",
    "No vimos un número de teléfono. Responde con tu número de 10 dígitos y lo aseguramos."],
   ["Let's start again.", "Empecemos de nuevo."],
+  ["Great. What's the best number to text you? We'll lock it in.", "Perfecto. ¿Cuál es el mejor número para enviarte un mensaje de texto? Lo aseguramos."],
   ["— priced by hand", "— se cotiza a mano"],
 ];
 

@@ -228,7 +228,7 @@ async function priceBlock(origin: string, s: State): Promise<NextResponse> {
 
   if (offer != null) {
     return blockAsk(
-      `Your offer: $${offer.toLocaleString("en-US")}\n${label}${chips ? ` · ${chips}` : ""}\n\nThis price is good for 14 days. To lock it in, reply with the best number to text you.`,
+      `Your offer: $${offer.toLocaleString("en-US")}\n${label}${chips ? ` · ${chips}` : ""}\n\nThis price is good for 14 days. Have a question? Just ask. Ready to proceed? Reply with the best number to text you and we'll lock it in.`,
       ask,
     );
   }
@@ -272,7 +272,7 @@ async function bulkBlock(origin: string, items: ParsedItem[]): Promise<NextRespo
     ? `Your lot: ${units} devices, ${money(total)}${unpriced ? ` so far (${unpriced} still to price)` : " total"}`
     : `Your lot: ${units} devices. We'll price this one by hand.`;
   return blockAsk(
-    `${head}\n\n${shown.join("\n")}\n\nThese prices are good for 14 days. To lock them in, reply with the best number to text you.`,
+    `${head}\n\n${shown.join("\n")}\n\nThese prices are good for 14 days. Have a question? Just ask. Ready to proceed? Reply with the best number to text you and we'll lock them in.`,
     emc(origin, { step: "lead", items: encoded }),
   );
 }
@@ -327,11 +327,14 @@ function startsQuote(text: string): boolean {
   return named >= 2 || (named === 1 && text.split(/\s+/).length <= 12);
 }
 
-async function aiTurn(origin: string, psid: string, text: string, keepListening = true): Promise<NextResponse> {
-  const chips = chipsFor(origin, text);
+// `backTo`: the wizard step to return to after the answer. A question asked
+// while an offer is on the table is answered, and the next message (the
+// seller's number, or another question) still lands on that offer.
+async function aiTurn(origin: string, psid: string, text: string, keepListening = true, backTo?: Record<string, unknown>): Promise<NextResponse> {
+  const chips = backTo ? [] : chipsFor(origin, text);
   // With buttons attached there is no typed-reply callback on the block: a
   // typed answer goes to the page's Default Reply, which is this same AI.
-  const say = (line: string) => (chips.length ? block(line.slice(0, 1900), chips) : keepListening ? sayAndListen(origin, line) : block(line.slice(0, 1900), []));
+  const say = (line: string) => (chips.length ? block(line.slice(0, 1900), chips) : backTo ? blockAsk(line.slice(0, 1900), emc(origin, backTo)) : keepListening ? sayAndListen(origin, line) : block(line.slice(0, 1900), []));
   const since = Date.now();
   const req = new NextRequest(`${origin}/api/chat`, {
     method: "POST",
@@ -407,6 +410,7 @@ const wantsMenu = (text: string) =>
 // A seller who writes Spanish gets the wizard in Spanish. The language rides
 // along in every button and callback payload ("lang"), and is remembered per
 // contact for messages that arrive without one (best effort, per instance).
+const langOf = new Map<string, "es">();
 type Ctx = { lang: "en" | "es" };
 async function toSpanish(res: NextResponse): Promise<NextResponse> {
   let j: { content?: Record<string, unknown> } & Record<string, unknown>;
@@ -469,12 +473,19 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
   {
     // English unless the seller chose Spanish (the "Español" button, which
     // then rides along in every button) or wrote a message that is plainly
-    // Spanish. Nothing is remembered between messages beyond that.
+    // Spanish. Once Spanish, the contact is remembered as Spanish, so a bare
+    // model name or a phone number still gets a Spanish answer; one English
+    // word, or the "English" button, puts them back.
     const said = cleanTyped(body.text ?? body.phone);
+    const who = psidOf(body.id) || psidOf(body.psid);
     if (body.lang === "en") ctx.lang = "en";
     else if (looksSpanish(said)) ctx.lang = "es";
     else if (looksEnglish(said)) ctx.lang = "en";
-    else if (body.lang === "es") ctx.lang = "es";
+    else if (body.lang === "es" || (who && langOf.get(who) === "es")) ctx.lang = "es";
+    if (who) {
+      if (ctx.lang === "es") { if (langOf.size > 5000) langOf.clear(); langOf.set(who, "es"); }
+      else if (said || body.lang === "en") langOf.delete(who);
+    }
   }
 
   // ---- asking for the menu, in words ----
@@ -662,12 +673,17 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
     // Not a number but real words ("can you do more?", "where do we meet?"):
     // that's a question about the offer, so the AI closer answers it — with
     // the quote on the table — instead of asking for the number again.
-    if (psid && phoneRaw.replace(/\D/g, "").length < 7 && /[a-z]{2,}\s+[a-z]{2,}/i.test(phoneRaw)) {
+    const back = { step: "lead", spec, items: body.items ?? "", offer: body.offer ?? "" };
+    // "Yes" / "ok" / "proceed": they want to go ahead, so ask for the number.
+    if (phoneRaw.replace(/\D/g, "").length < 7 && /^\s*(yes|yeah|yep|yup|ok|okay|sure|proceed|lets do it|let's do it|lock it|lock it in|deal|si|sí|claro|dale|listo|de acuerdo)\b[\s.!]*$/i.test(phoneRaw)) {
+      return blockAsk("Great. What's the best number to text you? We'll lock it in.", emc(origin, back));
+    }
+    if (psid && phoneRaw.replace(/\D/g, "").length < 7 && /[a-z]{2,}/i.test(phoneRaw)) {
       const [model, storage, condition, carrier, opt, processor, memory, extras] = spec.split("~");
       const res = resolveGoSpec({ model, storage, condition, carrier, opt, processor, memory, extras });
       const offer = res.ok ? await goQuote(res.spec) : null;
       if (res.ok && offer != null) await briefAi(psid, [{ spec: res.spec.specLine, offer }]);
-      return aiTurn(origin, psid, phoneRaw);
+      return aiTurn(origin, psid, phoneRaw, true, back);
     }
     if (phoneRaw.replace(/\D/g, "").length < 7) {
       // That wasn't a number — ask once more, keeping the spec/offer.
