@@ -1668,7 +1668,7 @@ const PS4_VARIANTS = [
   { id: "ps4slim", label: "PlayStation 4 Slim", base: 86, inquiryOnly: false, image: "/devices/ps4-slim.webp" },
 ];
 const SONY_SERIES = [
-  { id: "ps5_family", label: "PlayStation 5", year: "Pro · Std · Slim", topPrice: 405, image: "/ps5-series.webp", variants: PS5_VARIANTS },
+  { id: "ps5_family", label: "PlayStation 5", year: "Pro · Std · Slim", topPrice: 850, image: "/ps5-series.webp", variants: PS5_VARIANTS },
   { id: "ps4_family", label: "PlayStation 4", year: "Pro · Std · Slim", topPrice: 104, image: "/ps4-series.webp", variants: PS4_VARIANTS },
 ];
 const SONY_MODELS = [...PS5_VARIANTS, ...PS4_VARIANTS];
@@ -3183,12 +3183,14 @@ const BRAND_EXTRAS: Record<string, BrandExtra[]> = {
       { id: "1-2tb",  label: "Yes — upgraded to 1-2TB",       multiplier: 1.05 },
       { id: "4tb",    label: "Yes — upgraded to 4TB+",        multiplier: 1.10 },
     ]},
-    { id: "controllers", question: "Controllers included?", options: [
+    // A sealed box is complete (one controller, cord), so these aren't asked for sealed
+    // (2026-12-08).
+    { id: "controllers", question: "Controllers included?", showIf: (_e, cond) => cond?.id !== "sealed", options: [
       { id: "2", label: "2 controllers", multiplier: 1.05 },
       { id: "1", label: "1 controller",  multiplier: 1.00 },
       { id: "0", label: "No controllers", multiplier: 0.92 },
     ]},
-    { id: "powercord", question: "Power cord included?", options: [
+    { id: "powercord", question: "Power cord included?", showIf: (_e, cond) => cond?.id !== "sealed", options: [
       { id: "yes", label: "Yes", multiplier: 1.00 },
       { id: "no",  label: "No",  multiplier: 0.96 },
     ]},
@@ -3669,6 +3671,9 @@ const getBrandExtras = (dt: string | null | undefined, modelId?: string | null |
   // Apple Watch questions are built per-model (material/size/cellular/band
   // vary by model) with IWM flat-dollar adds — see buildAppleWatchExtras.
   if (dt === "applewatch") return buildAppleWatchExtras(modelId);
+  // The PS5 Pro ships with no disc drive (it's an add-on), so "digital" is the normal
+  // Pro, not a cheaper edition: don't ask, and don't take 8% off it (2026-12-08).
+  if (dt === "sony" && modelId === "ps5pro") return base.filter(q => q.id !== "discdrive");
   // Dell XPS 13 has integrated graphics only — skip the GPU question.
   // XPS 15 gets the full GPU picker. Other Dell models without additive
   // specs won't hit this because they have base=0 (inquiry-only).

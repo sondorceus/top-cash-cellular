@@ -752,6 +752,8 @@ export const SHEET_UNLOCKED_CONDS: Record<string, readonly string[]> = {
   gs26u: ["sealed"], gs26: ["sealed"], gzfold7: ["sealed"], gs25u: ["sealed"], gs25p: ["sealed"], gs25edge: ["sealed"], gs25: ["sealed"],
   gzfold6: ["sealed"], gzflip6: ["sealed"], gs24u: ["sealed"], gs24p: ["sealed"],
   px10: ["sealed"], px10a: ["sealed"], px9pxl: ["sealed"], px9p: ["sealed"], px9: ["sealed"], px8p: ["sealed"],
+  // Sealed PS5s set by the owner (2026-12-08), see the console rows.
+  ps5pro: ["sealed"], ps5slim: ["sealed"], ps5: ["sealed"],
 };
 
 // COLOR, SEALED ONLY. Owner 2026-12-02: "some iphones get more by color we need
@@ -1158,12 +1160,16 @@ export const PRICE_TABLE: Record<string, Record<string, Record<string, number>>>
     "256": { broken: 8, fair: 70, good: 92, mint: 122, sealed: 165 },
     "512": { broken: 9, fair: 70, good: 92, mint: 122, sealed: 165 } },
   // === CONSOLES (10% below IWM) ===
+  // Sealed PS5s set by the owner (2026-12-08): the Pro, the regular disc PS5 (the Slim
+  // is the one sold today) and the older 2020 PS5 just under it. Listed in
+  // SHEET_UNLOCKED_CONDS so the resale cap (built on used eBay sales) doesn't hold
+  // them down. Digital = x0.92 at the extras step.
   ps5pro: {
-    "base": { broken: 8, fair: 432, good: 513, mint: 585, sealed: 621 } },
+    "base": { broken: 8, fair: 432, good: 513, mint: 585, sealed: 850 } },
   ps5slim: {
-    "base": { broken: 8, fair: 234, good: 284, mint: 338, sealed: 369 } },
+    "base": { broken: 8, fair: 234, good: 284, mint: 338, sealed: 450 } },
   ps5: {
-    "base": { broken: 8, fair: 234, good: 306, mint: 360, sealed: 396 } },
+    "base": { broken: 8, fair: 234, good: 306, mint: 360, sealed: 425 } },
   nsw2: {
     "base": { broken: 45, fair: 162, good: 207, mint: 252, sealed: 288 } },
   nswoled: {
