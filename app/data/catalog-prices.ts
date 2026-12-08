@@ -300,8 +300,8 @@ const ENGINE_UP_TO: Record<string, number> = {
   switchlite: 58,
   switchv2: 104,
   xone: 67,
-  xss: 157,
-  xsx: 294,
+  xss: 239,
+  xsx: 522,
 };
 // </generated:up-to>
 

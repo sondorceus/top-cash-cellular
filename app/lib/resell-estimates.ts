@@ -333,9 +333,10 @@ export function marginCapFor(opts: {
       : sheetUnlockedOffer(opts.modelId, opts.storage, "sealed");
     if (offer) return offer;
   }
-  // 0b. The PS5s the owner priced from sealed down (2026-12-08): every grade on the
-  // list is his number, so the used eBay comp below doesn't cap it.
-  if (opts.modelId && OWNER_LADDER_IDS.has(opts.modelId)) {
+  // 0b. Unlocked grades listed in SHEET_UNLOCKED_CONDS for OWNER_LADDER_IDS: the owner's
+  // own numbers or the Atlas rule set them, so the used eBay comp below doesn't cap them.
+  // Locked offers keep the comp.
+  if (opts.modelId && !locked && OWNER_LADDER_IDS.has(opts.modelId)) {
     const offer = sheetUnlockedOffer(opts.modelId, opts.storage, iwmCondKey(opts.condition));
     if (offer) return offer;
   }
@@ -425,9 +426,10 @@ function iwmCondKey(condition?: string | null): (typeof IWM_LADDER)[number] {
   const c = (condition || "").toLowerCase();
   return c.includes("seal") ? "sealed" : c.includes("mint") || c.includes("like") || c.includes("excellent") ? "mint" : c.includes("fair") ? "fair" : c.includes("broken") || c.includes("crack") ? "broken" : "good";
 }
-/** Models whose whole ladder (SHEET_UNLOCKED_CONDS) the owner set, with no buyer's grid
- *  behind the used grades: the PS5s (2026-12-08). */
-const OWNER_LADDER_IDS = new Set(["ps5pro", "ps5slim", "ps5"]);
+/** Models whose used grades listed in SHEET_UNLOCKED_CONDS are set by the owner or by the
+ *  Atlas rule, not by a resale comp: the PS5s and Xboxes (the owner's rows), and the Galaxys
+ *  raised to the Atlas rule (2026-12-08). Unlocked only. */
+const OWNER_LADDER_IDS = new Set(["ps5pro", "ps5slim", "ps5", "xsx", "xss", "gs24u", "gs25u", "gs26u"]);
 /** The flat popular-device bonus the funnel and engine add to a phone offer. */
 const POPULAR_PHONE_BONUS = 25;
 /** Galaxy S / Z / Note — the families whose resale the owner calls bad. */
