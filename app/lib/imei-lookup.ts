@@ -103,7 +103,9 @@ async function alertOwnerOnce(error: string, balance?: number) {
   await notifyOwnerSms(`⚠️ Sickw IMEI lookups are failing: ${error}${balance != null ? ` (balance $${balance.toFixed(2)})` : ""}. ${lowBalance ? "Top up at sickw.com — bots are recording IMEIs but can't identify devices until then." : "Not a balance problem: the site's lookup code needs a look (a Sickw service may have moved)."}`).catch(() => {});
 }
 
-export async function lookupImei(cleanImei: string): Promise<ImeiLookup> {
+/** `onIdentified` fires as soon as the first, fast call names the device —
+ *  the lock / blacklist calls that follow can take another 10-25 s. */
+export async function lookupImei(cleanImei: string, onIdentified?: (model: string) => void): Promise<ImeiLookup> {
   const imei = cleanImei.replace(/\D/g, "");
   let cost = 0;
   const out: ImeiLookup = { ok: false, imei, fmiOn: false, blacklisted: false, cost: 0, ownerNote: "" };
@@ -121,6 +123,7 @@ export async function lookupImei(cleanImei: string): Promise<ImeiLookup> {
   out.brand = brand || undefined;
   out.model = baseModel ? titleCase(baseModel) : undefined;
   out.ok = !!out.model;
+  if (out.model && onIdentified) { try { onIdentified(out.model); } catch { /* caller's problem */ } }
 
   const isApple = /APPLE/.test(brand) || /iphone|ipad/i.test(baseModel || "");
   const isSamsung = /SAMSUNG/.test(brand);

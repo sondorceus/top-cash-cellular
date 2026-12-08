@@ -337,33 +337,35 @@ function bothBlock(origin: string, ask: Ask, a: BoardModel, it: ParsedItem, b: B
 // locks, Find My or the blacklist is ever said to the seller: those go to the
 // owner's notes. The carrier is still asked, not taken from the lookup.
 const imeiSeen = new Map<string, string>();
-const IMEI_WAIT_MS = 6_500; // ManyChat gives a dynamic block about 10 s
+const IMEI_WAIT_MS = 5_500; // ManyChat gives a dynamic block about 10 s
+// What each IMEI came back as. Sickw refuses the same IMEI twice inside two
+// minutes ("Duplicate Order"), and its lock calls can run 25 s, so the model
+// is kept the moment the first call names it — here and as a note in the chat.
+const imeiModel = new Map<string, string>();
+const imeiRunning = new Map<string, Promise<unknown>>();
+// 15 digits, written any way the phone shows them ("35 655262 134883 8"),
+// with or without words around them ("here's the imei …", "… look it up").
 function imeiIn(text: string): string {
-  const m = text.toLowerCase().replace(/[\s\-\/.]/g, "").match(/^(?:myimei|imei|es|is|its|it's)?(?:imei)?:?(\d{15})$/);
-  return m ? m[1] : "";
+  const m = String(text).match(/(?:^|[^\d])((?:\d[\s\-./]?){14}\d)(?!\d)/);
+  return m ? m[1].replace(/\D/g, "") : "";
 }
-async function imeiTurn(origin: string, psid: string, text: string): Promise<NextResponse | null> {
-  const imei = imeiIn(text);
-  if (!imei || !psid) return null;
-  if (!luhnValid(imei)) return sayAndListen(origin, "That IMEI looks off by a digit. Please check it (dial *#06#) and send it again.");
-  if (imeiSeen.size > 2000) imeiSeen.clear();
-  imeiSeen.set(psid, imei);
-  if (!rateLimit(`mcf-imei:${psid}`, 4, 10 * 60_000).ok || !rateLimit("mcf-imei:global", 30, 10 * 60_000).ok) return null;
-  const run = ((globalThis as { __tccImeiLookup?: (i: string) => Promise<ImeiLookup> }).__tccImeiLookup || lookupImei)(imei)
-    .catch((e): ImeiLookup | null => { console.error("[manychat/flow] imei lookup threw:", e); return null; });
-  const note = (lk: ImeiLookup | null) => (lk?.ownerNote ? appendChatMsg(sidOf(psid), "note", lk.ownerNote).catch(() => {}) : Promise.resolve());
-  const got = await Promise.race([run, new Promise<"late">((r) => setTimeout(() => r("late"), IMEI_WAIT_MS))]);
-  if (got === "late") {
-    // Still running: the note lands when it finishes, and the AI answers now.
-    try { after(async () => { await note(await run); }); } catch { /* outside a request */ }
-    return null;
-  }
-  await note(got);
-  if (!got?.ok || !got.model) return null;
-  const parsed = parseLine(`${got.model} ${got.capacity || ""}`);
+async function knownImeiModel(psid: string, imei: string): Promise<string> {
+  const mem = imeiModel.get(imei);
+  if (mem) return mem;
+  try {
+    const st = await readChat(sidOf(psid), Date.now() - 14 * 86_400_000, 60, 60);
+    const hit = st.msgs.filter((x) => x.role === "note" && x.text.startsWith(`IMEI: ${imei} → `) && !/lookup error|not looked up|fails checksum|unknown model/.test(x.text)).pop();
+    const model = hit ? hit.text.slice(`IMEI: ${imei} → `.length).split(" · ")[0].trim() : "";
+    if (model) imeiModel.set(imei, model);
+    return model;
+  } catch { return ""; }
+}
+// The menu's next step for a device the lookup named.
+function imeiAnswer(origin: string, psid: string, imei: string, model: string): NextResponse | Promise<NextResponse> | null {
+  const parsed = parseLine(model);
   const entry = parsed.model ? BOARD_BY_ID.get(parsed.model) : undefined;
   if (!entry) {
-    noteOffer(psid, `IMEI ${imei} was just looked up: it is a ${got.model}. It is not in the instant menu, so the team prices it. Tell them what it is in one short line and ask for their number. Do not call check_imei again.`);
+    noteOffer(psid, `IMEI ${imei} was looked up: it is a ${model}. It is not in the instant menu, so the team prices it. Tell them what it is in one short line and ask for their number. Do not call check_imei again.`);
     return null;
   }
   const st = { step: "", model: entry.id, storage: parsed.storage } as State;
@@ -371,6 +373,40 @@ async function imeiTurn(origin: string, psid: string, text: string): Promise<Nex
   const next = firstMissing(entry, st);
   if (next === "price") { clearAsk(psid); return priceBlock(origin, st); }
   return askBlock(origin, entry, st, next, psid, `Got it: ${entry.label}${cap}.\n\n`);
+}
+const imeiWaitBlock = (origin: string, psid: string, imei: string, tries: number) =>
+  block(tries ? "Still looking it up. One more moment." : "Looking up that IMEI. One moment.", [cb(origin, "Show the result", { step: "imei_wait", id: psid, imei, tries: String(tries + 1) })]);
+async function imeiTurn(origin: string, psid: string, text: string): Promise<NextResponse | null> {
+  const imei = imeiIn(text);
+  if (!imei || !psid) return null;
+  if (!luhnValid(imei)) return sayAndListen(origin, "That IMEI looks off by a digit. Please check it (dial *#06#) and send it again.");
+  if (imeiSeen.size > 2000) imeiSeen.clear();
+  imeiSeen.set(psid, imei);
+  // Already looked up (this chat, or a moment ago): answer from that.
+  const known = await knownImeiModel(psid, imei);
+  if (known) return imeiAnswer(origin, psid, imei, known);
+  if (imeiRunning.has(imei)) return imeiWaitBlock(origin, psid, imei, 0);
+  if (!rateLimit(`mcf-imei:${psid}`, 4, 10 * 60_000).ok || !rateLimit("mcf-imei:global", 30, 10 * 60_000).ok) return null;
+  let named: (m: string) => void = () => {};
+  const first = new Promise<string>((r) => { named = r; });
+  const fn = (globalThis as { __tccImeiLookup?: typeof lookupImei }).__tccImeiLookup || lookupImei;
+  const run = fn(imei, (model) => {
+    if (imeiModel.size > 2000) imeiModel.clear();
+    imeiModel.set(imei, model);
+    void appendChatMsg(sidOf(psid), "note", `IMEI: ${imei} → ${model}`).catch(() => {});
+    named(model);
+  }).then(async (lk) => {
+    if (lk?.ownerNote) await appendChatMsg(sidOf(psid), "note", lk.ownerNote).catch(() => {});
+    if (lk?.ok && lk.model && !imeiModel.has(imei)) imeiModel.set(imei, lk.model);
+    named(lk?.ok && lk.model ? lk.model : "");
+  }).catch((e) => { console.error("[manychat/flow] imei lookup threw:", e); named(""); })
+    .finally(() => { imeiRunning.delete(imei); });
+  imeiRunning.set(imei, run);
+  try { after(() => run); } catch { /* outside a request: it still runs */ }
+  const got = await Promise.race([first, new Promise<null>((r) => setTimeout(() => r(null), IMEI_WAIT_MS))]);
+  if (got === null) return imeiWaitBlock(origin, psid, imei, 0);
+  if (!got) return null;
+  return imeiAnswer(origin, psid, imei, imeiModel.get(imei) || got);
 }
 
 const TYPE_HINT =
@@ -959,6 +995,19 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
 
   // ---- price (all chips answered) → show it, then wait for the number ----
   if (step === "price") { clearAsk(psidOf(body.id)); return priceBlock(origin, s); }
+  // "Show the result" under a lookup that was still running.
+  if (step === "imei_wait") {
+    const psid = psidOf(body.id);
+    const imei = String(body.imei || "").replace(/\D/g, "");
+    const tries = Number(body.tries) || 1;
+    const model = psid && imei ? await knownImeiModel(psid, imei) : "";
+    if (model) {
+      const ans = await imeiAnswer(origin, psid, imei, model);
+      return ans || aiTurn(origin, psid, `What is IMEI ${imei}?`);
+    }
+    if (tries < 4 && imei && psid) return imeiWaitBlock(origin, psid, imei, tries);
+    return sayAndListen(origin, "That lookup is taking too long. Tell us the model and storage and we'll price it, or our team will confirm it from the IMEI.");
+  }
   if (step === "both") {
     clearAsk(psidOf(body.id));
     const items = [String(body.a || ""), String(body.b || "")].map((sp): ParsedItem => {

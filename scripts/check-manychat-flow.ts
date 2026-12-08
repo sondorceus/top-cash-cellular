@@ -479,6 +479,37 @@ async function main() {
     delete G.__tccImeiLookup;
   }
 
+  // ---- the owner's own IMEI test, 2026-12-08: slow lookup, repeats, words around it ----
+  {
+    const G = globalThis as { __tccImeiLookup?: unknown };
+    let calls = 0;
+    // Names the device after 150 ms, then "runs" the slow lock calls.
+    G.__tccImeiLookup = async (imei: string, onId?: (m: string) => void) => {
+      calls++;
+      await new Promise((res) => setTimeout(res, 150));
+      onId?.("Iphone Duo,naus,256gb,swht");
+      await new Promise((res) => setTimeout(res, 400));
+      return { ok: true, imei, model: "Iphone Duo,naus,256gb,swht", fmiOn: false, blacklisted: false, cost: 0.14, ownerNote: `IMEI: ${imei} → IPHONE DUO,NAUS,256GB,SWHT · Find My off` };
+    };
+    r = await call({ step: "dr", id: "9991201", text: "Here’s the imei 35 207811 234567 3" });
+    ok("IMEI with words around it is read, and answered at the first call", /^Got it: iPhone Duo 256GB\./.test(r.text), r.text);
+    r = await call({ step: "dr", id: "9991201", text: "35 207811 234567 3 look it up" });
+    ok("the same IMEI again is answered from memory, no second lookup", /^Got it: iPhone Duo 256GB\./.test(r.text) && calls === 1, `${calls} ${r.text}`);
+    // A lookup slower than the bot can wait.
+    G.__tccImeiLookup = async (imei: string, onId?: (m: string) => void) => {
+      await new Promise((res) => setTimeout(res, 6200));
+      onId?.("IPHONE 15 PRO MAX,NAUS,256GB,NAT");
+      return { ok: true, imei, model: "IPHONE 15 PRO MAX,NAUS,256GB,NAT", fmiOn: false, blacklisted: false, cost: 0.14, ownerNote: "" };
+    };
+    r = await call({ step: "dr", id: "9991202", text: "353918051234561" });
+    ok("a slow lookup says it is looking, with a button", r.text === "Looking up that IMEI. One moment." && r.qrs[0]?.caption === "Show the result" && r.qrs[0]?.payload.step === "imei_wait", r.text);
+    const waitBtn = r.qrs[0].payload;
+    await new Promise((res) => setTimeout(res, 1200));
+    r = await call(waitBtn);
+    ok("Show the result → the model, once the lookup lands", /^Got it: iPhone 15 Pro Max 256GB\./.test(r.text), r.text);
+    delete G.__tccImeiLookup;
+  }
+
   // the request exactly as the page's Default Reply block sends it
   process.env.MSGR_BOT_SECRET = "local-bot";
   const drReq = (raw: string, qs: string) => POST(new NextRequest(`https://topcashcellular.com/api/manychat/flow?${qs}`, {
