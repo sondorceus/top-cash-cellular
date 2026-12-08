@@ -16,6 +16,7 @@ import { after } from "next/server";
 import { quoteDevice, normalizeStorage, canonicalCarrier, type QuoteSpec, type QuoteResult } from "./quote";
 import { cachedOverrides } from "./overrides-cache";
 import { PRICE_TABLE } from "../data/prices";
+import { deductionAmount } from "../data/deductions";
 import { notifyOwnerSms } from "./owner-sms";
 import { lookupImei } from "./imei-lookup";
 import { rateLimit } from "./rate-limit";
@@ -182,6 +183,8 @@ export type QuoteToolInput = {
   carrier?: string;
   mdm_locked?: boolean;
   faceid_broken?: boolean;
+  // A bad or replaced camera on a phone that otherwise works: "one" or "two".
+  camera_issue?: string;
   // Foldables: which display is broken. Read from `condition` when absent.
   broken_display?: string;
 };
@@ -241,6 +244,13 @@ export async function runQuote(input: QuoteToolInput): Promise<QuoteToolResult> 
   // as typed, found no deduction row for that spelling, and priced as
   // UNLOCKED. canonicalCarrier maps the known spellings and anything else
   // to "other" (the prepaid tier), never to the unlocked price.
+  // Camera (owner 2026-12-08: a replaced camera took a 13 Pro Max from $220 to
+  // $80 through the broken tier; it should cost the schedule's camera line).
+  // No line for this model on the schedule = no guess: the owner prices it.
+  const cameraIssue = input.camera_issue === "two" ? "two" : input.camera_issue === "one" ? "one" : undefined;
+  if (cameraIssue && !(deductionAmount(hit.slug, cameraIssue === "two" ? "two_cameras" : "camera") > 0)) {
+    return { ok: false, device: hit.label, slug: hit.slug, reason: `no set price for a camera problem on the ${hit.label} — ASK THE OWNER: give no number and do not price it as 'broken'. Take their phone number, call notify_team with the model, storage, carrier, condition and exactly what is wrong with the camera (bad, or replaced with a non-original part), and say our team will text the number.` };
+  }
   const carrier = canonicalCarrier(input.carrier);
   const spec: QuoteSpec = {
     modelId: hit.slug,
@@ -259,6 +269,7 @@ export async function runQuote(input: QuoteToolInput): Promise<QuoteToolResult> 
     // unit instead of surprising the owner at inspection.
     mdmLocked: !!input.mdm_locked,
     faceIdBroken: !!input.faceid_broken,
+    cameraIssue,
     brokenDisplay,
   };
   // The same 60 s overrides memo the /go board and chip flow use — without
@@ -271,6 +282,13 @@ export async function runQuote(input: QuoteToolInput): Promise<QuoteToolResult> 
     // from the dead end a real seller hit ("comes back too low for us to
     // offer anything", 2026-09-12 test).
     return { ok: false, device: hit.label, slug: hit.slug, reason: `no instant number for this exact config${r?.reason ? ` (${r.reason})` : ""} — a TEAM QUOTE: we still buy it and the team texts a real number. Keep it in the recap as 'team quote'; never say 'no offer', 'too low' or 'below what we pay'.` };
+  }
+  // A camera problem never pays less than the same phone would as 'broken'.
+  if (cameraIssue && spec.condition !== "broken") {
+    const asBroken = await cachedOverrides().then((ov) => quoteDevice({ ...spec, condition: "broken", cameraIssue: undefined }, ov)).catch(() => null);
+    if (asBroken && asBroken.offer != null && !asBroken.manualReview && asBroken.offer > r.offer) {
+      return { ok: true, offer: asBroken.offer, device: hit.label, slug: hit.slug, breakdown: asBroken.breakdown };
+    }
   }
   return { ok: true, offer: r.offer, device: hit.label, slug: hit.slug, breakdown: r.breakdown };
 }
@@ -350,6 +368,7 @@ export const SELL_TOOLS = [
         mdm_locked: { type: "boolean", description: "true ONLY if the customer said the phone has an MDM / company / school management lock. Never ask about it unprompted." },
         broken_display: { type: "string", enum: ["outer", "inner", "both", "none"], description: "Folding phones only (Galaxy Z Fold / Z Flip, Pixel Fold, iPhone Duo), and required for them when condition is 'broken': which display is cracked or not working. outer = the cover screen on the outside; inner = the big folding screen; none = both displays are fine and the damage is somewhere else. Ask the seller, never assume." },
         faceid_broken: { type: "boolean", description: "true ONLY if the customer said Face ID / Touch ID doesn't work. Never ask about it unprompted." },
+        camera_issue: { type: "string", enum: ["one", "two"], description: "Set ONLY when the customer said a camera is bad (blurry, black, shaking, won't focus) or was replaced / is not the original part, on a phone that otherwise works. one = one camera; two = two or more. Keep `condition` as the phone's real cosmetic shape (mint / good / fair) — a camera problem alone is NOT 'broken'. Never ask about it unprompted." },
       },
       required: ["model", "condition"],
     },

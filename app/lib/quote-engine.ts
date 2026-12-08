@@ -78,6 +78,9 @@ export type QuoteSpec = {
   // amounts resolve to $0 for models without a schedule.
   mdmLocked?: boolean;
   faceIdBroken?: boolean;
+  // A camera that is bad or was replaced, on a phone that is otherwise in the
+  // stated condition: the schedule's camera line comes off, not the broken tier.
+  cameraIssue?: "one" | "two";
 };
 
 export type QuoteResult = {
@@ -239,7 +242,8 @@ export function quoteDeviceSync(spec: QuoteSpec, ov: PriceOverrides): QuoteResul
     // as a quote assumption) but bot leads sometimes volunteer it.
     const issuePenalty = baseQuote > 0
       ? -((spec.mdmLocked ? deductionAmount(id, "mdm") : 0) +
-          (spec.faceIdBroken ? deductionAmount(id, "faceid") : 0))
+          (spec.faceIdBroken ? deductionAmount(id, "faceid") : 0) +
+          (spec.cameraIssue ? deductionAmount(id, spec.cameraIssue === "two" ? "two_cameras" : "camera") : 0))
       : 0;
     const rawQuote = Math.max(0, baseQuote + popularBonus + bothGlassPenalty + issuePenalty);
 
