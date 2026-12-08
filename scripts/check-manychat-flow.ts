@@ -468,6 +468,17 @@ async function main() {
     delete G.__tccImeiLookup;
   }
 
+  // ---- an IMEI written with spaces, the way the phone shows it ----
+  r = await call({ step: "lead", spec: "ip14p~256~mint~unknown~~~~", phone: "35 655262 134883 8", id: "9991101" });
+  ok("a spaced IMEI at the offer is taken as the IMEI", /Got the IMEI/.test(r.text) && r.emc?.payload.imei === "356552621348838", r.text);
+  {
+    const G = globalThis as { __tccImeiLookup?: unknown };
+    G.__tccImeiLookup = async (imei: string) => ({ ok: true, imei, model: "iPhone 16 128GB Black", capacity: "128GB", fmiOn: false, blacklisted: false, cost: 0.14, ownerNote: "" });
+    r = await call({ step: "dr", id: "9991102", text: "35 655262 134883 8" });
+    ok("a spaced IMEI in the chat is looked up", /^Got it: iPhone 16 128GB\./.test(r.text), r.text);
+    delete G.__tccImeiLookup;
+  }
+
   // the request exactly as the page's Default Reply block sends it
   process.env.MSGR_BOT_SECRET = "local-bot";
   const drReq = (raw: string, qs: string) => POST(new NextRequest(`https://topcashcellular.com/api/manychat/flow?${qs}`, {

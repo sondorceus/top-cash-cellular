@@ -512,7 +512,7 @@ function phoneOf(t: unknown): string {
   return m ? (m[1] || m[2]) : "";
 }
 function hasPhone(t: unknown): boolean {
-  return !!phoneOf(t) || /(?:^|\D)\d{15}(?!\d)/.test(String(t ?? ""));
+  return !!phoneOf(t) || /(?:^|\D)\d{15}(?!\d)/.test(String(t ?? "")) || !!imeiIn(String(t ?? ""));
 }
 
 // "You told me 870 on the 30th" / "I want 870 like you said": a price the
@@ -1031,7 +1031,8 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
     }
     // A 15-digit number alone is the IMEI, not a phone: keep it and ask for the number.
     const imei = String(body.imei || "").replace(/\D/g, "") || imeiSeen.get(psid) || "";
-    if (/^\D*\d{15}\D*$/.test(phoneRaw)) {
+    // An IMEI as the phone shows it ("35 655262 134883 8") counts too.
+    if (/^\D*\d{15}\D*$/.test(phoneRaw) || imeiIn(phoneRaw)) {
       return blockAsk("Got the IMEI. What's the best number to text you?",
         emc(origin, { step: "lead", spec, items: body.items ?? "", offer: body.offer ?? "", imei: phoneRaw.replace(/\D/g, "") }));
     }
