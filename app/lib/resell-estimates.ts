@@ -326,18 +326,22 @@ export function marginCapFor(opts: {
   // 0. A sealed one off a buyer's sheet: the approved offer is the cap (a resell
   // comp or a used-unit payout says nothing about it).
   if (opts.modelId && iwmCondKey(opts.condition) === "sealed") {
-    const sheet = opts.storage ? SHEET_LOCKED_OFFERS[opts.modelId]?.[opts.storage]?.sealed : undefined;
-    const c = (opts.carrier || "").toLowerCase();
     const offer = locked
-      ? sheet && (c === "tmobile" ? sheet.tmobile : c === "other" ? sheet.other : (c === "verizon" ? sheet.verizon : null) ?? sheet.att)
+      ? sheetLockedOffer(opts.modelId, opts.storage, "sealed", opts.carrier)
       : sheetUnlockedOffer(opts.modelId, opts.storage, "sealed");
     if (offer) return offer;
   }
   // 0b. Unlocked grades listed in SHEET_UNLOCKED_CONDS for OWNER_LADDER_IDS: the owner's
   // own numbers or the Atlas rule set them, so the used eBay comp below doesn't cap them.
-  // Locked offers keep the comp.
-  if (opts.modelId && !locked && OWNER_LADDER_IDS.has(opts.modelId)) {
-    const offer = sheetUnlockedOffer(opts.modelId, opts.storage, iwmCondKey(opts.condition));
+  // Locked offers keep the comp, except a broken one listed there (the newest Galaxys,
+  // 2026-12-08): its SHEET_LOCKED_OFFERS row is the Atlas rule too.
+  if (opts.modelId && OWNER_LADDER_IDS.has(opts.modelId)) {
+    const cond = iwmCondKey(opts.condition);
+    const offer = !locked
+      ? sheetUnlockedOffer(opts.modelId, opts.storage, cond)
+      : cond === "broken" && SHEET_UNLOCKED_CONDS[opts.modelId]?.includes(cond)
+        ? sheetLockedOffer(opts.modelId, opts.storage, cond, opts.carrier)
+        : null;
     if (offer) return offer;
   }
   // 1. The owner's real exit (NET_PAYOUTS) — beats every comp.
@@ -378,6 +382,14 @@ function sheetUnlockedOffer(modelId: string, storage: string | null | undefined,
   const row = PRICE_TABLE[modelId] ?? {};
   const cell = storage ? row[storage]?.[cond] : Math.max(...Object.values(row).map((x) => x[cond] ?? 0));
   return cell ? cell + POPULAR_PHONE_BONUS : null;
+}
+/** A locked offer off SHEET_LOCKED_OFFERS for this carrier (no `verizon` = what AT&T pays),
+ *  else null. Needs the storage. */
+function sheetLockedOffer(modelId: string, storage: string | null | undefined, cond: string, carrier: string | null | undefined): number | null {
+  const sheet = storage ? SHEET_LOCKED_OFFERS[modelId]?.[storage]?.[cond] : undefined;
+  if (!sheet) return null;
+  const c = (carrier || "").toLowerCase();
+  return (c === "tmobile" ? sheet.tmobile : c === "other" ? sheet.other : (c === "verizon" ? sheet.verizon : null) ?? sheet.att) || null;
 }
 /**
  * THE RULE — Sonny pays ~10% under ItsWorthMore. The final ceiling on every
@@ -428,8 +440,8 @@ function iwmCondKey(condition?: string | null): (typeof IWM_LADDER)[number] {
 }
 /** Models whose used grades listed in SHEET_UNLOCKED_CONDS are set by the owner or by the
  *  Atlas rule, not by a resale comp: the PS5s and Xboxes (the owner's rows), and the Galaxys
- *  raised to the Atlas rule (2026-12-08). Unlocked only. */
-const OWNER_LADDER_IDS = new Set(["ps5pro", "ps5slim", "ps5", "xsx", "xss", "gs24u", "gs25u", "gs26u"]);
+ *  raised to the Atlas rule (2026-12-08). Unlocked, and broken on every carrier. */
+const OWNER_LADDER_IDS = new Set(["ps5pro", "ps5slim", "ps5", "xsx", "xss", "gs24u", "gs25u", "gs26u", "gs26p", "gs26", "gzfold7", "gzfold8u", "gzfold8", "gzflip8"]);
 /** The flat popular-device bonus the funnel and engine add to a phone offer. */
 const POPULAR_PHONE_BONUS = 25;
 /** Galaxy S / Z / Note — the families whose resale the owner calls bad. */
