@@ -602,16 +602,16 @@ const LENOVO_TP_X1_VARIANTS = [
   { id: "ln_tp_x1_extreme_g3", label: "ThinkPad X1 Extreme Gen 3", base: 1098, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
   { id: "ln_tp_x1_extreme_g2", label: "ThinkPad X1 Extreme Gen 2", base: 1098, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
   { id: "ln_tp_x1_extreme_g1", label: "ThinkPad X1 Extreme Gen 1", base: 1098, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
-  { id: "ln_tp_x1_fold", label: "ThinkPad X1 Fold", base: 976, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
-  { id: "ln_tp_x1_nano_g3", label: "ThinkPad X1 Nano Gen 3", base: 572, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
-  { id: "ln_tp_x1_nano_g2", label: "ThinkPad X1 Nano Gen 2", base: 572, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
-  { id: "ln_tp_x1_nano_g1", label: "ThinkPad X1 Nano Gen 1", base: 572, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
-  { id: "ln_tp_x1_yoga_g8", label: "ThinkPad X1 Yoga Gen 8", base: 585, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
-  { id: "ln_tp_x1_yoga_g7", label: "ThinkPad X1 Yoga Gen 7", base: 585, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
-  { id: "ln_tp_x1_yoga_g6", label: "ThinkPad X1 Yoga Gen 6", base: 585, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
-  { id: "ln_tp_x1_yoga_g5", label: "ThinkPad X1 Yoga Gen 5", base: 585, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
-  { id: "ln_tp_x1_yoga_g4", label: "ThinkPad X1 Yoga Gen 4", base: 585, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
-  { id: "ln_tp_x1_yoga_g3", label: "ThinkPad X1 Yoga Gen 3", base: 585, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
+  { id: "ln_tp_x1_fold", label: "ThinkPad X1 Fold", base: 922, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
+  { id: "ln_tp_x1_nano_g3", label: "ThinkPad X1 Nano Gen 3", base: 549, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
+  { id: "ln_tp_x1_nano_g2", label: "ThinkPad X1 Nano Gen 2", base: 549, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
+  { id: "ln_tp_x1_nano_g1", label: "ThinkPad X1 Nano Gen 1", base: 549, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
+  { id: "ln_tp_x1_yoga_g8", label: "ThinkPad X1 Yoga Gen 8", base: 576, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
+  { id: "ln_tp_x1_yoga_g7", label: "ThinkPad X1 Yoga Gen 7", base: 576, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
+  { id: "ln_tp_x1_yoga_g6", label: "ThinkPad X1 Yoga Gen 6", base: 576, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
+  { id: "ln_tp_x1_yoga_g5", label: "ThinkPad X1 Yoga Gen 5", base: 576, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
+  { id: "ln_tp_x1_yoga_g4", label: "ThinkPad X1 Yoga Gen 4", base: 576, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
+  { id: "ln_tp_x1_yoga_g3", label: "ThinkPad X1 Yoga Gen 3", base: 576, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
   { id: "ln_tp_x1_2in1_g10", label: "ThinkPad X1 2-in-1 Gen 10", base: 1282, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
   { id: "ln_tp_x1_2in1_g9", label: "ThinkPad X1 2-in-1 Gen 9", base: 1282, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
   { id: "ln_tp_x1_titanium_yoga", label: "ThinkPad X1 Titanium Yoga", base: 238, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
@@ -623,10 +623,10 @@ const LENOVO_TP_X13_VARIANTS = [
   { id: "ln_tp_x13_g3", label: "ThinkPad X13 Gen 3", base: 1080, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
   { id: "ln_tp_x13_g2", label: "ThinkPad X13 Gen 2", base: 1080, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
   { id: "ln_tp_x13_g1", label: "ThinkPad X13 Gen 1", base: 1080, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
-  { id: "ln_tp_x13_yoga_g4", label: "ThinkPad X13 Yoga Gen 4", base: 531, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
-  { id: "ln_tp_x13_yoga_g3", label: "ThinkPad X13 Yoga Gen 3", base: 531, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
-  { id: "ln_tp_x13_yoga_g2", label: "ThinkPad X13 Yoga Gen 2", base: 531, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
-  { id: "ln_tp_x13_yoga_g1", label: "ThinkPad X13 Yoga Gen 1", base: 531, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
+  { id: "ln_tp_x13_yoga_g4", label: "ThinkPad X13 Yoga Gen 4", base: 418, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
+  { id: "ln_tp_x13_yoga_g3", label: "ThinkPad X13 Yoga Gen 3", base: 418, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
+  { id: "ln_tp_x13_yoga_g2", label: "ThinkPad X13 Yoga Gen 2", base: 418, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
+  { id: "ln_tp_x13_yoga_g1", label: "ThinkPad X13 Yoga Gen 1", base: 418, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
   { id: "ln_tp_x13_2in1", label: "ThinkPad X13 2-in-1", base: 626, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
   { id: "ln_tp_x13s", label: "ThinkPad X13s", base: 230, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
 ];
@@ -648,18 +648,18 @@ const LENOVO_TP_P_VARIANTS = [
   { id: "ln_tp_p50", label: "ThinkPad P50", base: 144, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
   { id: "ln_tp_p51", label: "ThinkPad P51", base: 162, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
   { id: "ln_tp_p52", label: "ThinkPad P52", base: 378, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
-  { id: "ln_tp_p53", label: "ThinkPad P53", base: 626, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
+  { id: "ln_tp_p53", label: "ThinkPad P53", base: 616, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
   { id: "ln_tp_p70", label: "ThinkPad P70", base: 288, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
-  { id: "ln_tp_p71", label: "ThinkPad P71", base: 464, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
+  { id: "ln_tp_p71", label: "ThinkPad P71", base: 526, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
   { id: "ln_tp_p72", label: "ThinkPad P72", base: 432, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
-  { id: "ln_tp_p73", label: "ThinkPad P73", base: 648, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
+  { id: "ln_tp_p73", label: "ThinkPad P73", base: 639, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
 ];
 const LENOVO_TP_L_VARIANTS = [
-  { id: "ln_tp_l13_g5", label: "ThinkPad L13 Gen 5", base: 536, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
-  { id: "ln_tp_l13_g4", label: "ThinkPad L13 Gen 4", base: 536, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
-  { id: "ln_tp_l13_g3", label: "ThinkPad L13 Gen 3", base: 536, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
-  { id: "ln_tp_l13_g2", label: "ThinkPad L13 Gen 2", base: 536, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
-  { id: "ln_tp_l13_g1", label: "ThinkPad L13 Gen 1", base: 536, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
+  { id: "ln_tp_l13_g5", label: "ThinkPad L13 Gen 5", base: 490, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
+  { id: "ln_tp_l13_g4", label: "ThinkPad L13 Gen 4", base: 490, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
+  { id: "ln_tp_l13_g3", label: "ThinkPad L13 Gen 3", base: 490, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
+  { id: "ln_tp_l13_g2", label: "ThinkPad L13 Gen 2", base: 490, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
+  { id: "ln_tp_l13_g1", label: "ThinkPad L13 Gen 1", base: 490, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
   { id: "ln_tp_l14_g6", label: "ThinkPad L14 Gen 6", base: 657, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
   { id: "ln_tp_l14_g5", label: "ThinkPad L14 Gen 5", base: 657, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
   { id: "ln_tp_l14_g4", label: "ThinkPad L14 Gen 4", base: 657, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
@@ -670,19 +670,19 @@ const LENOVO_TP_L_VARIANTS = [
   { id: "ln_tp_l15_g3", label: "ThinkPad L15 Gen 3", base: 414, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
   { id: "ln_tp_l15_g2", label: "ThinkPad L15 Gen 2", base: 414, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
   { id: "ln_tp_l15_g1", label: "ThinkPad L15 Gen 1", base: 414, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
-  { id: "ln_tp_l16_g2", label: "ThinkPad L16 Gen 2", base: 666, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
-  { id: "ln_tp_l16_g1", label: "ThinkPad L16 Gen 1", base: 666, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
+  { id: "ln_tp_l16_g2", label: "ThinkPad L16 Gen 2", base: 630, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
+  { id: "ln_tp_l16_g1", label: "ThinkPad L16 Gen 1", base: 630, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
 ];
 const LENOVO_TP_T_VARIANTS = [
   { id: "ln_tp_t", label: "ThinkPad T-Series", base: 81, inquiryOnly: false, image: "/devices/ln_tp_t.png" },
 ];
 const LENOVO_TP_E_VARIANTS = [
-  { id: "ln_tp_e14_g7", label: "ThinkPad E14 Gen 7", base: 567, inquiryOnly: false, image: "/devices/ln_tp_e14_g7.png" },
-  { id: "ln_tp_e14_g6", label: "ThinkPad E14 Gen 6", base: 504, inquiryOnly: false, image: "/devices/ln_tp_e14_g6.png" },
+  { id: "ln_tp_e14_g7", label: "ThinkPad E14 Gen 7", base: 549, inquiryOnly: false, image: "/devices/ln_tp_e14_g7.png" },
+  { id: "ln_tp_e14_g6", label: "ThinkPad E14 Gen 6", base: 472, inquiryOnly: false, image: "/devices/ln_tp_e14_g6.png" },
   { id: "ln_tp_e14_g5", label: "ThinkPad E14 Gen 5", base: 270, inquiryOnly: false, image: "/devices/ln_tp_e14_g5.png" },
   { id: "ln_tp_e15", label: "ThinkPad E15", base: 279, inquiryOnly: false, image: "/devices/ln_tp_e15.png" },
-  { id: "ln_tp_e16_g3", label: "ThinkPad E16 Gen 3", base: 608, inquiryOnly: false, image: "/devices/ln_tp_e16_g3.png" },
-  { id: "ln_tp_e16_g2", label: "ThinkPad E16 Gen 2", base: 630, inquiryOnly: false, image: "/devices/ln_tp_e16_g2.png" },
+  { id: "ln_tp_e16_g3", label: "ThinkPad E16 Gen 3", base: 576, inquiryOnly: false, image: "/devices/ln_tp_e16_g3.png" },
+  { id: "ln_tp_e16_g2", label: "ThinkPad E16 Gen 2", base: 621, inquiryOnly: false, image: "/devices/ln_tp_e16_g2.png" },
   { id: "ln_tp_e16_g1", label: "ThinkPad E16 Gen 1", base: 328, inquiryOnly: false, image: "/devices/ln_tp_e16_g1.png" },
 ];
 // (Removed: LENOVO_THINKPAD_SUB_SERIES was dead code. Its sub-series
@@ -738,9 +738,9 @@ const LENOVO_LEGION_VARIANTS = [
   { id: "ln_legion_5", label: "Legion 5", base: 918, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
   { id: "ln_legion_5i", label: "Legion 5i", base: 1246, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
   { id: "ln_legion_5_pro", label: "Legion 5 Pro", base: 1084, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
-  { id: "ln_legion_5i_pro", label: "Legion 5i Pro", base: 1350, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
-  { id: "ln_legion_slim_5", label: "Legion Slim 5", base: 990, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
-  { id: "ln_legion_slim_5i", label: "Legion Slim 5i", base: 652, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
+  { id: "ln_legion_5i_pro", label: "Legion 5i Pro", base: 1368, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
+  { id: "ln_legion_slim_5", label: "Legion Slim 5", base: 1062, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
+  { id: "ln_legion_slim_5i", label: "Legion Slim 5i", base: 644, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
   { id: "ln_legion_y740", label: "Legion Y740", base: 464, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
   { id: "ln_legion_y730", label: "Legion Y730", base: 153, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
   { id: "ln_legion_y545", label: "Legion Y545", base: 270, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
@@ -750,15 +750,15 @@ const LENOVO_LEGION_VARIANTS = [
 ];
 
 const LENOVO_LOQ_VARIANTS = [
-  { id: "ln_loq_15", label: "LOQ 15", base: 968, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
+  { id: "ln_loq_15", label: "LOQ 15", base: 972, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
   { id: "ln_loq_17", label: "LOQ 17", base: 922, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
 ];
 
 const LENOVO_SLIM_VARIANTS = [
-  { id: "ln_slim_pro_9i", label: "Slim Pro 9i", base: 720, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
+  { id: "ln_slim_pro_9i", label: "Slim Pro 9i", base: 738, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
   { id: "ln_slim_pro_7", label: "Slim Pro 7", base: 558, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
   { id: "ln_slim_7i_pro_x", label: "Slim 7i Pro X", base: 324, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
-  { id: "ln_slim_7_pro_x", label: "Slim 7 Pro X", base: 518, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
+  { id: "ln_slim_7_pro_x", label: "Slim 7 Pro X", base: 495, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
   { id: "ln_slim_7i", label: "Slim 7i", base: 567, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
   { id: "ln_slim_7", label: "Slim 7", base: 328, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
 ];
@@ -768,16 +768,16 @@ const LENOVO_YOGA_VARIANTS = [
   { id: "ln_yoga_pro_9i", label: "Yoga Pro 9i", base: 1210, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
   { id: "ln_yoga_slim_9i", label: "Yoga Slim 9i", base: 720, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
   { id: "ln_yoga_book_9i", label: "Yoga Book 9i", base: 832, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
-  { id: "ln_yoga_7", label: "Yoga 7", base: 508, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
-  { id: "ln_yoga_7i", label: "Yoga 7i", base: 450, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
+  { id: "ln_yoga_7", label: "Yoga 7", base: 500, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
+  { id: "ln_yoga_7i", label: "Yoga 7i", base: 441, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
   { id: "ln_yoga_pro_7", label: "Yoga Pro 7", base: 450, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
-  { id: "ln_yoga_slim_7i", label: "Yoga Slim 7i", base: 562, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
-  { id: "ln_yoga_slim_7x", label: "Yoga Slim 7x", base: 459, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
+  { id: "ln_yoga_slim_7i", label: "Yoga Slim 7i", base: 540, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
+  { id: "ln_yoga_slim_7x", label: "Yoga Slim 7x", base: 454, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
   { id: "ln_yoga_6", label: "Yoga 6", base: 225, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
   { id: "ln_yoga_c940", label: "Yoga C940", base: 320, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
   { id: "ln_yoga_c930", label: "Yoga C930", base: 144, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
   { id: "ln_yoga_c740", label: "Yoga C740", base: 171, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
-  { id: "ln_yoga_c640", label: "Yoga C640", base: 148, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
+  { id: "ln_yoga_c640", label: "Yoga C640", base: 144, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
   { id: "ln_yoga_c630", label: "Yoga C630", base: 108, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
   { id: "ln_yoga_920", label: "Yoga 920", base: 176, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
   { id: "ln_yoga_720", label: "Yoga 720", base: 130, inquiryOnly: false, image: "/devices/lenovo-laptop-generic.svg" },
@@ -832,19 +832,19 @@ const ALIENWARE_X_SERIES_VARIANTS = [
   { id: "awx17r1", label: "Alienware x17 R1", base: 1102, inquiryOnly: false, image: "/devices/alienware-x17.webp" },
   { id: "awx16r2", label: "Alienware x16 R2", base: 1544, inquiryOnly: false, image: "/devices/alienware-x16.webp" },
   { id: "awx16r1", label: "Alienware x16 R1", base: 1544, inquiryOnly: false, image: "/devices/alienware-x16.webp" },
-  { id: "awx15r2", label: "Alienware x15 R2", base: 990, inquiryOnly: false, image: "/devices/alienware-x15.webp" },
-  { id: "awx15r1", label: "Alienware x15 R1", base: 706, inquiryOnly: false, image: "/devices/alienware-x15.webp" },
+  { id: "awx15r2", label: "Alienware x15 R2", base: 986, inquiryOnly: false, image: "/devices/alienware-x15.webp" },
+  { id: "awx15r1", label: "Alienware x15 R1", base: 716, inquiryOnly: false, image: "/devices/alienware-x15.webp" },
   { id: "awx14r2", label: "Alienware x14 R2", base: 909, inquiryOnly: false, image: "/devices/alienware-x14.webp" },
   { id: "awx14r1", label: "Alienware x14 R1", base: 630, inquiryOnly: false, image: "/devices/alienware-x14.webp" },
 ];
 const ALIENWARE_AREA_SERIES_VARIANTS = [
   { id: "aw18_a51_2026", label: "Alienware 18 Area-51 (2026)", base: 2430, inquiryOnly: false, image: "/devices/alienware-18-area-51.webp" },
-  { id: "aw16_a51_2026", label: "Alienware 16 Area-51 (2026)", base: 2565, inquiryOnly: false, image: "/devices/alienware-16-area-51.webp" },
+  { id: "aw16_a51_2026", label: "Alienware 16 Area-51 (2026)", base: 2610, inquiryOnly: false, image: "/devices/alienware-16-area-51.webp" },
   { id: "aw_a51m_r2", label: "Alienware Area-51m R2", base: 842, inquiryOnly: false, image: "/devices/alienware-area-51m.webp" },
   { id: "aw_a51m_r1", label: "Alienware Area-51m R1", base: 644, inquiryOnly: false, image: "/devices/alienware-area-51m.webp" },
 ];
 const ALIENWARE_AURORA_LAPTOP_VARIANTS = [
-  { id: "aw16x_aurora_2026", label: "Alienware 16X Aurora (2026)", base: 1292, inquiryOnly: false, image: "/devices/alienware-16x-aurora.webp" },
+  { id: "aw16x_aurora_2026", label: "Alienware 16X Aurora (2026)", base: 1305, inquiryOnly: false, image: "/devices/alienware-16x-aurora.webp" },
   { id: "aw16_aurora_2026", label: "Alienware 16 Aurora (2026)", base: 1080, inquiryOnly: false, image: "/devices/alienware-16-aurora.webp" },
 ];
 const ALIENWARE_17_VARIANTS = [
@@ -887,21 +887,21 @@ const ALIENWARE_MODELS = [
 // dropped from sub-series — IWM serves CPU-spec options instead of
 // model names there. Victus left as 2 size buckets.
 const HP_ELITEBOOK_STD_VARIANTS = [
-  { id: "hp_eb_g1a", label: "EliteBook G1a", base: 585, inquiryOnly: false, image: "/devices/hp-elitebook-eb_std-hp-elitebook-g1a.png" },
+  { id: "hp_eb_g1a", label: "EliteBook G1a", base: 567, inquiryOnly: false, image: "/devices/hp-elitebook-eb_std-hp-elitebook-g1a.png" },
   { id: "hp_eb_g1i", label: "EliteBook G1i", base: 734, inquiryOnly: false, image: "/devices/hp-elitebook-eb_std-hp-elitebook-g1i.png" },
-  { id: "hp_eb_g1q", label: "EliteBook G1q", base: 594, inquiryOnly: false, image: "/devices/hp-elitebook-eb_std-hp-elitebook-g1q.png" },
+  { id: "hp_eb_g1q", label: "EliteBook G1q", base: 567, inquiryOnly: false, image: "/devices/hp-elitebook-eb_std-hp-elitebook-g1q.png" },
   { id: "hp_eb_g11", label: "EliteBook G11", base: 644, inquiryOnly: false, image: "/devices/hp-elitebook-eb_std-hp-elitebook-g11.png" },
-  { id: "hp_eb_g10", label: "EliteBook G10", base: 531, inquiryOnly: false, image: "/devices/hp-elitebook-eb_std-hp-elitebook-g10.png" },
+  { id: "hp_eb_g10", label: "EliteBook G10", base: 522, inquiryOnly: false, image: "/devices/hp-elitebook-eb_std-hp-elitebook-g10.png" },
   { id: "hp_eb_g9", label: "EliteBook G9", base: 387, inquiryOnly: false, image: "/devices/hp-elitebook-eb_std-hp-elitebook-g9.png" },
   { id: "hp_eb_g8", label: "EliteBook G8", base: 297, inquiryOnly: false, image: "/devices/hp-elitebook-eb_std-hp-elitebook-g8.png" },
   { id: "hp_eb_g7", label: "EliteBook G7", base: 238, inquiryOnly: false, image: "/devices/hp-elitebook-eb_std-hp-elitebook-g7.png" },
   { id: "hp_eb_g6", label: "EliteBook G6", base: 184, inquiryOnly: false, image: "/devices/hp-elitebook-eb_std-hp-elitebook-g6.png" },
   { id: "hp_eb_g5", label: "EliteBook G5", base: 166, inquiryOnly: false, image: "/devices/hp-elitebook-eb_std-hp-elitebook-g5.png" },
-  { id: "hp_eb_g4", label: "EliteBook G4", base: 180, inquiryOnly: false, image: "/devices/hp-elitebook-eb_std-hp-elitebook-g4.png" },
+  { id: "hp_eb_g4", label: "EliteBook G4", base: 176, inquiryOnly: false, image: "/devices/hp-elitebook-eb_std-hp-elitebook-g4.png" },
 ];
 const HP_ELITEBOOK_ULTRA_VARIANTS = [
-  { id: "hp_eb_ultra_g1q", label: "EliteBook Ultra G1q", base: 450, inquiryOnly: false, image: "/devices/hp-elitebook-eb_ultra-hp-elitebook-ultra-g1q.png" },
-  { id: "hp_eb_ultra_g1i", label: "EliteBook Ultra G1i", base: 621, inquiryOnly: false, image: "/devices/hp-elitebook-eb_ultra-hp-elitebook-ultra-g1i.png" },
+  { id: "hp_eb_ultra_g1q", label: "EliteBook Ultra G1q", base: 459, inquiryOnly: false, image: "/devices/hp-elitebook-eb_ultra-hp-elitebook-ultra-g1q.png" },
+  { id: "hp_eb_ultra_g1i", label: "EliteBook Ultra G1i", base: 612, inquiryOnly: false, image: "/devices/hp-elitebook-eb_ultra-hp-elitebook-ultra-g1i.png" },
 ];
 const HP_ELITEBOOK_SUB_SERIES = [
   { id: "hp_eb_std", label: "EliteBook", year: "Standard line", topPrice: 702, variants: HP_ELITEBOOK_STD_VARIANTS, image: "/devices/hp-elitebook-eb_std-hp-elitebook-g1a.png" },
@@ -919,8 +919,8 @@ const HP_OMEN_STD_VARIANTS = [
   { id: "hp_omen_15", label: "OMEN 15", base: 432, inquiryOnly: false, image: "/devices/hp-omen-omen_std-hp-omen-15.png" },
 ];
 const HP_OMEN_TRANSCEND_VARIANTS = [
-  { id: "hp_omen_trans_16", label: "OMEN Transcend 16", base: 900, inquiryOnly: false, image: "/devices/hp-omen-omen_trans-hp-omen-transcend-16.png" },
-  { id: "hp_omen_trans_14", label: "OMEN Transcend 14", base: 1102, inquiryOnly: false, image: "/devices/hp-omen-omen_trans-hp-omen-transcend-14.png" },
+  { id: "hp_omen_trans_16", label: "OMEN Transcend 16", base: 855, inquiryOnly: false, image: "/devices/hp-omen-omen_trans-hp-omen-transcend-16.png" },
+  { id: "hp_omen_trans_14", label: "OMEN Transcend 14", base: 1066, inquiryOnly: false, image: "/devices/hp-omen-omen_trans-hp-omen-transcend-14.png" },
 ];
 const HP_OMEN_MAX_VARIANTS = [
   { id: "hp_omen_max", label: "OMEN Max", base: 945, inquiryOnly: false, image: "/devices/hp_omen_max.png" },
@@ -938,7 +938,7 @@ const HP_OMNIBOOK_VARIANTS = [
   { id: "hp_omni_x", label: "OmniBook X", base: 472, inquiryOnly: false, image: "/devices/hp-omnibook-hp-omnibook-x.png" },
   { id: "hp_omni_x_flip", label: "OmniBook X Flip", base: 657, inquiryOnly: false, image: "/devices/hp-omnibook-hp-omnibook-x-flip.png" },
   { id: "hp_omni_7", label: "OmniBook 7", base: 675, inquiryOnly: false, image: "/devices/hp-omnibook-hp-omnibook-7.png" },
-  { id: "hp_omni_7_aero", label: "OmniBook 7 Aero", base: 531, inquiryOnly: false, image: "/devices/hp-omnibook-hp-omnibook-7-aero.png" },
+  { id: "hp_omni_7_aero", label: "OmniBook 7 Aero", base: 522, inquiryOnly: false, image: "/devices/hp-omnibook-hp-omnibook-7-aero.png" },
   { id: "hp_omni_7_flip", label: "OmniBook 7 Flip", base: 594, inquiryOnly: false, image: "/devices/hp-omnibook-hp-omnibook-7-flip.png" },
   { id: "hp_omni_3", label: "OmniBook 3", base: 549, inquiryOnly: false, image: "/devices/hp-omnibook-hp-omnibook-3.png" },
 ];
@@ -961,7 +961,7 @@ const HP_SPECTRE_VARIANTS = [
   { id: "hp_spec_13", label: "Spectre x360 13", base: 508, inquiryOnly: false, image: "/devices/hp-spectre-hp-spectre-13-x360.png" },
   { id: "hp_spec_14", label: "Spectre x360 14", base: 558, inquiryOnly: false, image: "/devices/hp-spectre-hp-spectre-14-x360.png" },
   { id: "hp_spec_15", label: "Spectre x360 15", base: 482, inquiryOnly: false, image: "/devices/hp-spectre-hp-spectre-15-x360.png" },
-  { id: "hp_spec_16", label: "Spectre x360 16", base: 590, inquiryOnly: false, image: "/devices/hp-spectre-hp-spectre-16-x360.png" },
+  { id: "hp_spec_16", label: "Spectre x360 16", base: 531, inquiryOnly: false, image: "/devices/hp-spectre-hp-spectre-16-x360.png" },
 ];
 const HP_VICTUS_VARIANTS = [
   { id: "hp_victus_15", label: "Victus 15", base: 164, image: "/devices/hp_victus_15.png" },
@@ -969,10 +969,10 @@ const HP_VICTUS_VARIANTS = [
 const HP_ZBOOK_VARIANTS = [
   { id: "hp_zb_g11", label: "ZBook G11", base: 2160, inquiryOnly: false, image: "/devices/hp-zbook-hp-zbook-g11.png" },
   { id: "hp_zb_g10", label: "ZBook G10", base: 1732, inquiryOnly: false, image: "/devices/hp-zbook-hp-zbook-g10.png" },
-  { id: "hp_zb_g9", label: "ZBook G9", base: 1260, inquiryOnly: false, image: "/devices/hp-zbook-hp-zbook-g9.png" },
+  { id: "hp_zb_g9", label: "ZBook G9", base: 1238, inquiryOnly: false, image: "/devices/hp-zbook-hp-zbook-g9.png" },
   { id: "hp_zb_g8", label: "ZBook G8", base: 864, inquiryOnly: false, image: "/devices/hp-zbook-hp-zbook-g8.png" },
   { id: "hp_zb_g7", label: "ZBook G7", base: 554, inquiryOnly: false, image: "/devices/hp-zbook-hp-zbook-g7.png" },
-  { id: "hp_zb_g6", label: "ZBook G6", base: 558, inquiryOnly: false, image: "/devices/hp-zbook-hp-zbook-g6.png" },
+  { id: "hp_zb_g6", label: "ZBook G6", base: 549, inquiryOnly: false, image: "/devices/hp-zbook-hp-zbook-g6.png" },
   { id: "hp_zb_g5", label: "ZBook G5", base: 378, inquiryOnly: false, image: "/devices/hp-zbook-hp-zbook-g5.png" },
   { id: "hp_zb_g4", label: "ZBook G4", base: 207, inquiryOnly: false, image: "/devices/hp-zbook-hp-zbook-g4.png" },
 ];
@@ -1006,8 +1006,8 @@ const ACER_NITRO_VARIANTS = [
   { id: "ac_nitro_5", label: "Nitro 5", base: 441, image: "/devices/acer-nitro-acer-nitro-5.png" },
 ];
 const ACER_PREDATOR_VARIANTS = [
-  { id: "ac_pred_helios", label: "Predator Helios", base: 1508, inquiryOnly: false, image: "/devices/acer-predator-acer-predator-helios.png" },
-  { id: "ac_pred_triton", label: "Predator Triton", base: 1575, inquiryOnly: false, image: "/devices/acer-predator-acer-predator-triton.png" },
+  { id: "ac_pred_helios", label: "Predator Helios", base: 1575, inquiryOnly: false, image: "/devices/acer-predator-acer-predator-helios.png" },
+  { id: "ac_pred_triton", label: "Predator Triton", base: 1598, inquiryOnly: false, image: "/devices/acer-predator-acer-predator-triton.png" },
 ];
 const ACER_PC_SERIES = [
   { id: "ac_nitro", label: "Nitro", year: "Mainstream gaming", topPrice: 680, variants: ACER_NITRO_VARIANTS, image: "/devices/acer-nitro-acer-nitro-16.png" },
@@ -1094,18 +1094,18 @@ const LG_GRAM_17_VARIANTS = [
   { id: "lg_gr17_23", label: "LG Gram 17 (17Z90R, 2023)", base: 788, inquiryOnly: false, image: "/devices/lg_gr17_23.png" },
 ];
 const LG_GRAM_PRO_16_VARIANTS = [
-  { id: "lg_grpro16_25", label: "LG Gram Pro 16 (16Z90TR, 2025)", base: 990, inquiryOnly: false, image: "/devices/lg_grpro16_25.png" },
-  { id: "lg_grpro16_24", label: "LG Gram Pro 16 (16Z90SP, 2024)", base: 990, inquiryOnly: false, image: "/devices/lg_grpro16_24.png" },
+  { id: "lg_grpro16_25", label: "LG Gram Pro 16 (16Z90TR, 2025)", base: 1008, inquiryOnly: false, image: "/devices/lg_grpro16_25.png" },
+  { id: "lg_grpro16_24", label: "LG Gram Pro 16 (16Z90SP, 2024)", base: 1008, inquiryOnly: false, image: "/devices/lg_grpro16_24.png" },
 ];
 const LG_GRAM_PRO_16_2IN1_VARIANTS = [
-  { id: "lg_grpro16t_24", label: "LG Gram Pro 16 2-in-1 (16T90SP, 2024)", base: 990, inquiryOnly: false, image: "/devices/lg_grpro16t_24.png" },
+  { id: "lg_grpro16t_24", label: "LG Gram Pro 16 2-in-1 (16T90SP, 2024)", base: 1008, inquiryOnly: false, image: "/devices/lg_grpro16t_24.png" },
 ];
 const LG_GRAM_PRO_17_VARIANTS = [
-  { id: "lg_grpro17_25", label: "LG Gram Pro 17 (17Z90TR, 2025)", base: 990, inquiryOnly: false, image: "/devices/lg_grpro17_25.png" },
-  { id: "lg_grpro17_24", label: "LG Gram Pro 17 (17Z90SP, 2024)", base: 990, inquiryOnly: false, image: "/devices/lg_grpro17_24.png" },
+  { id: "lg_grpro17_25", label: "LG Gram Pro 17 (17Z90TR, 2025)", base: 1008, inquiryOnly: false, image: "/devices/lg_grpro17_25.png" },
+  { id: "lg_grpro17_24", label: "LG Gram Pro 17 (17Z90SP, 2024)", base: 1008, inquiryOnly: false, image: "/devices/lg_grpro17_24.png" },
 ];
 const LG_GRAM_SUPERSLIM_15_VARIANTS = [
-  { id: "lg_grultra15", label: "LG Gram SuperSlim 15 (15Z90RT, 2023)", base: 540, inquiryOnly: false, image: "/devices/lg_grultra15.png" },
+  { id: "lg_grultra15", label: "LG Gram SuperSlim 15 (15Z90RT, 2023)", base: 522, inquiryOnly: false, image: "/devices/lg_grultra15.png" },
 ];
 
 const LG_GRAM_SUB_SERIES = [
@@ -1271,20 +1271,20 @@ const ASUS_ROG_SUB_SERIES = [
 ];
 const ASUS_TUF_VARIANTS = [
   { id: "as_tuf_a18", label: "TUF A18", base: 968, inquiryOnly: false, image: "/devices/asus-tuf-tuf-a18-laptop.png" },
-  { id: "as_tuf_a17", label: "TUF A17", base: 657, inquiryOnly: false, image: "/devices/asus-tuf-tuf-a17-laptop.png" },
+  { id: "as_tuf_a17", label: "TUF A17", base: 680, inquiryOnly: false, image: "/devices/asus-tuf-tuf-a17-laptop.png" },
   { id: "as_tuf_a16", label: "TUF A16", base: 922, inquiryOnly: false, image: "/devices/asus-tuf-tuf-a16-laptop.png" },
   { id: "as_tuf_a15", label: "TUF A15", base: 666, inquiryOnly: false, image: "/devices/asus-tuf-tuf-a15-laptop.png" },
   { id: "as_tuf_a14", label: "TUF A14", base: 968, inquiryOnly: false, image: "/devices/asus-tuf-tuf-a14-laptop.png" },
-  { id: "as_tuf_f17", label: "TUF F17", base: 765, inquiryOnly: false, image: "/devices/asus-tuf-tuf-f17-laptop.png" },
+  { id: "as_tuf_f17", label: "TUF F17", base: 828, inquiryOnly: false, image: "/devices/asus-tuf-tuf-f17-laptop.png" },
   { id: "as_tuf_f16", label: "TUF F16", base: 927, inquiryOnly: false, image: "/devices/asus-tuf-tuf-f16-laptop.png" },
   { id: "as_tuf_f15", label: "TUF F15", base: 855, inquiryOnly: false, image: "/devices/asus-tuf-tuf-f15-laptop.png" },
 ];
 const ASUS_PROART_VARIANTS = [
   { id: "as_proart_studiobook_pro_16", label: "ProArt Studiobook Pro 16", base: 1642, inquiryOnly: false, image: "/devices/asus-proart-proart-studiobook-pro-16.png" },
   { id: "as_proart_studiobook_16", label: "ProArt Studiobook 16", base: 1192, inquiryOnly: false, image: "/devices/asus-proart-proart-studiobook-16.png" },
-  { id: "as_proart_p16", label: "ProArt P16", base: 2115, inquiryOnly: false, image: "/devices/asus-proart-proart-p16.png" },
+  { id: "as_proart_p16", label: "ProArt P16", base: 2070, inquiryOnly: false, image: "/devices/asus-proart-proart-p16.png" },
   { id: "as_proart_px13", label: "ProArt PX13", base: 1170, inquiryOnly: false, image: "/devices/asus-proart-proart-px13.png" },
-  { id: "as_proart_pz13", label: "ProArt PZ13", base: 594, inquiryOnly: false, image: "/devices/asus-proart-proart-pz13.png" },
+  { id: "as_proart_pz13", label: "ProArt PZ13", base: 585, inquiryOnly: false, image: "/devices/asus-proart-proart-pz13.png" },
 ];
 const ASUS_VIVOBOOK_VARIANTS = [
   { id: "as_vivobook_16", label: "Vivobook 16", base: 225, inquiryOnly: false, image: "/devices/asus-vivobook.webp" },
@@ -1336,8 +1336,8 @@ const DELL_XPS_13_VARIANTS = [
   { id: "d_xps_13_9350", label: "XPS 13 9350", base: 990, inquiryOnly: false, image: "/devices/dell-xps-xps_13-13_xps-13-9350.png" },
 ];
 const DELL_XPS_14_VARIANTS = [
-  { id: "d_xps_14_9440", label: "XPS 14 9440", base: 891, inquiryOnly: false, image: "/devices/dell-xps-xps_14-14_xps-14-9440.png" },
-  { id: "d_xps_14_da14260", label: "XPS 14 DA14260", base: 1418, inquiryOnly: false, image: "/devices/dell-xps-xps_14-14_xps-14-da14260.png" },
+  { id: "d_xps_14_9440", label: "XPS 14 9440", base: 900, inquiryOnly: false, image: "/devices/dell-xps-xps_14-14_xps-14-9440.png" },
+  { id: "d_xps_14_da14260", label: "XPS 14 DA14260", base: 1552, inquiryOnly: false, image: "/devices/dell-xps-xps_14-14_xps-14-da14260.png" },
 ];
 const DELL_XPS_15_VARIANTS = [
   { id: "d_xps_15_9530", label: "XPS 15 9530", base: 1278, inquiryOnly: false, image: "/devices/dell-xps-xps_15-15_xps-15-9530.png" },
@@ -1363,24 +1363,24 @@ const DELL_XPS_17_VARIANTS = [
 const DELL_LATITUDE_3000_VARIANTS = [
   { id: "d_lat_3500", label: "Latitude 3500 Series", base: 68, inquiryOnly: false, image: "/devices/dell-latitude-latitude_3000-3000_latitude-3000-15.png" },
   { id: "d_lat_3400", label: "Latitude 3400 Series", base: 72, inquiryOnly: false, image: "/devices/dell-latitude-latitude_3000-3000_latitude-3000-14.png" },
-  { id: "d_lat_3300", label: "Latitude 3300 Series", base: 212, inquiryOnly: false, image: "/devices/dell-latitude-latitude_3000-3000_latitude-3000-13.png" },
+  { id: "d_lat_3300", label: "Latitude 3300 Series", base: 220, inquiryOnly: false, image: "/devices/dell-latitude-latitude_3000-3000_latitude-3000-13.png" },
 ];
 const DELL_LATITUDE_5000_VARIANTS = [
   { id: "d_lat_5500", label: "Latitude 5500 Series", base: 148, inquiryOnly: false, image: "/devices/dell-latitude-latitude_5000-5000_latitude-5000-15.png" },
-  { id: "d_lat_5400", label: "Latitude 5400 Series", base: 140, inquiryOnly: false, image: "/devices/dell-latitude-latitude_5000-5000_latitude-5000-14.png" },
+  { id: "d_lat_5400", label: "Latitude 5400 Series", base: 117, inquiryOnly: false, image: "/devices/dell-latitude-latitude_5000-5000_latitude-5000-14.png" },
   { id: "d_lat_5300", label: "Latitude 5300 Series", base: 126, inquiryOnly: false, image: "/devices/dell-latitude-latitude_5000-5000_latitude-5000-13.png" },
   { id: "d_lat_5200", label: "Latitude 5200 Series", base: 58, inquiryOnly: false, image: "/devices/dell-latitude-latitude_5000-5000_latitude-5000-12.png" },
 ];
 const DELL_LATITUDE_7000_VARIANTS = [
-  { id: "d_lat_7600", label: "Latitude 7600 Series", base: 518, inquiryOnly: false, image: "/devices/dell-latitude-latitude_7000-7000_latitude-7000-16.png" },
+  { id: "d_lat_7600", label: "Latitude 7600 Series", base: 405, inquiryOnly: false, image: "/devices/dell-latitude-latitude_7000-7000_latitude-7000-16.png" },
   { id: "d_lat_7500", label: "Latitude 7500 Series", base: 198, inquiryOnly: false, image: "/devices/dell-latitude-latitude_7000-7000_latitude-7000-15.png" },
   { id: "d_lat_7400", label: "Latitude 7400 Series", base: 117, inquiryOnly: false, image: "/devices/dell-latitude-latitude_7000-7000_latitude-7000-14.png" },
-  { id: "d_lat_7300", label: "Latitude 7300 Series", base: 117, inquiryOnly: false, image: "/devices/dell-latitude-latitude_7000-7000_latitude-7000-13.png" },
+  { id: "d_lat_7300", label: "Latitude 7300 Series", base: 126, inquiryOnly: false, image: "/devices/dell-latitude-latitude_7000-7000_latitude-7000-13.png" },
   { id: "d_lat_7200", label: "Latitude 7200 Series", base: 153, inquiryOnly: false, image: "/devices/dell-latitude-latitude_7000-7000_latitude-7000-12.png" },
 ];
 const DELL_LATITUDE_9000_VARIANTS = [
   { id: "d_lat_9500", label: "Latitude 9500 Series", base: 243, inquiryOnly: false, image: "/devices/dell-latitude-latitude_9000-9000_latitude-9000-15.png" },
-  { id: "d_lat_9400", label: "Latitude 9400 Series", base: 788, inquiryOnly: false, image: "/devices/dell-latitude-latitude_9000-9000_latitude-9000-14.png" },
+  { id: "d_lat_9400", label: "Latitude 9400 Series", base: 760, inquiryOnly: false, image: "/devices/dell-latitude-latitude_9000-9000_latitude-9000-14.png" },
   { id: "d_lat_9300", label: "Latitude 9300 Series", base: 292, inquiryOnly: false, image: "/devices/dell-latitude-latitude_9000-9000_latitude-9000-13.png" },
 ];
 const DELL_INSPIRON_3000_VARIANTS = [
@@ -1399,7 +1399,7 @@ const DELL_INSPIRON_7000_VARIANTS = [
   { id: "d_insp_7700", label: "Inspiron 7700 Series", base: 288, inquiryOnly: false, image: "/devices/dell-inspiron-inspiron_7000-7000_inspiron-7000-17.png" },
   { id: "d_insp_7600", label: "Inspiron 7600 Series", base: 603, inquiryOnly: false, image: "/devices/dell-inspiron-inspiron_7000-7000_inspiron-7000-16.png" },
   { id: "d_insp_7500", label: "Inspiron 7500 Series", base: 202, inquiryOnly: false, image: "/devices/dell-inspiron-inspiron_7000-7000_inspiron-7000-15.png" },
-  { id: "d_insp_7400", label: "Inspiron 7400 Series", base: 472, inquiryOnly: false, image: "/devices/dell-inspiron-inspiron_7000-7000_inspiron-7000-14.png" },
+  { id: "d_insp_7400", label: "Inspiron 7400 Series", base: 464, inquiryOnly: false, image: "/devices/dell-inspiron-inspiron_7000-7000_inspiron-7000-14.png" },
   { id: "d_insp_7300", label: "Inspiron 7300 Series", base: 220, inquiryOnly: false, image: "/devices/dell-inspiron-inspiron_7000-7000_inspiron-7000-13.png" },
 ];
 const DELL_PRECISION_3000_VARIANTS = [
@@ -1433,7 +1433,7 @@ const DELL_VOSTRO_5000_VARIANTS = [
   { id: "d_vostro_5620", label: "Vostro 5620", base: 153, inquiryOnly: false, image: "/devices/dell-vostro-vostro_5000-5000_5620.png" },
   { id: "d_vostro_5590", label: "Vostro 5590", base: 369, inquiryOnly: false, image: "/devices/dell-vostro-vostro_5000-5000_5590.png" },
   { id: "d_vostro_5581", label: "Vostro 5581", base: 54, inquiryOnly: false, image: "/devices/dell-vostro-vostro_5000-5000_5581.png" },
-  { id: "d_vostro_5510", label: "Vostro 5510", base: 621, inquiryOnly: false, image: "/devices/dell-vostro-vostro_5000-5000_5510.png" },
+  { id: "d_vostro_5510", label: "Vostro 5510", base: 608, inquiryOnly: false, image: "/devices/dell-vostro-vostro_5000-5000_5510.png" },
   { id: "d_vostro_5502", label: "Vostro 5502", base: 148, inquiryOnly: false, image: "/devices/dell-vostro-vostro_5000-5000_5502.png" },
   { id: "d_vostro_5501", label: "Vostro 5501", base: 108, inquiryOnly: false, image: "/devices/dell-vostro-vostro_5000-5000_5501.png" },
   { id: "d_vostro_5490", label: "Vostro 5490", base: 104, inquiryOnly: false, image: "/devices/dell-vostro-vostro_5000-5000_5490.png" },
@@ -1443,7 +1443,7 @@ const DELL_VOSTRO_5000_VARIANTS = [
   { id: "d_vostro_5301", label: "Vostro 5301", base: 94, inquiryOnly: false, image: "/devices/dell-vostro-vostro_5000-5000_5301.png" },
 ];
 const DELL_VOSTRO_7000_VARIANTS = [
-  { id: "d_vostro_7620", label: "Vostro 7620", base: 774, inquiryOnly: false, image: "/devices/dell-vostro-vostro_7000-7000_7620.png" },
+  { id: "d_vostro_7620", label: "Vostro 7620", base: 756, inquiryOnly: false, image: "/devices/dell-vostro-vostro_7000-7000_7620.png" },
   { id: "d_vostro_7590", label: "Vostro 7590", base: 400, inquiryOnly: false, image: "/devices/dell-xps-xps_15-15_xps-15-7590.png" },
   { id: "d_vostro_7510", label: "Vostro 7510", base: 288, inquiryOnly: false, image: "/devices/dell-vostro-vostro_7000-7000_7510.png" },
   { id: "d_vostro_7500", label: "Vostro 7500", base: 198, inquiryOnly: false, image: "/devices/dell-latitude-latitude_7000-7000_latitude-7000-15.png" },
@@ -1577,14 +1577,14 @@ const DELL_PC_ALL_SUB_SERIES = [
 ];
 
 const ALIENWARE_DESKTOP_MODELS = [
-  { id: "awaurorar16", label: "Aurora R16", base: 1818, inquiryOnly: false, image: "/devices/alienware-aurora-r16.webp" },
+  { id: "awaurorar16", label: "Aurora R16", base: 1926, inquiryOnly: false, image: "/devices/alienware-aurora-r16.webp" },
   // R15 / R13 prices scraped from IWM via head scraper 2026-05-17.
   // Base = i7 / 1TB SSD / Flawless × 0.90 (mid-tier chip + storage):
   //   R15 i7 1TB Flawless $785 → $706
   //   R13 i7 1TB Flawless $340 → $306
   // Higher-spec configs scale up via storage multipliers downstream.
-  { id: "awaurorar15", label: "Aurora R15", base: 1215, inquiryOnly: false, image: "/devices/alienware-aurora-r15.webp" },
-  { id: "awaurorar14", label: "Aurora R14", base: 702, inquiryOnly: false, image: "/devices/alienware-aurora-r14.webp" },
+  { id: "awaurorar15", label: "Aurora R15", base: 1238, inquiryOnly: false, image: "/devices/alienware-aurora-r15.webp" },
+  { id: "awaurorar14", label: "Aurora R14", base: 747, inquiryOnly: false, image: "/devices/alienware-aurora-r14.webp" },
   { id: "awaurorar13", label: "Aurora R13", base: 806, inquiryOnly: false, image: "/devices/alienware-aurora-r13.webp" },
   { id: "awaurorar12", label: "Aurora R12", base: 554, inquiryOnly: false, image: "/devices/alienware-aurora-r12.webp" },
   { id: "awaurorar10", label: "Aurora R10", base: 432, inquiryOnly: false, image: "/devices/alienware-aurora-r10.webp" },
