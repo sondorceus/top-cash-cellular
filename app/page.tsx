@@ -6529,9 +6529,12 @@ export default function Home() {
   // checked FIRST so Skywalker's edits go live within seconds of saving
   // without redeploying. Falls back to the bundled tables below if no
   // override exists for this cell. Skywalker 2026-05-18 self-serve editor.
+  // Consoles ask no storage. The Xbox Series X row has no "base" (1 TB and 2 TB, chosen
+  // on /go and in chat), so this flow prices the standard 1 TB one (2026-12-08).
+  const tableStorage = storage?.id ?? (model?.id === "xsx" ? "1tb" : "base");
   const lookupPrice =
-    priceOverrides?.priceTable?.[model?.id ?? ""]?.[storage?.id ?? "base"]?.[condition?.id ?? ""]
-    ?? PRICE_TABLE[model?.id ?? ""]?.[storage?.id ?? "base"]?.[condition?.id ?? ""];
+    priceOverrides?.priceTable?.[model?.id ?? ""]?.[tableStorage]?.[condition?.id ?? ""]
+    ?? PRICE_TABLE[model?.id ?? ""]?.[tableStorage]?.[condition?.id ?? ""];
   // Carrier gap (flat $). AT&T / T-Mobile / Other are always treated as
   // locked (no lock question), so their table value applies directly.
   // Verizon is the ONLY carrier we ask the lock question — its iPhones
