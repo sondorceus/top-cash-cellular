@@ -3674,6 +3674,8 @@ const getBrandExtras = (dt: string | null | undefined, modelId?: string | null |
   // The PS5 Pro ships with no disc drive (it's an add-on), so "digital" is the normal
   // Pro, not a cheaper edition: don't ask, and don't take 8% off it (2026-12-08).
   if (dt === "sony" && modelId === "ps5pro") return base.filter(q => q.id !== "discdrive");
+  // Every Xbox Series S is digital, so the same: no disc question, no 8% off (2026-12-08).
+  if (dt === "microsoft" && modelId === "xss") return base.filter(q => q.id !== "discdrive");
   // Dell XPS 13 has integrated graphics only — skip the GPU question.
   // XPS 15 gets the full GPU picker. Other Dell models without additive
   // specs won't hit this because they have base=0 (inquiry-only).
