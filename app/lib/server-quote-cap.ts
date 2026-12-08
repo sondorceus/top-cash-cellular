@@ -128,7 +128,7 @@ export async function authoritativeLineCap(line: LeadLineSpec, overrides: PriceO
   //    ("4 TB"), or
   //  - it's missing on a phone / iPad — every funnel asks their storage.
   //    Consoles, watches etc. are priced without it (xsx has no base row:
-  //    the homepage prices it off base × extras, which cells can't bound).
+  //    the homepage prices it off its 1 TB row × extras since 2026-12-08).
   //    The homepage cart's "N/A" for those devices counts as missing, not
   //    garbled — a cell ceiling clamped honest DJI Fly More / Garmin
   //    edition cart lines and flagged the whole cart.
