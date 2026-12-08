@@ -395,6 +395,33 @@ async function main() {
   r = await call({ step: "zzecho", v: "1", text: "a\nb", id: "9990702" });
   ok("the line-break test echoes what arrived", r.text === 'Test 1 received: "a\\nb"', r.text);
 
+  // ---- a typed answer to the question the menu is waiting on (a real chat, 2026-12-07) ----
+  r = await call({ step: "dr", id: "9990801", text: "Tengo un 17 promax" });
+  ok("'tengo un 17 promax' → asks the storage, in Spanish", /iPhone 17 Pro Max\. ¿Cuánto almacenamiento tiene\?/.test(r.text) && r.qrs.every((q) => q.caption === "Empezar de nuevo" || q.payload.id === "9990801"), r.text);
+  r = await call({ step: "dr", id: "9990801", text: "No se" });
+  ok("'no se' at the storage question: help + the same buttons, the phone is not forgotten", /Capacidad/.test(r.text) && /¿Cuánto almacenamiento tiene\?/.test(r.text) && r.qrs.length > 2 && !/Qué teléfono/.test(r.text), r.text);
+  r = await call({ step: "dr", id: "9990801", text: "256" });
+  ok("typing the storage moves to the next question", /¿En qué condición está\?/.test(r.text) && r.qrs.some((q) => q.payload.storage === "256"), r.text);
+  r = await call({ step: "dr", id: "9990801", text: "buena" });
+  ok("typing the condition moves on to the carrier", /¿Con qué compañía está\?/.test(r.text), r.text);
+  r = await call({ step: "dr", id: "9990801", text: "no se" });
+  ok("'no se' at the carrier question = Not sure → the price, with the IMEI line", /\$[\d,]+/.test(r.text) && /IMEI/.test(r.text), r.text);
+  r = await call({ step: "dr", id: "9990802", text: "18 pro max" });
+  r = await call({ step: "dr", id: "9990802", text: "256GB" });
+  r = await call({ step: "dr", id: "9990802", text: "Closed" });
+  ok("'Closed' typed at the condition question is sealed", /Which carrier is it on\?/.test(r.text) && r.qrs.some((q) => q.payload.condition === "sealed"), r.text);
+  r = await call({ step: "dr", id: "9990802", text: "Verizon" });
+  ok("'Verizon' typed at the carrier question gives the price", /Your offer: /.test(r.text) && /Sealed \/ New · Verizon/.test(r.text), r.text);
+  r = await call({ step: "dr", id: "9990802", text: "Verizon" });
+  ok("after the price nothing is waiting any more", !/Your offer: /.test(r.text), r.text);
+  // a tap carries the contact, so the next question is remembered as well
+  r = await call({ step: "dr", id: "9990803", text: "iphone 15 pro" });
+  const tapped = r.qrs.find((q) => q.payload.storage === "256")!;
+  r = await call(tapped.payload);
+  ok("a tapped answer keeps the contact on the next buttons", /What condition is it in\?/.test(r.text) && r.qrs.some((q) => q.payload.id === "9990803"), r.text);
+  r = await call({ step: "dr", id: "9990803", text: "good" });
+  ok("then a typed answer continues from the tap", /Which carrier is it on\?/.test(r.text) && r.qrs.some((q) => q.payload.condition === "good" && q.payload.storage === "256"), r.text);
+
   // the request exactly as the page's Default Reply block sends it
   process.env.MSGR_BOT_SECRET = "local-bot";
   const drReq = (raw: string, qs: string) => POST(new NextRequest(`https://topcashcellular.com/api/manychat/flow?${qs}`, {

@@ -109,6 +109,9 @@ const SENTENCES: [string, string][] = [
   ["Carrier not sure? We'll need the IMEI to verify it (dial *#06#).", "¿No sabes la compañía? Necesitamos el IMEI para verificarla (marca *#06#)."],
   [" Send your IMEI (dial *#06#) so we can verify the carrier.", " Envía tu IMEI (marca *#06#) para verificar la compañía."],
   ["— priced by hand", "— se cotiza a mano"],
+  ["No problem. Open Settings > General > About and look at Capacity, then tap it below.", "No hay problema. Abre Configuración > General > Información y mira Capacidad, luego tócala abajo."],
+  ["No problem. Good is normal light wear, Fair is scratches or dents, Broken is cracked or not working right. Tap the closest one.", "No hay problema. Bueno es uso normal, Regular es rayones o golpes, Roto es estrellado o que no funciona bien. Toca la más cercana."],
+  ["No problem. Tap the closest one below.", "No hay problema. Toca la más cercana abajo."],
   ["Type what's missing and we'll price it now, or tap Proceed and we'll text you.", "Escribe lo que falta y lo cotizamos ahora, o toca Continuar y te escribimos."],
   ["Tap Proceed and we'll text you the offer, or type any question.", "Toca Continuar y te enviamos la oferta, o escribe cualquier pregunta."],
 ];

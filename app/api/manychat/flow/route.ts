@@ -246,6 +246,67 @@ function firstMissing(entry: BoardModel, s: Partial<State>): GoStep | "price" {
   return "price";
 }
 
+// The question the menu is waiting on, per contact. Its buttons carry the
+// answers, but a seller who TYPES the answer ("no se", "256", "verizon")
+// lands on the page's Default Reply with nothing attached. A seller who said
+// "tengo un 17 promax", was asked the storage and typed "no se" was asked
+// what phone she had (2026-12-07). Kept in memory and as a note in the chat
+// store, so another server instance can find it.
+type Ask = { st: Partial<State>; next: GoStep; at: number };
+const pendingAsk = new Map<string, Ask>();
+function noteAsk(psid: string, st: Partial<State>, next: GoStep) {
+  if (!psid) return;
+  if (pendingAsk.size > 2000) pendingAsk.clear();
+  const ask: Ask = { st: carry({ step: "", ...st } as State), next, at: Date.now() };
+  pendingAsk.set(psid, ask);
+  void appendChatMsg(`fbm-${psid}`, "note", `ASK: ${JSON.stringify({ st: ask.st, next })}`).catch(() => {});
+}
+function clearAsk(psid: string) {
+  if (!psid) return;
+  if (pendingAsk.delete(psid)) void appendChatMsg(`fbm-${psid}`, "note", "ASK: -").catch(() => {});
+}
+async function askFor(psid: string): Promise<Ask | null> {
+  const m = pendingAsk.get(psid);
+  if (m) return Date.now() - m.at < 3600_000 ? m : null;
+  try {
+    const since = Date.now() - 3600_000;
+    const st = await readChat(`fbm-${psid}`, since, 30, 30);
+    const last = st.msgs.filter((x) => x.role === "note" && x.ts > since && (x.text.startsWith("ASK: ") || x.text.startsWith("quote shown:") || x.text.startsWith("LOCKED:"))).pop();
+    if (!last || !last.text.startsWith("ASK: {")) return null;
+    const j = JSON.parse(last.text.slice(5)) as { st: Partial<State>; next: GoStep };
+    return j?.st?.model && j.next ? { st: j.st, next: j.next, at: last.ts } : null;
+  } catch { return null; }
+}
+// One question of the menu, with its buttons. `who` (when known) rides along
+// on the buttons so the next question is remembered too.
+function askBlock(origin: string, entry: BoardModel, st: Partial<State>, next: GoStep, who: string, lead = ""): NextResponse {
+  const field = fieldFor(next);
+  const qrs = stepOptions(entry, next).slice(0, 10).map((o) => {
+    const filled = { ...st, step: "", [field]: o.key } as State;
+    return cb(origin, o.label, { ...carry(filled), step: firstMissing(entry, filled), ...(who ? { id: who } : {}) });
+  });
+  qrs.push(restart(origin));
+  if (who) noteAsk(who, st, next);
+  return block(`${lead}${stepPrompt(next)}`, qrs);
+}
+const UNSURE = /^(no\s*s[eé]|no\s+lo\s+s[eé]|no\s+estoy\s+segur[oa]|ni\s+idea|not\s+sure|unsure|no\s+idea|idk|i\s*(do\s*not|don['’]?t)\s+know|i'?m\s+not\s+sure)\b/i;
+const ASK_HELP: Partial<Record<GoStep, string>> = {
+  storage: "No problem. Open Settings > General > About and look at Capacity, then tap it below.",
+  condition: "No problem. Good is normal light wear, Fair is scratches or dents, Broken is cracked or not working right. Tap the closest one.",
+};
+// What a typed message answers, if it answers the waiting question.
+function answerTo(entry: BoardModel, ask: Ask, text: string): string {
+  const opts = stepOptions(entry, ask.next);
+  const t = text.trim().toLowerCase();
+  const byLabel = opts.find((o) => o.label.toLowerCase() === t || esCaption(o.label).toLowerCase() === t);
+  if (byLabel) return byLabel.key;
+  const parsed = parseLine(`${entry.label} ${text}`);
+  const v = parsed.model === entry.id ? (parsed as Record<string, unknown>)[fieldFor(ask.next)] : undefined;
+  if (typeof v === "string" && opts.some((o) => o.key === v)) return v;
+  if (UNSURE.test(text.trim()) && opts.some((o) => o.key === "unknown")) return "unknown";
+  return "";
+}
+
 const TYPE_HINT =
   "Type your device in one message, like:\n\niPhone 15 Pro 256 good unlocked\n\nSeveral? One per line.";
 
@@ -668,6 +729,23 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
     await new Promise((r) => setTimeout(r, 1200));
     if (psid && sawTurn(psid, text)) return SILENT();
     const tap = tapStep(text, false);
+    const ask = psid && !tap && !wantsMenu(text) ? await askFor(psid) : null;
+    const askEntry = ask ? BOARD_BY_ID.get(String(ask.st.model || "")) : undefined;
+    if (ask && askEntry && text.split(/\s+/).length <= 6 && !parseLine(text).model && !priorQuoteClaim(text)) {
+      const val = answerTo(askEntry, ask, text);
+      if (val) {
+        const filled = { ...ask.st, step: "", [fieldFor(ask.next)]: val } as State;
+        const nx = firstMissing(askEntry, filled);
+        if (nx === "price") { clearAsk(psid); return priceBlock(origin, filled); }
+        return askBlock(origin, askEntry, filled, nx, psid);
+      }
+      if (UNSURE.test(text)) return askBlock(origin, askEntry, ask.st, ask.next, psid, `${ASK_HELP[ask.next] || "No problem. Tap the closest one below."}\n\n`);
+    }
+    if (ask && askEntry && !tap) {
+      // Anything else typed while a question waits goes to the AI, which is
+      // told what is on the table so it never asks what the device is.
+      noteOffer(psid, `No price shown yet. The seller is pricing a ${askEntry.label}; the menu's buttons just asked them: "${stepPrompt(ask.next)}". Never ask what device it is. Answer what they said in one short line and ask that same question again.`);
+    }
     if (tap) { step = tap; if (tap === "menu") body.text = text; }
     else if (startsQuote(typedLines(body.text))) { step = "typed"; body.text = typedLines(body.text); }
     else if (!psid) return block("Thanks for the message. Our team will follow up with you shortly.", []);
@@ -750,15 +828,8 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
       const entry = BOARD_BY_ID.get(it.model!)!;
       const st: State = { step: "", model: it.model, storage: it.storage, condition: it.condition, carrier: it.carrier, opt: it.opt };
       const next = firstMissing(entry, st);
-      if (next !== "price") {
-        const field = fieldFor(next);
-        const qrs = stepOptions(entry, next).slice(0, 10).map((o) => {
-          const filled = { ...st, [field]: o.key };
-          return cb(origin, o.label, { ...carry(filled), step: firstMissing(entry, filled) });
-        });
-        qrs.push(restart(origin));
-        return block(`${entry.label}. ${stepPrompt(next)}`, qrs);
-      }
+      if (next !== "price") return askBlock(origin, entry, st, next, psidOf(body.id), `${entry.label}. `);
+      clearAsk(psidOf(body.id));
       Object.assign(s, st);
       return priceBlock(origin, s);
     }
@@ -808,7 +879,7 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
   }
 
   // ---- price (all chips answered) → show it, then wait for the number ----
-  if (step === "price") return priceBlock(origin, s);
+  if (step === "price") { clearAsk(psidOf(body.id)); return priceBlock(origin, s); }
 
   // ---- AI closer: a free-text turn ----
   if (step === "ai") {
@@ -897,15 +968,7 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
   // ---- a chip step (storage / condition / carrier / connectivity / disc / proc / mem / extras) ----
   const entry = BOARD_BY_ID.get(String(s.model || ""));
   if (entry && (entry.steps as string[]).includes(step)) {
-    const chip = step as GoStep;
-    const opts = stepOptions(entry, chip);
-    const field = fieldFor(chip);
-    const qrs = opts.slice(0, 10).map((o) => {
-      const filled = { ...s, step: "", [field]: o.key };
-      return cb(origin, o.label, { ...carry(filled), step: firstMissing(entry, filled) });
-    });
-    qrs.push(restart(origin));
-    return block(stepPrompt(chip), qrs);
+    return askBlock(origin, entry, carry(s), step as GoStep, psidOf(body.id));
   }
 
   // Fallback — unknown step, start over.
