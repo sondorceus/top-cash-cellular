@@ -510,6 +510,22 @@ async function main() {
     delete G.__tccImeiLookup;
   }
 
+  // ---- unsure words anywhere → the IMEI (or serial) is asked for ----
+  for (const m of ["idk what device I have", "I have an iphone but I don't know which one", "honestly not sure what model it is", "no tengo idea cual es", "idk", "dunno the storage", "I got a phone from my cousin and I can't tell what model"]) {
+    r = await call({ step: "dr", id: "99913" + String(m.length).padStart(2, "0"), text: m });
+    ok(`asks for the IMEI: "${m}"`, /(send us the IMEI|envíanos el IMEI)/.test(r.text) && /(serial number|número de serie)/.test(r.text), r.text);
+  }
+  for (const m of ["not sure if I want to sell it yet", "idk if that price is worth it to me honestly", "iphone 15 pro 256 good unlocked"]) {
+    r = await call({ step: "dr", id: "99914" + String(m.length).padStart(2, "0"), text: m });
+    ok(`does not ask for the IMEI: "${m}"`, !/send us the IMEI/.test(r.text), r.text);
+  }
+  r = await call({ step: "dr", id: "9991501", text: "iphone 14" });
+  r = await call({ step: "dr", id: "9991501", text: "actually idk which model it is" });
+  ok("unsure of the model while a question waits → the IMEI, not that step's help", /send us the IMEI/.test(r.text) && r.emc?.payload.step === "ai", r.text);
+  r = await call({ step: "dr", id: "9991502", text: "iphone 14" });
+  r = await call({ step: "dr", id: "9991502", text: "idk" });
+  ok("plain 'idk' at the storage question still gets that step's help + buttons", /Capacity/.test(r.text) && r.qrs.length > 2, r.text);
+
   // the request exactly as the page's Default Reply block sends it
   process.env.MSGR_BOT_SECRET = "local-bot";
   const drReq = (raw: string, qs: string) => POST(new NextRequest(`https://topcashcellular.com/api/manychat/flow?${qs}`, {

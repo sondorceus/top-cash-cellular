@@ -291,7 +291,9 @@ function askBlock(origin: string, entry: BoardModel, st: Partial<State>, next: G
   if (who) noteAsk(who, st, next);
   return block(`${lead}${stepPrompt(next)}`, qrs);
 }
-const UNSURE = /^(no\s*s[eé]|no\s+lo\s+s[eé]|no\s+estoy\s+segur[oa]|ni\s+idea|not\s+sure|unsure|no\s+idea|idk|i\s*(do\s*not|don['’]?t)\s+know|i'?m\s+not\s+sure)\b/i;
+const UNSURE = /(?:^|[^a-záéíóúñ])(no\s*s[eé]|no\s+lo\s+s[eé]|no\s+estoy\s+segur[oa]|ni\s+idea|no\s+tengo\s+idea|not\s+(too\s+|really\s+|100%\s+)?sure|unsure|no\s+idea|no\s+clue|idk|dunno|i\s*(do\s*not|don['’]?t|dont)\s+(really\s+)?know|can['’]?t\s+tell)(?![a-záéíóúñ])/i;
+// Unsure about WHICH device it is (not about selling, the price, or one spec).
+const WHICH_DEVICE = /\b(model|modelo|device|equipo|which\s+(one|iphone|phone|ipad|samsung|galaxy)|what\s+(i\s+have|it\s+is|phone|device|iphone|ipad|model|kind|type|one)|cu[aá]l(\s+es)?|qu[eé]\s+(modelo|iphone|tel[eé]fono|celular|equipo|tengo|es))\b/i;
 const ASK_HELP: Partial<Record<GoStep, string>> = {
   storage: "No problem. Open Settings > General > About and look at Capacity, then tap it below. Or dial *#06# and send us the IMEI, and we'll look it up.",
   condition: "No problem. Good is normal light wear, Fair is scratches or dents, Broken is cracked or not working right. Tap the closest one.",
@@ -305,17 +307,17 @@ function answerTo(entry: BoardModel, ask: Ask, text: string): string {
   const parsed = parseLine(`${entry.label} ${text}`);
   const v = parsed.model === entry.id ? (parsed as Record<string, unknown>)[fieldFor(ask.next)] : undefined;
   if (typeof v === "string" && opts.some((o) => o.key === v)) return v;
-  if (UNSURE.test(text.trim()) && opts.some((o) => o.key === "unknown")) return "unknown";
+  if (UNSURE.test(text.trim()) && !WHICH_DEVICE.test(text) && opts.some((o) => o.key === "unknown")) return "unknown";
   return "";
 }
 
 // Not sure what they have at all ("no se que modelo es", "not sure which
 // iPhone"): the IMEI tells us, so ask for it instead of asking again.
-const IMEI_ASK = "No problem. Dial *#06# on the phone and send us the IMEI. We'll tell you exactly what it is.";
+const IMEI_ASK = "No problem. Dial *#06# on the phone and send us the IMEI. We'll tell you exactly what it is.\n\nNo IMEI (MacBook, Wi-Fi iPad)? Send the serial number instead.";
 function unsureOfDevice(text: string): boolean {
   const t = text.trim();
-  if (!UNSURE.test(t)) return false;
-  return t.split(/\s+/).length <= 4 || /model|modelo|iphone|phone|tel[eé]fono|celular|storage|gb|almacenamiento|cu[aá]l|which|what|qu[eé]|have|tengo/i.test(t);
+  if (!UNSURE.test(t) || t.split(/\s+/).length > 20) return false;
+  return t.split(/\s+/).length <= 4 || WHICH_DEVICE.test(t) || /\b(storage|gb|size|capacity|almacenamiento|capacidad|memoria)\b/i.test(t);
 }
 // A second, different model named while the first is still being asked about
 // ("17 pro max", then "15 pro max"): ask whether it's both, never switch
@@ -843,7 +845,12 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
         if (nx === "price") { clearAsk(psid); return priceBlock(origin, filled); }
         return askBlock(origin, askEntry, filled, nx, psid);
       }
-      if (UNSURE.test(text)) return askBlock(origin, askEntry, ask.st, ask.next, psid, `${ASK_HELP[ask.next] || "No problem. Tap the closest one below."}\n\n`);
+      if (UNSURE.test(text) && !WHICH_DEVICE.test(text)) return askBlock(origin, askEntry, ask.st, ask.next, psid, `${ASK_HELP[ask.next] || "No problem. Tap the closest one below."}\n\n`);
+    }
+    if (ask && !tap && UNSURE.test(text) && WHICH_DEVICE.test(text) && text.split(/\s+/).length <= 20) {
+      clearAsk(psid);
+      noteOffer(psid, "No price shown yet. The seller is not sure which device they have, and was just asked for the IMEI (dial *#06#) or the serial number. When it arrives, tell them the model in one short line, then ask only for what is still missing.");
+      return sayAndListen(origin, IMEI_ASK);
     }
     if (ask && askEntry && !tap && !priorQuoteClaim(text)) {
       const named = parseTyped(typedLines(body.text)).filter((i) => i.model);
