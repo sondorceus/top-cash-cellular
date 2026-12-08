@@ -67,6 +67,8 @@ const CAPTIONS: Record<string, string> = {
 
 export function esCaption(caption: string): string {
   if (CAPTIONS[caption]) return CAPTIONS[caption];
+  const only = caption.match(/^Only (.+)$/);
+  if (only) return `Solo ${only[1]}`.slice(0, 20);
   const pick = caption.match(/^Pick my (.+)$/);
   if (pick) return `Elegir mi ${pick[1]}`.slice(0, 20);
   return caption;
@@ -109,11 +111,14 @@ const SENTENCES: [string, string][] = [
   ["Carrier not sure? We'll need the IMEI to verify it (dial *#06#).", "¿No sabes la compañía? Necesitamos el IMEI para verificarla (marca *#06#)."],
   [" Send your IMEI (dial *#06#) so we can verify the carrier.", " Envía tu IMEI (marca *#06#) para verificar la compañía."],
   ["— priced by hand", "— se cotiza a mano"],
-  ["No problem. Open Settings > General > About and look at Capacity, then tap it below.", "No hay problema. Abre Configuración > General > Información y mira Capacidad, luego tócala abajo."],
+  ["That IMEI looks off by a digit. Please check it (dial *#06#) and send it again.", "Ese IMEI parece tener un dígito mal. Revísalo (marca *#06#) y envíalo otra vez."],
+  ["No problem. Open Settings > General > About and look at Capacity, then tap it below. Or dial *#06# and send us the IMEI, and we'll look it up.", "No hay problema. Abre Configuración > General > Información y mira Capacidad, luego tócala abajo. O marca *#06# y envíanos el IMEI, y lo buscamos."],
+  ["No problem. Dial *#06# on the phone and send us the IMEI. We'll tell you exactly what it is.", "No hay problema. Marca *#06# en el teléfono y envíanos el IMEI. Te decimos exactamente cuál es."],
+  ["Type each one on its own line with what's missing (like: iPhone 15 Pro Max 256 good unlocked) and we'll price them now. Or tap Proceed and we'll text you.", "Escribe cada uno en su propia línea con lo que falta (así: iPhone 15 Pro Max 256 bueno desbloqueado) y los cotizamos ahora. O toca Continuar y te escribimos."],
   ["No problem. Good is normal light wear, Fair is scratches or dents, Broken is cracked or not working right. Tap the closest one.", "No hay problema. Bueno es uso normal, Regular es rayones o golpes, Roto es estrellado o que no funciona bien. Toca la más cercana."],
   ["No problem. Tap the closest one below.", "No hay problema. Toca la más cercana abajo."],
   ["Type what's missing and we'll price it now, or tap Proceed and we'll text you.", "Escribe lo que falta y lo cotizamos ahora, o toca Continuar y te escribimos."],
-  ["Tap Proceed and we'll text you the offer, or type any question.", "Toca Continuar y te enviamos la oferta, o escribe cualquier pregunta."],
+
 ];
 
 const STEP_ES: Record<string, string> = {
@@ -134,6 +139,8 @@ export function esText(text: string): string {
   t = t.replace(/Your lot: (\d+) devices, (\$[\d,]+) total/, (_m, n, total) => `Tu lote: ${n} equipos, ${total} en total`);
   t = t.replace(/Your lot: (\d+) devices\. We'll price this one by hand\./, (_m, n) => `Tu lote: ${n} equipos. Este lo cotizamos a mano.`);
   t = t.replace(/ each = /g, " c/u = ");
+  t = t.replace(/^Got it: (.+)\.\n\n/, (_m, d) => `Listo: ${d}.\n\n`);
+  t = t.replace(/Do you have both, the (.+) and the (.+)\?/, (_m, a, b) => `¿Tienes los dos, el ${a} y el ${b}?`);
   t = t.replace(/Got it\. If we quoted you (\$[\d,]+) in the last 14 days, it stands\. The owner will confirm it here shortly\./,
     (_m, amt) => `Entendido. Si te cotizamos ${amt} en los últimos 14 días, se respeta. El dueño lo confirmará aquí en breve.`);
   t = t.replace(/— need (.+)$/gm, (_m, list: string) => `— falta: ${list.split(" + ").map((w) => STEP_ES[w] || w).join(" + ")}`);

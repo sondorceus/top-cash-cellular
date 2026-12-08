@@ -422,6 +422,52 @@ async function main() {
   r = await call({ step: "dr", id: "9990803", text: "good" });
   ok("then a typed answer continues from the tap", /Which carrier is it on\?/.test(r.text) && r.qrs.some((q) => q.payload.condition === "good" && q.payload.storage === "256"), r.text);
 
+  // ---- a second model named while the first is being asked about (a real chat, 2026-12-08) ----
+  r = await call({ step: "dr", id: "9990901", text: "17 pro  max" });
+  ok("'17 pro max' → storage question", /iPhone 17 Pro Max\. How much storage/.test(r.text), r.text);
+  r = await call({ step: "dr", id: "9990901", text: "15 pro max" });
+  ok("then '15 pro max' → asks whether it's both", r.text === "Do you have both, the iPhone 17 Pro Max and the iPhone 15 Pro Max?" && r.qrs.map((q) => q.caption).join("|") === "Both|Only 15 Pro Max|Only 17 Pro Max|Start over", r.text + " " + r.qrs.map((q) => q.caption).join("|"));
+  const bothQ = r.qrs;
+  r = await call(bothQ[0].payload);
+  ok("Both → a lot of two that says how to finish", /Your lot: 2 devices/.test(r.text) && /iPhone 17 Pro Max/.test(r.text) && /iPhone 15 Pro Max/.test(r.text) && /Type each one on its own line/.test(r.text), r.text);
+  r = await call(bothQ[1].payload);
+  ok("Only 15 Pro Max → its storage question", /How much storage does it have\?/.test(r.text) && r.qrs.some((q) => q.payload.model === "ip15pm"), r.text);
+  r = await call({ step: "dr", id: "9990901", text: "256" });
+  ok("then '256' answers for the 15 Pro Max", /What condition is it in\?/.test(r.text) && r.qrs.some((q) => q.payload.model === "ip15pm" && q.payload.storage === "256"), r.text);
+  // ---- not sure what they have → the IMEI is asked for ----
+  r = await call({ step: "dr", id: "9990902", text: "not sure what model it is" });
+  ok("not sure of the model → asks for the IMEI", /Dial \*#06# on the phone and send us the IMEI/.test(r.text) && r.emc?.payload.step === "ai", r.text);
+  r = await call({ step: "dr", id: "9990903", text: "No se que iphone tengo" });
+  ok("the same in Spanish", /Marca \*#06# en el teléfono y envíanos el IMEI/.test(r.text), r.text);
+  r = await call({ step: "dr", id: "9990904", text: "13 pro" });
+  r = await call({ step: "dr", id: "9990904", text: "not sure" });
+  ok("not sure at the storage question mentions the IMEI too", /Capacity/.test(r.text) && /send us the IMEI/.test(r.text) && r.qrs.length > 2, r.text);
+
+  // ---- an IMEI typed into the chat is looked up and the menu carries on ----
+  {
+    const G = globalThis as { __tccImeiLookup?: unknown };
+    const seenImeis: string[] = [];
+    G.__tccImeiLookup = async (imei: string) => {
+      seenImeis.push(imei);
+      if (imei === "356938035643809") return { ok: true, imei, model: "iPhone 15 Pro Max 256GB Natural Titanium", capacity: "256GB", carrier: "AT&T", simLock: "Locked", fmiOn: true, blacklisted: false, cost: 0.14, ownerNote: `IMEI: ${imei} → iPhone 15 Pro Max · ⚠️ Find My ON` };
+      if (imei === "490154203237518") return { ok: true, imei, model: "Nokia 3310", fmiOn: false, blacklisted: false, cost: 0.02, ownerNote: `IMEI: ${imei} → Nokia 3310` };
+      return { ok: false, imei, fmiOn: false, blacklisted: false, cost: 0, ownerNote: "" };
+    };
+    r = await call({ step: "dr", id: "9991001", text: "35 693803 564380 9" });
+    ok("IMEI → names the model and storage, asks the condition", /^Got it: iPhone 15 Pro Max 256GB\.\n\nWhat condition is it in\?/.test(r.text) && r.qrs.some((q) => q.payload.model === "ip15pm" && q.payload.storage === "256"), r.text);
+    ok("nothing about locks or Find My reaches the seller", !/find my|lock|blacklist|at&t/i.test(r.text), r.text);
+    r = await call({ step: "dr", id: "9991001", text: "good" });
+    r = await call({ step: "dr", id: "9991001", text: "unlocked" });
+    ok("then typed answers reach the price", /Your offer: /.test(r.text) && /iPhone 15 Pro Max · 256GB · Good · Unlocked/.test(r.text), r.text);
+    r = await call({ step: "dr", id: "9991002", text: "356938035643808" });
+    ok("a mistyped IMEI is asked for again, no lookup", /looks off by a digit/.test(r.text) && !seenImeis.includes("356938035643808"), r.text);
+    r = await call({ step: "dr", id: "9991003", text: "imei 490154203237518" });
+    ok("a device off the menu goes on to the AI, no crash", !/Got it:/.test(r.text) && r.text.length > 0, r.text);
+    r = await call({ step: "ai", id: "9991004", text: "356938035643809" });
+    ok("the same after the bot asked for the IMEI", /^Got it: iPhone 15 Pro Max 256GB\./.test(r.text), r.text);
+    delete G.__tccImeiLookup;
+  }
+
   // the request exactly as the page's Default Reply block sends it
   process.env.MSGR_BOT_SECRET = "local-bot";
   const drReq = (raw: string, qs: string) => POST(new NextRequest(`https://topcashcellular.com/api/manychat/flow?${qs}`, {

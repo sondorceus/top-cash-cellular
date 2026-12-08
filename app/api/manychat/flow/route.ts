@@ -31,6 +31,8 @@ import { BOARD_MODELS, BOARD_BY_ID, storageKeysFor, type BoardModel, type GoStep
 import { macOptions } from "../../../lib/macbook-quote";
 import { recordManychatLead } from "../../../lib/manychat-lead";
 import { notifyOwnerSms } from "../../../lib/owner-sms";
+import { lookupImei, type ImeiLookup } from "../../../lib/imei-lookup";
+import { luhnValid } from "../../../lib/sell-tools";
 import { parseTyped, parseLine, guessCategory, type ParsedItem } from "../../../lib/manychat-parse";
 import { appendChatMsg, readChat } from "../../../lib/gochat-store";
 import { looksSpanish, looksEnglish, esText, esCaption } from "../../../lib/manychat-es";
@@ -291,7 +293,7 @@ function askBlock(origin: string, entry: BoardModel, st: Partial<State>, next: G
 }
 const UNSURE = /^(no\s*s[eé]|no\s+lo\s+s[eé]|no\s+estoy\s+segur[oa]|ni\s+idea|not\s+sure|unsure|no\s+idea|idk|i\s*(do\s*not|don['’]?t)\s+know|i'?m\s+not\s+sure)\b/i;
 const ASK_HELP: Partial<Record<GoStep, string>> = {
-  storage: "No problem. Open Settings > General > About and look at Capacity, then tap it below.",
+  storage: "No problem. Open Settings > General > About and look at Capacity, then tap it below. Or dial *#06# and send us the IMEI, and we'll look it up.",
   condition: "No problem. Good is normal light wear, Fair is scratches or dents, Broken is cracked or not working right. Tap the closest one.",
 };
 // What a typed message answers, if it answers the waiting question.
@@ -305,6 +307,70 @@ function answerTo(entry: BoardModel, ask: Ask, text: string): string {
   if (typeof v === "string" && opts.some((o) => o.key === v)) return v;
   if (UNSURE.test(text.trim()) && opts.some((o) => o.key === "unknown")) return "unknown";
   return "";
+}
+
+// Not sure what they have at all ("no se que modelo es", "not sure which
+// iPhone"): the IMEI tells us, so ask for it instead of asking again.
+const IMEI_ASK = "No problem. Dial *#06# on the phone and send us the IMEI. We'll tell you exactly what it is.";
+function unsureOfDevice(text: string): boolean {
+  const t = text.trim();
+  if (!UNSURE.test(t)) return false;
+  return t.split(/\s+/).length <= 4 || /model|modelo|iphone|phone|tel[eé]fono|celular|storage|gb|almacenamiento|cu[aá]l|which|what|qu[eé]|have|tengo/i.test(t);
+}
+// A second, different model named while the first is still being asked about
+// ("17 pro max", then "15 pro max"): ask whether it's both, never switch
+// silently. The seller was left guessing which phone the bot meant (2026-12-08).
+function bothBlock(origin: string, ask: Ask, a: BoardModel, it: ParsedItem, b: BoardModel, who: string): NextResponse {
+  const stB = { step: "", model: it.model, storage: it.storage, condition: it.condition, carrier: it.carrier, opt: it.opt } as State;
+  const stA = { step: "", ...ask.st } as State;
+  const short = (m: BoardModel) => m.label.replace(/^(iPhone|Samsung Galaxy|Galaxy)\s+/i, "");
+  const only = (m: BoardModel, st: State) => cb(origin, `Only ${short(m)}`, { ...carry(st), step: firstMissing(m, st), id: who });
+  return block(`Do you have both, the ${a.label} and the ${b.label}?`, [
+    cb(origin, "Both", { step: "both", a: specOf(stA), b: specOf(stB), id: who }),
+    only(b, stB), only(a, stA), restart(origin),
+  ]);
+}
+
+// ---- an IMEI typed into the chat: look it up and carry on with the menu ----
+// The lookup names the model and the storage, so a seller who is not sure
+// what they have only has to answer condition and carrier. Nothing about
+// locks, Find My or the blacklist is ever said to the seller: those go to the
+// owner's notes. The carrier is still asked, not taken from the lookup.
+const imeiSeen = new Map<string, string>();
+const IMEI_WAIT_MS = 6_500; // ManyChat gives a dynamic block about 10 s
+function imeiIn(text: string): string {
+  const m = text.toLowerCase().replace(/[\s\-\/.]/g, "").match(/^(?:myimei|imei|es|is|its|it's)?(?:imei)?:?(\d{15})$/);
+  return m ? m[1] : "";
+}
+async function imeiTurn(origin: string, psid: string, text: string): Promise<NextResponse | null> {
+  const imei = imeiIn(text);
+  if (!imei || !psid) return null;
+  if (!luhnValid(imei)) return sayAndListen(origin, "That IMEI looks off by a digit. Please check it (dial *#06#) and send it again.");
+  if (imeiSeen.size > 2000) imeiSeen.clear();
+  imeiSeen.set(psid, imei);
+  if (!rateLimit(`mcf-imei:${psid}`, 4, 10 * 60_000).ok || !rateLimit("mcf-imei:global", 30, 10 * 60_000).ok) return null;
+  const run = ((globalThis as { __tccImeiLookup?: (i: string) => Promise<ImeiLookup> }).__tccImeiLookup || lookupImei)(imei)
+    .catch((e): ImeiLookup | null => { console.error("[manychat/flow] imei lookup threw:", e); return null; });
+  const note = (lk: ImeiLookup | null) => (lk?.ownerNote ? appendChatMsg(sidOf(psid), "note", lk.ownerNote).catch(() => {}) : Promise.resolve());
+  const got = await Promise.race([run, new Promise<"late">((r) => setTimeout(() => r("late"), IMEI_WAIT_MS))]);
+  if (got === "late") {
+    // Still running: the note lands when it finishes, and the AI answers now.
+    try { after(async () => { await note(await run); }); } catch { /* outside a request */ }
+    return null;
+  }
+  await note(got);
+  if (!got?.ok || !got.model) return null;
+  const parsed = parseLine(`${got.model} ${got.capacity || ""}`);
+  const entry = parsed.model ? BOARD_BY_ID.get(parsed.model) : undefined;
+  if (!entry) {
+    noteOffer(psid, `IMEI ${imei} was just looked up: it is a ${got.model}. It is not in the instant menu, so the team prices it. Tell them what it is in one short line and ask for their number. Do not call check_imei again.`);
+    return null;
+  }
+  const st = { step: "", model: entry.id, storage: parsed.storage } as State;
+  const cap = st.storage ? ` ${STORAGE_DISPLAY[st.storage] || st.storage}` : "";
+  const next = firstMissing(entry, st);
+  if (next === "price") { clearAsk(psid); return priceBlock(origin, st); }
+  return askBlock(origin, entry, st, next, psid, `Got it: ${entry.label}${cap}.\n\n`);
 }
 
 const TYPE_HINT =
@@ -380,7 +446,7 @@ async function bulkBlock(origin: string, items: ParsedItem[]): Promise<NextRespo
     ? "These prices are good for 14 days. Tap Proceed to lock them in, or type any question."
     : items.length === 1 && unpriced
       ? "Type what's missing and we'll price it now, or tap Proceed and we'll text you."
-      : "Tap Proceed and we'll text you the offer, or type any question.";
+      : "Type each one on its own line with what's missing (like: iPhone 15 Pro Max 256 good unlocked) and we'll price them now. Or tap Proceed and we'll text you.";
   return offerBlock(origin, `${head}\n\n${shown.join("\n")}\n\n${tail}`, { items: encoded });
 }
 
@@ -728,6 +794,8 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
     if (!text) return SILENT();
     await new Promise((r) => setTimeout(r, 1200));
     if (psid && sawTurn(psid, text)) return SILENT();
+    const byImei = await imeiTurn(origin, psid, text);
+    if (byImei) return byImei;
     const tap = tapStep(text, false);
     const ask = psid && !tap && !wantsMenu(text) ? await askFor(psid) : null;
     const askEntry = ask ? BOARD_BY_ID.get(String(ask.st.model || "")) : undefined;
@@ -740,6 +808,17 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
         return askBlock(origin, askEntry, filled, nx, psid);
       }
       if (UNSURE.test(text)) return askBlock(origin, askEntry, ask.st, ask.next, psid, `${ASK_HELP[ask.next] || "No problem. Tap the closest one below."}\n\n`);
+    }
+    if (ask && askEntry && !tap && !priorQuoteClaim(text)) {
+      const named = parseTyped(typedLines(body.text)).filter((i) => i.model);
+      const other = named.length === 1 && named[0].qty === 1 && named[0].model !== askEntry.id ? BOARD_BY_ID.get(named[0].model!) : undefined;
+      // Only a bare model: a fully described device is simply a new quote.
+      const bare = !!named[0] && !named[0].storage && !named[0].condition && !named[0].carrier;
+      if (other && bare && named[0].raw.split(/\s+/).length <= 12) return bothBlock(origin, ask, askEntry, named[0], other, psid);
+    }
+    if (psid && !tap && !ask && unsureOfDevice(text)) {
+      noteOffer(psid, "No price shown yet. The seller is not sure what device they have, and was just asked for the IMEI (dial *#06#). When it arrives, call check_imei, tell them the model in one short line, then ask only for what is still missing.");
+      return sayAndListen(origin, IMEI_ASK);
     }
     if (ask && askEntry && !tap) {
       // Anything else typed while a question waits goes to the AI, which is
@@ -880,12 +959,23 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
 
   // ---- price (all chips answered) → show it, then wait for the number ----
   if (step === "price") { clearAsk(psidOf(body.id)); return priceBlock(origin, s); }
+  if (step === "both") {
+    clearAsk(psidOf(body.id));
+    const items = [String(body.a || ""), String(body.b || "")].map((sp): ParsedItem => {
+      const [model, storage, condition, carrier, opt] = sp.split("~");
+      return { qty: 1, raw: "", model, storage: storage || undefined, condition: condition || undefined, carrier: carrier || undefined, opt: opt || undefined };
+    }).filter((i) => i.model && BOARD_BY_ID.has(i.model));
+    if (items.length === 2) return bulkBlock(origin, items);
+    return blockAsk(TYPE_HINT, emc(origin, { step: "typed" }, "text"));
+  }
 
   // ---- AI closer: a free-text turn ----
   if (step === "ai") {
     const psid = psidOf(body.id);
     const text = String(body.text || "").trim();
     if (!psid || !text) return sayAndListen(origin, "Thanks for the message. Our team will follow up with you shortly.");
+    const byImei = await imeiTurn(origin, psid, text);
+    if (byImei) return byImei;
     return aiTurn(origin, psid, text);
   }
   // ---- AI closer: fetch a reply that took longer than ManyChat waits ----
@@ -940,7 +1030,7 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
       );
     }
     // A 15-digit number alone is the IMEI, not a phone: keep it and ask for the number.
-    const imei = String(body.imei || "").replace(/\D/g, "");
+    const imei = String(body.imei || "").replace(/\D/g, "") || imeiSeen.get(psid) || "";
     if (/^\D*\d{15}\D*$/.test(phoneRaw)) {
       return blockAsk("Got the IMEI. What's the best number to text you?",
         emc(origin, { step: "lead", spec, items: body.items ?? "", offer: body.offer ?? "", imei: phoneRaw.replace(/\D/g, "") }));
