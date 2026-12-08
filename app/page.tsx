@@ -23,6 +23,7 @@ import { isGalaxyPhone } from "./lib/galaxy";
 import { displayChoices, foldableHandQuote, isFlip, isFoldable, withBrokenDisplay, type BrokenDisplay } from "./lib/foldables";
 import { deductionAmount } from "./data/deductions";
 import { CATALOG_PRICE_BY_MODEL_ID } from "./data/catalog-prices";
+import { TABLET_IWM, tabletIwmCap, tabletIwmTop } from "./data/tablet-iwm";
 import { searchCatalog } from "./lib/catalog-search";
 
 import { BRAND, EMAIL, EMAIL_HREF } from "./lib/constants";
@@ -2903,7 +2904,8 @@ const getMaxPrice = (m: { id: string; base?: number }, dt?: string | null): numb
       if (topPrice > 0) return topPrice + maxAccessoryBonus(dt) + maxPopularDeviceBonus(dt);
     }
     if (!m.base) return 0;
-    const computed = Math.round(m.base * getMaxStorageMult(m.id) * getTopConditionMult(dt) * TOP_CARRIER_MULT);
+    // Galaxy Tabs and Surfaces stop at their best ItsWorthMore cap (app/data/tablet-iwm.ts).
+    const computed = Math.round(Math.min(m.base * getMaxStorageMult(m.id) * getTopConditionMult(dt) * TOP_CARRIER_MULT, tabletIwmTop(m.id) ?? Infinity));
     return computed + maxAccessoryBonus(dt) + maxPopularDeviceBonus(dt);
   };
   let val = rawMax();
@@ -3694,6 +3696,7 @@ const getBrandExtras = (dt: string | null | undefined, modelId?: string | null |
   if ((dt === "samsung_tab" || dt === "oneplus_tab" || dt === "lenovo_tab" ||
        dt === "google_tab" || dt === "surface") && modelId) {
     const spec = TABLET_SPECS[modelId];
+    const iwmExtras = TABLET_IWM[modelId];
     return base.flatMap(q => {
       // Storage: filter the global options down to the tiers IWM lists
       // for this exact model. If no spec, leave the question as-is.
@@ -3709,7 +3712,8 @@ const getBrandExtras = (dt: string | null | undefined, modelId?: string | null |
       // on IWM. Use the per-model cellularAdj for the "yes" answer.
       if ((q.id === "carrier" || q.id === "lte") && spec) {
         if (spec.cellularAdj == null) return [];
-        const cellAdj = spec.cellularAdj;
+        // Never more than ItsWorthMore's own LTE step at the rule (app/data/tablet-iwm.ts).
+        const cellAdj = Math.min(spec.cellularAdj, iwmExtras?.cellular ?? Infinity);
         return [{ ...q, options: q.options.map(o => {
           const isCellularChoice = o.id === "lte" || o.id === "yes";
           return isCellularChoice ? { ...o, adj: cellAdj } : { ...o, adj: 0 };
@@ -3723,6 +3727,14 @@ const getBrandExtras = (dt: string | null | undefined, modelId?: string | null |
         return [{ ...q, options: q.options.map(o =>
           o.id === "no" ? { ...o, adj: styAdj } : { ...o, adj: 0 }
         )}];
+      }
+      // Surface Type Cover / Pen / no charger: at most ItsWorthMore's own amount at the
+      // rule for this model (a Type Cover adds $10-$100 there, not a flat $65).
+      const most = q.id === "typecover" ? iwmExtras?.typeCover : q.id === "pen" ? iwmExtras?.pen : undefined;
+      if (most != null) return [{ ...q, options: q.options.map(o => (o.id === "yes" ? { ...o, adj: Math.min(o.adj ?? 0, most) } : o)) }];
+      if (q.id === "charger" && iwmExtras?.chargerNo != null) {
+        const cut = iwmExtras.chargerNo;
+        return [{ ...q, options: q.options.map(o => (o.id === "no" ? { ...o, adj: Math.min(o.adj ?? 0, cut) } : o)) }];
       }
       return [q];
     });
@@ -6657,9 +6669,13 @@ export default function Home() {
             // back to the bundled model.base. Skywalker 2026-05-18 self-serve
             // price editor.
             const effBase = (model && (priceOverrides?.baseOverrides?.[model.id] ?? model.base)) || 0;
-            return model && condition && effBase
-              ? withPromoFlat(Math.max(0, Math.round(effBase * storageMultiplier * condition.multiplier * carrierMultiplier * nonCarrierMultiplier + extrasAdjSum)))
-              : 0;
+            if (!model || !condition || !effBase) return 0;
+            // Galaxy Tabs and Surfaces: never more than ItsWorthMore x 0.90 for this storage and
+            // condition (app/data/tablet-iwm.ts), extras on top; under the minimum = a hand quote.
+            const iwmCap = tabletIwmCap(model.id, storage?.id, condition.id);
+            if (iwmCap != null && iwmCap < MIN_OFFER) return 0;
+            const core = effBase * storageMultiplier * condition.multiplier * carrierMultiplier * nonCarrierMultiplier;
+            return withPromoFlat(Math.max(0, Math.round((iwmCap != null ? Math.min(core, iwmCap) : core) + extrasAdjSum)));
           })();
     // Popular-device bonus: phones get +$25 over IWM so we beat IWM on the
     // categories with the most inbound volume (Skywalker directive

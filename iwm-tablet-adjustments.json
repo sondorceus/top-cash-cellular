@@ -177,7 +177,7 @@
     },
     "condition_adj": {
       "broken": 0,
-      "fair": -25,
+      "fair": -20,
       "good": -10,
       "mint": 0,
       "sealed": 5
@@ -186,20 +186,20 @@
     "iwm_name": "Microsoft Surface Go (1st Gen.)",
     "model": "microsoft-surface-go-1",
     "operational_adj": {},
-    "scraped_at": "2026-05-16T17:41:29+00:00",
+    "scraped_at": "2026-12-08T19:31:39+00:00",
     "series": "microsoft-surface-go",
     "size_adj": {},
     "storage_adj": {
       "Intel Pentium 4415Y 4GB RAM 128GB SSD": 5,
       "Intel Pentium 4415Y 4GB RAM 64GB eMMC": 0,
-      "Intel Pentium 4415Y 8GB RAM 128GB SSD": 20,
-      "Intel Pentium 4415Y 8GB RAM 128GB SSD - LTE": 35
+      "Intel Pentium 4415Y 8GB RAM 128GB SSD": 10,
+      "Intel Pentium 4415Y 8GB RAM 128GB SSD - LTE": 15
     },
     "stylus_adj": {},
     "url": "https://www.itsworthmore.com/sell/microsoft-surface-go/microsoft-surface-go-1"
   },
   "microsoft-surface-go/microsoft-surface-go-2": {
-    "base_price": 20,
+    "base_price": 10,
     "battery_adj": {
       "good": 0,
       "poor": -45
@@ -212,8 +212,8 @@
     },
     "condition_adj": {
       "broken": 33,
-      "fair": -45,
-      "good": -15,
+      "fair": -25,
+      "good": -10,
       "mint": 0,
       "sealed": 10
     },
@@ -221,14 +221,14 @@
     "iwm_name": "Microsoft Surface Go 2",
     "model": "microsoft-surface-go-2",
     "operational_adj": {},
-    "scraped_at": "2026-05-16T17:41:26+00:00",
+    "scraped_at": "2026-12-08T19:31:36+00:00",
     "series": "microsoft-surface-go",
     "size_adj": {},
     "storage_adj": {
-      "Intel Core M3 4GB RAM 64GB eMMC": 10,
-      "Intel Core M3 8GB RAM 128GB SSD": 30,
-      "Intel Core M3 8GB RAM 128GB SSD - LTE": 45,
-      "Intel Core M3 8GB RAM 256GB SSD - LTE": 80,
+      "Intel Core M3 4GB RAM 64GB eMMC": 20,
+      "Intel Core M3 8GB RAM 128GB SSD": 45,
+      "Intel Core M3 8GB RAM 128GB SSD - LTE": 65,
+      "Intel Core M3 8GB RAM 256GB SSD - LTE": 85,
       "Intel Pentium 4425Y 4GB RAM 64GB eMMC": 0,
       "Intel Pentium 4425Y 8GB RAM 128GB SSD": 20
     },
@@ -236,7 +236,7 @@
     "url": "https://www.itsworthmore.com/sell/microsoft-surface-go/microsoft-surface-go-2"
   },
   "microsoft-surface-go/microsoft-surface-go-3": {
-    "base_price": 40,
+    "base_price": 55,
     "battery_adj": {
       "good": 0,
       "poor": -50
@@ -244,69 +244,70 @@
     "charger_adj": {
       "no": -20,
       "surface pen": 5,
-      "type cover": 25,
+      "type cover": 30,
       "yes": 0
     },
     "condition_adj": {
       "broken": 57,
-      "fair": -50,
-      "good": -25,
+      "fair": -40,
+      "good": -20,
       "mint": 0,
-      "sealed": 20
+      "sealed": 35
     },
     "connectivity_adj": {},
     "iwm_name": "Microsoft Surface Go 3",
     "model": "microsoft-surface-go-3",
     "operational_adj": {},
-    "scraped_at": "2026-05-16T17:41:23+00:00",
+    "scraped_at": "2026-12-08T19:31:33+00:00",
     "series": "microsoft-surface-go",
     "size_adj": {},
     "storage_adj": {
-      "Intel Core i3 4GB RAM 64GB eMMC": 20,
+      "Intel Core i3 4GB RAM 64GB eMMC": 30,
       "Intel Core i3 8GB RAM 128GB SSD": 85,
-      "Intel Core i3 8GB RAM 256GB SSD": 100,
+      "Intel Core i3 8GB RAM 256GB SSD": 115,
       "Intel Pentium 6500Y 4GB RAM 64GB eMMC": 0,
-      "Intel Pentium 6500Y 8GB RAM 128GB SSD": 65
+      "Intel Pentium 6500Y 8GB RAM 128GB SSD": 45
     },
     "stylus_adj": {},
     "url": "https://www.itsworthmore.com/sell/microsoft-surface-go/microsoft-surface-go-3"
   },
   "microsoft-surface-go/microsoft-surface-go-4": {
-    "base_price": 275,
+    "base_price": 260,
     "battery_adj": {
       "good": 0,
       "poor": -70
     },
     "charger_adj": {
       "no": -25,
-      "surface pen": 5,
-      "type cover": 25,
+      "surface pen": 10,
+      "type cover": 40,
       "yes": 0
     },
     "condition_adj": {
       "broken": 57,
-      "fair": -125,
-      "good": -65,
+      "fair": -115,
+      "good": -50,
       "mint": 0,
-      "sealed": 25
+      "sealed": 25,
+      "verygood": -20
     },
     "connectivity_adj": {},
     "iwm_name": "Microsoft Surface Go 4",
     "model": "microsoft-surface-go-4",
     "operational_adj": {},
-    "scraped_at": "2026-05-16T17:41:21+00:00",
+    "scraped_at": "2026-12-08T19:31:30+00:00",
     "series": "microsoft-surface-go",
     "size_adj": {},
     "storage_adj": {
-      "Intel N200 8GB RAM 128GB eUFS": 50,
-      "Intel N200 8GB RAM 256GB eUFS": 175,
+      "Intel N200 8GB RAM 128GB eUFS": 75,
+      "Intel N200 8GB RAM 256GB eUFS": 125,
       "Intel N200 8GB RAM 64GB eUFS": 0
     },
     "stylus_adj": {},
     "url": "https://www.itsworthmore.com/sell/microsoft-surface-go/microsoft-surface-go-4"
   },
   "microsoft-surface-pro-x/microsoft-surface-pro-x": {
-    "base_price": 200,
+    "base_price": 145,
     "battery_adj": {
       "good": 0,
       "poor": -80
@@ -314,13 +315,13 @@
     "charger_adj": {
       "no": -20,
       "surface pen": 5,
-      "surface type cover": 40,
+      "surface type cover": 35,
       "yes": 0
     },
     "condition_adj": {
       "broken": 50,
-      "fair": -75,
-      "good": -40,
+      "fair": -55,
+      "good": -30,
       "mint": 0,
       "sealed": 20
     },
@@ -331,14 +332,15 @@
     "iwm_name": "Microsoft Surface Pro X",
     "model": "microsoft-surface-pro-x",
     "operational_adj": {},
-    "scraped_at": "2026-05-16T17:41:31+00:00",
+    "scraped_at": "2026-12-08T19:31:42+00:00",
     "series": "microsoft-surface-pro-x",
     "size_adj": {},
     "storage_adj": {
-      "16GB RAM 256GB SSD": 40,
-      "16GB RAM 512GB SSD": 60,
+      "16GB RAM 256GB SSD": 75,
+      "16GB RAM 512GB SSD": 105,
       "8GB RAM 128GB SSD": 0,
-      "8GB RAM 256GB SSD": 20
+      "8GB RAM 256GB SSD": 30,
+      "8GB RAM 512GB SSD": 65
     },
     "stylus_adj": {},
     "url": "https://www.itsworthmore.com/sell/microsoft-surface-pro-x/microsoft-surface-pro-x"
@@ -351,13 +353,13 @@
     },
     "charger_adj": {
       "no": -55,
-      "pen": 10,
-      "type cover": 65,
+      "pen": 25,
+      "type cover": 100,
       "yes": 0
     },
     "condition_adj": {
       "broken": -500,
-      "fair": -145,
+      "fair": -175,
       "good": -75,
       "mint": 0,
       "sealed": 30,
@@ -370,28 +372,28 @@
     "iwm_name": "Microsoft Surface Pro 10",
     "model": "microsoft-surface-pro-10",
     "operational_adj": {},
-    "scraped_at": "2026-05-16T17:41:00+00:00",
+    "scraped_at": "2026-12-08T19:31:07+00:00",
     "series": "microsoft-surface-pro",
     "size_adj": {},
     "storage_adj": {
       "Intel Core Ultra 5 16GB RAM 256GB SSD": 50,
-      "Intel Core Ultra 5 16GB RAM 512GB SSD": 75,
-      "Intel Core Ultra 5 32GB RAM 256GB SSD": 125,
-      "Intel Core Ultra 5 32GB RAM 512GB SSD": 150,
+      "Intel Core Ultra 5 16GB RAM 512GB SSD": 90,
+      "Intel Core Ultra 5 32GB RAM 256GB SSD": 155,
+      "Intel Core Ultra 5 32GB RAM 512GB SSD": 215,
       "Intel Core Ultra 5 8GB RAM 256GB SSD": 0,
-      "Intel Core Ultra 7 16GB RAM 1TB SSD": 225,
-      "Intel Core Ultra 7 16GB RAM 256GB SSD": 150,
-      "Intel Core Ultra 7 16GB RAM 512GB SSD": 200,
-      "Intel Core Ultra 7 32GB RAM 1TB SSD": 395,
-      "Intel Core Ultra 7 32GB RAM 256GB SSD": 285,
-      "Intel Core Ultra 7 32GB RAM 512GB SSD": 355,
-      "Intel Core Ultra 7 64GB RAM 1TB SSD": 525
+      "Intel Core Ultra 7 16GB RAM 1TB SSD": 325,
+      "Intel Core Ultra 7 16GB RAM 256GB SSD": 250,
+      "Intel Core Ultra 7 16GB RAM 512GB SSD": 275,
+      "Intel Core Ultra 7 32GB RAM 1TB SSD": 550,
+      "Intel Core Ultra 7 32GB RAM 256GB SSD": 405,
+      "Intel Core Ultra 7 32GB RAM 512GB SSD": 500,
+      "Intel Core Ultra 7 64GB RAM 1TB SSD": 650
     },
     "stylus_adj": {},
     "url": "https://www.itsworthmore.com/sell/microsoft-surface-pro/microsoft-surface-pro-10"
   },
   "microsoft-surface-pro/microsoft-surface-pro-11": {
-    "base_price": 645,
+    "base_price": 640,
     "battery_adj": {
       "good": 0,
       "poor": -180
@@ -399,16 +401,16 @@
     "charger_adj": {
       "no": -30,
       "pen": 25,
-      "type cover": 75,
+      "type cover": 80,
       "yes": 0
     },
     "condition_adj": {
       "broken": -500,
-      "fair": -285,
-      "good": -95,
+      "fair": -300,
+      "good": -135,
       "mint": 0,
       "sealed": 50,
-      "verygood": -50
+      "verygood": -55
     },
     "connectivity_adj": {
       "No": -100,
@@ -417,47 +419,47 @@
     "iwm_name": "Microsoft Surface Pro 11",
     "model": "microsoft-surface-pro-11",
     "operational_adj": {},
-    "scraped_at": "2026-05-16T17:40:57+00:00",
+    "scraped_at": "2026-12-08T19:31:03+00:00",
     "series": "microsoft-surface-pro",
     "size_adj": {},
     "storage_adj": {
       "Intel Core Ultra 5 Series 2 16GB RAM 256GB SSD": 0,
-      "Intel Core Ultra 5 Series 2 16GB RAM 512GB SSD": 55,
-      "Intel Core Ultra 5 Series 2 32GB RAM 256GB SSD": 105,
-      "Intel Core Ultra 5 Series 2 32GB RAM 512GB SSD": 155,
-      "Intel Core Ultra 7 Series 2 16GB RAM 1TB SSD": 255,
-      "Intel Core Ultra 7 Series 2 16GB RAM 256GB SSD": 155,
-      "Intel Core Ultra 7 Series 2 16GB RAM 512GB SSD": 205,
-      "Intel Core Ultra 7 Series 2 32GB RAM 1TB SSD": 555,
-      "Intel Core Ultra 7 Series 2 32GB RAM 256GB SSD": 405,
-      "Intel Core Ultra 7 Series 2 32GB RAM 512GB SSD": 455,
-      "Snapdragon X Elite 16GB RAM 1TB SSD": 5,
-      "Snapdragon X Elite 16GB RAM 256GB SSD": -95,
-      "Snapdragon X Elite 16GB RAM 512GB SSD": -70,
-      "Snapdragon X Elite 32GB RAM 1TB SSD": 280,
-      "Snapdragon X Elite 64GB RAM 1TB SSD": 455,
-      "Snapdragon X Plus 16GB RAM 1TB SSD": -45,
-      "Snapdragon X Plus 16GB RAM 256GB SSD": -120,
-      "Snapdragon X Plus 16GB RAM 512GB SSD": -95
+      "Intel Core Ultra 5 Series 2 16GB RAM 512GB SSD": 50,
+      "Intel Core Ultra 5 Series 2 32GB RAM 256GB SSD": 135,
+      "Intel Core Ultra 5 Series 2 32GB RAM 512GB SSD": 185,
+      "Intel Core Ultra 7 Series 2 16GB RAM 1TB SSD": 360,
+      "Intel Core Ultra 7 Series 2 16GB RAM 256GB SSD": 220,
+      "Intel Core Ultra 7 Series 2 16GB RAM 512GB SSD": 260,
+      "Intel Core Ultra 7 Series 2 32GB RAM 1TB SSD": 635,
+      "Intel Core Ultra 7 Series 2 32GB RAM 256GB SSD": 510,
+      "Intel Core Ultra 7 Series 2 32GB RAM 512GB SSD": 585,
+      "Snapdragon X Elite 16GB RAM 1TB SSD": 160,
+      "Snapdragon X Elite 16GB RAM 256GB SSD": 10,
+      "Snapdragon X Elite 16GB RAM 512GB SSD": 85,
+      "Snapdragon X Elite 32GB RAM 1TB SSD": 310,
+      "Snapdragon X Elite 64GB RAM 1TB SSD": 475,
+      "Snapdragon X Plus 16GB RAM 1TB SSD": 0,
+      "Snapdragon X Plus 16GB RAM 256GB SSD": -90,
+      "Snapdragon X Plus 16GB RAM 512GB SSD": -60
     },
     "stylus_adj": {},
     "url": "https://www.itsworthmore.com/sell/microsoft-surface-pro/microsoft-surface-pro-11"
   },
   "microsoft-surface-pro/microsoft-surface-pro-12in": {
-    "base_price": 390,
+    "base_price": 375,
     "battery_adj": {
       "good": 0,
       "poor": -150
     },
     "charger_adj": {
       "no": -20,
-      "pen": 20,
-      "type cover": 60,
+      "pen": 45,
+      "type cover": 70,
       "yes": 0
     },
     "condition_adj": {
       "broken": -500,
-      "fair": -170,
+      "fair": -175,
       "good": -75,
       "mint": 0,
       "sealed": 30,
@@ -467,18 +469,19 @@
     "iwm_name": "Microsoft Surface Pro 12in",
     "model": "microsoft-surface-pro-12in",
     "operational_adj": {},
-    "scraped_at": "2026-05-16T17:40:55+00:00",
+    "scraped_at": "2026-12-08T19:31:00+00:00",
     "series": "microsoft-surface-pro",
     "size_adj": {},
     "storage_adj": {
       "Snapdragon X Plus 16GB RAM 256GB UFS": 0,
-      "Snapdragon X Plus 16GB RAM 512GB UFS": 60
+      "Snapdragon X Plus 16GB RAM 512GB UFS": 75,
+      "Snapdragon X Plus 24GB RAM 1TB UFS": 225
     },
     "stylus_adj": {},
     "url": "https://www.itsworthmore.com/sell/microsoft-surface-pro/microsoft-surface-pro-12in"
   },
   "microsoft-surface-pro/microsoft-surface-pro-4": {
-    "base_price": 10,
+    "base_price": -10,
     "battery_adj": {
       "good": 0,
       "poor": -30
@@ -492,7 +495,7 @@
     },
     "condition_adj": {
       "broken": 0,
-      "fair": -25,
+      "fair": -20,
       "good": -10,
       "mint": 0,
       "sealed": 10
@@ -501,17 +504,17 @@
     "iwm_name": "Microsoft Surface Pro 4",
     "model": "microsoft-surface-pro-4",
     "operational_adj": {},
-    "scraped_at": "2026-05-16T17:41:18+00:00",
+    "scraped_at": "2026-12-08T19:31:27+00:00",
     "series": "microsoft-surface-pro",
     "size_adj": {},
     "storage_adj": {
-      "128GB SSD": 0,
-      "16GB RAM": 10,
-      "1TB SSD": 15,
-      "256GB SSD": 5,
-      "4GB RAM": 0,
-      "512GB SSD": 10,
-      "8GB RAM": 5
+      "128GB SSD": 5,
+      "16GB RAM": 15,
+      "1TB SSD": 20,
+      "256GB SSD": 10,
+      "4GB RAM": 5,
+      "512GB SSD": 15,
+      "8GB RAM": 10
     },
     "stylus_adj": {},
     "url": "https://www.itsworthmore.com/sell/microsoft-surface-pro/microsoft-surface-pro-4"
@@ -532,10 +535,10 @@
     },
     "condition_adj": {
       "broken": 0,
-      "fair": -40,
-      "good": -20,
+      "fair": -20,
+      "good": -10,
       "mint": 0,
-      "sealed": 15
+      "sealed": 10
     },
     "connectivity_adj": {
       "No": -10,
@@ -544,23 +547,23 @@
     "iwm_name": "Microsoft Surface Pro 5",
     "model": "microsoft-surface-pro-5",
     "operational_adj": {},
-    "scraped_at": "2026-05-16T17:41:16+00:00",
+    "scraped_at": "2026-12-08T19:31:24+00:00",
     "series": "microsoft-surface-pro",
     "size_adj": {},
     "storage_adj": {
-      "128GB SSD": 0,
+      "128GB SSD": 5,
       "16GB RAM": 20,
-      "1TB SSD": 20,
-      "256GB SSD": 5,
+      "1TB SSD": 30,
+      "256GB SSD": 10,
       "4GB RAM": 0,
-      "512GB SSD": 10,
+      "512GB SSD": 20,
       "8GB RAM": 10
     },
     "stylus_adj": {},
     "url": "https://www.itsworthmore.com/sell/microsoft-surface-pro/microsoft-surface-pro-5"
   },
   "microsoft-surface-pro/microsoft-surface-pro-6": {
-    "base_price": 20,
+    "base_price": 10,
     "battery_adj": {
       "good": 0,
       "poor": -70
@@ -569,7 +572,7 @@
       "no": -20,
       "pen": 5,
       "surface pen": 5,
-      "touch type / cover": 35,
+      "touch type / cover": 30,
       "type cover": 30,
       "yes": 0
     },
@@ -578,23 +581,23 @@
       "fair": -35,
       "good": -15,
       "mint": 0,
-      "sealed": 20
+      "sealed": 10
     },
     "connectivity_adj": {},
     "iwm_name": "Microsoft Surface Pro 6",
     "model": "microsoft-surface-pro-6",
     "operational_adj": {},
-    "scraped_at": "2026-05-16T17:41:13+00:00",
+    "scraped_at": "2026-12-08T19:31:21+00:00",
     "series": "microsoft-surface-pro",
     "size_adj": {},
     "storage_adj": {
       "128GB SSD": 0,
-      "16GB RAM": 20,
-      "1TB SSD": 35,
-      "256GB SSD": 10,
+      "16GB RAM": 10,
+      "1TB SSD": 25,
+      "256GB SSD": 5,
       "4GB RAM": 0,
-      "512GB SSD": 20,
-      "8GB RAM": 10
+      "512GB SSD": 10,
+      "8GB RAM": 5
     },
     "stylus_adj": {},
     "url": "https://www.itsworthmore.com/sell/microsoft-surface-pro/microsoft-surface-pro-6"
@@ -608,14 +611,14 @@
     "charger_adj": {
       "no": -30,
       "pen": 5,
-      "touch type / cover": 25,
+      "touch type / cover": 15,
       "type cover": 35,
       "yes": 0
     },
     "condition_adj": {
       "broken": -450,
-      "fair": -55,
-      "good": -25,
+      "fair": -70,
+      "good": -30,
       "mint": 0,
       "sealed": 20
     },
@@ -626,24 +629,24 @@
     "iwm_name": "Microsoft Surface Pro 7",
     "model": "microsoft-surface-pro-7",
     "operational_adj": {},
-    "scraped_at": "2026-05-16T17:41:10+00:00",
+    "scraped_at": "2026-12-08T19:31:18+00:00",
     "series": "microsoft-surface-pro",
     "size_adj": {},
     "storage_adj": {
       "Intel Core i3 4GB RAM 128GB SSD": 0,
-      "Intel Core i5 16GB RAM 256GB SSD": 105,
+      "Intel Core i5 16GB RAM 256GB SSD": 110,
       "Intel Core i5 16GB RAM 512GB SSD": 135,
-      "Intel Core i5 8GB RAM 128GB SSD": 55,
-      "Intel Core i5 8GB RAM 256GB SSD": 80,
-      "Intel Core i7 16GB RAM 1TB SSD": 210,
-      "Intel Core i7 16GB RAM 256GB SSD": 145,
-      "Intel Core i7 16GB RAM 512GB SSD": 180
+      "Intel Core i5 8GB RAM 128GB SSD": 45,
+      "Intel Core i5 8GB RAM 256GB SSD": 70,
+      "Intel Core i7 16GB RAM 1TB SSD": 230,
+      "Intel Core i7 16GB RAM 256GB SSD": 160,
+      "Intel Core i7 16GB RAM 512GB SSD": 185
     },
     "stylus_adj": {},
     "url": "https://www.itsworthmore.com/sell/microsoft-surface-pro/microsoft-surface-pro-7"
   },
   "microsoft-surface-pro/microsoft-surface-pro-7-plus": {
-    "base_price": 105,
+    "base_price": 135,
     "battery_adj": {
       "good": 0,
       "poor": -100
@@ -662,30 +665,30 @@
       "sealed": 20
     },
     "connectivity_adj": {
-      "No": -35,
+      "No": -40,
       "Yes": 0
     },
     "iwm_name": "Microsoft Surface Pro 7+",
     "model": "microsoft-surface-pro-7-plus",
     "operational_adj": {},
-    "scraped_at": "2026-05-16T17:41:08+00:00",
+    "scraped_at": "2026-12-08T19:31:15+00:00",
     "series": "microsoft-surface-pro",
     "size_adj": {},
     "storage_adj": {
       "Intel Core i3 8GB RAM 128GB SSD": 0,
-      "Intel Core i5 16GB RAM 256GB SSD": 100,
-      "Intel Core i5 8GB RAM 128GB SSD": 30,
-      "Intel Core i5 8GB RAM 256GB SSD": 70,
-      "Intel Core i7 16GB RAM 1TB SSD": 210,
-      "Intel Core i7 16GB RAM 256GB SSD": 130,
-      "Intel Core i7 16GB RAM 512GB SSD": 160,
-      "Intel Core i7 32GB RAM 1TB SSD": 280
+      "Intel Core i5 16GB RAM 256GB SSD": 85,
+      "Intel Core i5 8GB RAM 128GB SSD": 20,
+      "Intel Core i5 8GB RAM 256GB SSD": 65,
+      "Intel Core i7 16GB RAM 1TB SSD": 230,
+      "Intel Core i7 16GB RAM 256GB SSD": 125,
+      "Intel Core i7 16GB RAM 512GB SSD": 180,
+      "Intel Core i7 32GB RAM 1TB SSD": 330
     },
     "stylus_adj": {},
     "url": "https://www.itsworthmore.com/sell/microsoft-surface-pro/microsoft-surface-pro-7-plus"
   },
   "microsoft-surface-pro/microsoft-surface-pro-8": {
-    "base_price": 235,
+    "base_price": 210,
     "battery_adj": {
       "good": 0,
       "poor": -100
@@ -705,30 +708,30 @@
       "verygood": -25
     },
     "connectivity_adj": {
-      "No": -35,
+      "No": -30,
       "Yes": 0
     },
     "iwm_name": "Microsoft Surface Pro 8",
     "model": "microsoft-surface-pro-8",
     "operational_adj": {},
-    "scraped_at": "2026-05-16T17:41:05+00:00",
+    "scraped_at": "2026-12-08T19:31:13+00:00",
     "series": "microsoft-surface-pro",
     "size_adj": {},
     "storage_adj": {
-      "Intel Core i5 16GB RAM 256GB SSD": 70,
+      "Intel Core i5 16GB RAM 256GB SSD": 75,
       "Intel Core i5 8GB RAM 128GB SSD": 0,
-      "Intel Core i5 8GB RAM 256GB SSD": 35,
-      "Intel Core i5 8GB RAM 512GB SSD": 50,
+      "Intel Core i5 8GB RAM 256GB SSD": 20,
+      "Intel Core i5 8GB RAM 512GB SSD": 40,
       "Intel Core i7 16GB RAM 1TB SSD": 245,
-      "Intel Core i7 16GB RAM 256GB SSD": 135,
-      "Intel Core i7 16GB RAM 512GB SSD": 175,
-      "Intel Core i7 32GB RAM 1TB SSD": 300
+      "Intel Core i7 16GB RAM 256GB SSD": 115,
+      "Intel Core i7 16GB RAM 512GB SSD": 185,
+      "Intel Core i7 32GB RAM 1TB SSD": 305
     },
     "stylus_adj": {},
     "url": "https://www.itsworthmore.com/sell/microsoft-surface-pro/microsoft-surface-pro-8"
   },
   "microsoft-surface-pro/microsoft-surface-pro-9": {
-    "base_price": 275,
+    "base_price": 260,
     "battery_adj": {
       "good": 0,
       "poor": -150
@@ -751,21 +754,22 @@
     "iwm_name": "Microsoft Surface Pro 9",
     "model": "microsoft-surface-pro-9",
     "operational_adj": {},
-    "scraped_at": "2026-05-16T17:41:03+00:00",
+    "scraped_at": "2026-12-08T19:31:10+00:00",
     "series": "microsoft-surface-pro",
     "size_adj": {},
     "storage_adj": {
-      "Intel Core i5 16GB RAM 256GB SSD": 75,
+      "Intel Core i5 16GB RAM 256GB SSD": 80,
       "Intel Core i5 8GB RAM 128GB SSD": 0,
-      "Intel Core i5 8GB RAM 256GB SSD": 35,
-      "Intel Core i7 16GB RAM 1TB SSD": 285,
-      "Intel Core i7 16GB RAM 256GB SSD": 165,
-      "Intel Core i7 16GB RAM 512GB SSD": 225,
-      "Intel Core i7 32GB RAM 1TB SSD": 405,
-      "Microsoft SQ3 16GB RAM 256GB SSD": 125,
-      "Microsoft SQ3 16GB RAM 512GB SSD": 175,
-      "Microsoft SQ3 8GB RAM 128GB SSD": 25,
-      "Microsoft SQ3 8GB RAM 256GB SSD": 65
+      "Intel Core i5 8GB RAM 256GB SSD": 30,
+      "Intel Core i7 16GB RAM 1TB SSD": 265,
+      "Intel Core i7 16GB RAM 256GB SSD": 150,
+      "Intel Core i7 16GB RAM 2TB SSD": 315,
+      "Intel Core i7 16GB RAM 512GB SSD": 190,
+      "Intel Core i7 32GB RAM 1TB SSD": 390,
+      "Microsoft SQ3 16GB RAM 256GB SSD": 100,
+      "Microsoft SQ3 16GB RAM 512GB SSD": 140,
+      "Microsoft SQ3 8GB RAM 128GB SSD": 10,
+      "Microsoft SQ3 8GB RAM 256GB SSD": 40
     },
     "stylus_adj": {},
     "url": "https://www.itsworthmore.com/sell/microsoft-surface-pro/microsoft-surface-pro-9"
@@ -906,7 +910,7 @@
       "no": 0,
       "yes": 0
     },
-    "scraped_at": "2026-05-16T17:42:17+00:00",
+    "scraped_at": "2026-12-08T19:32:35+00:00",
     "series": "samsung-tablet",
     "size_adj": {},
     "storage_adj": {
@@ -938,7 +942,7 @@
       "no": 0,
       "yes": 0
     },
-    "scraped_at": "2026-05-16T17:42:14+00:00",
+    "scraped_at": "2026-12-08T19:32:31+00:00",
     "series": "samsung-tablet",
     "size_adj": {},
     "storage_adj": {
@@ -973,7 +977,7 @@
       "no": 0,
       "yes": 0
     },
-    "scraped_at": "2026-05-16T17:42:20+00:00",
+    "scraped_at": "2026-12-08T19:32:38+00:00",
     "series": "samsung-tablet",
     "size_adj": {},
     "storage_adj": {
@@ -1008,7 +1012,7 @@
       "no": 0,
       "yes": 0
     },
-    "scraped_at": "2026-05-16T17:42:11+00:00",
+    "scraped_at": "2026-12-08T19:32:27+00:00",
     "series": "samsung-tablet",
     "size_adj": {},
     "storage_adj": {
@@ -1043,7 +1047,7 @@
       "no": 0,
       "yes": 0
     },
-    "scraped_at": "2026-05-16T17:42:08+00:00",
+    "scraped_at": "2026-12-08T19:32:24+00:00",
     "series": "samsung-tablet",
     "size_adj": {},
     "storage_adj": {
@@ -1079,7 +1083,7 @@
       "no": 0,
       "yes": 0
     },
-    "scraped_at": "2026-05-16T17:42:04+00:00",
+    "scraped_at": "2026-12-08T19:32:20+00:00",
     "series": "samsung-tablet",
     "size_adj": {},
     "storage_adj": {
@@ -1115,7 +1119,7 @@
       "no": 0,
       "yes": 0
     },
-    "scraped_at": "2026-05-16T17:41:35+00:00",
+    "scraped_at": "2026-12-08T19:31:46+00:00",
     "series": "samsung-tablet",
     "size_adj": {},
     "storage_adj": {
@@ -1147,7 +1151,7 @@
     "iwm_name": "Galaxy Tab S4 10.5",
     "model": "galaxy-tab-s4-105",
     "operational_adj": {},
-    "scraped_at": "2026-05-16T17:42:43+00:00",
+    "scraped_at": "2026-12-08T19:33:04+00:00",
     "series": "samsung-tablet",
     "size_adj": {},
     "storage_adj": {
@@ -1175,7 +1179,7 @@
     "iwm_name": "Galaxy Tab S5e",
     "model": "galaxy-tab-s5e",
     "operational_adj": {},
-    "scraped_at": "2026-05-16T17:42:40+00:00",
+    "scraped_at": "2026-12-08T19:33:00+00:00",
     "series": "samsung-tablet",
     "size_adj": {},
     "storage_adj": {
@@ -1203,7 +1207,7 @@
     "iwm_name": "Galaxy Tab S6",
     "model": "galaxy-tab-s6",
     "operational_adj": {},
-    "scraped_at": "2026-05-16T17:42:37+00:00",
+    "scraped_at": "2026-12-08T19:32:57+00:00",
     "series": "samsung-tablet",
     "size_adj": {},
     "storage_adj": {
@@ -1234,7 +1238,7 @@
     "iwm_name": "Galaxy Tab S6 Lite",
     "model": "galaxy-tab-s6-lite",
     "operational_adj": {},
-    "scraped_at": "2026-05-16T17:42:34+00:00",
+    "scraped_at": "2026-12-08T19:32:53+00:00",
     "series": "samsung-tablet",
     "size_adj": {},
     "storage_adj": {
@@ -1268,7 +1272,7 @@
       "no": 0,
       "yes": 0
     },
-    "scraped_at": "2026-05-16T17:42:30+00:00",
+    "scraped_at": "2026-12-08T19:32:49+00:00",
     "series": "samsung-tablet",
     "size_adj": {},
     "storage_adj": {
@@ -1283,29 +1287,29 @@
     "url": "https://www.itsworthmore.com/sell/samsung-tablet/galaxy-tab-s7"
   },
   "samsung-tablet/galaxy-tab-s7-fe": {
-    "base_price": 90,
+    "base_price": 70,
     "battery_adj": {},
     "charger_adj": {},
     "condition_adj": {
       "broken": 0,
-      "fair": 50,
-      "good": 80,
-      "mint": 90,
-      "sealed": 120
+      "fair": 35,
+      "good": 60,
+      "mint": 70,
+      "sealed": 90
     },
     "connectivity_adj": {
       "Unlocked": 0,
-      "WiFi Only": -40
+      "WiFi Only": -15
     },
     "iwm_name": "Galaxy Tab S7 FE",
     "model": "galaxy-tab-s7-fe",
     "operational_adj": {},
-    "scraped_at": "2026-05-16T17:42:27+00:00",
+    "scraped_at": "2026-12-08T19:32:45+00:00",
     "series": "samsung-tablet",
     "size_adj": {},
     "storage_adj": {
-      "128GB": 25,
-      "256GB": 50,
+      "128GB": 10,
+      "256GB": 15,
       "64GB": 0
     },
     "stylus_adj": {
@@ -1335,7 +1339,7 @@
       "no": 0,
       "yes": 0
     },
-    "scraped_at": "2026-05-16T17:42:24+00:00",
+    "scraped_at": "2026-12-08T19:32:42+00:00",
     "series": "samsung-tablet",
     "size_adj": {},
     "storage_adj": {
@@ -1358,7 +1362,7 @@
       "fair": 85,
       "good": 125,
       "mint": 155,
-      "sealed": 215,
+      "sealed": 185,
       "verygood": 140
     },
     "connectivity_adj": {},
@@ -1368,7 +1372,7 @@
       "no": 0,
       "yes": 0
     },
-    "scraped_at": "2026-05-16T17:42:01+00:00",
+    "scraped_at": "2026-12-08T19:32:17+00:00",
     "series": "samsung-tablet",
     "size_adj": {},
     "storage_adj": {
@@ -1403,7 +1407,7 @@
       "no": 0,
       "yes": 0
     },
-    "scraped_at": "2026-05-16T17:41:58+00:00",
+    "scraped_at": "2026-12-08T19:32:13+00:00",
     "series": "samsung-tablet",
     "size_adj": {},
     "storage_adj": {
@@ -1418,16 +1422,16 @@
     "url": "https://www.itsworthmore.com/sell/samsung-tablet/galaxy-tab-s8-plus"
   },
   "samsung-tablet/galaxy-tab-s8-ultra": {
-    "base_price": 250,
+    "base_price": 245,
     "battery_adj": {},
     "charger_adj": {},
     "condition_adj": {
       "broken": 40,
-      "fair": 150,
-      "good": 210,
-      "mint": 250,
-      "sealed": 270,
-      "verygood": 230
+      "fair": 145,
+      "good": 205,
+      "mint": 245,
+      "sealed": 265,
+      "verygood": 225
     },
     "connectivity_adj": {
       "Unlocked": 0,
@@ -1439,7 +1443,7 @@
       "no": 0,
       "yes": 0
     },
-    "scraped_at": "2026-05-16T17:41:54+00:00",
+    "scraped_at": "2026-12-08T19:32:10+00:00",
     "series": "samsung-tablet",
     "size_adj": {},
     "storage_adj": {
@@ -1472,7 +1476,7 @@
       "no": 0,
       "yes": 0
     },
-    "scraped_at": "2026-05-16T17:41:45+00:00",
+    "scraped_at": "2026-12-08T19:31:57+00:00",
     "series": "samsung-tablet",
     "size_adj": {},
     "storage_adj": {
@@ -1507,7 +1511,7 @@
       "no": 0,
       "yes": 0
     },
-    "scraped_at": "2026-05-16T17:41:51+00:00",
+    "scraped_at": "2026-12-08T19:32:06+00:00",
     "series": "samsung-tablet",
     "size_adj": {},
     "storage_adj": {
@@ -1539,7 +1543,7 @@
       "no": 0,
       "yes": 0
     },
-    "scraped_at": "2026-05-16T17:41:48+00:00",
+    "scraped_at": "2026-12-08T19:32:01+00:00",
     "series": "samsung-tablet",
     "size_adj": {},
     "storage_adj": {
@@ -1553,16 +1557,16 @@
     "url": "https://www.itsworthmore.com/sell/samsung-tablet/galaxy-tab-s9-fe-plus"
   },
   "samsung-tablet/galaxy-tab-s9-plus": {
-    "base_price": 290,
+    "base_price": 280,
     "battery_adj": {},
     "charger_adj": {},
     "condition_adj": {
       "broken": 50,
-      "fair": 220,
-      "good": 260,
-      "mint": 290,
-      "sealed": 320,
-      "verygood": 275
+      "fair": 200,
+      "good": 250,
+      "mint": 280,
+      "sealed": 310,
+      "verygood": 260
     },
     "connectivity_adj": {
       "Unlocked": 0,
@@ -1574,7 +1578,7 @@
       "no": 0,
       "yes": 0
     },
-    "scraped_at": "2026-05-16T17:41:41+00:00",
+    "scraped_at": "2026-12-08T19:31:54+00:00",
     "series": "samsung-tablet",
     "size_adj": {},
     "storage_adj": {
@@ -1609,7 +1613,7 @@
       "no": 0,
       "yes": 0
     },
-    "scraped_at": "2026-05-16T17:41:38+00:00",
+    "scraped_at": "2026-12-08T19:31:50+00:00",
     "series": "samsung-tablet",
     "size_adj": {},
     "storage_adj": {

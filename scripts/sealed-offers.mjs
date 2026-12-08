@@ -136,8 +136,9 @@ const ruled = (p) => (p == null || roomUnder(p) == null ? 0 : p - roomUnder(p));
 export function sealedOthers() {
   const out = {};
   for (const [id, sizes] of Object.entries(SEALED_OTHER_1125)) {
-    // A smaller size the sheet doesn't list goes by the smallest one it does.
-    let prev = [], prevOld = [], prevSheet = Object.values(sizes).find(([s]) => s)?.[0] ?? [];
+    // A smaller size the sheet doesn't list goes by the smallest one it does, column by
+    // column (the sheet lists a locked 128GB S25 but no unlocked one).
+    let prev = [], prevOld = [], prevSheet = [0, 1, 2].map((j) => Object.values(sizes).find(([s]) => s?.[j] != null)?.[0][j]);
     for (const [st, [sheet, before]] of Object.entries(sizes)) {
       const [un, att, rest] = sheet ?? [];
       const want = [un, rest, att, rest].map(ruled);
