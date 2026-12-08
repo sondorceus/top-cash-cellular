@@ -3203,12 +3203,12 @@ const BRAND_EXTRAS: Record<string, BrandExtra[]> = {
     // Storage is implicit by variant (Series X 1 TB, Series S 512 GB,
     // Xbox One 500 GB / 1 TB) — no capacity question per Skywalker
     // (2026-05-12).
-    { id: "controllers", question: "Controllers included?", options: [
+    { id: "controllers", question: "Controllers included?", showIf: (_e, cond) => cond?.id !== "sealed", options: [
       { id: "2", label: "2 controllers", multiplier: 1.05 },
       { id: "1", label: "1 controller",  multiplier: 1.00 },
       { id: "0", label: "No controllers", multiplier: 0.92 },
     ]},
-    { id: "powercord", question: "Power cord included?", options: [
+    { id: "powercord", question: "Power cord included?", showIf: (_e, cond) => cond?.id !== "sealed", options: [
       { id: "yes", label: "Yes", multiplier: 1.00 },
       { id: "no",  label: "No",  multiplier: 0.96 },
     ]},
