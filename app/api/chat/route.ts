@@ -10,6 +10,7 @@ import { clientIp, rateLimit } from "../../lib/rate-limit";
 import { SELL_TOOLS, runQuote, runImeiCheck, looksBulk, slugToDisplay, luhnValid } from "../../lib/sell-tools";
 import { appendChatMsg, readChat, takeoverStale, validSession, validGoSession } from "../../lib/gochat-store";
 import { forwardSellerMessage } from "../../lib/takeover-forward";
+import { stripLockVerdicts } from "../../lib/lock-verdict";
 import { needsBinding, setOwnerCookie } from "../../lib/go-owner";
 import { sendCapiLead, isTestConversion } from "../../lib/meta-capi";
 import { normalizeStorage, canonicalCarrier, canonicalCondition } from "../../lib/quote";
@@ -970,6 +971,7 @@ async function handleTurn(req: NextRequest, payload: ChatPayload): Promise<NextR
   // The /go ad page prints labels in the chat; the homepage chat (app/page.tsx,
   // a non-go- session) can't — no lock, form or label card there.
   const onGo = sessionId.startsWith("go-");
+  const onMsgr = sessionId.startsWith("fbm-");
   const FACTS = [
     // The catalog is generated from PRICE_TABLE so the bot can never "check"
     // and be wrong about what exists (Sonny tricked it into denying the 17
@@ -992,7 +994,14 @@ async function handleTurn(req: NextRequest, payload: ChatPayload): Promise<NextR
       ? "SHIPPING SEVERAL DEVICES: one free prepaid FedEx label covers one box, and one box holds several devices — wrap each one separately so the screens don't touch (roughly up to 15 phones, 5 tablets or 2 laptops fit a medium box when they ship together on a new label). Each device keeps its own locked offer. Lock each device first so we know what's coming. Labels print right here in the chat, instantly — never promise that the team will text or e-mail a label later (except right after a failed print, as the page says), and never use notify_team just to get a label printed. A phone locked after a label exists can be added to that box on the same label while the label has room for it (the page says); a tablet, laptop or console always gets its own label. A device locked AFTER a box's label printed gets its own label right here if that box already went out (the page's 'my box already shipped — new label' or 'ship it' button). A device that was ON a label when it printed can't get a new label on the page: if it missed the box that shipped or has to ship separately, call notify_team with 'NEW LABEL NEEDED — box <tracking> already shipped, device <device>' and say only that our team will text you, with no time. Base shipping coverage is per box and set when the label prints (up to $100) — adding a device to a box doesn't raise it."
       : `SHIPPING SEVERAL DEVICES: one free prepaid FedEx label covers one box, and one box holds several devices — wrap each one separately so the screens don't touch. Each device keeps its own offer. The free label is e-mailed as soon as they finish the quote on the homepage and pick Ship It; several devices quoted together go on one label. Nothing prints in this chat. To add a device to a label they already have, take their number and call notify_team with the device and their label's tracking number if they have it — the team adds it or sends a new label. Base shipping coverage is per box and set when the label prints (up to $100).`,
     "We buy: iPhones (11+ price instantly, older ones we quote by hand), Samsung Galaxy S20+ (incl. Z Fold/Flip), MacBooks M1+, and game consoles (PS4/PS5, Xbox, Switch) — any condition, even cracked or water-damaged (lower offer). Payout: Cash, Cash App, Zelle, or BTC, the customer's choice. For an exact price, point them to the instant quote flow (~30 seconds).",
-    "PHOTOS: the customer can attach photos of their device (camera button in the chat). When a photo arrives you can SEE it — acknowledge what's visible in one short plain line (cracks, screen damage, wear, or that it looks clean) and use it as the condition when you quote. If their damage description is vague, you may ask them to snap a quick photo. A photo never finalizes anything — condition is still confirmed at inspection, said once and naturally, never as a legal disclaimer.",
+    // Messenger hands the bot no pictures — only "(sent a photo)" — yet this
+    // line used to say "you can SEE it … or that it looks clean" on every
+    // surface. A seller sent her serial on Messenger and the bot answered
+    // "that looks clean", which reads as a lock/blacklist verdict
+    // (2026-12-09). "Clean" is never said about a photo now.
+    onMsgr
+      ? "PHOTOS: in this Messenger chat you CANNOT see pictures — a photo only reaches you as '(sent a photo)'. Never describe, judge or react to what's in it (never 'looks clean', 'looks good', 'nice', 'got it, looks fine'), and never guess what it shows. Say plainly, once, that pictures don't open on your end. If it could be the IMEI, serial number, box label or About screen, ask them to type the IMEI instead (dial *#06# and it pops up); if it was the device itself, ask in words what shape it's in. The team sees the photo."
+      : "PHOTOS: the customer can attach photos of their device (camera button in the chat). When a photo arrives you can SEE it — acknowledge what's visible in one short plain line (cracks, screen damage, wear, or no visible damage — never the word 'clean') and use it as the condition when you quote. If their damage description is vague, you may ask them to snap a quick photo. A photo never finalizes anything — condition is still confirmed at inspection, said once and naturally, never as a legal disclaimer. A photo of an IMEI, serial number, box label or settings screen is NOT a condition photo: never call it clean, good, fine or checked; if a 15-digit IMEI is readable, call check_imei with it and confirm only the model; otherwise say the team checks it on their end.",
     // Sourced from the live FAQ + /go page — the funnel's core closing
     // promise, previously missing here, so the bot couldn't use or even
     // confirm it (and "lock it in" was an empty word on this surface).
@@ -1182,7 +1191,7 @@ async function handleTurn(req: NextRequest, payload: ChatPayload): Promise<NextR
       if (!visionSlots.has(i)) return "(the seller sent a photo of the device earlier)";
       return [
         { type: "image", source: { type: "url", url: u } },
-        { type: "text", text: "(photo of the seller's device — read the visible condition)" },
+        { type: "text", text: "(photo from the seller — if it shows the device, read the visible condition; if it shows an IMEI, serial or settings screen, follow the PHOTOS rule and never call it clean)" },
       ];
     };
     const messages: Msg[] = history.map((m, i) => ({
@@ -1574,6 +1583,20 @@ async function handleTurn(req: NextRequest, payload: ChatPayload): Promise<NextR
       if (bad.length) {
         console.error(`[chat] reply dollar mismatch (sess ${sessionId || "-"}): ${bad.map((v) => `$${v}`).join(", ")} — engine this turn: ${turnOffers.map((v) => `$${v}`).join(", ") || "none"}`);
         reply = fallbackReply(message, isHumanHandoff, history.length, withTurnQuotes());
+      }
+    }
+    // LOCK-VERDICT CHECK (2026-12-09). The bot answered a Messenger seller's
+    // serial photo with "that looks clean" — it can't even see pictures
+    // there, and "clean" about a serial/IMEI reads as a blacklist or lock
+    // verdict, which sellers are never told. Any statement that sounds like
+    // one is cut from the reply; questions ("any cracks, or clean?") stay.
+    if (reply) {
+      const cut = stripLockVerdicts(reply);
+      if (cut !== reply) {
+        console.error(`[chat] lock-verdict line cut (sess ${sessionId || "-"})`);
+        reply = cut || (onMsgr
+          ? "pictures don't open on my end in here — can you type the IMEI? dial *#06# and it pops up"
+          : "got it — the team checks that on their end.");
       }
     }
     if (!reply) reply = fallbackReply(message, isHumanHandoff, history.length, withTurnQuotes());
