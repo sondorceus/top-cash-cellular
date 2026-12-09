@@ -296,10 +296,10 @@ for (const [big, small] of OTHER_ORDER) for (const st of Object.keys(OTHERS[smal
 console.log(`sealed Galaxys and Pixels: ${others} checks ok`);
 
 // Rule 6: color, through the real engine (the color rides in the storage label).
-// OWNER_COLOR_CUTS: a sealed color the owner pays less than its sheet gap on one
-// carrier. 2026-12-09: "for iphone 18pm burgundy we are paying 900 that seems a
-// little high 870 should the max for burgundy" (AT&T and a locked Verizon), only that.
-const OWNER_COLOR_CUTS = { ip18pm: { "256": { att: { burgundy: 30 } } } };
+// OWNER_COLOR_CUTS: a sealed color the owner pays under its sheet gap, by carrier.
+// 2026-12-09, 18 Pro Max 256GB Burgundy: "All locked burgundy same price except
+// T-Mobile and prepaid 20-30 less" -> AT&T / locked Verizon $870, Prepaid $850.
+const OWNER_COLOR_CUTS = { ip18pm: { "256": { att: { burgundy: 30 }, other: { burgundy: 10 } } } };
 let colors = 0;
 const quoteAt = (id, storage, condition, carrier) => quoteDeviceSync({ modelId: id, modelLabel: LABELS[id], storage, condition, carrier, isPhone: true }, EMPTY_OVERRIDES).offer;
 for (const [id, kinds] of Object.entries(SEALED_BY_COLOR)) for (const [kind, sts] of Object.entries(kinds)) {
