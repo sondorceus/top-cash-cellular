@@ -12,6 +12,7 @@
 import { after } from "next/server";
 import { toE164 } from "./seller-sms";
 import { notifyOwnerSms } from "./owner-sms";
+import { appendChatMsg } from "./gochat-store";
 import { LOCK_DAYS } from "./lock-confirmation";
 import { resolveGoSpec, goQuote } from "../go/spec";
 import { MANUAL_REVIEW_DEVICES } from "../data/prices";
@@ -157,6 +158,14 @@ export async function recordManychatLead(body: Record<string, unknown>): Promise
   let alerted = false;
   if (recorded) after(() => alertP);  // lead is saved; finish the alert in the background
   else alerted = await alertP;        // MC refused — the alert is the only record, so wait on it
+
+  // The deal is the owner's now: the Messenger bot stands down in this chat
+  // (48h; what the seller writes is forwarded to him). Every Messenger lead
+  // path comes through here — the wizard lock, a typed lot, ManyChat's own
+  // lead step — so this is the one place it is set. Owner 2026-12-09.
+  if ((recorded || alerted) && contact && /^\d{3,20}$/.test(psid)) {
+    await appendChatMsg(`fbm-${psid}`, "ctl", "takeover:handoff").catch(() => {});
+  }
 
   return { ok: recorded || alerted, recorded, lead_id: leadId, lock_until: lockUntil, offer, quotes, contact: contact || "" };
 }

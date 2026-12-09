@@ -1,0 +1,127 @@
+import { W } from "./state.mjs";
+// Offline check of the Messenger quiet-after-handoff rule (owner 2026-12-09).
+// Real route code; Blob, Mission Control, owner texts and the AI are faked in
+// memory, so nothing leaves this machine. Run: npx tsx scripts/test-handoff-quiet/run.mts
+import { fileURLToPath, pathToFileURL } from "node:url";
+import path from "node:path";
+const REPO = path.resolve(fileURLToPath(new URL("../../", import.meta.url)));
+const at = (rel: string) => pathToFileURL(path.join(REPO, rel)).href;
+process.env.MC_API_KEY = "test-mc"; process.env.MANYCHAT_TOKEN = "test-mc-token"; process.env.ANTHROPIC_API_KEY = "test-ai";
+
+// ---- fake network ----
+let aiScript: any[] = [];
+globalThis.fetch = (async (input: any, init: any = {}) => {
+  const url = typeof input === "string" ? input : input.url;
+  const body = init.body ?? (input instanceof Request ? await input.clone().text() : undefined);
+  const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json" } });
+  if (url.startsWith("mem://")) { const v = W.blobs.get(url.slice(6)); return v ? new Response(v) : new Response("", { status: 404 }); }
+  if (url.includes("missioncontrolsdjg")) { try { W.mc.push(JSON.parse(String(body))); } catch { W.mc.push(body); } return json({ ok: true, message: { id: "m" + W.mc.length } }); }
+  if (url.includes("anthropic.com")) {
+    W.ai.push(body);
+    const next = (String(body).includes('"tools"') ? aiScript.shift() : null) ?? { content: [{ type: "text", text: "ok" }], stop_reason: "end_turn" };
+    return json({ id: "msg_" + W.ai.length, type: "message", role: "assistant", model: "x", stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 }, ...next });
+  }
+  return json({ ok: true });
+}) as typeof fetch;
+
+import { createRequire } from "node:module";
+import Mod from "node:module";
+const req = createRequire(path.join(REPO, "package.json"));
+const plant = (file: string, exports: unknown) => { const m = new (Mod as any)(file); m.filename = file; m.loaded = true; m.exports = exports; req.cache[file] = m; };
+plant(req.resolve("@vercel/blob"), await import("./blob-stub.mjs"));
+plant(path.join(REPO, "app", "lib", "owner-sms.ts"), await import("./sms-stub.mjs"));
+const ns = req("next/server");
+ns.after = (task: any) => { const p = Promise.resolve().then(() => (typeof task === "function" ? task() : task)); W.afters.push(p.catch((e: unknown) => console.error("after() threw", e))); };
+const { NextRequest } = ns;
+const flow = await import(at("app/api/manychat/flow/route.ts"));
+const chat = await import(at("app/api/chat/route.ts"));
+const store = await import(at("app/lib/gochat-store.ts"));
+const lead = await import(at("app/lib/manychat-lead.ts"));
+
+const drain = async () => { for (let i = 0; i < 5; i++) { const a = W.afters.splice(0); if (!a.length) break; await Promise.all(a); } };
+let fails = 0;
+const check = (ok: boolean, what: string, extra = "") => { if (!ok) fails++; console.log(ok ? "ok  " : "FAIL", what, extra); };
+const msgr = async (psid: string, text: string, step = "ai") => {
+  const res = await flow.POST(new NextRequest("https://topcashcellular.com/api/manychat/flow", { method: "POST", headers: { authorization: "Bearer test-mc-token", "content-type": "application/json", host: "topcashcellular.com" }, body: JSON.stringify({ id: psid, text, step }) }));
+  await drain();
+  const j = await res.json();
+  return (j.content?.messages || []) as any[];
+};
+const chatTurn = async (psid: string, text: string) => {
+  const res = await chat.POST(new NextRequest("https://topcashcellular.com/api/chat", { method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": `fbm-${psid}` }, body: JSON.stringify({ message: text, sessionId: `fbm-${psid}`, src: "fbmsgr", history: [], turnId: "t" + Date.now() + Math.random() }) }));
+  await drain();
+  return res.json();
+};
+const sellerWrote = () => W.mc.filter((m: any) => String(m.body || "").startsWith("[CHAT SELLER WROTE]")).length;
+const handoffs = () => W.mc.filter((m: any) => String(m.body || "").startsWith("[CHAT HANDOFF]")).length;
+
+// 1. The live case: the bot hands the deal over (notify_team with the seller's number).
+const A = "111222333";
+aiScript = [
+  { content: [{ type: "tool_use", id: "tu1", name: "notify_team", input: { summary: "iPhone 18 Pro Max 256 mint Verizon, quoted $655, wants to meet today", contact: "5125550100" } }], stop_reason: "tool_use" },
+  { content: [{ type: "text", text: "got it — our team will text you to set up the meetup." }], stop_reason: "end_turn" },
+];
+const r1 = await chatTurn(A, "yes lets meet today, my number is 512 555 0100");
+check(typeof r1.reply === "string" && /team will text/.test(r1.reply), "handoff turn: the bot still sends its one closing line", JSON.stringify(r1.reply));
+check(handoffs() === 1, "handoff turn: one handoff to the team");
+let st = await store.readChat(`fbm-${A}`);
+check(st.takeover && st.handedOff, "after the handoff the chat is marked handed off");
+
+// 2. Seller keeps typing in Messenger: the bot says nothing, you get it forwarded.
+const aiBefore = W.ai.length, smsBefore = W.sms.length;
+const m2 = await msgr(A, "someone already texted me, is that you guys?");
+check(m2.length === 0, "seller message after handoff: bot sends nothing");
+check(sellerWrote() === 1, "…and it is forwarded to the team rail");
+check(W.sms.length === smsBefore + 1, "…and texted to you");
+check(W.ai.length === aiBefore, "…and the AI is never asked");
+const m3 = await msgr(A, "hello??");
+check(m3.length === 0 && sellerWrote() === 2, "second message: silent, forwarded");
+check(W.sms.length === smsBefore + 1, "…but no second text within 30 minutes");
+const r4 = await chatTurn(A, "can you do 700?");
+check(r4.takeover === true && !r4.reply, "the chat path itself stays quiet too");
+check(handoffs() === 1, "no more handoffs posted (it was five in 20 minutes)");
+st = await store.readChat(`fbm-${A}`);
+check(st.msgs.some((m: any) => m.role === "user" && m.text === "hello??"), "seller messages are kept in the console");
+
+// 3. They want to sell something else: MENU still works.
+const m5 = await msgr(A, "menu");
+check(m5.length > 0, "typing MENU after a handoff still brings up the menu");
+
+// 4. A deal locked through the Messenger lead step (no AI at all).
+const B = "444555666";
+const lr = await lead.recordManychatLead({ spec: "other~~~~~~~", phone: "5125550101", note: "ipad", psid: B });
+await drain();
+check(!!lr.ok, "button-menu lead recorded");
+st = await store.readChat(`fbm-${B}`);
+check(st.takeover && st.handedOff, "a lead locked in the menu also quiets the bot");
+check((await msgr(B, "when can we meet")).length === 0, "…and the seller's next message gets no bot reply");
+
+// 5. Hand back to bot: the bot answers again.
+await store.appendChatMsg(`fbm-${A}`, "ctl", "takeover:off");
+aiScript = [{ content: [{ type: "text", text: "what device do you have?" }], stop_reason: "end_turn" }];
+const aiB = W.ai.length;
+const m6 = await msgr(A, "I have another phone to sell");
+check(W.ai.length > aiB && m6.length > 0, "after Hand back to bot, the bot answers again");
+
+// 6. A chat with no handoff is untouched.
+const C = "777888999";
+aiScript = [{ content: [{ type: "text", text: "sure, what model?" }], stop_reason: "end_turn" }];
+const m7 = await msgr(C, "do you buy iphones");
+check(m7.length > 0, "a normal chat with no handoff still gets answers");
+
+// 7. Your own Take over: MENU stays silent too (only a handoff lets it through).
+await store.appendChatMsg(`fbm-${C}`, "ctl", "takeover:on");
+check((await msgr(C, "menu")).length === 0, "during your own Take over even MENU is silent");
+
+// 8. A handoff with NO phone number does not silence the bot.
+const D = "121212121";
+aiScript = [
+  { content: [{ type: "tool_use", id: "tu2", name: "notify_team", input: { summary: "Galaxy S24 question" } }], stop_reason: "tool_use" },
+  { content: [{ type: "text", text: "what's the best number to text you?" }], stop_reason: "end_turn" },
+];
+await chatTurn(D, "can a person help me");
+st = await store.readChat(`fbm-${D}`);
+check(!st.takeover, "a handoff without the seller's number keeps the bot talking (it still needs the number)");
+
+console.log(fails ? `\n${fails} FAILED` : "\nall passed");
+process.exit(fails ? 1 : 0);

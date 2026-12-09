@@ -1131,9 +1131,6 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
       psid: rawId.includes("{{") ? "" : rawId,
     });
     if (psid) await briefAi(psid, r.quotes || [], r.contact, true);
-    // Locked with a number: the deal is the owner's, the bot stands down
-    // (48h, the seller's messages are forwarded to him). Owner 2026-12-09.
-    if (psid && r.contact) await appendChatMsg(sidOf(psid), "ctl", "takeover:handoff").catch(() => {});
     if (psid && r.offer != null) noteOffer(psid, `LOCKED at $${r.offer} (the offer the wizard showed), number on file. They may still ask about it.`);
     const lockBit = r.lock_until ? ` until ${r.lock_until}` : "";
     const offerBit = r.offer != null ? ` your $${r.offer} offer` : " your exact offer";
