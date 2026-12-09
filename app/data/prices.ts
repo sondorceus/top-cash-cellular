@@ -788,9 +788,10 @@ export const SHEET_UNLOCKED_CONDS: Record<string, readonly string[]> = {
 // T-Mobile has its own row where the locked amount would leave under $50 once he
 // unlocks it (an unlocked one pays the same in every color).
 // No color given (chat, /go, the "up to" headline) = the cheapest one.
-// Owner 2026-12-09: a locked sealed 256GB Burgundy 18 Pro Max tops out at $870
-// (AT&T; it was $900), so its extra is $30 under the sheet's gap: 70, not 100.
-// The rest of the locked carriers lose the same $30; T-Mobile keeps its own row.
+// Owner 2026-12-09: a sealed 256GB Burgundy 18 Pro Max on AT&T or a locked Verizon
+// (they pay the same) is $870, not $900, so those two have their own row there. Only
+// that: Other / Prepaid keeps the sheet's gap ("our formula don't have to follow an
+// exact rule").
 // The answer travels inside the storage label, "256 GB (Silver)", so the cart,
 // lead, e-mails, offer page and staff view all show it and every server cap
 // prices it (quoteDeviceSync reads it back off that label).
@@ -809,15 +810,16 @@ const SEALED_COLORS: Record<string, SealedColor[]> = {
   ],
 };
 type ColorAdds = Record<string, Record<string, number>>;
-export const SEALED_COLOR_ADDS: Record<string, { locked: ColorAdds; unlocked: ColorAdds; tmobile?: ColorAdds }> = {
+export const SEALED_COLOR_ADDS: Record<string, { locked: ColorAdds; unlocked: ColorAdds; tmobile?: ColorAdds; att?: ColorAdds }> = {
   ip18pm: {
     locked: {
-      "256": { silver: 20, glacier: 75, burgundy: 70 },
+      "256": { silver: 20, glacier: 75, burgundy: 100 },
       "512": { silver: 45, glacier: 45, burgundy: 70 },
       "1tb": { silver: 20, glacier: 20, burgundy: 40 },
       "2tb": { silver: 20, glacier: 20, burgundy: 40 },
     },
     tmobile: { "256": { silver: 20, glacier: 55, burgundy: 55 } },
+    att: { "256": { silver: 20, glacier: 75, burgundy: 70 } },
     unlocked: { "512": { burgundy: 10 }, "1tb": { burgundy: 20 }, "2tb": { burgundy: 20 } },
   },
   ip17pm: {
@@ -835,7 +837,8 @@ function sealedColorRow(o: ColorSpec): Record<string, number> | undefined {
   if (o.condition !== "sealed" || !o.storage) return undefined;
   const locked = o.carrier === "verizon" ? !!o.carrierLocked : o.carrier !== "unlocked";
   const adds = SEALED_COLOR_ADDS[o.modelId];
-  return (o.carrier === "tmobile" ? adds?.tmobile?.[o.storage] : undefined) ?? adds?.[locked ? "locked" : "unlocked"][o.storage];
+  const own = o.carrier === "tmobile" ? adds?.tmobile : o.carrier === "att" || (o.carrier === "verizon" && o.carrierLocked) ? adds?.att : undefined;
+  return own?.[o.storage] ?? adds?.[locked ? "locked" : "unlocked"][o.storage];
 }
 /** The colors to ask about — empty unless this exact sealed phone pays by color. */
 export function sealedColorOptions(o: ColorSpec): SealedColor[] {
