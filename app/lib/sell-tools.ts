@@ -74,6 +74,10 @@ export function nameToSlug(raw: string): { slug: string; label: string } | null 
   // required (a bare "duo" priced a Microsoft "Surface Duo 2" off this row)
   // and a numbered iPhone never is one.
   if (/i\s*phone/.test(n) && !/i\s*phone\s*\d/.test(n) && /\bduo\b/.test(n) && have("ipduo")) return { slug: "ipduo", label: "iPhone Duo" };
+  // Apple's name for the Air has no number either ("iPhone Air", 2025): it is our "iPhone 17 Air".
+  // "iPhone Air 256GB AT&T" found no phone until 2026-12-08. A numbered one ("iPhone Air 2")
+  // is a later model we don't list: no match.
+  if (/i\s*phone/.test(n) && !/i\s*phone\s*\d/.test(n) && air && !/\bair\s*\d\b/.test(n) && have("ip17air")) return { slug: "ip17air", label: slugToDisplay("ip17air") };
   // iPhone
   let m = n.match(/i\s*phone\s*(\d{1,2})/) || (/iphone/.test(n) ? n.match(/\b(\d{1,2})\b/) : null);
   if (m) {

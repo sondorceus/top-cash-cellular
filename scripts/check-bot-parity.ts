@@ -104,6 +104,16 @@ function chatGate(): string[] {
     const got = nameToSlug(label)?.slug ?? null;
     if (got != null && got !== id && label !== slugToDisplay(got)) out.push(`${src} "${label}" (${id}) maps to ${got}`);
   }
+  // Names sellers type that are not our label: Apple calls the 17 Air "iPhone Air" (no number),
+  // which found no phone until 2026-12-08. A later, numbered Air is not ours.
+  const TYPED: [string, string | null][] = [
+    ["iPhone Air 256GB AT&T", "ip17air"], ["iphone air", "ip17air"], ["Apple iPhone Air 1TB unlocked", "ip17air"],
+    ["iPhone Air 2", null], ["MacBook Air M3", null], ["iPad Air 11", null],
+  ];
+  for (const [name, want] of TYPED) {
+    const got = nameToSlug(name)?.slug ?? null;
+    if (got !== want) out.push(`"${name}" maps to ${got ?? "nothing"}, not ${want ?? "nothing"}`);
+  }
   return [...new Set(out)];
 }
 
