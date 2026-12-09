@@ -298,8 +298,9 @@ console.log(`sealed Galaxys and Pixels: ${others} checks ok`);
 // Rule 6: color, through the real engine (the color rides in the storage label).
 // OWNER_COLOR_CUTS: a sealed color the owner pays under its sheet gap, by carrier.
 // 2026-12-09, 18 Pro Max 256GB Burgundy: "All locked burgundy same price except
-// T-Mobile and prepaid 20-30 less" -> AT&T / locked Verizon $870, Prepaid $850.
-const OWNER_COLOR_CUTS = { ip18pm: { "256": { att: { burgundy: 30 }, other: { burgundy: 10 } } } };
+// T-Mobile and prepaid 20-30 less" -> AT&T / locked Verizon $870, Prepaid $850; then
+// "Maybe T-Mobile should be 950 to be fair" -> T-Mobile $950 (25 under its own limit).
+const OWNER_COLOR_CUTS = { ip18pm: { "256": { att: { burgundy: 30 }, other: { burgundy: 10 }, tmobile: { burgundy: 25 } } } };
 let colors = 0;
 const quoteAt = (id, storage, condition, carrier) => quoteDeviceSync({ modelId: id, modelLabel: LABELS[id], storage, condition, carrier, isPhone: true }, EMPTY_OVERRIDES).offer;
 for (const [id, kinds] of Object.entries(SEALED_BY_COLOR)) for (const [kind, sts] of Object.entries(kinds)) {
@@ -317,7 +318,7 @@ for (const [id, kinds] of Object.entries(SEALED_BY_COLOR)) for (const [kind, sts
       const offer = quoteAt(id, label, "sealed", carrier);
       // A T-Mobile one stops where unlocking it leaves too little; unlocked, every color pays the same.
       const cut = kind === "locked" ? (OWNER_COLOR_CUTS[id]?.[st]?.[carrier]?.[color] ?? 0) : 0;
-      const want = carrier === "tmobile" ? Math.min(plain + price - low, Math.max(plain, tmobileLimit(id, st, price), id === "ip17pm" ? price - 70 : 0)) : plain + price - low - cut;
+      const want = (carrier === "tmobile" ? Math.min(plain + price - low, Math.max(plain, tmobileLimit(id, st, price), id === "ip17pm" ? price - 70 : 0)) : plain + price - low) - cut;
       if (offer !== want) fail(`${id} ${label} sealed ${carrier}: $${offer}, expected $${want}`);
       else colors++;
       for (const c of CONDS) if (quoteAt(id, label, c, carrier) !== quoteAt(id, st, c, carrier)) fail(`${id} ${label} ${c} ${carrier}: color changes a used price`);

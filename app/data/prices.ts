@@ -790,7 +790,8 @@ export const SHEET_UNLOCKED_CONDS: Record<string, readonly string[]> = {
 // No color given (chat, /go, the "up to" headline) = the cheapest one.
 // Owner 2026-12-09, sealed 256GB Burgundy 18 Pro Max: "All locked burgundy same price
 // except T-Mobile and prepaid 20-30 less". AT&T and a locked Verizon $870 (was $900),
-// Other / Prepaid $850 (was $860), T-Mobile its own row ($975). Color prices are market
+// Other / Prepaid $850 (was $860), T-Mobile its own row: $950 (was $975; "Maybe
+// T-Mobile should be 950 to be fair"; T-Mobile Glacier stays $975). Color prices are market
 // demand, not the sheet's gap ("math can't fix this"), so these rows need not match it.
 // The answer travels inside the storage label, "256 GB (Silver)", so the cart,
 // lead, e-mails, offer page and staff view all show it and every server cap
@@ -818,7 +819,7 @@ export const SEALED_COLOR_ADDS: Record<string, { locked: ColorAdds; unlocked: Co
       "1tb": { silver: 20, glacier: 20, burgundy: 40 },
       "2tb": { silver: 20, glacier: 20, burgundy: 40 },
     },
-    tmobile: { "256": { silver: 20, glacier: 55, burgundy: 55 } },
+    tmobile: { "256": { silver: 20, glacier: 55, burgundy: 30 } },
     other: { "256": { silver: 20, glacier: 75, burgundy: 90 } },
     unlocked: { "512": { burgundy: 10 }, "1tb": { burgundy: 20 }, "2tb": { burgundy: 20 } },
   },
