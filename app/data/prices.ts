@@ -1383,10 +1383,10 @@ export const PRICE_TABLE: Record<string, Record<string, Record<string, number>>>
     "2tb": { broken: 158, fair: 554, good: 603, mint: 639, sealed: 925 },
     "512": { broken: 144, fair: 418, good: 468, mint: 504, sealed: 745 } },
   ipadpro11m5: {
-    "1tb": { broken: 248, fair: 549, good: 603, mint: 657, sealed: 1300 },
-    "256": { broken: 158, fair: 414, good: 468, mint: 522, sealed: 925 },
-    "2tb": { broken: 292, fair: 588, good: 638, mint: 688, sealed: 1360 },
-    "512": { broken: 202, fair: 459, good: 513, mint: 567, sealed: 1090 } },
+    "1tb": { broken: 248, fair: 549, good: 603, mint: 657, sealed: 1275 },
+    "256": { broken: 158, fair: 414, good: 468, mint: 522, sealed: 900 },
+    "2tb": { broken: 292, fair: 588, good: 638, mint: 688, sealed: 1335 },
+    "512": { broken: 202, fair: 459, good: 513, mint: 567, sealed: 1065 } },
   ipadpro129g6: {
     "128": { broken: 112, fair: 220, good: 270, mint: 351, sealed: 414 },
     "1tb": { broken: 144, fair: 324, good: 374, mint: 454, sealed: 549 },
@@ -1399,10 +1399,10 @@ export const PRICE_TABLE: Record<string, Record<string, Record<string, number>>>
     "2tb": { broken: 248, fair: 590, good: 639, mint: 684, sealed: 1075 },
     "512": { broken: 202, fair: 436, good: 486, mint: 531, sealed: 855 } },
   ipadpro13m5: {
-    "1tb": { broken: 315, fair: 586, good: 630, mint: 688, sealed: 1375 },
-    "256": { broken: 248, fair: 513, good: 567, mint: 639, sealed: 1035 },
-    "2tb": { broken: 338, fair: 592, good: 633, mint: 688, sealed: 1460 },
-    "512": { broken: 270, fair: 558, good: 612, mint: 684, sealed: 1260 } },
+    "1tb": { broken: 315, fair: 586, good: 630, mint: 688, sealed: 1350 },
+    "256": { broken: 248, fair: 513, good: 567, mint: 639, sealed: 1010 },
+    "2tb": { broken: 338, fair: 592, good: 633, mint: 688, sealed: 1435 },
+    "512": { broken: 270, fair: 558, good: 612, mint: 684, sealed: 1235 } },
   px10a: {
     "128": { broken: 2, fair: 87, good: 113, mint: 148, sealed: 165 },
     "256": { broken: 11, fair: 87, good: 113, mint: 148, sealed: 195 } },

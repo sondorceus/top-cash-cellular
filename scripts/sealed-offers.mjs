@@ -172,10 +172,14 @@ export function sealedOthers() {
   }
   return out;
 }
+// Owner 2026-12-09, after "I know on iPad m5 512 and 256 we are super tight margin":
+// "Lower it by 25 dollars for now". The M5 iPad Pros take that much more room, every
+// size, Wi-Fi and cellular.
+export const IPAD_EXTRA_ROOM = { ipadpro13m5: 25, ipadpro11m5: 25 };
 /** iPads: { [model]: { [size]: { wifi, cellular } } }. No funnel asks the carrier, and
  *  the sheet pays less for a Verizon one, so cellular goes by the lower of the two. */
 export function sealedIpads() {
-  return Object.fromEntries(Object.entries(IPAD_SEALED_1125).map(([id, sizes]) => [id, Object.fromEntries(Object.entries(sizes).map(([st, [wifi, fiveG, verizon, before]]) => [st, { wifi: ruled(wifi), cellular: Math.max(before, ruled(Math.min(fiveG, verizon))) }]))]));
+  return Object.fromEntries(Object.entries(IPAD_SEALED_1125).map(([id, sizes]) => { const extra = IPAD_EXTRA_ROOM[id] ?? 0; return [id, Object.fromEntries(Object.entries(sizes).map(([st, [wifi, fiveG, verizon, before]]) => [st, { wifi: ruled(wifi) - extra, cellular: Math.max(before, ruled(Math.min(fiveG, verizon)) - extra) }]))]; }));
 }
 // S23 to S26 and Fold / Flip 5 to 7 lose $75 after their price is looked up
 // (applyGalaxyDrop in app/lib/resell-estimates.ts), so they're written $75 high.
