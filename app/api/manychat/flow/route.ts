@@ -34,7 +34,7 @@ import { notifyOwnerSms } from "../../../lib/owner-sms";
 import { lookupImei, type ImeiLookup } from "../../../lib/imei-lookup";
 import { luhnValid } from "../../../lib/sell-tools";
 import { parseTyped, parseLine, guessCategory, type ParsedItem } from "../../../lib/manychat-parse";
-import { appendChatMsg, readChat } from "../../../lib/gochat-store";
+import { appendChatMsg, readChat, takeoverStale } from "../../../lib/gochat-store";
 import { looksSpanish, looksEnglish, esText, esCaption } from "../../../lib/manychat-es";
 import { POST as chatTurn } from "../../chat/route";
 
@@ -785,6 +785,23 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
     if (who) {
       if (ctx.lang === "es") { if (langOf.size > 5000) langOf.clear(); langOf.set(who, "es"); }
       else if (said || body.lang === "en") langOf.delete(who);
+    }
+  }
+
+  // ---- the owner has this chat ----
+  // Owner 2026-12-08: "the bot spoke over me". Take over (the console button)
+  // only silenced the AI's own turns; a button tap, a typed quote, an IMEI,
+  // the "already quoted" line and the wait buttons all still answered. While
+  // he has the chat, every step is silent: what the seller types is kept for
+  // the console, nothing is sent, and the block keeps listening. It ends when
+  // he hands the chat back, or by itself after two hours without him.
+  {
+    const who = psidOf(body.id) || psidOf(body.psid);
+    const live = who ? await readChat(sidOf(who), Date.now(), 1).catch(() => null) : null;
+    if (live?.takeover && !takeoverStale(live)) {
+      const said = cleanTyped(body.text ?? body.phone);
+      if (said) await appendChatMsg(sidOf(who), "user", said).catch(() => {});
+      return NextResponse.json({ version: "v2", content: { messages: [], external_message_callback: listen(origin) } });
     }
   }
 

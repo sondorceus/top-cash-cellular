@@ -13,14 +13,14 @@
 // lives in the route's system prompt, not in the tools.
 
 import { after } from "next/server";
-import { quoteDevice, normalizeStorage, canonicalCarrier, type QuoteSpec, type QuoteResult } from "./quote";
+import { quoteDevice, normalizeStorage, canonicalCarrier, canonicalCondition, type QuoteSpec, type QuoteResult } from "./quote";
 import { cachedOverrides } from "./overrides-cache";
 import { PRICE_TABLE } from "../data/prices";
 import { deductionAmount } from "../data/deductions";
 import { notifyOwnerSms } from "./owner-sms";
 import { lookupImei } from "./imei-lookup";
 import { rateLimit } from "./rate-limit";
-import { brokenDisplayFromText, foldableHandQuote, isFlip, type BrokenDisplay } from "./foldables";
+import { brokenDisplayFromText, foldableHandQuote, isFlip, isFoldable, type BrokenDisplay } from "./foldables";
 
 const have = (slug: string): boolean => !!PRICE_TABLE[slug];
 
@@ -187,6 +187,8 @@ export type QuoteToolInput = {
   camera_issue?: string;
   // Foldables: which display is broken. Read from `condition` when absent.
   broken_display?: string;
+  // Other phones, condition 'broken': which glass is cracked (front | back | both | none).
+  broken_glass?: string;
 };
 
 export type QuoteToolResult = {
@@ -202,7 +204,7 @@ export type QuoteToolResult = {
 };
 
 /** Run get_quote through the real engine — identical to the funnel's path. */
-export async function runQuote(input: QuoteToolInput): Promise<QuoteToolResult> {
+export async function runQuote(input: QuoteToolInput, opts: { askGlass?: boolean } = {}): Promise<QuoteToolResult> {
   const hit = nameToSlug(input.model || "");
   if (!hit) return { ok: false, reason: "not in the instant catalog (or newer than it) — a TEAM QUOTE: we still buy it, the team texts a number. Never say it doesn't exist or that we don't buy it; ask for the IMEI (*#06#) + their number and call notify_team." };
   // Broken foldables: only outer-display damage has a price (foldables.ts).
@@ -251,6 +253,16 @@ export async function runQuote(input: QuoteToolInput): Promise<QuoteToolResult> 
   if (cameraIssue && !(deductionAmount(hit.slug, cameraIssue === "two" ? "two_cameras" : "camera") > 0)) {
     return { ok: false, device: hit.label, slug: hit.slug, reason: `no set price for a camera problem on the ${hit.label} — ASK THE OWNER: give no number and do not price it as 'broken'. Take their phone number, call notify_team with the model, storage, carrier, condition and exactly what is wrong with the camera (bad, or replaced with a non-original part), and say our team will text the number.` };
   }
+  // Cracked glass (owner 2026-12-08: the chat gave a broken price without
+  // asking whether the screen or the back was cracked). A phone priced as
+  // 'broken' needs to know which glass: both cracked is a lower offer, and the
+  // owner wants it on the lead. Only the chat asks (askGlass); the price
+  // lookups that send no answer keep the plain broken price.
+  const glass = ["front", "back", "both", "none"].find((g) => g === input.broken_glass) as "front" | "back" | "both" | "none" | undefined;
+  const isSlab = /^(ip(?!ad)|gs\d|ga\d|px\d)/.test(hit.slug) && !isFoldable(hit.slug);
+  if (opts.askGlass && isSlab && canonicalCondition(input.condition) === "broken" && !glass) {
+    return { ok: false, device: hit.label, slug: hit.slug, reason: `before any number on a broken ${hit.label}, ASK which glass is cracked: 'is the screen cracked, the back, or both?' Then call get_quote again with broken_glass (front = screen only, back = back only, both, or none when nothing is cracked and it is broken for another reason, like the battery). If they already said, do not ask again: call it now with their answer. Give no number before that.` };
+  }
   const carrier = canonicalCarrier(input.carrier);
   const spec: QuoteSpec = {
     modelId: hit.slug,
@@ -271,6 +283,7 @@ export async function runQuote(input: QuoteToolInput): Promise<QuoteToolResult> 
     faceIdBroken: !!input.faceid_broken,
     cameraIssue,
     brokenDisplay,
+    brokenGlass: glass && glass !== "none" ? glass : null,
   };
   // The same 60 s overrides memo the /go board and chip flow use — without
   // it every chat quote paid its own Blob list + fetch mid-reply.
@@ -366,6 +379,7 @@ export const SELL_TOOLS = [
         },
         carrier: { type: "string", enum: ["unlocked", "att", "tmobile", "verizon", "other"], description: "The carrier the phone is LOCKED to. 'verizon' means locked to Verizon — if they say it's a Verizon phone but unlocked/paid off, use 'unlocked'." },
         mdm_locked: { type: "boolean", description: "true ONLY if the customer said the phone has an MDM / company / school management lock. Never ask about it unprompted." },
+        broken_glass: { type: "string", enum: ["front", "back", "both", "none"], description: "Phones that do not fold, and required for them when condition is 'broken': which glass is cracked. front = the screen only, back = the back glass only, both = screen and back, none = nothing is cracked (broken for another reason, such as the battery). Ask the seller if they have not said." },
         broken_display: { type: "string", enum: ["outer", "inner", "both", "none"], description: "Folding phones only (Galaxy Z Fold / Z Flip, Pixel Fold, iPhone Duo), and required for them when condition is 'broken': which display is cracked or not working. outer = the cover screen on the outside; inner = the big folding screen; none = both displays are fine and the damage is somewhere else. Ask the seller, never assume." },
         faceid_broken: { type: "boolean", description: "true ONLY if the customer said Face ID / Touch ID doesn't work. Never ask about it unprompted." },
         camera_issue: { type: "string", enum: ["one", "two"], description: "Set ONLY when the customer said a camera is bad (blurry, black, shaking, won't focus) or was replaced / is not the original part, on a phone that otherwise works. one = one camera; two = two or more. Keep `condition` as the phone's real cosmetic shape (mint / good / fair) — a camera problem alone is NOT 'broken'. Never ask about it unprompted." },
