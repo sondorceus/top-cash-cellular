@@ -2063,10 +2063,14 @@ const SURFACE_DUO_VARIANTS = [
   { id: "surfduo2", label: "Surface Duo 2", base: 0, inquiryOnly: true },
   { id: "surfduo1", label: "Surface Duo", base: 0, inquiryOnly: true },
 ];
+// The priced lines' "up to" is worked out from their models (each one's best ItsWorthMore cap,
+// app/data/tablet-iwm.ts), like getSeriesMaxPrice does for the Galaxy and MacBook tiles. It was
+// typed in as the biggest base price (Pro $580), which no Surface pays since the caps
+// (2026-12-08), and scripts/fix-toppirce.py rewrote it to that every week.
 const SURFACE_SERIES = [
-  { id: "surf_pro", label: "Pro", year: "Flagship", topPrice: 580, variants: SURFACE_PRO_VARIANTS },
-  { id: "surf_go", label: "Go", year: "Compact", topPrice: 248, variants: SURFACE_GO_VARIANTS },
-  { id: "surf_x", label: "Pro X", year: "ARM Ultra-thin", topPrice: 180, variants: SURFACE_X_VARIANTS },
+  { id: "surf_pro", label: "Pro", year: "Flagship", get topPrice() { return getSeriesMaxPrice({ variants: SURFACE_PRO_VARIANTS }, "surface"); }, variants: SURFACE_PRO_VARIANTS },
+  { id: "surf_go", label: "Go", year: "Compact", get topPrice() { return getSeriesMaxPrice({ variants: SURFACE_GO_VARIANTS }, "surface"); }, variants: SURFACE_GO_VARIANTS },
+  { id: "surf_x", label: "Pro X", year: "ARM Ultra-thin", get topPrice() { return getSeriesMaxPrice({ variants: SURFACE_X_VARIANTS }, "surface"); }, variants: SURFACE_X_VARIANTS },
   { id: "surf_bookstudio", label: "Book & Laptop Studio", year: "Hybrid", topPrice: 0, variants: SURFACE_BOOKSTUDIO_VARIANTS, inquiryOnly: true },
   { id: "surf_original", label: "Original (Non-Pro)", year: "RT / 2 / 3", topPrice: 0, variants: SURFACE_ORIGINAL_VARIANTS, inquiryOnly: true },
   { id: "surf_duo", label: "Duo", year: "Dual-Screen", topPrice: 0, variants: SURFACE_DUO_VARIANTS, inquiryOnly: true },
@@ -3114,6 +3118,20 @@ const BRAND_EXTRAS: Record<string, BrandExtra[]> = {
       { id: "yes", label: "Yes — LTE cellular", multiplier: 1.00, adj: 90 },
       { id: "no",  label: "No — Wi-Fi only",    multiplier: 1.00, adj: 0 },
     ]},
+    // ItsWorthMore takes $25-$180 off a Surface with a worn battery; getBrandExtras puts in
+    // each model's amount at the rule (app/data/tablet-iwm.ts) and drops the question for a
+    // model without one. Not asked on a sealed one (new battery) or a broken one (priced as broken).
+    { id: "surfbattery", question: "Battery health?", helper: "A worn battery lowers the offer.",
+      showIf: (_e, cond) => cond?.id !== "sealed" && cond?.id !== "broken",
+      guide: { title: "How to check the battery", steps: [
+        "Search the Start menu for Command Prompt and open it.",
+        "Type  powercfg /batteryreport  and press Enter. It saves a battery-report.html file and shows where.",
+        "Open that file. Under Installed batteries, compare FULL CHARGE CAPACITY with DESIGN CAPACITY.",
+        "Full charge at 80% or more of design is Good. Under 80%, or Windows says to replace the battery, is Poor.",
+      ]}, options: [
+      { id: "good", label: "Good", sub: "80% or more of its original capacity", multiplier: 1.00, adj: 0 },
+      { id: "poor", label: "Poor", sub: "Under 80%, or a replace-battery warning", multiplier: 1.00, adj: 0 },
+    ]},
     { id: "charger", question: "Charger included?", options: [
       { id: "yes", label: "Yes — Surface Connect or USB-C charger", multiplier: 1.00, adj: 0 },
       { id: "no",  label: "No",                                      multiplier: 1.00, adj: -27 },
@@ -3732,6 +3750,11 @@ const getBrandExtras = (dt: string | null | undefined, modelId?: string | null |
       // rule for this model (a Type Cover adds $10-$100 there, not a flat $65).
       const most = q.id === "typecover" ? iwmExtras?.typeCover : q.id === "pen" ? iwmExtras?.pen : undefined;
       if (most != null) return [{ ...q, options: q.options.map(o => (o.id === "yes" ? { ...o, adj: Math.min(o.adj ?? 0, most) } : o)) }];
+      if (q.id === "surfbattery") {
+        const poor = iwmExtras?.batteryPoor;
+        if (poor == null) return [];
+        return [{ ...q, options: q.options.map(o => (o.id === "poor" ? { ...o, adj: poor } : o)) }];
+      }
       if (q.id === "charger" && iwmExtras?.chargerNo != null) {
         const cut = iwmExtras.chargerNo;
         return [{ ...q, options: q.options.map(o => (o.id === "no" ? { ...o, adj: Math.min(o.adj ?? 0, cut) } : o)) }];

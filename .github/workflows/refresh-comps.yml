@@ -286,3 +286,56 @@ jobs:
             Automated weekly refresh of `public/comps/google-trade-in.json`.
           branch: refresh-comps/google
           delete-branch: true
+
+  tablets:
+    name: Refresh Galaxy Tab / Surface caps (IWM × 0.90)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install playwright + chromium
+        run: |
+          pip install playwright
+          playwright install chromium --with-deps
+      - name: Scrape ItsWorthMore tablet prices
+        run: python scripts/scrape-iwm-tablets.py
+        timeout-minutes: 45
+      # Fails (no PR) when a priced Tab or Surface came back without prices, so a bad
+      # scrape can't drop a cap and let the old, higher math through.
+      - name: Rebuild the caps (app/data/tablet-iwm.ts)
+        run: python scripts/gen-tablet-iwm.py
+      - name: Detect changes
+        id: diff
+        run: |
+          if git diff --quiet -I 'TABLET_IWM_SCRAPED' app/data/tablet-iwm.ts; then
+            echo "changed=false" >> $GITHUB_OUTPUT
+          else
+            echo "changed=true" >> $GITHUB_OUTPUT
+          fi
+      - name: Open PR
+        if: steps.diff.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@v6
+        with:
+          commit-message: "chore: refresh Galaxy Tab / Surface caps (weekly IWM)"
+          title: "Weekly Galaxy Tab / Surface cap refresh"
+          add-paths: |
+            app/data/tablet-iwm.ts
+            iwm-tablet-adjustments.json
+          body: |
+            Automated weekly refresh of the most the homepage pays for a Galaxy Tab or
+            Surface: ItsWorthMore × 0.90 per storage and condition, plus the LTE /
+            Type Cover / Pen / no-charger / poor-battery amounts at the same rule
+            (`scripts/gen-tablet-iwm.py` → `app/data/tablet-iwm.ts`).
+
+            Nothing changes on the site until this PR is merged. A cap going up only
+            lets a quote rise as far as the homepage's own price; a cap going down
+            lowers the quote.
+          branch: refresh-prices/tablets
+          delete-branch: true
