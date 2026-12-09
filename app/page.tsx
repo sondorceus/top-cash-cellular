@@ -1740,7 +1740,7 @@ const APPLE_WATCH_SPECS: Record<string, AppleWatchSpec> = {
     { id: "alpine", label: "Alpine Loop", adj: 0 },
     { id: "trail", label: "Trail Loop", adj: 0 },
     { id: "ocean", label: "Ocean Band", adj: 0 },
-    { id: "titanium_milanese", label: "Titanium Milanese Loop", adj: 21, sealedAdj: 100 },
+    { id: "titanium_milanese", label: "Titanium Milanese Loop", adj: 21, sealedAdj: 80 },
   ]},
   awu1: { noBandAdj: -21, accAdj: 8, ultraBands: [
     { id: "alpine", label: "Alpine Loop", adj: 0 },

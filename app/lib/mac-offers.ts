@@ -20,7 +20,7 @@ const PLAIN: Record<string, number> = { sealed: 50, mint: 0, good: -110, fair: -
 // "chip|memory|storage": [sealed, mint, good, fair]
 export const MAC_OFFERS: Record<string, Record<string, [number, number, number, number]>> = {
   mba_m5_2026: {
-    "m5_13|16|512": [745, 630, 515, 425],
+    "m5_13|16|512": [730, 630, 515, 425],
     "m5_13|24|512": [885, 743, 630, 525],
     "m5_13|16|1tb": [875, 720, 605, 515],
     "m5_13|24|1tb": [1005, 810, 711, 612],
