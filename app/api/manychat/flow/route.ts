@@ -35,6 +35,7 @@ import { lookupImei, type ImeiLookup } from "../../../lib/imei-lookup";
 import { luhnValid } from "../../../lib/sell-tools";
 import { parseTyped, parseLine, guessCategory, type ParsedItem } from "../../../lib/manychat-parse";
 import { appendChatMsg, readChat, takeoverStale } from "../../../lib/gochat-store";
+import { forwardSellerMessage } from "../../../lib/takeover-forward";
 import { looksSpanish, looksEnglish, esText, esCaption } from "../../../lib/manychat-es";
 import { POST as chatTurn } from "../../chat/route";
 
@@ -795,13 +796,25 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
   // he has the chat, every step is silent: what the seller types is kept for
   // the console, nothing is sent, and the block keeps listening. It ends when
   // he hands the chat back, or by itself after two hours without him.
+  //
+  // Owner 2026-12-09: the same once a deal is HANDED to him (a handoff with
+  // the seller's number, or a price locked here): quiet for 48 hours, and
+  // what the seller writes is forwarded to him. Two things still answer after
+  // a handoff (never during his own takeover): typing MENU / start over to
+  // sell another device, and the number for a NEW lock in that menu.
   {
     const who = psidOf(body.id) || psidOf(body.psid);
     const live = who ? await readChat(sidOf(who), Date.now(), 1).catch(() => null) : null;
     if (live?.takeover && !takeoverStale(live)) {
       const said = cleanTyped(body.text ?? body.phone);
-      if (said) await appendChatMsg(sidOf(who), "user", said).catch(() => {});
-      return NextResponse.json({ version: "v2", content: { messages: [], external_message_callback: listen(origin) } });
+      const newDevice = live.handedOff && (s.step === "lead" || /^\s*(menu|men[uú]|start over|empezar de nuevo)\s*[.!]?\s*$/i.test(said));
+      if (!newDevice) {
+        if (said) {
+          await appendChatMsg(sidOf(who), "user", said).catch(() => {});
+          after(() => forwardSellerMessage(sidOf(who), said, live.handedOff ? "handoff" : "takeover"));
+        }
+        return NextResponse.json({ version: "v2", content: { messages: [], external_message_callback: listen(origin) } });
+      }
     }
   }
 
@@ -1118,6 +1131,9 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
       psid: rawId.includes("{{") ? "" : rawId,
     });
     if (psid) await briefAi(psid, r.quotes || [], r.contact, true);
+    // Locked with a number: the deal is the owner's, the bot stands down
+    // (48h, the seller's messages are forwarded to him). Owner 2026-12-09.
+    if (psid && r.contact) await appendChatMsg(sidOf(psid), "ctl", "takeover:handoff").catch(() => {});
     if (psid && r.offer != null) noteOffer(psid, `LOCKED at $${r.offer} (the offer the wizard showed), number on file. They may still ask about it.`);
     const lockBit = r.lock_until ? ` until ${r.lock_until}` : "";
     const offerBit = r.offer != null ? ` your $${r.offer} offer` : " your exact offer";

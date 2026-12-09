@@ -9,6 +9,7 @@ import { notifyOwnerSms } from "../../lib/owner-sms";
 import { clientIp, rateLimit } from "../../lib/rate-limit";
 import { SELL_TOOLS, runQuote, runImeiCheck, looksBulk, slugToDisplay, luhnValid } from "../../lib/sell-tools";
 import { appendChatMsg, readChat, takeoverStale, validSession, validGoSession } from "../../lib/gochat-store";
+import { forwardSellerMessage } from "../../lib/takeover-forward";
 import { needsBinding, setOwnerCookie } from "../../lib/go-owner";
 import { sendCapiLead, isTestConversion } from "../../lib/meta-capi";
 import { normalizeStorage, canonicalCarrier, canonicalCondition } from "../../lib/quote";
@@ -365,6 +366,9 @@ async function handleTurn(req: NextRequest, payload: ChatPayload): Promise<NextR
     // AWAITED: during a takeover this put is the ONLY record of the seller's
     // message — Sonny's console reads it from the store.
     if (!isImgMsg) await appendChatMsg(sessionId, "user", message);
+    // He answers Messenger from Facebook's app, not the console: pass the
+    // seller's words on so a quiet bot never means an unread message.
+    if (!isImgMsg) after(() => forwardSellerMessage(sessionId, message, live.handedOff ? "handoff" : "takeover"));
     return NextResponse.json({ takeover: true, reply: null });
   }
 
@@ -1296,6 +1300,8 @@ async function handleTurn(req: NextRequest, payload: ChatPayload): Promise<NextR
     // emit notify_team repeatedly, and each one is an awaited MC post.
     let notifiedThisTurn = false;
     let notifyAttempts = 0;
+    // A Messenger deal went to the owner this turn: stand down after the reply.
+    let standDown = false;
 
     for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
       // TURN DEADLINE: a follow-up round that can't finish in time is
@@ -1491,6 +1497,10 @@ async function handleTurn(req: NextRequest, payload: ChatPayload): Promise<NextR
           // says so, so the model can't close with "our team will text you"
           // to a seller it cannot reach (prod thread go-verify-1by8168n).
           const noContact = !toolContact && !storeContactNote;
+          // Messenger: the deal is the owner's now and he texts the seller
+          // himself — the bot goes quiet after this turn's reply (owner
+          // 2026-12-09, a closed deal got five more bot handoffs in 20 min).
+          if ((handoffOk || notifySmsOk) && !noContact && validSession(sessionId) && sessionId.startsWith("fbm-")) standDown = true;
           out = handoffOk || notifySmsOk
             ? noContact
               ? { ok: true, note: "team notified, but NO phone number or email is on file — the team cannot text this seller. Do not say 'our team will text you'; say the offer is saved and ask once for their number so the team can reach them." }
@@ -1578,6 +1588,7 @@ async function handleTurn(req: NextRequest, payload: ChatPayload): Promise<NextR
       if (recheck?.takeover && !takeoverStale(recheck)) {
         // AWAITED, like the takeover gate: the only record of this message.
         if (!isImgMsg) await appendChatMsg(sessionId, "user", message);
+        if (!isImgMsg) after(() => forwardSellerMessage(sessionId, message, recheck.handedOff ? "handoff" : "takeover"));
         await Promise.all(pendingNotes).catch(() => {});
         return NextResponse.json({ takeover: true, reply: null });
       }
@@ -1596,9 +1607,11 @@ async function handleTurn(req: NextRequest, payload: ChatPayload): Promise<NextR
     if (validSession(sessionId)) {
       const finalReply = reply;
       const shouldPing = quotedAny && !live?.notified && rateLimit("chat-sms:global", 20, 10 * 60_000).ok;
+      const quietAfter = standDown;
       after(async () => {
         if (!isImgMsg) await appendChatMsg(sessionId, "user", message, userTs); // real photo turns are stored by the upload route; forged IMG:: are dropped
         await appendChatMsg(sessionId, "bot", finalReply, replyTs);
+        if (quietAfter) await appendChatMsg(sessionId, "ctl", "takeover:handoff", replyTs + 1);
         if (!shouldPing) return;
         await appendChatMsg(sessionId, "ctl", "notified");
         const link = `https://topcashcellular.com/admin/chats?session=${sessionId}`;

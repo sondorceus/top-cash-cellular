@@ -14,7 +14,9 @@
 //   bot   — AI replies
 //   owner — Sonny, sent from /admin/chats (rendered distinctly client-side)
 //   note  — milestone breadcrumbs from the guided funnel (quote shown, lock)
-//   ctl   — control records; cmd lives in the path: tkon | tkoff | ntf | bnd
+//   ctl   — control records; cmd lives in the path: tkon | tkoff | tkhd | ntf | bnd
+//           (tkhd = the deal went to the owner, so the bot stands down; see
+//           HANDOFF_QUIET_MS)
 import { put, list, del } from "@vercel/blob";
 
 export type ChatRole = "user" | "bot" | "owner" | "note" | "ctl";
@@ -34,6 +36,9 @@ export type ChatState = {
   // A browser has taken this legacy session under that grace (ctl `bnd`) —
   // the next cookie-less one is refused like any other.
   bound: boolean;
+  // The takeover was set by a handoff (ctl `tkhd`), not by the owner's
+  // button — it lasts HANDOFF_QUIET_MS instead of TAKEOVER_STALE_MS.
+  handedOff: boolean;
 };
 
 const SID_RE = /^[a-z0-9_-]{4,32}$/i;
@@ -79,7 +84,7 @@ async function fetchMsg(url: string, role: StoredMsg["role"], ts: number): Promi
 }
 
 // `bound` (2026-09-26): the legacy grace was used on this session once.
-const CTL_CMD: Record<string, string> = { "takeover:on": "tkon", "takeover:off": "tkoff", notified: "ntf", bound: "bnd" };
+const CTL_CMD: Record<string, string> = { "takeover:on": "tkon", "takeover:off": "tkoff", "takeover:handoff": "tkhd", notified: "ntf", bound: "bnd" };
 
 // `ts` may be supplied (2026-09-26): the chat route fixes its reply's ts
 // before it answers and returns it, so the client can match its own echo
@@ -120,7 +125,7 @@ function parsePath(pathname: string): Parsed | null {
 // long chat the cap used to drop the early CONTACT/LOCKED/GEO/quote notes,
 // which re-fired the lead and hid the lock and the quoted numbers.
 export async function readChat(sid: string, after = 0, cap = Infinity, noteCap = 0): Promise<ChatState> {
-  const empty: ChatState = { msgs: [], takeover: false, notified: false, lastTs: 0, takeoverTs: 0, lastOwnerTs: 0, firstTs: 0, bound: false };
+  const empty: ChatState = { msgs: [], takeover: false, notified: false, lastTs: 0, takeoverTs: 0, lastOwnerTs: 0, firstTs: 0, bound: false, handedOff: false };
   if (!validSession(sid)) return empty;
   try {
     // Paginate like listChatSessions does — a single list() silently truncates
@@ -146,13 +151,15 @@ export async function readChat(sid: string, after = 0, cap = Infinity, noteCap =
     let bound = false;
     let takeoverTs = 0;
     let lastOwnerTs = 0;
+    let handedOff = false;
     for (const b of parsed) {
       if (b.p.ts > lastTs) lastTs = b.p.ts;
       if (!firstTs || b.p.ts < firstTs) firstTs = b.p.ts;
       if (b.p.role === "owner" && b.p.ts > lastOwnerTs) lastOwnerTs = b.p.ts;
       if (b.p.role !== "ctl") continue;
-      if (b.p.cmd === "tkon") { takeover = true; takeoverTs = b.p.ts; }
-      else if (b.p.cmd === "tkoff") { takeover = false; takeoverTs = b.p.ts; }
+      if (b.p.cmd === "tkon") { takeover = true; takeoverTs = b.p.ts; handedOff = false; }
+      else if (b.p.cmd === "tkhd") { takeover = true; takeoverTs = b.p.ts; handedOff = true; }
+      else if (b.p.cmd === "tkoff") { takeover = false; takeoverTs = b.p.ts; handedOff = false; }
       if (b.p.cmd === "ntf") notified = true;
       if (b.p.cmd === "bnd") bound = true;
     }
@@ -163,7 +170,7 @@ export async function readChat(sid: string, after = 0, cap = Infinity, noteCap =
     ]);
     const wanted = records.filter((b) => keep.has(b));
     const fetched = await Promise.all(wanted.map((b) => fetchMsg(b.url, b.p.role as StoredMsg["role"], b.p.ts)));
-    return { msgs: fetched.filter((m): m is StoredMsg => m !== null), takeover, notified, lastTs, takeoverTs, lastOwnerTs, firstTs, bound };
+    return { msgs: fetched.filter((m): m is StoredMsg => m !== null), takeover, notified, lastTs, takeoverTs, lastOwnerTs, firstTs, bound, handedOff };
   } catch {
     return empty;
   }
@@ -174,10 +181,16 @@ export async function readChat(sid: string, after = 0, cap = Infinity, noteCap =
 // they send all week would be swallowed silently). Stale = takeover on and
 // the owner hasn't touched the thread (flag or message) in 2 hours.
 export const TAKEOVER_STALE_MS = 2 * 3600_000;
+// Owner 2026-12-09: "bot is still responding after the deal is closed and
+// after I message, it's messing up deals". Once a Messenger deal is handed to
+// him (a handoff with the seller's number, or a price locked in the wizard)
+// he texts the seller himself, so the bot stays quiet for two days; what the
+// seller writes meanwhile is forwarded to him (takeover-forward.ts).
+export const HANDOFF_QUIET_MS = 48 * 3600_000;
 export function takeoverStale(state: ChatState, now = Date.now()): boolean {
   if (!state.takeover) return false;
   const lastOwnerActivity = Math.max(state.takeoverTs, state.lastOwnerTs);
-  return lastOwnerActivity > 0 && now - lastOwnerActivity > TAKEOVER_STALE_MS;
+  return lastOwnerActivity > 0 && now - lastOwnerActivity > (state.handedOff ? HANDOFF_QUIET_MS : TAKEOVER_STALE_MS);
 }
 
 /**
