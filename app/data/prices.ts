@@ -788,6 +788,9 @@ export const SHEET_UNLOCKED_CONDS: Record<string, readonly string[]> = {
 // T-Mobile has its own row where the locked amount would leave under $50 once he
 // unlocks it (an unlocked one pays the same in every color).
 // No color given (chat, /go, the "up to" headline) = the cheapest one.
+// Owner 2026-12-09: a locked sealed 256GB Burgundy 18 Pro Max tops out at $870
+// (AT&T; it was $900), so its extra is $30 under the sheet's gap: 70, not 100.
+// The rest of the locked carriers lose the same $30; T-Mobile keeps its own row.
 // The answer travels inside the storage label, "256 GB (Silver)", so the cart,
 // lead, e-mails, offer page and staff view all show it and every server cap
 // prices it (quoteDeviceSync reads it back off that label).
@@ -809,7 +812,7 @@ type ColorAdds = Record<string, Record<string, number>>;
 export const SEALED_COLOR_ADDS: Record<string, { locked: ColorAdds; unlocked: ColorAdds; tmobile?: ColorAdds }> = {
   ip18pm: {
     locked: {
-      "256": { silver: 20, glacier: 75, burgundy: 100 },
+      "256": { silver: 20, glacier: 75, burgundy: 70 },
       "512": { silver: 45, glacier: 45, burgundy: 70 },
       "1tb": { silver: 20, glacier: 20, burgundy: 40 },
       "2tb": { silver: 20, glacier: 20, burgundy: 40 },

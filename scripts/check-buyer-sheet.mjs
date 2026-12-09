@@ -296,6 +296,10 @@ for (const [big, small] of OTHER_ORDER) for (const st of Object.keys(OTHERS[smal
 console.log(`sealed Galaxys and Pixels: ${others} checks ok`);
 
 // Rule 6: color, through the real engine (the color rides in the storage label).
+// OWNER_COLOR_CUTS: a color the owner pays less than its sheet gap, locked and not
+// T-Mobile (T-Mobile has its own row). 2026-12-09: "for iphone 18pm burgundy we are
+// paying 900 that seems a little high 870 should the max for burgundy".
+const OWNER_COLOR_CUTS = { ip18pm: { "256": { burgundy: 30 } } };
 let colors = 0;
 const quoteAt = (id, storage, condition, carrier) => quoteDeviceSync({ modelId: id, modelLabel: LABELS[id], storage, condition, carrier, isPhone: true }, EMPTY_OVERRIDES).offer;
 for (const [id, kinds] of Object.entries(SEALED_BY_COLOR)) for (const [kind, sts] of Object.entries(kinds)) {
@@ -312,7 +316,8 @@ for (const [id, kinds] of Object.entries(SEALED_BY_COLOR)) for (const [kind, sts
       const label = `${/tb/.test(st) ? st.replace("tb", " TB") : `${st} GB`} (${color[0].toUpperCase()}${color.slice(1)})`;
       const offer = quoteAt(id, label, "sealed", carrier);
       // A T-Mobile one stops where unlocking it leaves too little; unlocked, every color pays the same.
-      const want = carrier === "tmobile" ? Math.min(plain + price - low, Math.max(plain, tmobileLimit(id, st, price), id === "ip17pm" ? price - 70 : 0)) : plain + price - low;
+      const cut = kind === "locked" && carrier !== "tmobile" ? (OWNER_COLOR_CUTS[id]?.[st]?.[color] ?? 0) : 0;
+      const want = carrier === "tmobile" ? Math.min(plain + price - low, Math.max(plain, tmobileLimit(id, st, price), id === "ip17pm" ? price - 70 : 0)) : plain + price - low - cut;
       if (offer !== want) fail(`${id} ${label} sealed ${carrier}: $${offer}, expected $${want}`);
       else colors++;
       for (const c of CONDS) if (quoteAt(id, label, c, carrier) !== quoteAt(id, st, c, carrier)) fail(`${id} ${label} ${c} ${carrier}: color changes a used price`);
