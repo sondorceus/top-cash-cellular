@@ -868,6 +868,8 @@ export function sealedColorTag(s: unknown): string {
   return (typeof s === "string" && s.match(COLOR_TAG)?.[0]) || "";
 }
 
+const HAND_QUOTE_UNLOCKED_USED = new Set(["gs26", "gs26p", "gs26u", "gzfold7", "gzfold8", "gzfold8u", "gzflip7", "gzflip8"]);
+
 // Resolve the carrier gap for a (model, carrier, condition, storage).
 // Returns null when the model has no condition-dependent entry (callers
 // fall back to the flat CARRIER_DEDUCTIONS). `manual: true` means don't
@@ -884,6 +886,10 @@ export function carrierGapForCondition(
   if (modelId === "ipduo" && conditionId === "broken") return { gap: 0, manual: true };
   // The buyer sheet says "ASK" for a sealed unlocked Duo 2TB.
   if (modelId === "ipduo" && storageId === "2tb" && conditionId === "sealed" && c === "unlocked") return { gap: 0, manual: true };
+  // Atlas is not buying these unlocked in Excellent or Good, so their cells
+  // still carried older offers above what Atlas pays for the locked phone.
+  // The owner prices them by hand (2026-12-10).
+  if (c === "unlocked" && (conditionId === "mint" || conditionId === "good") && HAND_QUOTE_UNLOCKED_USED.has(modelId)) return { gap: 0, manual: true };
   const sheet = storageId != null && conditionId != null ? SHEET_LOCKED_OFFERS[modelId]?.[storageId]?.[conditionId] : undefined;
   if (sheet && c !== "unlocked") {
     const offer = (carrier === "verizon" ? sheet.verizon : sheet[c as keyof typeof sheet]) ?? sheet.att;
