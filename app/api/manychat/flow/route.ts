@@ -36,6 +36,7 @@ import { luhnValid } from "../../../lib/sell-tools";
 import { parseTyped, parseLine, guessCategory, type ParsedItem } from "../../../lib/manychat-parse";
 import { appendChatMsg, readChat, takeoverStale } from "../../../lib/gochat-store";
 import { forwardSellerMessage } from "../../../lib/takeover-forward";
+import { parkWait, readWait, clearWait } from "../../../lib/manychat-wait";
 import { looksSpanish, looksEnglish, esText, esCaption } from "../../../lib/manychat-es";
 import { POST as chatTurn } from "../../chat/route";
 
@@ -178,13 +179,19 @@ function restart(origin: string): QR {
 // POSTs it back to us via external_message_callback — this is how we capture
 // the lead with no native ManyChat step. {{last_input_text}} = what they type;
 // {{user_id}} / {{first_name}} are ManyChat merge fields filled when it fires.
-function emc(origin: string, payload: Record<string, unknown>, field: "phone" | "text" = "phone"): Record<string, unknown> {
+// Every hook is parked here instead of left open with ManyChat (see
+// parkHooks and lib/manychat-wait): an open hook answers the seller even while
+// the owner chats in ManyChat's Inbox. `keep` marks the few that stay open:
+// the "what's the best number to text you?" asks, so the number arrives with
+// the seller's name; parkHooks strips the marker before ManyChat sees it.
+function emc(origin: string, payload: Record<string, unknown>, field: "phone" | "text" = "phone", keep = false): Record<string, unknown> {
   return {
     url: `${origin}/api/manychat/flow`,
     method: "post",
     headers: { Authorization: `Bearer ${token()}` },
     payload: { id: "{{user_id}}", name: "{{first_name}} {{last_name}}", [field]: "{{last_input_text}}", ...payload },
     timeout: 86_400,
+    ...(keep ? { keep: true } : {}),
   };
 }
 // TEST ONLY (2026-12-07). ManyChat drops a typed reply that has a line break
@@ -704,7 +711,13 @@ const wantsMenu = (text: string) =>
 // along in every button and callback payload ("lang"), and is remembered per
 // contact for messages that arrive without one (best effort, per instance).
 const langOf = new Map<string, "es">();
-type Ctx = { lang: "en" | "es" };
+type Ctx = {
+  lang: "en" | "es";
+  t0: number;          // when this request came in
+  who?: string;        // the contact (psid), once the body is read
+  consumed?: boolean;  // a parked hook was picked up by this message
+  drChecked?: boolean; // Default Reply's wait + repeat check already done
+};
 async function toSpanish(res: NextResponse): Promise<NextResponse> {
   let j: { content?: Record<string, unknown> } & Record<string, unknown>;
   try { j = await res.json(); } catch { return res; }
@@ -723,9 +736,44 @@ async function toSpanish(res: NextResponse): Promise<NextResponse> {
 }
 
 export async function POST(req: NextRequest) {
-  const ctx: Ctx = { lang: "en" };
+  const ctx: Ctx = { lang: "en", t0: Date.now() };
   const res = await handle(req, ctx);
-  return ctx.lang === "es" ? toSpanish(res) : res;
+  const out = ctx.lang === "es" ? await toSpanish(res) : res;
+  return ctx.who ? parkHooks(out, ctx) : out;
+}
+
+// ---- reply hooks stay with us, not with ManyChat ----
+// Owner 2026-12-10: "I'm using ManyChat and the bot is still taking over my
+// response." ManyChat pauses its automations while he chats in its Inbox, but
+// a contact inside an active automation still gets its messages, and an open
+// external_message_callback is that: ManyChat sends the seller's next text to
+// us for up to a day and delivers whatever we answer, pause or not. So a
+// reply's hook is taken off before ManyChat sees it and kept here; the
+// seller's next typed message comes in through Default Reply (which the pause
+// does stop) and picks it back up (top of handle). Only the number asks keep
+// an open hook. A reply that moves the chat on with no hook clears the wait.
+async function parkHooks(res: NextResponse, ctx: Ctx): Promise<NextResponse> {
+  const who = ctx.who as string;
+  if (res.status !== 200) return res;
+  let j: { content?: Record<string, unknown> } & Record<string, unknown>;
+  try { j = await res.clone().json(); } catch { return res; }
+  const c = j?.content as { messages?: unknown[]; external_message_callback?: Record<string, unknown> } | undefined;
+  if (!c || typeof c !== "object") return res;
+  const hook = c.external_message_callback;
+  if (hook && typeof hook === "object") {
+    if (hook.keep) {
+      delete hook.keep;
+      after(() => clearWait(who, ctx.t0));
+      return NextResponse.json(j);
+    }
+    const payload = hook.payload;
+    if (!payload || typeof payload !== "object") return res; // a hand test's raw payload stays as it is
+    delete c.external_message_callback;
+    after(() => parkWait(who, payload as Record<string, unknown>));
+    return NextResponse.json(j);
+  }
+  if ((Array.isArray(c.messages) && c.messages.length > 0) || ctx.consumed) after(() => clearWait(who, ctx.t0));
+  return res;
 }
 
 async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
@@ -761,6 +809,25 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
   const qStep = req.nextUrl.searchParams.get("step");
   if (qStep && !body.step) body.step = qStep;
   if (body.id == null && body.psid != null) body.id = body.psid;
+  ctx.who = psidOf(body.id) || psidOf(body.psid);
+  // A message through Default Reply while a hook is parked for this contact
+  // (see parkHooks): it is the message that hook was waiting for, so it is
+  // handled exactly as if the hook had fired. Default Reply's own short wait
+  // and repeat check come first: a number the open number-ask hook already
+  // took must not be answered twice.
+  if (body.step === "dr" && ctx.who) {
+    const typed = String(body.text ?? "").trim().replace(/^\{([\s\S]*)\}$/, "$1").trim();
+    if (typed) {
+      ctx.drChecked = true;
+      await new Promise((r) => setTimeout(r, 1200));
+      if (sawTurn(ctx.who, cleanTyped(typed))) return SILENT();
+      const w = await readWait(ctx.who);
+      if (w) {
+        ctx.consumed = true;
+        body = { ...w.payload, id: ctx.who, [w.field]: typed };
+      }
+    }
+  }
   // The line-break test (see emcTest).
   {
     const zz = String(body.text ?? body.phone ?? "").trim().toLowerCase();
@@ -866,8 +933,10 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
     const psid = psidOf(body.id);
     const text = cleanTyped(body.text);
     if (!text) return SILENT();
-    await new Promise((r) => setTimeout(r, 1200));
-    if (psid && sawTurn(psid, text)) return SILENT();
+    if (!ctx.drChecked) {
+      await new Promise((r) => setTimeout(r, 1200));
+      if (psid && sawTurn(psid, text)) return SILENT();
+    }
     const byImei = await imeiTurn(origin, psid, text);
     if (byImei) return byImei;
     const tap = tapStep(text, false);
@@ -999,7 +1068,7 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
   if (step === "other") {
     return blockAsk(
       "No problem. We buy more than what's on the list.\n\nReply with the best number to text you and what you have, and we'll send you an offer.",
-      emc(origin, { step: "lead", spec: "other~~~~~~~" }),
+      emc(origin, { step: "lead", spec: "other~~~~~~~" }, "phone", true),
     );
   }
 
@@ -1087,7 +1156,7 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
   if (step === "proceed") {
     if (tapSeen(`p|${body.spec || ""}|${body.items || ""}`)) return SILENT();
     return blockAsk("Great. What's the best number to text you?",
-      emc(origin, { step: "lead", spec: String(body.spec || ""), items: body.items ?? "", offer: body.offer ?? "" }));
+      emc(origin, { step: "lead", spec: String(body.spec || ""), items: body.items ?? "", offer: body.offer ?? "" }, "phone", true));
   }
 
   if (step === "lead") {
@@ -1102,7 +1171,7 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
     const back = { step: "lead", spec, items: body.items ?? "", offer: body.offer ?? "" };
     // "Yes" / "ok" / "proceed": they want to go ahead, so ask for the number.
     if (!hasPhone(phoneRaw) && /^\s*(yes|yeah|yep|yup|ok|okay|sure|proceed|lets do it|let's do it|lock it|lock it in|deal|si|sí|claro|dale|listo|de acuerdo)\b[\s.!]*$/i.test(phoneRaw)) {
-      return blockAsk("Great. What's the best number to text you?", emc(origin, back));
+      return blockAsk("Great. What's the best number to text you?", emc(origin, back, "phone", true));
     }
     if (psid && !hasPhone(phoneRaw) && /[a-z]{2,}/i.test(phoneRaw)) {
       const [model, storage, condition, carrier, opt, processor, memory, extras] = spec.split("~");
@@ -1118,7 +1187,7 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
       // That wasn't a number — ask once more, keeping the spec/offer.
       return blockAsk(
         "We didn't catch a phone number there. Please reply with your 10-digit number and we'll lock it in.",
-        emc(origin, { step: "lead", spec, items: body.items ?? "", offer: body.offer ?? "" }),
+        emc(origin, { step: "lead", spec, items: body.items ?? "", offer: body.offer ?? "" }, "phone", true),
       );
     }
     // A 15-digit number alone is the IMEI, not a phone: keep it and ask for the number.
@@ -1126,7 +1195,7 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
     // An IMEI as the phone shows it ("35 655262 134883 8") counts too.
     if (/^\D*\d{15}\D*$/.test(phoneRaw) || imeiIn(phoneRaw)) {
       return blockAsk("Got the IMEI. What's the best number to text you?",
-        emc(origin, { step: "lead", spec, items: body.items ?? "", offer: body.offer ?? "", imei: phoneRaw.replace(/\D/g, "") }));
+        emc(origin, { step: "lead", spec, items: body.items ?? "", offer: body.offer ?? "", imei: phoneRaw.replace(/\D/g, "") }, "phone", true));
     }
     const r = await recordManychatLead({
       spec, phone: phoneOf(phoneRaw) || phoneRaw,

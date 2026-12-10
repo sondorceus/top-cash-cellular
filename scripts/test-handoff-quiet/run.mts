@@ -148,5 +148,58 @@ st = await store.readChat(`fbm-${F}`);
 check(st.takeover && st.handedOff, "…and the chat is handed to you");
 check((await msgr(F, "ok so when can we meet")).length === 0 && W.ai.length === aiF, "…so the next message gets no bot reply");
 
+// 11. ManyChat's pause (owner 2026-12-10: "I'm using ManyChat and the bot is
+// still taking over my response"). ManyChat pauses Default Reply while he
+// chats in its Inbox, but an open reply hook still hands the seller's text to
+// the bot. So no reply leaves a hook open except the number asks; the seller's
+// next message comes through Default Reply and carries on where the hook would.
+const raw = async (body: Record<string, unknown>, q = "") => {
+  const res = await flow.POST(new NextRequest(`https://topcashcellular.com/api/manychat/flow${q}`, { method: "POST", headers: { authorization: "Bearer test-mc-token", "content-type": "application/json", host: "topcashcellular.com" }, body: JSON.stringify(body) }));
+  await drain();
+  return ((await res.json()).content || {}) as any;
+};
+const dr = (psid: string, text: string) => raw({ text: `{${text}}`, ctx: "", psid: `{${psid}}` }, "?step=dr");
+const waits = (psid: string) => [...W.blobs.keys()].filter((k) => k.startsWith(`mcwait/${psid}/`));
+const said = (c: any) => JSON.stringify(c.messages || []);
+
+const G = "909090909";
+aiScript = [{ content: [{ type: "text", text: "we're in north Austin, we meet at a public spot" }], stop_reason: "end_turn" }];
+let c11 = await raw({ id: G, text: "where are you located", step: "ai" });
+check(/north Austin/.test(said(c11)) && !c11.external_message_callback, "an AI answer goes out with no open hook");
+check(waits(G).length === 1, "…the hook is kept on our side instead");
+aiScript = [{ content: [{ type: "text", text: "yes, it is a busy public spot" }], stop_reason: "end_turn" }];
+const aiG = W.ai.length;
+c11 = await dr(G, "is the spot safe");
+check(W.ai.length > aiG && /busy public spot/.test(said(c11)) && !c11.external_message_callback, "the next message through Default Reply is answered the same way");
+check(waits(G).length === 1, "…and one hook is kept, not two");
+
+const H = "808080808";
+c11 = await raw({ id: H, step: "proceed", spec: "other~~~~~~~", items: "", offer: "" });
+check(/best number/i.test(said(c11)) && !!c11.external_message_callback && !("keep" in c11.external_message_callback), "asking for the number keeps that one hook open (marker removed)");
+check(waits(H).length === 0, "…so nothing is kept on our side for it");
+aiScript = [{ content: [{ type: "text", text: "sure, 5 works" }], stop_reason: "end_turn" }];
+c11 = await raw({ id: H, name: "Ana Lopez", phone: "can i come at 5", step: "lead", spec: "other~~~~~~~", items: "", offer: "" });
+check(/5 works/.test(said(c11)) && !c11.external_message_callback && waits(H).length === 1, "a question instead of the number: answered, hook kept on our side");
+const mcH = W.mc.length;
+c11 = await dr(H, "512 555 0123");
+check(/locked/i.test(said(c11)) && !c11.external_message_callback, "the number then sent through Default Reply still locks the price");
+check(W.mc.length > mcH && JSON.stringify(W.mc.slice(mcH)).includes("555"), "…and the lead reaches Mission Control");
+st = await store.readChat(`fbm-${H}`);
+check(st.takeover && st.handedOff, "…and the chat is handed to you");
+
+const I = "707070707";
+await raw({ id: I, step: "proceed", spec: "other~~~~~~~", items: "", offer: "" });
+c11 = await raw({ id: I, name: "Sam", phone: "5125550124", step: "lead", spec: "other~~~~~~~", items: "", offer: "" });
+check(/locked/i.test(said(c11)), "a number through the open number-ask hook locks the price");
+const mcI = W.mc.length;
+c11 = await dr(I, "5125550124");
+check(!(c11.messages || []).length && W.mc.length === mcI, "…and Default Reply's copy of that number is not answered twice");
+
+c11 = await raw({ id: C, text: "hello?", step: "ai" });
+check(!(c11.messages || []).length && !c11.external_message_callback, "during a takeover the bot is silent and leaves no open hook");
+
+c11 = await raw({ id: G, step: "cat" });
+check((c11.messages || []).length > 0 && waits(G).length === 0, "tapping into the menu drops the kept hook");
+
 console.log(fails ? `\n${fails} FAILED` : "\nall passed");
 process.exit(fails ? 1 : 0);
