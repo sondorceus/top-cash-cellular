@@ -39,6 +39,10 @@ export type ChatState = {
   // The takeover was set by a handoff (ctl `tkhd`), not by the owner's
   // button — it lasts HANDOFF_QUIET_MS instead of TAKEOVER_STALE_MS.
   handedOff: boolean;
+  // A Messenger chat (fbm-<contact id>): the owner answers those from
+  // Facebook's own app, where this store never sees him, so a takeover there
+  // also lasts HANDOFF_QUIET_MS.
+  msgr: boolean;
 };
 
 const SID_RE = /^[a-z0-9_-]{4,32}$/i;
@@ -125,7 +129,7 @@ function parsePath(pathname: string): Parsed | null {
 // long chat the cap used to drop the early CONTACT/LOCKED/GEO/quote notes,
 // which re-fired the lead and hid the lock and the quoted numbers.
 export async function readChat(sid: string, after = 0, cap = Infinity, noteCap = 0): Promise<ChatState> {
-  const empty: ChatState = { msgs: [], takeover: false, notified: false, lastTs: 0, takeoverTs: 0, lastOwnerTs: 0, firstTs: 0, bound: false, handedOff: false };
+  const empty: ChatState = { msgs: [], takeover: false, notified: false, lastTs: 0, takeoverTs: 0, lastOwnerTs: 0, firstTs: 0, bound: false, handedOff: false, msgr: String(sid).startsWith("fbm-") };
   if (!validSession(sid)) return empty;
   try {
     // Paginate like listChatSessions does — a single list() silently truncates
@@ -170,7 +174,7 @@ export async function readChat(sid: string, after = 0, cap = Infinity, noteCap =
     ]);
     const wanted = records.filter((b) => keep.has(b));
     const fetched = await Promise.all(wanted.map((b) => fetchMsg(b.url, b.p.role as StoredMsg["role"], b.p.ts)));
-    return { msgs: fetched.filter((m): m is StoredMsg => m !== null), takeover, notified, lastTs, takeoverTs, lastOwnerTs, firstTs, bound, handedOff };
+    return { msgs: fetched.filter((m): m is StoredMsg => m !== null), takeover, notified, lastTs, takeoverTs, lastOwnerTs, firstTs, bound, handedOff, msgr: sid.startsWith("fbm-") };
   } catch {
     return empty;
   }
@@ -187,10 +191,15 @@ export const TAKEOVER_STALE_MS = 2 * 3600_000;
 // he texts the seller himself, so the bot stays quiet for two days; what the
 // seller writes meanwhile is forwarded to him (takeover-forward.ts).
 export const HANDOFF_QUIET_MS = 48 * 3600_000;
+// Owner 2026-12-10: "manychat bot is still talking over me". On Messenger he
+// replies from Facebook's app, which nothing here can see, so "2 hours without
+// the owner touching the thread" was always true there: a Take over ended two
+// hours in, mid-conversation, and the bot came back over him. A Messenger
+// takeover lasts as long as a handoff; Hand back to bot ends it sooner.
 export function takeoverStale(state: ChatState, now = Date.now()): boolean {
   if (!state.takeover) return false;
   const lastOwnerActivity = Math.max(state.takeoverTs, state.lastOwnerTs);
-  return lastOwnerActivity > 0 && now - lastOwnerActivity > (state.handedOff ? HANDOFF_QUIET_MS : TAKEOVER_STALE_MS);
+  return lastOwnerActivity > 0 && now - lastOwnerActivity > (state.handedOff || state.msgr ? HANDOFF_QUIET_MS : TAKEOVER_STALE_MS);
 }
 
 /**

@@ -113,15 +113,40 @@ check(m7.length > 0, "a normal chat with no handoff still gets answers");
 await store.appendChatMsg(`fbm-${C}`, "ctl", "takeover:on");
 check((await msgr(C, "menu")).length === 0, "during your own Take over even MENU is silent");
 
-// 8. A handoff with NO phone number does not silence the bot.
+// 8. A handoff with NO phone number quiets the bot too (owner 2026-12-10): on
+// Messenger he answers in the same chat, so the bot must not answer next to him.
 const D = "121212121";
 aiScript = [
   { content: [{ type: "tool_use", id: "tu2", name: "notify_team", input: { summary: "Galaxy S24 question" } }], stop_reason: "tool_use" },
   { content: [{ type: "text", text: "what's the best number to text you?" }], stop_reason: "end_turn" },
 ];
-await chatTurn(D, "can a person help me");
+const r8 = await chatTurn(D, "can a person help me");
+check(typeof r8.reply === "string" && r8.reply.length > 0, "no-number handoff: the bot still sends its one closing line");
 st = await store.readChat(`fbm-${D}`);
-check(!st.takeover, "a handoff without the seller's number keeps the bot talking (it still needs the number)");
+check(st.takeover && st.handedOff, "a handoff without the seller's number also quiets the bot");
+const aiD = W.ai.length, fwdD = sellerWrote();
+check((await msgr(D, "512 555 0102")).length === 0, "…the seller's next message gets no bot reply");
+check(W.ai.length === aiD && sellerWrote() === fwdD + 1, "…and it is forwarded to you instead of the AI");
+
+// 9. Your own Take over on Messenger lasts 48 hours, not 2 (you answer from
+// Facebook's app, which the site never sees). Site chats keep the 2 hours.
+const E = "343434343", H3 = 3 * 3600_000;
+await store.appendChatMsg(`fbm-${E}`, "ctl", "takeover:on", Date.now() - H3);
+st = await store.readChat(`fbm-${E}`);
+check(st.takeover && !store.takeoverStale(st), "Messenger Take over from 3 hours ago is still on");
+check((await msgr(E, "you there?")).length === 0, "…so the bot stays silent 3 hours in");
+check(store.takeoverStale(st, Date.now() + 46 * 3600_000), "…and it ends by itself after 48 hours");
+await store.appendChatMsg("go-test-web-1", "ctl", "takeover:on", Date.now() - H3);
+check(store.takeoverStale(await store.readChat("go-test-web-1")), "a site chat Take over still ends after 2 hours");
+
+// 10. "You already quoted me $870": the bot says the owner will confirm, then goes quiet.
+const F = "565656565";
+const aiF = W.ai.length;
+const m10 = await msgr(F, "you told me $870 last week for my 17 pro max");
+check(m10.length > 0 && /owner will confirm/i.test(JSON.stringify(m10)), "already-quoted claim: the bot says the owner will confirm");
+st = await store.readChat(`fbm-${F}`);
+check(st.takeover && st.handedOff, "…and the chat is handed to you");
+check((await msgr(F, "ok so when can we meet")).length === 0 && W.ai.length === aiF, "…so the next message gets no bot reply");
 
 console.log(fails ? `\n${fails} FAILED` : "\nall passed");
 process.exit(fails ? 1 : 0);

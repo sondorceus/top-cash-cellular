@@ -620,7 +620,11 @@ async function aiTurn(origin: string, psid: string, text: string, keepListening 
   const claimed = priorQuoteClaim(text);
   if (claimed) {
     alertPriorQuote(psid, claimed, text);
-    void appendChatMsg(sidOf(psid), "user", text.slice(0, 1500)).catch(() => {});
+    await appendChatMsg(sidOf(psid), "user", text.slice(0, 1500)).catch(() => {});
+    // The reply tells them the owner will confirm, and he answers from
+    // Facebook: the bot goes quiet on this chat like after any handoff
+    // (owner 2026-12-10, the bot was talking over him).
+    await appendChatMsg(sidOf(psid), "ctl", "takeover:handoff").catch(() => {});
     const line = PRIOR_QUOTE_REPLY(claimed);
     return backTo ? blockAsk(line, emc(origin, backTo)) : keepListening ? sayAndListen(origin, line) : block(line, []);
   }
@@ -795,7 +799,9 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
   // the "already quoted" line and the wait buttons all still answered. While
   // he has the chat, every step is silent: what the seller types is kept for
   // the console, nothing is sent, and the block keeps listening. It ends when
-  // he hands the chat back, or by itself after two hours without him.
+  // he hands the chat back, or by itself after 48 hours (he answers from
+  // Facebook's app, where nothing here sees him, so the old "two hours
+  // without him" ended it mid-conversation: owner 2026-12-10).
   //
   // Owner 2026-12-09: the same once a deal is HANDED to him (a handoff with
   // the seller's number, or a price locked here): quiet for 48 hours, and

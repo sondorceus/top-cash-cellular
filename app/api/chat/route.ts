@@ -1506,10 +1506,14 @@ async function handleTurn(req: NextRequest, payload: ChatPayload): Promise<NextR
           // says so, so the model can't close with "our team will text you"
           // to a seller it cannot reach (prod thread go-verify-1by8168n).
           const noContact = !toolContact && !storeContactNote;
-          // Messenger: the deal is the owner's now and he texts the seller
+          // Messenger: the deal is the owner's now and he answers the seller
           // himself — the bot goes quiet after this turn's reply (owner
           // 2026-12-09, a closed deal got five more bot handoffs in 20 min).
-          if ((handoffOk || notifySmsOk) && !noContact && validSession(sessionId) && sessionId.startsWith("fbm-")) standDown = true;
+          // With or without a number on file (owner 2026-12-10, "still
+          // talking over me"): on Messenger he writes back in the same chat,
+          // so a handoff with no number had the bot answering next to him.
+          // Whatever the seller sends after (a number too) is forwarded to him.
+          if ((handoffOk || notifySmsOk) && validSession(sessionId) && sessionId.startsWith("fbm-")) standDown = true;
           out = handoffOk || notifySmsOk
             ? noContact
               ? { ok: true, note: "team notified, but NO phone number or email is on file — the team cannot text this seller. Do not say 'our team will text you'; say the offer is saved and ask once for their number so the team can reach them." }
