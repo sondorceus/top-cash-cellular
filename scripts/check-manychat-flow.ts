@@ -6,6 +6,14 @@ delete process.env.MC_API_KEY;
 
 import { NextRequest } from "next/server";
 import { parseLine, parseTyped } from "../app/lib/manychat-parse";
+import { createRequire } from "node:module";
+// The route parks and clears ManyChat reply hooks with next/server's after(),
+// which only runs inside a real request: run those tasks here and ignore their
+// Blob writes (no token offline). Without this every call threw (since efbe7de).
+const nodeRequire = createRequire(process.cwd() + "/package.json");
+nodeRequire("next/server").after = (task: unknown) => {
+  Promise.resolve().then(() => (typeof task === "function" ? (task as () => unknown)() : task)).catch(() => {});
+};
 
 let pass = 0, fail = 0;
 function ok(name: string, cond: boolean, detail = "") {
@@ -403,13 +411,13 @@ async function main() {
   r = await call({ step: "dr", id: "9990801", text: "256" });
   ok("typing the storage moves to the next question", /¿En qué condición está\?/.test(r.text) && r.qrs.some((q) => q.payload.storage === "256"), r.text);
   r = await call({ step: "dr", id: "9990801", text: "buena" });
-  ok("typing the condition moves on to the carrier", /¿Con qué compañía está\?/.test(r.text), r.text);
+  ok("typing the condition moves on to the carrier", /¿Está bloqueado a una compañía\?/.test(r.text), r.text);
   r = await call({ step: "dr", id: "9990801", text: "no se" });
   ok("'no se' at the carrier question = Not sure → the price, with the IMEI line", /\$[\d,]+/.test(r.text) && /IMEI/.test(r.text), r.text);
   r = await call({ step: "dr", id: "9990802", text: "18 pro max" });
   r = await call({ step: "dr", id: "9990802", text: "256GB" });
   r = await call({ step: "dr", id: "9990802", text: "Closed" });
-  ok("'Closed' typed at the condition question is sealed", /Which carrier is it on\?/.test(r.text) && r.qrs.some((q) => q.payload.condition === "sealed"), r.text);
+  ok("'Closed' typed at the condition question is sealed", /Is it locked to a carrier\?/.test(r.text) && r.qrs.some((q) => q.payload.condition === "sealed"), r.text);
   r = await call({ step: "dr", id: "9990802", text: "Verizon" });
   ok("'Verizon' typed at the carrier question gives the price", /Your offer: /.test(r.text) && /Sealed \/ New · Verizon/.test(r.text), r.text);
   r = await call({ step: "dr", id: "9990802", text: "Verizon" });
@@ -420,7 +428,7 @@ async function main() {
   r = await call(tapped.payload);
   ok("a tapped answer keeps the contact on the next buttons", /What condition is it in\?/.test(r.text) && r.qrs.some((q) => q.payload.id === "9990803"), r.text);
   r = await call({ step: "dr", id: "9990803", text: "good" });
-  ok("then a typed answer continues from the tap", /Which carrier is it on\?/.test(r.text) && r.qrs.some((q) => q.payload.condition === "good" && q.payload.storage === "256"), r.text);
+  ok("then a typed answer continues from the tap", /Is it locked to a carrier\?/.test(r.text) && r.qrs.some((q) => q.payload.condition === "good" && q.payload.storage === "256"), r.text);
 
   // ---- a second model named while the first is being asked about (a real chat, 2026-12-08) ----
   r = await call({ step: "dr", id: "9990901", text: "17 pro  max" });
@@ -539,6 +547,41 @@ async function main() {
   res = await drReq('{"text":"he said "cash today" is that right","ctx":"","psid":"5556668"}', "s=local-bot&step=dr");
   j = await res.json();
   ok("a quote mark in the message does not lose it", (j.content.messages?.[0]?.text || "").length > 5 && !/to see its value/.test(j.content.messages?.[0]?.text || ""), JSON.stringify(j).slice(0, 200));
+
+  // ---- the carrier question asks about the LOCK; a locked pick shows the unlocked price (2026-12-11) ----
+  // A paid-off iPhone 16 128GB like new was tapped as a carrier and offered $145; the owner paid $250.
+  r = await call({ step: "carrier", model: "ip16", storage: "128", condition: "mint" });
+  ok("carrier question asks whether it is locked", /Is it locked to a carrier\? Paid off and unlocked: tap Unlocked\./.test(r.text) && !/Which carrier is it on/.test(r.text), r.text);
+  const unl16 = await call({ step: "price", model: "ip16", storage: "128", condition: "mint", carrier: "unlocked" });
+  const unlAmt = (unl16.text.match(/Your offer: (\$[\d,]+)/) || [])[1] || "?";
+  ok("unlocked pick: no unlocked line, no extra button", !/Paid off and unlocked/.test(unl16.text) && !unl16.qrs.some((q) => q.caption === "It's unlocked"), unl16.text);
+  for (const carrier of ["att", "verizon", "unknown"]) {
+    r = await call({ step: "price", model: "ip16", storage: "128", condition: "mint", carrier });
+    const btn = r.qrs.find((q) => q.caption === "It's unlocked");
+    ok(`${carrier} pick: offer shows the unlocked price`, r.text.includes(`Paid off and unlocked? Then it's ${unlAmt}. Tap It's unlocked.`), r.text);
+    ok(`${carrier} pick: It's unlocked button re-prices as unlocked`, !!btn && btn.payload.carrier === "unlocked" && btn.payload.step === "price" && btn.payload.model === "ip16" && btn.payload.storage === "128" && btn.payload.condition === "mint", JSON.stringify(r.qrs.map((q) => q.caption)));
+    ok(`${carrier} pick: Proceed stays first, Start over last`, r.qrs[0]?.caption === "Proceed" && r.qrs[r.qrs.length - 1]?.caption === "Start over", JSON.stringify(r.qrs.map((q) => q.caption)));
+    if (btn) {
+      const r2 = await call(btn.payload);
+      ok(`${carrier} pick → tap It's unlocked: the unlocked offer`, r2.text.includes(`Your offer: ${unlAmt}`) && !/Paid off and unlocked/.test(r2.text), r2.text);
+    }
+  }
+  r = await call({ step: "price", model: "ip16", storage: "128", condition: "mint", carrier: "tmobile" });
+  ok("T-Mobile pick: no unlocked line", !/Paid off and unlocked/.test(r.text) && !r.qrs.some((q) => q.caption === "It's unlocked"), r.text);
+  r = await call({ step: "price", model: "ip16", storage: "128", condition: "mint", carrier: "other" });
+  ok("prepaid pick: no unlocked line", !/Paid off and unlocked/.test(r.text), r.text);
+  r = await call({ step: "price", model: "ps5", condition: "good", opt: "disc" });
+  ok("a console has no unlocked line", !/Paid off and unlocked/.test(r.text) && !r.qrs.some((q) => q.caption === "It's unlocked"), r.text);
+  // the caption typed (or arriving as text) at the offer re-prices the same phone
+  r = await call({ step: "lead", id: "9990901", spec: "ip16~128~mint~att~~~~", offer: 145, phone: "It's unlocked" });
+  ok("typed It's unlocked at the offer → the unlocked offer", r.text.includes(`Your offer: ${unlAmt}`) && /iPhone 16/.test(r.text), r.text);
+  r = await call({ step: "lead", id: "9990902", spec: "ip16~128~mint~att~~~~", offer: 145, phone: "está desbloqueado", lang: "es" });
+  ok("typed 'está desbloqueado' → the unlocked offer, in Spanish", r.text.includes(`Tu oferta: ${unlAmt}`), r.text);
+  // Spanish
+  r = await call({ step: "price", model: "ip16", storage: "128", condition: "mint", carrier: "att", lang: "es" });
+  ok("Spanish: unlocked line and button translated", r.text.includes(`¿Ya está pagado y desbloqueado? Entonces son ${unlAmt}. Toca Está desbloqueado.`) && r.qrs.some((q) => q.caption === "Está desbloqueado" && q.payload.carrier === "unlocked"), r.text + JSON.stringify(r.qrs.map((q) => q.caption)));
+  r = await call({ step: "carrier", model: "ip16", storage: "128", condition: "mint", lang: "es" });
+  ok("Spanish: the lock question", /¿Está bloqueado a una compañía\? Si ya está pagado y desbloqueado, toca Desbloqueado\./.test(r.text), r.text);
 
   console.log(`${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

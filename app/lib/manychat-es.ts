@@ -46,6 +46,7 @@ const CAPTIONS: Record<string, string> = {
   "Fair": "Regular",
   "Broken / Cracked": "Roto / Quebrado",
   "Unlocked": "Desbloqueado",
+  "It's unlocked": "Está desbloqueado",
   "Other carrier": "Otra compañía",
   "Not sure": "No sé",
   "All good": "Todo bien",
@@ -80,7 +81,7 @@ const SENTENCES: [string, string][] = [
    "Escribe tu equipo en un solo mensaje, así:\n\niPhone 15 Pro 256 bueno desbloqueado\n\n¿Varios? Uno por línea."],
   ["How much storage does it have?", "¿Cuánto almacenamiento tiene?"],
   ["What condition is it in?", "¿En qué condición está?"],
-  ["Which carrier is it on?", "¿Con qué compañía está?"],
+  ["Is it locked to a carrier? Paid off and unlocked: tap Unlocked.", "¿Está bloqueado a una compañía? Si ya está pagado y desbloqueado, toca Desbloqueado."],
   ["Wi-Fi only, or Wi-Fi + Cellular?", "¿Solo Wi-Fi, o Wi-Fi + Celular?"],
   ["Disc drive or digital edition?", "¿Con lector de disco o edición digital?"],
   ["Which chip does it have?", "¿Qué chip tiene?"],
@@ -135,6 +136,8 @@ export function esText(text: string): string {
   let t = text;
   for (const [en, es] of SENTENCES) if (t.includes(en)) t = t.split(en).join(es);
 
+  t = t.replace(/Paid off and unlocked\? Then it's (\$[\d,]+)\. Tap It's unlocked\./,
+    (_m, amt) => `¿Ya está pagado y desbloqueado? Entonces son ${amt}. Toca Está desbloqueado.`);
   t = t.replace(/We price the (.+) by hand so you get the most for it\.\n\nReply with the best number to text you and we'll send your exact offer\./,
     (_m, label) => `El ${label} lo cotizamos a mano para que recibas lo máximo.\n\nResponde con el mejor número para enviarte un mensaje de texto y te mandamos tu oferta exacta.`);
   t = t.replace(/Your lot: (\d+) devices, (\$[\d,]+) so far \((\d+) still to price\)/,

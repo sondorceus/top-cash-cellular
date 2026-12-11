@@ -139,7 +139,10 @@ function stepPrompt(step: GoStep): string {
   switch (step) {
     case "storage": return "How much storage does it have?";
     case "condition": return "What condition is it in?";
-    case "carrier": return "Which carrier is it on?";
+    // 2026-12-11: was "Which carrier is it on?" -- sellers named the carrier they
+    // USE and a paid-off, unlocked iPhone 16 was priced locked ($145; the owner
+    // paid $250). The buttons price the lock, so the question asks about the lock.
+    case "carrier": return "Is it locked to a carrier? Paid off and unlocked: tap Unlocked.";
     case "connectivity": return "Wi-Fi only, or Wi-Fi + Cellular?";
     case "disc": return "Disc drive or digital edition?";
     case "processor": return "Which chip does it have?";
@@ -208,12 +211,12 @@ function emcTest(origin: string, variant: "1" | "2"): Record<string, unknown> {
 // An offer: buttons to tap AND a typed reply accepted, both tied to the same
 // quote. A tap on Proceed asks for the number; a typed number or question
 // goes to the lead step as before.
-function offerBlock(origin: string, text: string, back: Record<string, unknown>): NextResponse {
+function offerBlock(origin: string, text: string, back: Record<string, unknown>, extra: QR[] = []): NextResponse {
   return NextResponse.json({
     version: "v2",
     content: {
       messages: [{ type: "text", text }],
-      quick_replies: [cb(origin, "Proceed", { ...back, step: "proceed" }), cb(origin, "Start over", { ...back, step: "cat" })],
+      quick_replies: [cb(origin, "Proceed", { ...back, step: "proceed" }), ...extra, cb(origin, "Start over", { ...back, step: "cat" })],
       external_message_callback: emc(origin, { ...back, step: "lead" }),
     },
   });
@@ -222,8 +225,9 @@ function offerBlock(origin: string, text: string, back: Record<string, unknown>)
 // callback: while a typed reply is being waited for (an offer, the AI
 // listening), Messenger hands the tapped caption over as that reply. So a
 // message that is exactly a button's caption does what the button does.
-function tapStep(t: string, atOffer: boolean): "proceed" | "cat" | "menu" | null {
+function tapStep(t: string, atOffer: boolean): "proceed" | "cat" | "menu" | "unlocked" | null {
   if (atOffer && /^(proceed|continuar)$/i.test(t)) return "proceed";
+  if (atOffer && UNLOCKED_TAP.test(t)) return "unlocked";
   if (/^(start over|empezar de nuevo|full menu|men[uú] completo|get instant quote|cotizar al instante|english|español)$/i.test(t)) return "cat";
   if (/^(iphone|samsung galaxy|ipad|game console|consola|macbook|several devices|varios equipos|something else|otra cosa|pick my \S+|elegir mi \S+)$/i.test(t)) return "menu";
   return null;
@@ -427,6 +431,22 @@ function specOf(i: { model?: string; storage?: string; condition?: string; carri
   return [i.model, i.storage, i.condition, i.carrier, i.opt, i.processor, i.memory, i.extras].map((x) => x || "").join("~");
 }
 
+// A seller who picked a locked carrier (or "not sure") also sees what the same
+// phone pays unlocked, with a button to switch: a paid-off phone is often
+// unlocked and its owner just named the carrier they use (2026-12-11).
+const UNLOCKED_CAPTION = "It's unlocked";
+const UNLOCKED_TAP = /^(it'?s unlocked|its unlocked|est[aá] desbloqueado)[.!]?$/i;
+const unlockedLine = (n: number) => `Paid off and unlocked? Then it's ${money(n)}. Tap ${UNLOCKED_CAPTION}.`;
+async function unlockedOffer(s: State, offer: number): Promise<number | null> {
+  if (!["att", "verizon", "unknown"].includes(String(s.carrier || ""))) return null;
+  const res = resolveGoSpec({
+    model: s.model, storage: s.storage, condition: s.condition, carrier: "unlocked",
+    opt: s.opt, processor: s.processor, memory: s.memory, extras: s.extras,
+  });
+  const u = res.ok ? await goQuote(res.spec) : null;
+  return u != null && u > offer ? u : null;
+}
+
 async function priceBlock(origin: string, s: State): Promise<NextResponse> {
   const entry = BOARD_BY_ID.get(String(s.model || ""));
   const res = resolveGoSpec({
@@ -442,11 +462,14 @@ async function priceBlock(origin: string, s: State): Promise<NextResponse> {
   ].filter(Boolean).join(" · ");
   const label = entry?.label || "device";
   const ask = emc(origin, { step: "lead", spec: encoded, offer: offer ?? "" });
+  const unl = offer != null ? await unlockedOffer(s, offer) : null;
+  const unlBtn = unl != null ? [cb(origin, UNLOCKED_CAPTION, { ...carry({ ...s, step: "" }), carrier: "unlocked", step: "price" })] : [];
 
   if (offer != null) {
     return offerBlock(origin,
-      `Your offer: $${offer.toLocaleString("en-US")}\n${label}${chips ? ` · ${chips}` : ""}\n\n${s.carrier === "unknown" ? "Carrier not sure? We'll need the IMEI to verify it (dial *#06#).\n\n" : ""}This price is good for 14 days. Tap Proceed to lock it in, or type any question.`,
+      `Your offer: $${offer.toLocaleString("en-US")}\n${label}${chips ? ` · ${chips}` : ""}\n\n${s.carrier === "unknown" ? "Carrier not sure? We'll need the IMEI to verify it (dial *#06#).\n\n" : ""}${unl != null ? unlockedLine(unl) + "\n\n" : ""}This price is good for 14 days. Tap Proceed to lock it in, or type any question.`,
       { spec: encoded, offer },
+      unlBtn,
     );
   }
   return blockAsk(
@@ -905,7 +928,13 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
     const t = cleanTyped(body.phone);
     const tap = tapStep(t, true);
     const filled = tap ? null : lotFill(body.items, t);
-    if (tap) { markTurn(psidOf(body.id), t); step = tap; if (tap === "menu") body.text = t; if (/^(start over|empezar de nuevo)$/i.test(t)) startOverTap = true; }
+    if (tap === "unlocked" && String(body.spec || "").includes("~")) {
+      markTurn(psidOf(body.id), t);
+      const [model, storage, condition, , opt, processor, memory, extras] = String(body.spec).split("~");
+      Object.assign(body, { model, storage, condition, carrier: "unlocked", opt, processor, memory, extras });
+      step = "price";
+    } else if (tap === "unlocked") step = "lead";
+    else if (tap) { markTurn(psidOf(body.id), t); step = tap; if (tap === "menu") body.text = t; if (/^(start over|empezar de nuevo)$/i.test(t)) startOverTap = true; }
     else if (wantsMenu(t)) step = "cat";
     else if (filled) { markTurn(psidOf(body.id), t); return bulkBlock(origin, [filled]); }
     else if (/[a-z]{2,}/i.test(t) && startsQuote(typedLines(body.phone))) {
