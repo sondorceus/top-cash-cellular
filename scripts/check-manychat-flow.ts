@@ -7,13 +7,43 @@ delete process.env.MC_API_KEY;
 import { NextRequest } from "next/server";
 import { parseLine, parseTyped } from "../app/lib/manychat-parse";
 import { createRequire } from "node:module";
-// The route parks and clears ManyChat reply hooks with next/server's after(),
-// which only runs inside a real request: run those tasks here and ignore their
-// Blob writes (no token offline). Without this every call threw (since efbe7de).
+import path from "node:path";
+// Since efbe7de the route takes each reply's hook (external_message_callback)
+// off before ManyChat sees it and parks it with lib/manychat-wait, through
+// next/server's after(), which only runs inside a real request. Here after()
+// tasks are collected (call() waits for them) and the wait store lives in
+// memory, so a check can see the hook a reply parked (r.wait) and the
+// seller's next Default Reply message picks it up the way it does live.
 const nodeRequire = createRequire(process.cwd() + "/package.json");
+const pending: Promise<unknown>[] = [];
 nodeRequire("next/server").after = (task: unknown) => {
-  Promise.resolve().then(() => (typeof task === "function" ? (task as () => unknown)() : task)).catch(() => {});
+  pending.push(Promise.resolve().then(() => (typeof task === "function" ? (task as () => unknown)() : task)).catch((e) => console.error("after() threw", e)));
 };
+type Wait = { payload: Record<string, string>; field: string; at: number };
+const waits = new Map<string, Wait>();
+const parks: Wait[] = [];
+const fieldOf = (p: Record<string, unknown>) => Object.keys(p).find((k) => /\{\{\s*last_input_text/.test(String(p[k] ?? ""))) || "phone";
+const waitFile = path.join(process.cwd(), "app", "lib", "manychat-wait.ts");
+const Mod = nodeRequire("node:module");
+const waitMod = new Mod(waitFile);
+waitMod.filename = waitFile; waitMod.loaded = true;
+waitMod.exports = {
+  WAIT_MS: 86_400_000,
+  async parkWait(psid: string, payload: Record<string, string>, now = Date.now()) {
+    if (!/^\d{3,20}$/.test(psid)) return;
+    const w = { payload, field: fieldOf(payload), at: now };
+    waits.set(psid, w); parks.push(w);
+  },
+  async readWait(psid: string, now = Date.now()) {
+    const w = waits.get(psid);
+    return w && now - w.at <= 86_400_000 ? w : null;
+  },
+  async clearWait(psid: string, before = Date.now()) {
+    const w = waits.get(psid);
+    if (w && w.at < before) waits.delete(psid);
+  },
+};
+nodeRequire.cache[waitFile] = waitMod;
 
 let pass = 0, fail = 0;
 function ok(name: string, cond: boolean, detail = "") {
@@ -28,12 +58,26 @@ async function main() {
       headers: { "content-type": "application/json", authorization: "Bearer local-check", host: "topcashcellular.com" },
       body: raw ?? JSON.stringify(body),
     });
+    const parked = parks.length;
     const j = await (await POST(req)).json();
+    while (pending.length) await Promise.all(pending.splice(0));
+    // The next message must start on a later millisecond than this one's
+    // parked hook (a seller never taps twice in one ms), or clearWait(t0)
+    // would keep a wait written in the same ms as the next request.
+    const tick = Date.now();
+    while (Date.now() <= tick) await new Promise((r) => setTimeout(r, 1));
     const c = j.content || {};
+    const emc = c.external_message_callback as { payload: Record<string, string> } | undefined;
+    const wait = parks.slice(parked).pop();
     return {
       text: (c.messages?.[0]?.text as string) || "",
       qrs: (c.quick_replies || []) as { caption: string; payload: Record<string, string> }[],
-      emc: c.external_message_callback as { payload: Record<string, string> } | undefined,
+      // a hook left open with ManyChat (only the number asks keep one)
+      emc,
+      // the hook this reply parked instead (picked up by the next Default Reply)
+      wait,
+      // where the seller's next typed message goes, either way
+      hook: emc ?? wait,
     };
   }
 
@@ -98,10 +142,10 @@ async function main() {
   ok("no 'Type it' under AI replies", !r.qrs.some((q) => /type it/i.test(q.caption)), r.qrs.map((q) => q.caption).join("|"));
   ok("captions <= 20", r.qrs.every((q) => q.caption.length <= 20), r.qrs.map((q) => q.caption).join("|"));
   r = await call({ step: "type" });
-  ok("type waits for text", r.emc?.payload.step === "typed" && r.emc?.payload.text === "{{last_input_text}}");
+  ok("type waits for text", r.hook?.payload.step === "typed" && r.hook?.payload.text === "{{last_input_text}}");
 
   r = await call({ step: "typed", text: "iPhone 17 Pro 256 good unlocked", id: "1", name: "A B" });
-  ok("typed full → price", /\$590/.test(r.text) && r.emc?.payload.step === "lead" && r.emc?.payload.spec.startsWith("ip17p~256~good~unlocked"), r.text);
+  ok("typed full → price", /\$590/.test(r.text) && r.hook?.payload.step === "lead" && r.hook?.payload.spec.startsWith("ip17p~256~good~unlocked"), r.text);
 
   r = await call({ step: "typed", text: "iphone 17 pro 256" });
   ok("typed partial → condition buttons", /condition/i.test(r.text) && r.qrs.some((q) => q.payload.condition === "good" && q.payload.step === "carrier" && q.payload.storage === "256"), r.text);
@@ -111,13 +155,13 @@ async function main() {
   ok("button price unchanged", /\$590/.test(r.text), r.text);
 
   r = await call({ step: "typed", text: "3x iphone 15 pro 256 good unlocked\niphone 13 128 fair unlocked\niphone 15" });
-  ok("bulk prices lines", /5 devices/.test(r.text) && /each =/.test(r.text) && /need storage/.test(r.text) && !!r.emc?.payload.items, r.text);
+  ok("bulk prices lines", /5 devices/.test(r.text) && /each =/.test(r.text) && /need storage/.test(r.text) && !!r.hook?.payload.items, r.text);
   console.log("--- bulk message ---\n" + r.text + "\n--------------------");
-  const items = r.emc!.payload.items;
+  const items = r.hook!.payload.items;
   r = await call({ step: "lead", items, phone: "512-555-0142", id: "1", name: "A B" });
   ok("bulk lead confirms", /locked/i.test(r.text), r.text);
   r = await call({ step: "lead", items, phone: "call me" });
-  ok("bulk lead re-asks and keeps items", r.emc?.payload.items === items, r.text);
+  ok("bulk lead re-asks and keeps items", r.hook?.payload.items === items, r.text);
 
   // raw newlines inside the JSON string, as ManyChat may send them
   r = await call(null, '{"step":"typed","text":"2x iphone 14 128 good att\niphone 13 128 fair unlocked"}');
@@ -142,11 +186,11 @@ async function main() {
   r = await call({ step: "menu", text: "{Samsung Galaxy}" });
   ok("menu tap Galaxy (chip braces) → lines", /Which Galaxy/.test(r.text), r.text);
   r = await call({ step: "menu", text: "Type it (fastest)" });
-  ok("menu tap Type it → waits for text", r.emc?.payload.step === "typed", r.text);
+  ok("menu tap Type it → waits for text", r.hook?.payload.step === "typed", r.text);
   r = await call({ step: "menu", text: "Several devices" });
-  ok("menu tap Several → waits for text", r.emc?.payload.step === "typed", r.text);
+  ok("menu tap Several → waits for text", r.hook?.payload.step === "typed", r.text);
   r = await call({ step: "menu", text: "Something else" });
-  ok("menu tap Something else", r.emc?.payload.step === "lead", r.text);
+  ok("menu tap Something else", r.hook?.payload.step === "lead", r.text);
   r = await call({ step: "menu", text: "sell" });
   ok("menu with stale text → category menu", r.qrs.some((q) => q.payload.step === "type"), r.text);
 
@@ -158,21 +202,21 @@ async function main() {
   ok("ai turn replies, with quote buttons for a selling question", r.text.length > 5 && r.qrs.some((q) => q.payload.step === "cat" || q.payload.step === "ai_wait"), r.text);
   ok("ai listen sends typed text", !r.emc || r.emc.payload.text === "{{last_input_text}}");
   r = await call({ step: "ai", id: "{{user_id}}", text: "hello there" });
-  ok("ai without a contact id still answers", r.text.length > 5 && r.emc?.payload.step === "ai", r.text);
+  ok("ai without a contact id still answers", r.text.length > 5 && r.hook?.payload.step === "ai", r.text);
   r = await call({ step: "lead", spec: "ip17p~256~good~unlocked~~~~", phone: "can you do any better on that", id: "1234567" });
-  ok("question at the number ask goes to the AI", !/didn't catch a phone number/.test(r.text) && (r.emc?.payload.step === "lead" || r.qrs.some((q) => q.payload.step === "ai_wait")), r.text);
+  ok("question at the number ask goes to the AI", !/didn't catch a phone number/.test(r.text) && (r.hook?.payload.step === "lead" || r.qrs.some((q) => q.payload.step === "ai_wait")), r.text);
   r = await call({ step: "lead", spec: "ip17p~256~good~unlocked~~~~", phone: "idk", id: "1234567" });
-  ok("a stray word at the number ask is answered, offer kept", !/didn't catch a phone number/.test(r.text) && r.emc?.payload.step === "lead", r.text);
+  ok("a stray word at the number ask is answered, offer kept", !/didn't catch a phone number/.test(r.text) && r.hook?.payload.step === "lead", r.text);
   r = await call({ step: "lead", spec: "ip17p~256~good~unlocked~~~~", phone: "12", id: "1234567" });
-  ok("digits that aren't a number re-ask", /phone number/.test(r.text) && r.emc?.payload.step === "lead", r.text);
+  ok("digits that aren't a number re-ask", /phone number/.test(r.text) && r.hook?.payload.step === "lead", r.text);
   r = await call({ step: "lead", spec: "ip17p~256~good~unlocked~~~~", phone: "512-555-0142", id: "1234567", name: "A B" });
-  ok("after locking, replies go to the AI", /locked/i.test(r.text) && r.emc?.payload.step === "ai", r.text);
+  ok("after locking, replies go to the AI", /locked/i.test(r.text) && r.hook?.payload.step === "ai", r.text);
   r = await call({ step: "ai_wait", psid: "1234567", since: String(Date.now()), tries: "3" });
-  ok("ai_wait gives up politely", /follow up/.test(r.text) && r.emc?.payload.step === "ai", r.text);
+  ok("ai_wait gives up politely", /follow up/.test(r.text) && r.hook?.payload.step === "ai", r.text);
 
   // ---- Default Reply (any message nothing else was waiting for) ----
   r = await call({ step: "dr", id: "{2223334}", text: "{Galaxy S24 Ultra 256 good unlocked}" });
-  ok("default reply with a whole device → price path", (/offer/i.test(r.text) || /by hand/.test(r.text)) && r.emc?.payload.step === "lead", r.text);
+  ok("default reply with a whole device → price path", (/offer/i.test(r.text) || /by hand/.test(r.text)) && r.hook?.payload.step === "lead", r.text);
   r = await call({ step: "dr", id: "2223334", text: "are you guys open today" });
   ok("default reply → AI answer, no second listener", r.text.length > 5 && !r.emc, r.text);
   r = await call({ step: "dr", id: "2223334", text: "" });
@@ -208,7 +252,7 @@ async function main() {
   r = await call({ step: "ai", id: "7778889", text: "can you do more on the 18 pro max?" });
   ok("a question about a model stays with the AI", !r.qrs.some((q) => q.payload.model === "ip18pm"), r.text);
   r = await call({ step: "ai", id: "7778889", text: "where are you located" });
-  ok("plain chat has no buttons and keeps listening", !r.qrs.length && r.emc?.payload.step === "ai", r.text);
+  ok("plain chat has no buttons and keeps listening", !r.qrs.length && r.hook?.payload.step === "ai", r.text);
 
   // ---- Spanish ----
   p = P("iphone 17 pro 256 bueno desbloqueado");
@@ -225,7 +269,7 @@ async function main() {
   r = await call({ step: "condition", model: "ip17p", storage: "256", lang: "es" });
   ok("spanish condition buttons", /¿En qué condición está\?/.test(r.text) && r.qrs.some((q) => q.caption === "Bueno" && q.payload.condition === "good" && q.payload.lang === "es"), r.text + r.qrs.map((q) => q.caption).join("|"));
   r = await call({ step: "typed", text: "iphone 17 pro 256 bueno desbloqueado", lang: "es", id: "9990001" });
-  ok("spanish price", /Tu oferta: \$590/.test(r.text) && /Bueno · Desbloqueado/.test(r.text) && /válido por 14 días/.test(r.text) && r.emc?.payload.lang === "es", r.text);
+  ok("spanish price", /Tu oferta: \$590/.test(r.text) && /Bueno · Desbloqueado/.test(r.text) && /válido por 14 días/.test(r.text) && r.hook?.payload.lang === "es", r.text);
   console.log("--- spanish price ---\n" + r.text + "\n--------------------");
   r = await call({ step: "lead", spec: "ip17p~256~good~unlocked~~~~", phone: "512-555-0142", id: "9990001", name: "A B", lang: "es" });
   ok("spanish lock", /Tu precio quedó asegurado/.test(r.text) && !/Your price/.test(r.text), r.text);
@@ -282,18 +326,18 @@ async function main() {
 
   // ---- the offer ends with "questions, or proceed" ----
   r = await call({ step: "typed", text: "iphone 17 256 good att", id: "9990101" });
-  ok("offer has a Proceed button and still takes a typed reply", /Tap Proceed to lock it in, or type any question/.test(r.text) && r.emc?.payload.step === "lead" && r.qrs.some((q) => q.caption === "Proceed" && q.payload.step === "proceed"), r.text);
-  const leadSpec = String(r.emc?.payload.spec || "");
+  ok("offer has a Proceed button and still takes a typed reply", /Tap Proceed to lock it in, or type any question/.test(r.text) && r.hook?.payload.step === "lead" && r.qrs.some((q) => q.caption === "Proceed" && q.payload.step === "proceed"), r.text);
+  const leadSpec = String(r.hook?.payload.spec || "");
   const tap = r.qrs.find((q) => q.caption === "Proceed")!;
   r = await call(tap.payload as Record<string, unknown>);
-  ok("Proceed tapped → asks for the number, same offer", /best number to text you/.test(r.text) && r.emc?.payload.step === "lead" && r.emc?.payload.spec === leadSpec, r.text);
+  ok("Proceed tapped → asks for the number, same offer", /best number to text you/.test(r.text) && r.hook?.payload.step === "lead" && r.hook?.payload.spec === leadSpec, r.text);
   r = await call({ step: "lead", spec: leadSpec, phone: "Proceed", id: "9990101" });
   ok("the same Proceed tap arriving again as text says nothing", !r.text && !r.qrs.length, r.text);
   // A tap that arrives only as text still does what the button does.
   r = await call({ step: "typed", text: "iphone 16 128 good att", id: "9990102" });
-  const spec2 = String(r.emc?.payload.spec || "");
+  const spec2 = String(r.hook?.payload.spec || "");
   r = await call({ step: "lead", spec: spec2, phone: "Proceed", id: "9990102" });
-  ok("Proceed arriving only as text → asks for the number", /best number to text you/.test(r.text) && r.emc?.payload.spec === spec2, r.text);
+  ok("Proceed arriving only as text → asks for the number", /best number to text you/.test(r.text) && r.hook?.payload.spec === spec2, r.text);
   for (const [w, re] of [["iPhone", /Which iPhone do you have\?/], ["Samsung Galaxy", /Which Galaxy do you have\?/], ["Game console", /Which console do you have\?/], ["Pick my iPad", /Which iPad do you have\?/]] as [string, RegExp][]) {
     r = await call({ step: "lead", spec: spec2, phone: w, id: "9990102" });
     ok(`"${w}" tapped while an offer waits → the model list, not the AI`, re.test(r.text) && r.qrs.length > 2, r.text);
@@ -315,11 +359,11 @@ async function main() {
   r = await call({ step: "lead", spec: leadSpec, phone: "iphone 15 pro 256 good unlocked", id: "9990101" });
   ok("a new device at the offer → a new quote", /Your offer: /.test(r.text) && /iPhone 15 Pro/.test(r.text), r.text);
   r = await call({ step: "lead", spec: leadSpec, phone: "yes", id: "9990101" });
-  ok("'yes' → asks for the number, offer kept", /best number to text you/.test(r.text) && r.emc?.payload.step === "lead" && r.emc?.payload.spec === leadSpec, r.text);
+  ok("'yes' → asks for the number, offer kept", /best number to text you/.test(r.text) && r.hook?.payload.step === "lead" && r.hook?.payload.spec === leadSpec, r.text);
   r = await call({ step: "lead", spec: leadSpec, phone: "why?", id: "9990101" });
-  ok("a question is answered and the offer stays on the table", r.emc?.payload.step === "lead" && r.emc?.payload.spec === leadSpec && !/didn't catch/.test(r.text), r.text);
+  ok("a question is answered and the offer stays on the table", r.hook?.payload.step === "lead" && r.hook?.payload.spec === leadSpec && !/didn't catch/.test(r.text), r.text);
   r = await call({ step: "lead", spec: leadSpec, phone: "is that your best price", id: "9990101" });
-  ok("a price question keeps the offer too (no menu buttons)", r.emc?.payload.step === "lead" && r.qrs.length === 0, r.text);
+  ok("a price question keeps the offer too (no menu buttons)", r.hook?.payload.step === "lead" && r.qrs.length === 0, r.text);
   r = await call({ step: "lead", spec: leadSpec, phone: "512-555-0142", id: "9990101", name: "A B" });
   ok("then the number locks it, with a cheer, no shipping label", /You did it! 🎉 Your price is locked/.test(r.text) && /quick Austin meetup, with cash the same day/.test(r.text) && !/fedex|label/i.test(r.text), r.text);
   r = await call({ step: "typed", text: "iphone 17 256 bueno att", id: "9990101", lang: "es" });
@@ -342,11 +386,11 @@ async function main() {
   // ---- carrier "Not sure" → the IMEI is asked for ----
   r = await call({ step: "price", model: "ip14p", storage: "256", condition: "mint", carrier: "unknown" });
   ok("Not sure carrier: offer says the IMEI is needed", /We'll need the IMEI to verify it \(dial \*#06#\)/.test(r.text) && /Your offer: /.test(r.text), r.text);
-  const unk = String(r.emc?.payload.spec || "");
+  const unk = String(r.hook?.payload.spec || "");
   r = await call({ step: "price", model: "ip14p", storage: "256", condition: "mint", carrier: "att" });
   ok("known carrier: no IMEI line", !/IMEI/.test(r.text), r.text);
   r = await call({ step: "lead", spec: unk, phone: "356938035643809", id: "9990301" });
-  ok("an IMEI at the offer is not taken as a phone number", /Got the IMEI/.test(r.text) && r.emc?.payload.imei === "356938035643809" && r.emc?.payload.step === "lead", r.text);
+  ok("an IMEI at the offer is not taken as a phone number", /Got the IMEI/.test(r.text) && r.hook?.payload.imei === "356938035643809" && r.hook?.payload.step === "lead", r.text);
   r = await call({ step: "lead", spec: unk, phone: "512-555-0142", id: "9990301", name: "A B", imei: "356938035643809" });
   ok("number after the IMEI locks, no second IMEI ask", /Your price is locked/.test(r.text) && !/IMEI/.test(r.text), r.text);
   r = await call({ step: "lead", spec: unk, phone: "512-555-0143", id: "9990302", name: "A B" });
@@ -356,15 +400,15 @@ async function main() {
 
   // ---- the offer's own model named again is not a new quote ----
   r = await call({ step: "lead", spec: "ip18pm~256~sealed~other~~~~", phone: "I did the 18 pro max", id: "9990401" });
-  ok("naming the quoted device again keeps the offer", r.emc?.payload.step === "lead" && r.emc?.payload.spec === "ip18pm~256~sealed~other~~~~" && !/How much storage/.test(r.text), r.text);
+  ok("naming the quoted device again keeps the offer", r.hook?.payload.step === "lead" && r.hook?.payload.spec === "ip18pm~256~sealed~other~~~~" && !/How much storage/.test(r.text), r.text);
   r = await call({ step: "lead", spec: "ip18pm~256~sealed~other~~~~", phone: "too low", id: "9990401" });
-  ok("'too low' keeps the offer on the table", r.emc?.payload.step === "lead" && r.emc?.payload.spec === "ip18pm~256~sealed~other~~~~", r.text);
+  ok("'too low' keeps the offer on the table", r.hook?.payload.step === "lead" && r.hook?.payload.spec === "ip18pm~256~sealed~other~~~~", r.text);
   r = await call({ step: "lead", spec: "ip18pm~256~sealed~other~~~~", phone: "iphone 17 pro 256 good unlocked", id: "9990401" });
   ok("a different device at the offer is still a new quote", /Your offer: /.test(r.text) && /iPhone 17 Pro/.test(r.text), r.text);
 
   // ---- a real seller's chat, 2026-12-07 (he had a $870 quote from the owner) ----
   r = await call({ step: "lead", spec: "ip18pm~256~sealed~verizon~~~~", offer: "800", phone: "You told me 870 on the 30th of November was it not good for 14days then", id: "9990501" });
-  ok("digits in a sentence are not a phone number: nothing is locked", !/locked/i.test(r.text) && r.emc?.payload.step === "lead", r.text);
+  ok("digits in a sentence are not a phone number: nothing is locked", !/locked/i.test(r.text) && r.hook?.payload.step === "lead", r.text);
   ok("a price they say we gave is honored, not denied", /If we quoted you \$870 in the last 14 days, it stands/.test(r.text) && !/no record/i.test(r.text), r.text);
   r = await call({ step: "dr", id: "9990502", text: "I want 870 like you said on the 30th" });
   ok("the same through Default Reply", /quoted you \$870/.test(r.text), r.text);
@@ -376,7 +420,7 @@ async function main() {
   ok("'closed' is sealed: straight to the price", /Your offer: /.test(r.text) && /Sealed \/ New · Verizon/.test(r.text), r.text);
   r = await call({ step: "dr", id: "9990506", text: "Hey boss sorry could not find out chat !!! \n\nI got 2 18 pro max burgundy Verizon closed" });
   ok("greeting line + a lot line is still a quote", /Your lot: 2 devices/.test(r.text) && /need storage/.test(r.text) && /Type what's missing/.test(r.text) && !/These prices/.test(r.text), r.text);
-  const lotItems = String(r.emc?.payload.items || "");
+  const lotItems = String(r.hook?.payload.items || "");
   r = await call({ step: "lead", items: lotItems, phone: "256GB", id: "9990506" });
   ok("typing the missing storage prices the lot", /Your lot: 2 devices, \$[\d,]+ total/.test(r.text) && /each/.test(r.text), r.text);
   r = await call({ step: "dr", id: "9990507", text: "I have two 18 pro max sealed never open or activated" });
@@ -444,7 +488,7 @@ async function main() {
   ok("then '256' answers for the 15 Pro Max", /What condition is it in\?/.test(r.text) && r.qrs.some((q) => q.payload.model === "ip15pm" && q.payload.storage === "256"), r.text);
   // ---- not sure what they have → the IMEI is asked for ----
   r = await call({ step: "dr", id: "9990902", text: "not sure what model it is" });
-  ok("not sure of the model → asks for the IMEI", /Dial \*#06# on the phone and send us the IMEI/.test(r.text) && r.emc?.payload.step === "ai", r.text);
+  ok("not sure of the model → asks for the IMEI", /Dial \*#06# on the phone and send us the IMEI/.test(r.text) && r.hook?.payload.step === "ai", r.text);
   r = await call({ step: "dr", id: "9990903", text: "No se que iphone tengo" });
   ok("the same in Spanish", /Marca \*#06# en el teléfono y envíanos el IMEI/.test(r.text), r.text);
   r = await call({ step: "dr", id: "9990904", text: "13 pro" });
@@ -478,7 +522,7 @@ async function main() {
 
   // ---- an IMEI written with spaces, the way the phone shows it ----
   r = await call({ step: "lead", spec: "ip14p~256~mint~unknown~~~~", phone: "35 655262 134883 8", id: "9991101" });
-  ok("a spaced IMEI at the offer is taken as the IMEI", /Got the IMEI/.test(r.text) && r.emc?.payload.imei === "356552621348838", r.text);
+  ok("a spaced IMEI at the offer is taken as the IMEI", /Got the IMEI/.test(r.text) && r.hook?.payload.imei === "356552621348838", r.text);
   {
     const G = globalThis as { __tccImeiLookup?: unknown };
     G.__tccImeiLookup = async (imei: string) => ({ ok: true, imei, model: "iPhone 16 128GB Black", capacity: "128GB", fmiOn: false, blacklisted: false, cost: 0.14, ownerNote: "" });
@@ -529,7 +573,7 @@ async function main() {
   }
   r = await call({ step: "dr", id: "9991501", text: "iphone 14" });
   r = await call({ step: "dr", id: "9991501", text: "actually idk which model it is" });
-  ok("unsure of the model while a question waits → the IMEI, not that step's help", /send us the IMEI/.test(r.text) && r.emc?.payload.step === "ai", r.text);
+  ok("unsure of the model while a question waits → the IMEI, not that step's help", /send us the IMEI/.test(r.text) && r.hook?.payload.step === "ai", r.text);
   r = await call({ step: "dr", id: "9991502", text: "iphone 14" });
   r = await call({ step: "dr", id: "9991502", text: "idk" });
   ok("plain 'idk' at the storage question still gets that step's help + buttons", /Capacity/.test(r.text) && r.qrs.length > 2, r.text);
