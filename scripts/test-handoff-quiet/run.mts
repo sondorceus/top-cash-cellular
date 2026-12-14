@@ -201,5 +201,30 @@ check(!(c11.messages || []).length && !c11.external_message_callback, "during a 
 c11 = await raw({ id: G, step: "cat" });
 check((c11.messages || []).length > 0 && waits(G).length === 0, "tapping into the menu drops the kept hook");
 
+// 12. A brush-off right after a price (owner 2026-12-14: a flawless unlocked
+// Duo quoted $1055 by the wizard, "No thanks.", and the bot waved goodbye).
+// Whatever the AI answers, you are told and the seller is asked their number.
+const walkAways = () => W.mc.filter((m: any) => String(m.body || "").startsWith("[CHAT WALK-AWAY]")).length;
+const J = "232323232";
+await store.appendChatMsg(`fbm-${J}`, "user", "Have a paid off 256 gig unlocked duo for sale. With box and flawless. How much.", Date.now() - 3000);
+await store.appendChatMsg(`fbm-${J}`, "note", "quote shown: iPhone Duo 256 mint unlocked → $1055", Date.now() - 2000);
+await store.appendChatMsg(`fbm-${J}`, "bot", "Your iPhone Duo 256GB unlocked, flawless condition, comes out to $1055. That holds for 14 days — want to lock it in?", Date.now() - 1000);
+aiScript = [{ content: [{ type: "text", text: "No problem — the quote's saved here if you change your mind. Anything else you want to sell?" }], stop_reason: "end_turn" }];
+const smsJ = W.sms.length;
+const r12 = await chatTurn(J, "No thanks.");
+check(typeof r12.reply === "string" && /hoping to get/i.test(r12.reply), "brush-off after a price: the reply asks what they were hoping to get", JSON.stringify(r12.reply));
+check(walkAways() === 1, "…and the team rail gets a walk-away post");
+check(W.sms.length === smsJ + 1 && /1055/.test(String(W.sms[W.sms.length - 1])), "…and you are texted with the number");
+st = await store.readChat(`fbm-${J}`);
+check(st.msgs.some((m: any) => m.role === "note" && m.text.startsWith("WALKED: iPhone Duo")), "…and the thread keeps a WALKED note");
+aiScript = [{ content: [{ type: "text", text: "Sounds good — take care." }], stop_reason: "end_turn" }];
+const r12b = await chatTurn(J, "No, I'm good.");
+check(walkAways() === 1 && W.sms.length === smsJ + 1 && !/hoping to get/i.test(String(r12b.reply)), "a second brush-off on the same quote is not reported twice");
+const K = "242424242";
+aiScript = [{ content: [{ type: "text", text: "no worries — what device do you have?" }], stop_reason: "end_turn" }];
+const walkK = walkAways();
+await chatTurn(K, "no");
+check(walkAways() === walkK, "a 'no' with no price on the table is not a walk-away");
+
 console.log(fails ? `\n${fails} FAILED` : "\nall passed");
 process.exit(fails ? 1 : 0);

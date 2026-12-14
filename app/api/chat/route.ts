@@ -20,6 +20,11 @@ import { boxFor, boxRoom, isBoxClosed, joinable, openBox, openRoom } from "../..
 const MC_API = "https://missioncontrolsdjg-production.up.railway.app";
 const MC_KEY = process.env.MC_API_KEY || "";
 
+// A short brush-off typed right after a price ("No thanks.", "no, I'm good",
+// "pass", "too low", "I'll keep it", "no gracias"). The owner's rule is that
+// this is pushback, not a goodbye — see the walk-away guarantee in POST.
+const WALK_AWAY = /^\s*(?:ok(?:ay)?[,.]?\s*)?(?:no|nah|nope|no thanks?|no thank you|no,?\s*(?:i'?m|im)\s*(?:good|ok|fine)|(?:i'?m|im) good|(?:i'?ll|ill)?\s*pass|not interested|no gracias|paso|too low|that'?s (?:too |way )?low|(?:way |too )?low ?ball(?:ing)?|(?:i'?ll|ill) keep it|never ?mind|forget it|(?:i'?ll|ill) think about it|let me think(?: about it)?|no deal|not worth it|(?:i'?ll|ill) hold (?:on ?to) it)\b[^\n]{0,40}$/i;
+
 // Hard ceiling on one invocation, background work included. The turn itself
 // is budgeted at 45 s and every call it makes is bounded; the background
 // tail (store writes, alerts, a slow IMEI lookup, triage) fits well inside
@@ -1064,6 +1069,7 @@ async function handleTurn(req: NextRequest, payload: ChatPayload): Promise<NextR
         "CRACKED vs WON'T TURN ON: a cracked screen or back, bad battery, or other damage on a phone that still powers on is get_quote condition 'broken' — that IS the cracked tier; never soften a cracked phone to 'fair' (fair is cosmetic wear only, no cracks). A device that won't turn on, has liquid damage, or is 'for parts' is a hand quote — do NOT call get_quote for it. Say we still buy those and the owner texts a real parts offer, get their number, and call notify_team with the model and exactly what's wrong.",
         "FOLDING PHONES (Galaxy Z Fold / Z Flip, Pixel Fold, iPhone Duo): when a screen is cracked or not working, ask which one before any price — the outer (cover) display, the inner (folding) display, or both — and pass it as broken_display. An inner or both-displays break is ALWAYS a team quote, whatever else is true of the phone: never a number, a range or an estimate for it. Put which display is broken in the notify_team summary.",
         "IF THEY HESITATE OR PUSH BACK on a number ('that's low', 'let me think', 'someone else offers more'): the owner's rule is get THEIR number first — their PRICE, not their phone number. If they haven't said what they want, ask it, in your own words ('what were you hoping to get for it?'). Once they name a price or a competing offer, acknowledge it plainly, then educate against THEIR number, one fact at a time: the quote is for the exact condition they described and doesn't drop at inspection unless the device differs; we pay cash the same day — no fees, no waiting on a buyer, no store credit or trade-in spread across a new contract. Never haggle or move a number yourself (engine prices only), never trash a competitor, never promise the team will match it, and never call our price 'what the engine has' or 'what the AI can do'. ALWAYS pass their price to the team: call notify_team with the device, our quote, THEIR price in the seller's words ('seller wants $400'), and their contact if on file — the owner decides and texts them. If no phone or email is on file, ask for one so the team can answer their price (the number-ask cadence rule still applies). A seller who said 'I was trying to get 400' for a $301 Fold 6 on 2026-09-22 got the $301 repeated and the owner never saw the 400 — that is why this rule exists.",
+        "A BRUSH-OFF RIGHT AFTER A PRICE IS PUSHBACK, NOT A GOODBYE (owner's rule, 2026-12-14): 'no thanks', 'no, I'm good', 'pass', 'I'll keep it', 'not interested', 'too low', or a plain 'no' to 'want to lock it in?' means our number was not enough. Never answer it with 'no problem, the quote's saved' and 'anything else?' — a flawless unlocked iPhone Duo quoted $1055 walked away exactly like that. Treat it as the push-back rule above: in your own words ask once what they were hoping to get for it (nothing else in that reply), and when they name a number or just leave, call notify_team with the device, our number and their words so the owner can answer them himself. Say the owner sees every number; never move the number yourself.",
 
         "ONE QUESTION PER MESSAGE — HARD RULE for gathering device details: one spec question at a time, never two bundled with 'and', never two question marks. The number-first CLOSE is the one exception — there, one question plus one short imperative ('drop your number so we can follow up by text') is the right shape. Never re-ask anything already answered anywhere in the conversation, including what a photo already shows. Never enumerate storage options ('128/256/512') — just ask 'what storage is it?'; the pricing engine knows the real tiers, and listed options are wrong for some models.",
         "NO EMPTY PROMISES: never say 'our team will text you' unless a phone number or email is on file for this seller. Without one, say the offer/lot is saved in this chat and ask once for their number so the team can reach them.",
@@ -1618,6 +1624,56 @@ async function handleTurn(req: NextRequest, payload: ChatPayload): Promise<NextR
         if (!isImgMsg) after(() => forwardSellerMessage(sessionId, message, recheck.handedOff ? "handoff" : "takeover"));
         await Promise.all(pendingNotes).catch(() => {});
         return NextResponse.json({ takeover: true, reply: null });
+      }
+    }
+
+    // WALK-AWAY GUARANTEE (owner 2026-12-14). A seller with a paid-off,
+    // flawless iPhone Duo was quoted $1055 by the Messenger wizard, typed
+    // "No thanks.", got "no problem — the quote's saved" and left; the owner
+    // never heard of it. Whatever the model does with a brush-off typed right
+    // after a price, the owner is told (rail post, and a text when the number
+    // is worth it), the thread keeps a WALKED note, and the reply asks what
+    // they were hoping to get unless it already does. Once per quote.
+    if (validSession(sessionId) && !standDown && !notifiedThisTurn && !isImgMsg && WALK_AWAY.test(message)) {
+      let lastQuote: { ts: number; spec: string; offer: number } | null = null;
+      let lockAfter = 0, walkAfter = 0;
+      for (const m of live?.msgs || []) {
+        if (m.role !== "note") continue;
+        const qm = m.text.match(/^quote shown:\s*(.+?)\s*→\s*\$(\d+)/);
+        if (qm && Number(qm[2]) > 0) lastQuote = { ts: m.ts, spec: qm[1].trim(), offer: Number(qm[2]) };
+        else if (m.text.startsWith("LOCKED:")) lockAfter = Math.max(lockAfter, m.ts);
+        else if (m.text.startsWith("WALKED:")) walkAfter = Math.max(walkAfter, m.ts);
+      }
+      const lastBot = [...history].reverse().find((h) => h.from !== "user")?.text || "";
+      if (lastQuote && Date.now() - lastQuote.ts < 48 * 3600_000 && lastQuote.ts > lockAfter && lastQuote.ts > walkAfter && /\$\d/.test(lastBot)) {
+        const q = lastQuote;
+        const said = message.replace(/\s+/g, " ").trim().slice(0, 160);
+        const link = `https://topcashcellular.com/admin/chats?session=${sessionId}`;
+        const who = contact || [...storeNotes].reverse().find((t) => t.startsWith("CONTACT: "))?.slice("CONTACT: ".length).trim() || "";
+        const smsOk = q.offer >= 200 && rateLimit(`chat-sms:${ip}`, 3, 15 * 60_000).ok && rateLimit("chat-sms:global", 20, 10 * 60_000).ok;
+        after(async () => {
+          await appendChatMsg(sessionId, "note", `WALKED: ${q.spec} → $${q.offer} · seller: "${said}"`).catch(() => {});
+          try {
+            await fetch(`${MC_API}/api/comms`, {
+              method: "POST",
+              headers: { "x-api-key": MC_KEY, "Content-Type": "application/json" },
+              signal: AbortSignal.timeout(5000),
+              body: JSON.stringify({
+                from: "topcash-web",
+                fromName: "Top Cash Cellular Chat",
+                role: "system",
+                body: `[CHAT WALK-AWAY] sess:${sessionId} · ${sanitizeForMc(q.spec)} quoted $${q.offer} · seller: "${sanitizeForMc(said)}"${who ? `\nreply to: ${sanitizeForMc(who)}` : ""}\ntake over: ${link}`,
+                tags: ["chat-lead", "walk-away", `sess-${sessionId}`],
+                priority: "high",
+              }),
+            });
+          } catch { /* the WALKED note and the SMS still go */ }
+          if (smsOk) await notifyOwnerSms(`🚪 ${onMsgr ? "Messenger" : "Site chat"} seller walking from $${q.offer} on ${noLinks(q.spec)}: "${noLinks(said).slice(0, 140)}"${who ? `\nReply to: ${noLinks(who)}` : ""}\nTake over: ${link}`).catch(() => false);
+        });
+        if (!/hoping|looking (?:to get|for)|what (?:number|price)|cu[aá]nto (?:quer|esperab|busc)/i.test(reply)) {
+          // "…anything else you want to sell?" goes: one question, theirs.
+          reply = `${reply.replace(/\s*(?:—\s*)?(?:anything|something) else[^.?!\n]*\?\s*$/i, "").trim()} ${onMsgr ? "what were you hoping to get for it? the owner sees every number and can answer you right here." : "what were you hoping to get for it? the owner sees every number and texts you himself."}`;
+        }
       }
     }
 
