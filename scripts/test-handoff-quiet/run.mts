@@ -226,5 +226,20 @@ const walkK = walkAways();
 await chatTurn(K, "no");
 check(walkAways() === walkK, "a 'no' with no price on the table is not a walk-away");
 
+// 13. An IMEI the wizard looked up is what the AI is told the device IS
+// (owner 2026-12-14, Mark's lot: the lookup said 13 Pro 256 unlocked, the bot
+// kept saying "iPhone 11" and asked for the IMEI again).
+const L = "252525252";
+await store.appendChatMsg(`fbm-${L}`, "user", "I got an iphone 11 but the back is cracked", Date.now() - 4000);
+await store.appendChatMsg(`fbm-${L}`, "bot", "can you read me the IMEI off the tray, or dial *#06#?", Date.now() - 3000);
+await store.appendChatMsg(`fbm-${L}`, "user", "350738141547860", Date.now() - 2000);
+await store.appendChatMsg(`fbm-${L}`, "note", "IMEI: 350738141547860 → Unlocked IPHONE 13 PRO 5G 256GB GRAPHITE · (partial: 61:threw The operation was aborted due to timeout)", Date.now() - 1000);
+aiScript = [{ content: [{ type: "text", text: "that IMEI comes back as an iPhone 13 Pro, 256GB, unlocked — is the screen cracked too, or just the back?" }], stop_reason: "end_turn" }];
+const aiL = W.ai.length;
+await chatTurn(L, "Think its locked");
+const sentL = String(W.ai[W.ai.length - 1] || "");
+check(W.ai.length > aiL && /IMEI LOOKUPS ALREADY DONE/.test(sentL) && /13 PRO 5G 256GB/.test(sentL) && !/partial:/.test(sentL), "the AI is told what the looked-up IMEI is (without the lookup's error tail)");
+check(/never ask for that IMEI again/.test(sentL), "…and not to ask for it again");
+
 console.log(fails ? `\n${fails} FAILED` : "\nall passed");
 process.exit(fails ? 1 : 0);

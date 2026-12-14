@@ -1231,6 +1231,21 @@ async function handleTurn(req: NextRequest, payload: ChatPayload): Promise<NextR
     const imeiOnFile = [...storeNotes].reverse()
       .map((t) => (t.startsWith("IMEI: ") ? t.match(/^IMEI: (\d{15})\b/)?.[1] || "" : ""))
       .find((n) => n && luhnValid(n) && !photoDigits.includes(n)) || "";
+    // What those lookups FOUND (owner 2026-12-14, Mark's lot): the Messenger
+    // wizard looked up 350738141547860 and noted "Unlocked IPHONE 13 PRO 5G
+    // 256GB GRAPHITE", and the model, told only that an IMEI was on file,
+    // kept calling it the seller's "iPhone 11", asked for the IMEI again and
+    // handed the lot over with the wrong phone. Newest result per IMEI; the
+    // failed lookups are left out (they say nothing about the device).
+    const imeiFound = (() => {
+      const byImei = new Map<string, string>();
+      for (const t of storeNotes) {
+        const m = t.match(/^IMEI: (\d{15}) → (.+)$/);
+        if (!m || photoDigits.includes(m[1]) || /lookup error|not looked up|fails checksum|unknown model|check by hand/.test(m[2])) continue;
+        byImei.set(m[1], m[2].replace(/\s*·\s*\(partial:.*\)\s*$/, "").trim());
+      }
+      return [...byImei.entries()].slice(-3).map(([n, what]) => `${n} → ${what}`);
+    })();
     // A valid IMEI in THIS message — told to the model outright (it miscounted
     // a 15-digit string as "longer" and asked for it again, 2026-09-12) and
     // used by the server-side guarantee below. msgText, not message: a photo
@@ -1275,6 +1290,7 @@ async function handleTurn(req: NextRequest, payload: ChatPayload): Promise<NextR
       wantsMeet && hasLock ? "MEETUP: they locked a quote and want to meet — say our team texts them to set a time and a public spot in the Austin area, cash on the spot in about 15 minutes. Never name an address or a store." : "",
       imeiPresent ? `IMEI PRESENT: this message contains a valid 15-digit IMEI (${droppedImei}). Call check_imei with it now. Do not say it looks wrong, too long or too short, and do not ask them to re-send it.` : "",
       imeiTypo ? `IMEI LOOKS MISTYPED: this message has a 15-digit number (${droppedImei}) that fails the IMEI checksum — one digit is probably off. It is recorded for the team. Ask ONCE, plainly, for a re-read from Settings → General → About or *#06#; never call it 'not clean' or 'flagged'.` : "",
+      imeiFound.length ? `IMEI LOOKUPS ALREADY DONE IN THIS THREAD (what the device IS, from the IMEI, not from the seller's guess): ${imeiFound.join("; ")}. This is the device's identity. If the seller called it something else ("my iPhone 11"), correct them in one short line ("that IMEI comes back as an iPhone 13 Pro, 256GB, unlocked") and use the lookup's model, storage and carrier from here on — never the seller's guess, never ask for that IMEI again, and never ask for storage or carrier the lookup already shows. If the lookup names a phone on the instant list, price it: call get_quote with its real condition (ask only what is still unknown, such as which glass is cracked). Lock, blacklist or Find My status stays unsaid as always. Put the looked-up identity, not the seller's name for it, in every notify_team summary.` : "",
       !imeiPresent && !imeiTypo && imeiOnFile ? `IMEI ALREADY ON FILE for this seller (${imeiOnFile}) — it is recorded for the team. Never ask for it again. If they ask you to check or confirm it, call check_imei with this exact IMEI and tell them the model it comes back as (nothing about locks). Otherwise continue with condition, storage, or the quote.` : "",
       numberCooldown ? "NUMBER-ASK COOLDOWN — OVERRIDES EVERYTHING: you asked for their phone number in your last message and they didn't give it. Do NOT ask for a number, name or contact in this reply, in any wording. Answer what they said and advance the device flow — the next spec, the IMEI (*#06#), or get_quote if you already have model + condition; on a team-quote device say the request is saved in this chat and ask what exactly is wrong or for the IMEI. You may ask again later, once, at a natural close point." : "",
       quotesOnTable.length

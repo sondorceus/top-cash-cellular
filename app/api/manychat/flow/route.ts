@@ -393,6 +393,9 @@ const imeiWaitBlock = (origin: string, psid: string, imei: string, tries: number
 async function imeiTurn(origin: string, psid: string, text: string): Promise<NextResponse | null> {
   const imei = imeiIn(text);
   if (!imei || !psid) return null;
+  // The seller's line is kept (2026-12-14): the console showed the lookup's
+  // note with no message before it, so nobody could see the IMEI was sent.
+  void appendChatMsg(sidOf(psid), "user", text.slice(0, 200)).catch(() => {});
   if (!luhnValid(imei)) return sayAndListen(origin, "That IMEI looks off by a digit. Please check it (dial *#06#) and send it again.");
   if (imeiSeen.size > 2000) imeiSeen.clear();
   imeiSeen.set(psid, imei);
