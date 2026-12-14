@@ -171,6 +171,12 @@ const STATUS_OPTIONS = [
   { value: "rejected", label: "❌ Rejected", color: "#ef5350" },
 ];
 
+// Today's date in Austin as YYYY-MM-DD: a sale marked after 6 pm used to get
+// tomorrow's UTC date and fall out of "Today" on the Profit page.
+function chicagoDay(): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+}
+
 function statusMeta(value: string) {
   return STATUS_OPTIONS.find((s) => s.value === value) || STATUS_OPTIONS[0];
 }
@@ -571,6 +577,10 @@ export default function AdminPage() {
 
   const runBulkStatus = async (newStatus: string) => {
     if (!token || !newStatus || selectedIds.size === 0) return;
+    // Only rows on screen: a tick that a later search or filter hid still
+    // counted, and the confirm said "3 leads" while the owner saw one.
+    setSelectedIds((prev) => new Set([...prev].filter((id) => visibleIdsRef.current.has(id))));
+    if (![...selectedIds].some((id) => visibleIdsRef.current.has(id))) return;
     // Paid/met never go through bulk (payout panel only) — belt and braces
     // for a stale menu. Confirm before the loop (2026-09-26): one mis-tap on
     // the phone used to text N customers a status they never reached.
@@ -578,7 +588,7 @@ export default function AdminPage() {
       setError("Mark Paid / Met one lead at a time — use Complete & send receipt.");
       return;
     }
-    const ids = Array.from(selectedIds);
+    const ids = Array.from(selectedIds).filter((id) => visibleIdsRef.current.has(id));
     if (!confirm(`Mark ${ids.length} lead${ids.length === 1 ? "" : "s"} as ${statusMeta(newStatus).label}?\n\nEach customer gets the matching text/e-mail.`)) return;
     setBulkSaving(true);
     setBulkProgress({ done: 0, total: ids.length });
@@ -625,8 +635,9 @@ export default function AdminPage() {
   // reusing the same per-lead delete endpoint runBulkStatus mirrors. Soft
   // (recoverable from Trash); MC comms history is permanent regardless.
   const runBulkDelete = async () => {
-    if (!token || selectedIds.size === 0) return;
-    const ids = Array.from(selectedIds);
+    if (!token || selectedIds.size === 0 || view === "trash") return;
+    const ids = Array.from(selectedIds).filter((id) => visibleIdsRef.current.has(id));
+    if (!ids.length) return;
     const ok = confirm(`Move ${ids.length} selected lead${ids.length === 1 ? "" : "s"} to Trash?\n\nThey'll be hidden from the Active feed but recoverable from the Trash view. MC comms history is permanent regardless.`);
     if (!ok) return;
     // Paid/met leads in the selection need a reason (the route insists,
@@ -1743,6 +1754,18 @@ export default function AdminPage() {
     return "ok";
   };
   const isStale = (lead: Lead) => stalenessFor(lead) !== "ok";
+  // The rows the owner can see right now — bulk actions act on these only.
+  const visibleLeads = useMemo(() => displayedLeads.filter((l) => {
+    if (statusFilter === "all") return true;
+    if (statusFilter === "active") return !isPaid(l.status) && l.status !== "rejected";
+    if (statusFilter === "completed") return isPaid(l.status) || l.status === "rejected";
+    if (statusFilter === "stale") return isStale(l);
+    return l.status === statusFilter;
+  }), [displayedLeads, statusFilter]);
+  const visibleIdsRef = useRef<Set<string>>(new Set());
+  visibleIdsRef.current = new Set(visibleLeads.map((l) => l.id));
+  // A selection does not survive a view, search or filter change.
+  useEffect(() => { setSelectedIds(new Set()); }, [view, debouncedQuery, statusFilter, handoffFilter, bucketFilter]);
 
   // CSV export — dumps the current filtered view (after search + filter)
   // as a CSV file the user can drop into Sheets / Excel / QuickBooks.
@@ -2081,7 +2104,7 @@ export default function AdminPage() {
               >
                 🚨 Needs review
                 {view !== "needs-review" && needsReviewLeads.length > 0 && (
-                  <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-red-500/30 text-red-100 text-[10px] font-bold">{needsReviewLeads.length}</span>
+                  <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-red-500/30 text-red-100 text-2xs font-bold">{needsReviewLeads.length}</span>
                 )}
               </button>
               <button
@@ -2128,7 +2151,7 @@ export default function AdminPage() {
                       mobile" bug. Desktop: an attached right-aligned dropdown. */}
                   <div className="fixed top-16 left-3 right-3 sm:absolute sm:top-auto sm:left-auto sm:right-0 sm:mt-2 sm:w-60 bg-[#0f0f0f] border border-white/15 rounded-xl shadow-2xl shadow-black/60 z-50 py-2 text-sm" role="menu">
                     {/* Page links live in the shared AdminShell tab nav now. */}
-                    <p className="px-3 pt-1 pb-1.5 text-[10px] uppercase tracking-wider text-[#666] font-bold">Tools</p>
+                    <p className="px-3 pt-1 pb-1.5 text-2xs uppercase tracking-wider text-[#666] font-bold">Tools</p>
                     <button
                       onClick={() => {
                         const exportView = displayedLeads.filter((l) => {
@@ -2180,14 +2203,14 @@ export default function AdminPage() {
         {leads.length > 0 && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 mb-4">
             <div className="bg-[#00c853]/10 border border-[#00c853]/30 rounded-xl p-3">
-              <p className="text-[10px] uppercase tracking-wider text-[#00c853] font-bold" title="Cash TCC paid customers for the phones it bought (COGS / cash-out) — NOT resale revenue. Resale + profit live on /admin/profit.">💸 Paid to customers · this week</p>
+              <p className="text-2xs uppercase tracking-wider text-[#00c853] font-bold" title="Cash TCC paid customers for the phones it bought (COGS / cash-out) — NOT resale revenue. Resale + profit live on /admin/profit.">💸 Paid to customers · this week</p>
               <p className="text-xl sm:text-2xl font-extrabold text-[#00c853] mt-0.5">${stats.revenueWeek.toLocaleString()}</p>
-              <p className="text-[10px] text-[#dcdcdc] mt-0.5">${stats.revenueMonth.toLocaleString()} MTD · ${stats.revenue.toLocaleString()} {leadCount != null && leadCount > leads.length ? `across the newest ${leads.length} of ${leadCount} leads` : "all-time"} · <a href="/admin/profit" className="underline hover:text-white">resale + profit →</a></p>
+              <p className="text-2xs text-[#dcdcdc] mt-0.5">${stats.revenueMonth.toLocaleString()} MTD · ${stats.revenue.toLocaleString()} {leadCount != null && leadCount > leads.length ? `across the newest ${leads.length} of ${leadCount} leads` : "all-time"} · <a href="/admin/profit" className="underline hover:text-white">resale + profit →</a></p>
             </div>
             <div className="bg-white/5 border border-white/10 rounded-xl p-3">
-              <p className="text-[10px] uppercase tracking-wider text-[#c5c5c5] font-bold">📊 Performance</p>
+              <p className="text-2xs uppercase tracking-wider text-[#c5c5c5] font-bold">📊 Performance</p>
               <p className="text-xl sm:text-2xl font-extrabold text-[#00c853] mt-0.5">{stats.conversionRate}% <span className="text-sm font-semibold text-[#c5c5c5]">conversion</span></p>
-              <p className="text-[10px] text-[#c5c5c5] mt-0.5">avg payout time {stats.avgPayoutHours > 0 ? (stats.avgPayoutHours < 48 ? `${Math.round(stats.avgPayoutHours)}h` : `${(stats.avgPayoutHours / 24).toFixed(1)}d`) : "—"} · avg offer ${stats.avgQuote}</p>
+              <p className="text-2xs text-[#c5c5c5] mt-0.5">avg payout time {stats.avgPayoutHours > 0 ? (stats.avgPayoutHours < 48 ? `${Math.round(stats.avgPayoutHours)}h` : `${(stats.avgPayoutHours / 24).toFixed(1)}d`) : "—"} · avg offer ${stats.avgQuote}</p>
             </div>
           </div>
         )}
@@ -2253,7 +2276,7 @@ export default function AdminPage() {
           return (
             <div className="mb-4">
               <div className="flex items-center justify-between mb-1.5">
-                <span className="text-[10px] uppercase tracking-[0.18em] font-bold text-[#8b93a3]">Command center · what needs action</span>
+                <span className="text-2xs uppercase tracking-[0.18em] font-bold text-[#8b93a3]">Command center · what needs action</span>
                 {bucketFilter && (
                   <button onClick={() => setBucketFilter(null)} className="text-[11px] font-semibold text-[#9aa0a6] hover:text-white cursor-pointer">Clear ✕</button>
                 )}
@@ -2273,7 +2296,7 @@ export default function AdminPage() {
                         <span className="text-[11px] font-bold text-white leading-tight">{b.emoji} {b.label}</span>
                         <span className="text-lg font-extrabold tabular-nums leading-none" style={{ color: n > 0 ? b.accent : "#5b6270" }}>{n}</span>
                       </div>
-                      <div className="text-[10px] text-[#9aa0a6] mt-1 leading-tight">{b.hint}</div>
+                      <div className="text-2xs text-[#9aa0a6] mt-1 leading-tight">{b.hint}</div>
                     </button>
                   );
                 })}
@@ -2306,7 +2329,7 @@ export default function AdminPage() {
           ] as const;
           return (
             <div className="flex flex-wrap items-center gap-2 mb-3">
-              <span className="text-[10px] uppercase tracking-[0.18em] font-bold text-[#8b93a3] mr-1">Handoff</span>
+              <span className="text-2xs uppercase tracking-[0.18em] font-bold text-[#8b93a3] mr-1">Handoff</span>
               {opts.map((o) => {
                 const on = handoffFilter === o.key;
                 const onStyle = o.key === "ship" ? "bg-sky-400 text-[#0a0a0a] border-sky-400" : o.key === "local" ? "bg-emerald-400 text-[#0a0a0a] border-emerald-400" : "bg-[#00c853] text-[#0a0a0a] border-[#00c853]";
@@ -2318,7 +2341,7 @@ export default function AdminPage() {
                     className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition flex items-center gap-1.5 cursor-pointer ${on ? onStyle : "bg-white/5 text-[#d4d4d4] border-white/10 hover:bg-white/10"}`}
                   >
                     <span>{o.label}</span>
-                    <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${on ? "bg-black/15" : "bg-white/10"}`}>{n[o.key]}</span>
+                    <span className={`px-1.5 py-0.5 rounded-full text-2xs font-bold ${on ? "bg-black/15" : "bg-white/10"}`}>{n[o.key]}</span>
                   </button>
                 );
               })}
@@ -2362,7 +2385,7 @@ export default function AdminPage() {
                     style={active && value !== "all" && value !== "active" && color ? { backgroundColor: color, borderColor: color } : undefined}
                   >
                     <span>{label}</span>
-                    <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${active ? "bg-white/20" : "bg-white/10"}`}>{count}</span>
+                    <span className={`px-1.5 py-0.5 rounded-full text-2xs font-bold ${active ? "bg-white/20" : "bg-white/10"}`}>{count}</span>
                   </button>
                 );
               };
@@ -2448,13 +2471,7 @@ export default function AdminPage() {
               <div>Status</div>
             </div>
             <ul className="divide-y divide-white/5">
-              {displayedLeads.filter((l) => {
-                if (statusFilter === "all") return true;
-                if (statusFilter === "active") return !isPaid(l.status) && l.status !== "rejected";
-                if (statusFilter === "completed") return isPaid(l.status) || l.status === "rejected";
-                if (statusFilter === "stale") return isStale(l);
-                return l.status === statusFilter;
-              }).map((lead) => {
+              {visibleLeads.map((lead) => {
                 const current = pendingStatus[lead.id] ?? lead.status;
                 const meta = statusMeta(current);
                 // ── Command-center card (opt-in preview) ──────────────────
@@ -2512,7 +2529,7 @@ export default function AdminPage() {
                       {/* 4 · next step + 5 · primary action */}
                       <div className="px-4 py-3.5 flex flex-col justify-center gap-2.5">
                         <div>
-                          <div className="text-[10px] uppercase tracking-[0.1em] text-[#7f8699] font-bold">Next</div>
+                          <div className="text-2xs uppercase tracking-[0.1em] text-[#7f8699] font-bold">Next</div>
                           <div className="text-[13px] font-bold leading-tight">{na.label}</div>
                         </div>
                         <div className="flex gap-2 items-center">
@@ -2577,12 +2594,12 @@ export default function AdminPage() {
                           return (
                             <span
                               title={`In "${lead.status}" for ${hrs}h — target ${sla.target}h, alert ${sla.alert}h`}
-                              className={`px-1.5 py-0.5 rounded text-[9px] font-bold cursor-help border ${isRed ? "bg-red-500/15 text-red-300 border-red-500/40" : "bg-yellow-500/15 text-yellow-300 border-yellow-500/40"}`}
+                              className={`px-1.5 py-0.5 rounded text-2xs font-bold cursor-help border ${isRed ? "bg-red-500/15 text-red-300 border-red-500/40" : "bg-yellow-500/15 text-yellow-300 border-yellow-500/40"}`}
                             >{isRed ? "🔴" : "🟡"} {hrs}h</span>
                           );
                         })()}
                         {lead.duplicateCount && lead.duplicateCount > 0 && (
-                          <span title={`${lead.duplicateCount} other submission${lead.duplicateCount === 1 ? "" : "s"} of this trade merged into this row`} className="px-1.5 py-0.5 rounded text-[9px] bg-white/10 text-[#dcdcdc] border border-white/10 font-bold cursor-help">+{lead.duplicateCount} dupe{lead.duplicateCount === 1 ? "" : "s"}</span>
+                          <span title={`${lead.duplicateCount} other submission${lead.duplicateCount === 1 ? "" : "s"} of this trade merged into this row`} className="px-1.5 py-0.5 rounded text-2xs bg-white/10 text-[#dcdcdc] border border-white/10 font-bold cursor-help">+{lead.duplicateCount} dupe{lead.duplicateCount === 1 ? "" : "s"}</span>
                         )}
                       </p>
                       <p className="text-[#c5c5c5] text-xs">{timeAgo(lead.timestamp)}</p>
@@ -2601,7 +2618,7 @@ export default function AdminPage() {
                           <a
                             href={`sms:${lead.phone!.replace(/[^0-9+]/g, "")}`}
                             title="Text this customer directly"
-                            className="text-[10px] px-1.5 py-0.5 bg-white/5 border border-white/10 rounded text-[#d4d4d4] hover:bg-white/10 cursor-pointer transition no-underline"
+                            className="text-2xs px-1.5 py-0.5 bg-white/5 border border-white/10 rounded text-[#d4d4d4] hover:bg-white/10 cursor-pointer transition no-underline"
                           >
                             💬 Text
                           </a>
@@ -2616,7 +2633,7 @@ export default function AdminPage() {
                               }
                             }}
                             title="View the Twilio SMS thread"
-                            className="text-[10px] px-1.5 py-0.5 bg-white/5 border border-white/10 rounded text-[#d4d4d4] hover:bg-white/10 cursor-pointer transition"
+                            className="text-2xs px-1.5 py-0.5 bg-white/5 border border-white/10 rounded text-[#d4d4d4] hover:bg-white/10 cursor-pointer transition"
                           >
                             🧵 {smsOpenId === lead.id ? "Hide" : "Thread"}
                           </button>
@@ -2637,7 +2654,7 @@ export default function AdminPage() {
                       <p className="font-medium flex items-center gap-2 flex-wrap">
                         {lead.model || lead.device || "—"}
                         {lead.imeiWarnings && lead.imeiWarnings.length > 0 && (
-                          <span title={lead.imeiWarnings.join(" · ")} className="px-1.5 py-0.5 rounded text-[10px] bg-yellow-500/15 text-yellow-300 border border-yellow-500/30 font-bold cursor-help">⚠️ IMEI</span>
+                          <span title={lead.imeiWarnings.join(" · ")} className="px-1.5 py-0.5 rounded text-2xs bg-yellow-500/15 text-yellow-300 border border-yellow-500/30 font-bold cursor-help">⚠️ IMEI</span>
                         )}
                       </p>
                       <p className="text-[#c5c5c5] text-xs">
@@ -2650,7 +2667,7 @@ export default function AdminPage() {
                           seeing "Multi-device (3)" with no detail. */}
                       {lead.devices && lead.devices.length > 0 && (
                         <div className="mt-1.5 bg-[#00c853]/[0.06] border border-[#00c853]/25 rounded-md p-2 space-y-2">
-                          <p className="text-[10px] font-bold uppercase tracking-wider text-[#00c853]">
+                          <p className="text-2xs font-bold uppercase tracking-wider text-[#00c853]">
                             {lead.deviceCount || lead.devices.length} devices{lead.totalPayout ? ` · total $${lead.totalPayout}` : ""}
                           </p>
                           {lead.devices.map((d, i) => {
@@ -2677,7 +2694,7 @@ export default function AdminPage() {
                                   )}
                                 </div>
                                 {hasSpecs && (
-                                  <div className="mt-1 ml-4 grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-0.5 text-[10.5px]">
+                                  <div className="mt-1 ml-4 grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-0.5 text-2xs">
                                     {d.processor         && <p className="text-[#c5c5c5]"><span className="text-[#8a8a8a]">Chip:</span> <span className="text-white font-medium">{d.processor}</span></p>}
                                     {d.memory            && <p className="text-[#c5c5c5]"><span className="text-[#8a8a8a]">RAM:</span> <span className="text-white font-medium">{d.memory}</span></p>}
                                     {d.graphics          && <p className="text-[#c5c5c5]"><span className="text-[#8a8a8a]">GPU:</span> <span className="text-white font-medium">{d.graphics}</span></p>}
@@ -2694,11 +2711,11 @@ export default function AdminPage() {
                                 )}
                                 {(d.brokenGlass || d.brokenFunctional === false || d.paidOff === false) && (
                                   <div className="ml-4 mt-1 flex flex-wrap gap-1">
-                                    {d.brokenGlass === "front" && <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-orange-500/15 text-orange-200 border border-orange-500/30">FRONT GLASS</span>}
-                                    {d.brokenGlass === "back" && <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-yellow-500/15 text-yellow-200 border border-yellow-500/30">BACK GLASS</span>}
-                                    {d.brokenGlass === "both" && <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-red-500/15 text-red-200 border border-red-500/30">BOTH GLASS</span>}
-                                    {d.brokenFunctional === false && <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-red-500/20 text-red-100 border border-red-500/40">⚠️ NOT FUNCTIONAL</span>}
-                                    {d.paidOff === false && <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-500/20 text-amber-100 border border-amber-500/40">⚠️ BALANCE OWED</span>}
+                                    {d.brokenGlass === "front" && <span className="px-1.5 py-0.5 rounded text-2xs font-bold bg-orange-500/15 text-orange-200 border border-orange-500/30">FRONT GLASS</span>}
+                                    {d.brokenGlass === "back" && <span className="px-1.5 py-0.5 rounded text-2xs font-bold bg-yellow-500/15 text-yellow-200 border border-yellow-500/30">BACK GLASS</span>}
+                                    {d.brokenGlass === "both" && <span className="px-1.5 py-0.5 rounded text-2xs font-bold bg-red-500/15 text-red-200 border border-red-500/30">BOTH GLASS</span>}
+                                    {d.brokenFunctional === false && <span className="px-1.5 py-0.5 rounded text-2xs font-bold bg-red-500/20 text-red-100 border border-red-500/40">⚠️ NOT FUNCTIONAL</span>}
+                                    {d.paidOff === false && <span className="px-1.5 py-0.5 rounded text-2xs font-bold bg-amber-500/20 text-amber-100 border border-amber-500/40">⚠️ BALANCE OWED</span>}
                                   </div>
                                 )}
                               </div>
@@ -2720,7 +2737,7 @@ export default function AdminPage() {
                               reads as a positive opt-in, not a problem. */}
                           {lead.recycleOnly && (
                             <span
-                              className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-[#00c853]/15 text-[#00c853] border border-[#00c853]/40"
+                              className="px-2 py-0.5 rounded text-2xs font-bold uppercase tracking-wider bg-[#00c853]/15 text-[#00c853] border border-[#00c853]/40"
                               title="Customer opted into free responsible recycling — no payout, e-waste certificate emailed at submit"
                             >
                               ♻ Recycle-only
@@ -2735,7 +2752,7 @@ export default function AdminPage() {
                               Skywalker 2026-05-19. */}
                           {lead.ai?.flag && (
                             <span
-                              className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-red-500/15 text-red-200 border border-red-500/45"
+                              className="px-2 py-0.5 rounded text-2xs font-bold uppercase tracking-wider bg-red-500/15 text-red-200 border border-red-500/45"
                               title={`${lead.ai.flag.body}\n\n${new Date(lead.ai.flag.at).toLocaleString()}${lead.ai.flag.fromName ? `\n— ${lead.ai.flag.fromName}` : ""}`}
                             >
                               🚩 AI Flag · {lead.ai.flag.body.slice(0, 50)}{lead.ai.flag.body.length > 50 ? "…" : ""}
@@ -2743,7 +2760,7 @@ export default function AdminPage() {
                           )}
                           {lead.ai?.summary && (
                             <span
-                              className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-indigo-500/15 text-indigo-200 border border-indigo-500/40"
+                              className="px-2 py-0.5 rounded text-2xs font-bold uppercase tracking-wider bg-indigo-500/15 text-indigo-200 border border-indigo-500/40"
                               title={`${lead.ai.summary.body}\n\n${new Date(lead.ai.summary.at).toLocaleString()}${lead.ai.summary.fromName ? `\n— ${lead.ai.summary.fromName}` : ""}`}
                             >
                               🤖 {lead.ai.summary.fromName === "Theot" ? "Theot" : "AI"} · {lead.ai.summary.body.slice(0, 60)}{lead.ai.summary.body.length > 60 ? "…" : ""}
@@ -2751,7 +2768,7 @@ export default function AdminPage() {
                           )}
                           {lead.ai?.note && (
                             <span
-                              className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-white/[0.06] text-[#dcdcdc] border border-white/15"
+                              className="px-2 py-0.5 rounded text-2xs font-bold uppercase tracking-wider bg-white/[0.06] text-[#dcdcdc] border border-white/15"
                               title={`${lead.ai.note.body}\n\n${new Date(lead.ai.note.at).toLocaleString()}${lead.ai.note.fromName ? `\n— ${lead.ai.note.fromName}` : ""}`}
                             >
                               🤖 AI · {lead.ai.note.body.slice(0, 50)}{lead.ai.note.body.length > 50 ? "…" : ""}
@@ -2762,7 +2779,7 @@ export default function AdminPage() {
                               they're talking to a repeat seller. */}
                           {lead.priorLeads && lead.priorLeads > 0 && (
                             <span
-                              className="px-2 py-0.5 rounded text-[10px] font-bold bg-fuchsia-500/15 text-fuchsia-200 border border-fuchsia-500/40 uppercase tracking-wider"
+                              className="px-2 py-0.5 rounded text-2xs font-bold bg-fuchsia-500/15 text-fuchsia-200 border border-fuchsia-500/40 uppercase tracking-wider"
                               title={`${lead.priorLeads} prior trade${lead.priorLeads === 1 ? "" : "s"} from this customer${lead.lifetimeSpend ? `, $${lead.lifetimeSpend.toLocaleString()} paid out previously` : ""}`}
                             >
                               🔁 Returning · {lead.priorLeads} prior{lead.lifetimeSpend ? ` · $${lead.lifetimeSpend.toLocaleString()}` : ""}
@@ -2773,7 +2790,7 @@ export default function AdminPage() {
                               has been auto-bumped by the bonus value. */}
                           {lead.couponApplied && (
                             <span
-                              className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#ffb400]/15 text-[#ffd54f] border border-[#ffb400]/45 uppercase tracking-wider"
+                              className="px-2 py-0.5 rounded text-2xs font-bold bg-[#ffb400]/15 text-[#ffd54f] border border-[#ffb400]/45 uppercase tracking-wider"
                               title={`Customer redeemed ${lead.couponApplied.code} for a $${lead.couponApplied.value} thank-you bonus on this trade`}
                             >
                               🎁 Coupon · {lead.couponApplied.code} · +${lead.couponApplied.value}
@@ -2783,7 +2800,7 @@ export default function AdminPage() {
                               paid/met and staff captured the method+ref+amount. */}
                           {lead.payoutConfirmation && (lead.payoutConfirmation.method || lead.payoutConfirmation.reference || typeof lead.payoutConfirmation.amount === "number") && (
                             <span
-                              className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/15 text-emerald-200 border border-emerald-500/40 uppercase tracking-wider"
+                              className="px-2 py-0.5 rounded text-2xs font-bold bg-emerald-500/15 text-emerald-200 border border-emerald-500/40 uppercase tracking-wider"
                               title={`Paid${typeof lead.payoutConfirmation.amount === "number" ? ` $${lead.payoutConfirmation.amount}` : ""} via ${lead.payoutConfirmation.method || "?"}${lead.payoutConfirmation.reference ? ` · ${lead.payoutConfirmation.reference}` : ""}${lead.payoutConfirmation.note ? ` · ${lead.payoutConfirmation.note}` : ""} · ${new Date(lead.payoutConfirmation.at).toLocaleString()}`}
                             >
                               ✓ Paid{typeof lead.payoutConfirmation.amount === "number" ? ` $${lead.payoutConfirmation.amount}` : ""} · {lead.payoutConfirmation.method || "?"}{lead.payoutConfirmation.reference ? ` · ${lead.payoutConfirmation.reference.slice(0, 18)}` : ""}
@@ -2797,7 +2814,7 @@ export default function AdminPage() {
                           {salesByLead[lead.id] && (
                             <a
                               href="/admin/profit"
-                              className="px-2 py-0.5 rounded text-[10px] font-bold bg-cyan-500/15 text-cyan-200 border border-cyan-500/40 uppercase tracking-wider hover:bg-cyan-500/25 cursor-pointer no-underline"
+                              className="px-2 py-0.5 rounded text-2xs font-bold bg-cyan-500/15 text-cyan-200 border border-cyan-500/40 uppercase tracking-wider hover:bg-cyan-500/25 cursor-pointer no-underline"
                               title={`Sold $${salesByLead[lead.id].soldPrice} on ${salesByLead[lead.id].platform} on ${salesByLead[lead.id].saleDate} · cost $${salesByLead[lead.id].cost} · profit $${salesByLead[lead.id].profit}. Click to open the profit ledger.`}
                             >
                               {salesByLead[lead.id].soldPrice > 0
@@ -2811,7 +2828,7 @@ export default function AdminPage() {
                               went out. */}
                           {lead.commsSent && (lead.commsSent.sms + lead.commsSent.email > 0) && (
                             <span
-                              className="px-2 py-0.5 rounded text-[10px] font-bold bg-white/[0.06] text-[#dcdcdc] border border-white/15 uppercase tracking-wider"
+                              className="px-2 py-0.5 rounded text-2xs font-bold bg-white/[0.06] text-[#dcdcdc] border border-white/15 uppercase tracking-wider"
                               title={`${lead.commsSent.sms} SMS · ${lead.commsSent.email} emails sent${lead.commsSent.lastAt ? ` · last ${new Date(lead.commsSent.lastAt).toLocaleString()}` : ""}`}
                             >
                               {lead.commsSent.sms > 0 && `💬 ${lead.commsSent.sms}`}
@@ -2820,12 +2837,12 @@ export default function AdminPage() {
                             </span>
                           )}
                           {lead.bestContact && (
-                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#00c853]/15 text-[#7be8a8] border border-[#00c853]/35 uppercase tracking-wider">
+                            <span className="px-2 py-0.5 rounded text-2xs font-bold bg-[#00c853]/15 text-[#7be8a8] border border-[#00c853]/35 uppercase tracking-wider">
                               {lead.bestContact === "text" ? "💬 Prefers TEXT" : lead.bestContact === "call" ? "📞 Prefers CALL" : "✉️ Prefers EMAIL"}
                             </span>
                           )}
                           {lead.quantity && lead.quantity > 1 && (
-                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-sky-500/15 text-sky-200 border border-sky-500/35 uppercase tracking-wider">
+                            <span className="px-2 py-0.5 rounded text-2xs font-bold bg-sky-500/15 text-sky-200 border border-sky-500/35 uppercase tracking-wider">
                               ×{lead.quantity} units
                             </span>
                           )}
@@ -2833,7 +2850,7 @@ export default function AdminPage() {
                               should NOT text this customer. Don't render a
                               badge for YES (it's the default + happy path). */}
                           {lead.smsOptIn === false && lead.phone && (
-                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-red-500/15 text-red-200 border border-red-500/40 uppercase tracking-wider" title="Customer did not opt in to SMS — do NOT text them">
+                            <span className="px-2 py-0.5 rounded text-2xs font-bold bg-red-500/15 text-red-200 border border-red-500/40 uppercase tracking-wider" title="Customer did not opt in to SMS — do NOT text them">
                               🚫 NO SMS
                             </span>
                           )}
@@ -2841,7 +2858,7 @@ export default function AdminPage() {
                               7 days since last status update. Skywalker
                               2026-05-18 — pings forgotten leads. */}
                           {lead.staleHours && (
-                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/15 text-amber-100 border border-amber-500/45 uppercase tracking-wider" title={`No status update in ${lead.staleHours} hours`}>
+                            <span className="px-2 py-0.5 rounded text-2xs font-bold bg-amber-500/15 text-amber-100 border border-amber-500/45 uppercase tracking-wider" title={`No status update in ${lead.staleHours} hours`}>
                               ⏰ Stale · {lead.staleHours >= 24 ? `${Math.floor(lead.staleHours / 24)}d` : `${lead.staleHours}h`}
                             </span>
                           )}
@@ -2850,7 +2867,7 @@ export default function AdminPage() {
                               reflect the edit. Skywalker 2026-05-20. */}
                           {lead.itemsEditedAt && (
                             <span
-                              className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
+                              className={`px-2 py-0.5 rounded text-2xs font-bold uppercase tracking-wider ${
                                 lead.itemsNeedReview
                                   ? "bg-amber-500/15 text-amber-100 border border-amber-500/45"
                                   : "bg-[#00c853]/15 text-[#7be8a8] border border-[#00c853]/40"
@@ -2867,7 +2884,7 @@ export default function AdminPage() {
                               counter. Answer via Counter offer. 2026-09-25. */}
                           {lead.customerRequest && (
                             <span
-                              className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-100 border border-amber-500/45"
+                              className="px-2 py-0.5 rounded text-2xs font-bold uppercase tracking-wider bg-amber-500/15 text-amber-100 border border-amber-500/45"
                               title={`${lead.customerRequest.kind === "counter" ? "Customer counter" : "Price-match request"}${lead.customerRequest.amount != null ? ` — wants $${lead.customerRequest.amount}` : ""}${lead.customerRequest.competitor ? ` (${lead.customerRequest.competitor})` : ""} · ${new Date(lead.customerRequest.at).toLocaleString()}${lead.customerRequest.note ? ` — "${lead.customerRequest.note}"` : ""}`}
                             >
                               {lead.customerRequest.kind === "counter" ? "Counter request" : "Price-match request"}
@@ -2877,7 +2894,7 @@ export default function AdminPage() {
                               compactly. Full breakdown lives in title hover. */}
                           {lead.source && (
                             <span
-                              className="px-2 py-0.5 rounded text-[10px] font-bold bg-violet-500/15 text-violet-200 border border-violet-500/35 uppercase tracking-wider"
+                              className="px-2 py-0.5 rounded text-2xs font-bold bg-violet-500/15 text-violet-200 border border-violet-500/35 uppercase tracking-wider"
                               title={lead.source.raw}
                             >
                               📍 {lead.source.source || lead.source.referrer || "direct"}
@@ -2886,7 +2903,7 @@ export default function AdminPage() {
                           )}
                           {lead.customerNote && (
                             <div className="w-full mt-0.5 rounded-md bg-amber-500/8 border border-amber-500/30 px-2 py-1.5">
-                              <p className="text-[9px] uppercase tracking-[0.15em] text-amber-300 font-bold mb-0.5">📝 Customer note</p>
+                              <p className="text-2xs uppercase tracking-[0.15em] text-amber-300 font-bold mb-0.5">📝 Customer note</p>
                               <p className="text-[11.5px] text-amber-100 leading-snug break-words">{lead.customerNote}</p>
                             </div>
                           )}
@@ -2899,7 +2916,7 @@ export default function AdminPage() {
                           the basic device line so it's all visible at glance. */}
                       {(lead.processor || lead.memory || lead.graphics || lead.displayResolution || lead.displayGlass || lead.batteryHealth || lead.charger || lead.connectivity || (lead.extras && lead.extras.length > 0)) && (
                         <div className="mt-1.5 rounded-md bg-white/[0.03] border border-white/[0.07] p-2">
-                          <p className="text-[9px] font-bold uppercase tracking-wider text-[#8a8a8a] mb-1">Specs</p>
+                          <p className="text-2xs font-bold uppercase tracking-wider text-[#8a8a8a] mb-1">Specs</p>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-0.5 text-[11px]">
                           {lead.processor         && <p className="text-[#c5c5c5]"><span className="text-[#8a8a8a]">Chip:</span> <span className="text-white font-medium">{lead.processor}</span></p>}
                           {lead.memory            && <p className="text-[#c5c5c5]"><span className="text-[#8a8a8a]">RAM:</span> <span className="text-white font-medium">{lead.memory}</span></p>}
@@ -2918,7 +2935,7 @@ export default function AdminPage() {
                           offer for blacklist risk. Skywalker 2026-05-17. */}
                       {lead.paidOff === false && (
                         <div className="mt-1.5">
-                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-100 border border-amber-500/40">⚠️ BALANCE OWED · blacklist risk</span>
+                          <span className="px-2 py-0.5 rounded text-2xs font-bold bg-amber-500/20 text-amber-100 border border-amber-500/40">⚠️ BALANCE OWED · blacklist risk</span>
                         </div>
                       )}
                       {/* Damage badges — surface front/back-glass + functional
@@ -2927,19 +2944,19 @@ export default function AdminPage() {
                       {(lead.brokenGlass || lead.brokenFunctional === false) && (
                         <div className="flex gap-1.5 mt-1.5 flex-wrap">
                           {lead.brokenGlass === "front" && (
-                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-orange-500/15 text-orange-200 border border-orange-500/30">FRONT GLASS</span>
+                            <span className="px-2 py-0.5 rounded text-2xs font-bold bg-orange-500/15 text-orange-200 border border-orange-500/30">FRONT GLASS</span>
                           )}
                           {lead.brokenGlass === "back" && (
-                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-yellow-500/15 text-yellow-200 border border-yellow-500/30">BACK GLASS</span>
+                            <span className="px-2 py-0.5 rounded text-2xs font-bold bg-yellow-500/15 text-yellow-200 border border-yellow-500/30">BACK GLASS</span>
                           )}
                           {lead.brokenGlass === "both" && (
-                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-red-500/15 text-red-200 border border-red-500/30">BOTH GLASS</span>
+                            <span className="px-2 py-0.5 rounded text-2xs font-bold bg-red-500/15 text-red-200 border border-red-500/30">BOTH GLASS</span>
                           )}
                           {lead.brokenFunctional === false && (
-                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-red-500/20 text-red-100 border border-red-500/40">⚠️ NOT FUNCTIONAL</span>
+                            <span className="px-2 py-0.5 rounded text-2xs font-bold bg-red-500/20 text-red-100 border border-red-500/40">⚠️ NOT FUNCTIONAL</span>
                           )}
                           {lead.brokenFunctional === true && (
-                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/15 text-emerald-200 border border-emerald-500/30">Still powers on</span>
+                            <span className="px-2 py-0.5 rounded text-2xs font-bold bg-emerald-500/15 text-emerald-200 border border-emerald-500/30">Still powers on</span>
                           )}
                         </div>
                       )}
@@ -2951,7 +2968,7 @@ export default function AdminPage() {
                             </a>
                           ))}
                           {lead.photos.length > 3 && (
-                            <button type="button" onClick={() => setDetailLead(lead)} title="View all photos in full detail" className="w-10 h-10 rounded bg-white/5 border border-white/10 hover:border-[#00c853] hover:bg-white/10 flex items-center justify-center text-[10px] text-[#dcdcdc] cursor-pointer transition">+{lead.photos.length - 3}</button>
+                            <button type="button" onClick={() => setDetailLead(lead)} title="View all photos in full detail" className="w-10 h-10 rounded bg-white/5 border border-white/10 hover:border-[#00c853] hover:bg-white/10 flex items-center justify-center text-2xs text-[#dcdcdc] cursor-pointer transition">+{lead.photos.length - 3}</button>
                           )}
                         </div>
                       )}
@@ -2960,7 +2977,7 @@ export default function AdminPage() {
                           action staff needs to take. Skywalker 2026-05-17. */}
                       {lead.handoffMethod && (
                         <div className={`mt-1.5 rounded-md p-2 border ${lead.handoffMethod === "ship" ? "bg-sky-500/[0.06] border-sky-500/30" : "bg-emerald-500/[0.06] border-emerald-500/30"}`}>
-                          <p className={`text-[10px] font-bold uppercase tracking-wider mb-1 ${lead.handoffMethod === "ship" ? "text-sky-300" : "text-emerald-300"}`}>
+                          <p className={`text-2xs font-bold uppercase tracking-wider mb-1 ${lead.handoffMethod === "ship" ? "text-sky-300" : "text-emerald-300"}`}>
                             {lead.handoffMethod === "ship" ? "📦 Shipping" : "🤝 Local Meetup"}
                           </p>
                           {lead.handoffMethod === "ship" && (
@@ -2993,7 +3010,7 @@ export default function AdminPage() {
                             <div className="mt-2 pt-2 border-t border-sky-500/15">
                               {lead.fedexTracking && lead.fedexLabelUrl ? (
                                 <div className="space-y-1">
-                                  <p className="text-[10px] font-bold uppercase tracking-wider text-sky-300">📄 FedEx label</p>
+                                  <p className="text-2xs font-bold uppercase tracking-wider text-sky-300">📄 FedEx label</p>
                                   <p className="text-[11px] text-[#e5e5e5]">
                                     <span className="text-[#8a8a8a]">Tracking:</span>{" "}
                                     <a
@@ -3010,7 +3027,7 @@ export default function AdminPage() {
                                       href={lead.fedexLabelUrl}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded bg-sky-500/15 border border-sky-500/40 text-sky-200 hover:bg-sky-500/25 transition cursor-pointer"
+                                      className="inline-flex items-center gap-1 text-2xs font-bold px-2 py-1 rounded bg-sky-500/15 border border-sky-500/40 text-sky-200 hover:bg-sky-500/25 transition cursor-pointer"
                                     >
                                       Open label PDF ↗
                                     </a>
@@ -3018,7 +3035,7 @@ export default function AdminPage() {
                                       type="button"
                                       onClick={() => resendLabelEmail(lead)}
                                       disabled={labelResendingId === lead.id || !lead.email}
-                                      className="text-[10px] font-bold px-2 py-1 rounded bg-emerald-500/15 border border-emerald-500/40 text-emerald-200 hover:bg-emerald-500/25 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                                      className="text-2xs font-bold px-2 py-1 rounded bg-emerald-500/15 border border-emerald-500/40 text-emerald-200 hover:bg-emerald-500/25 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                                       title={!lead.email ? "No customer email on file" : "Email the existing label PDF to the customer again — no new FedEx mint"}
                                     >
                                       {labelResendingId === lead.id ? "Sending…" : labelResendOkById[lead.id] ? "✓ Sent" : "📧 Resend email"}
@@ -3027,7 +3044,7 @@ export default function AdminPage() {
                                       type="button"
                                       onClick={() => openAddressEdit(lead)}
                                       disabled={labelGeneratingId === lead.id}
-                                      className="text-[10px] font-bold px-2 py-1 rounded bg-white/5 border border-white/10 text-[#dcdcdc] hover:bg-white/10 transition cursor-pointer disabled:opacity-50"
+                                      className="text-2xs font-bold px-2 py-1 rounded bg-white/5 border border-white/10 text-[#dcdcdc] hover:bg-white/10 transition cursor-pointer disabled:opacity-50"
                                       title="Correct the shipping address and mint a new label"
                                     >
                                       ✏️ Edit address
@@ -3036,23 +3053,23 @@ export default function AdminPage() {
                                       type="button"
                                       onClick={() => generateLabel(lead)}
                                       disabled={labelGeneratingId === lead.id}
-                                      className="text-[10px] font-bold px-2 py-1 rounded bg-white/5 border border-white/10 text-[#dcdcdc] hover:bg-white/10 transition cursor-pointer disabled:opacity-50"
+                                      className="text-2xs font-bold px-2 py-1 rounded bg-white/5 border border-white/10 text-[#dcdcdc] hover:bg-white/10 transition cursor-pointer disabled:opacity-50"
                                       title="Generate a new label using the same address (replaces the current one)"
                                     >
                                       {labelGeneratingId === lead.id ? "Regenerating…" : "↻ Regenerate"}
                                     </button>
                                   </div>
                                   {labelErrorById[lead.id] && (
-                                    <p className="text-[10px] text-red-300 mt-1">⚠️ {labelErrorById[lead.id]}</p>
+                                    <p className="text-2xs text-red-300 mt-1">⚠️ {labelErrorById[lead.id]}</p>
                                   )}
                                 </div>
                               ) : (
                                 <div>
                                   {lead.fedexLabelError && (
                                     <div className="mb-2 rounded bg-red-500/15 border border-red-500/40 px-2 py-1.5">
-                                      <p className="text-[10px] font-bold uppercase tracking-wider text-red-300">⚠️ Label failed: {lead.fedexLabelError.kind}</p>
+                                      <p className="text-2xs font-bold uppercase tracking-wider text-red-300">⚠️ Label failed: {lead.fedexLabelError.kind}</p>
                                       {lead.fedexLabelError.reason && (
-                                        <p className="text-[10px] text-red-200/80 mt-0.5 break-words" title={lead.fedexLabelError.reason}>{lead.fedexLabelError.reason.length > 140 ? lead.fedexLabelError.reason.slice(0, 140) + "…" : lead.fedexLabelError.reason}</p>
+                                        <p className="text-2xs text-red-200/80 mt-0.5 break-words" title={lead.fedexLabelError.reason}>{lead.fedexLabelError.reason.length > 140 ? lead.fedexLabelError.reason.slice(0, 140) + "…" : lead.fedexLabelError.reason}</p>
                                       )}
                                     </div>
                                   )}
@@ -3088,7 +3105,7 @@ export default function AdminPage() {
                                     </button>
                                   </div>
                                   {labelErrorById[lead.id] && (
-                                    <p className="text-[10px] text-red-300 mt-1">⚠️ {labelErrorById[lead.id]}</p>
+                                    <p className="text-2xs text-red-300 mt-1">⚠️ {labelErrorById[lead.id]}</p>
                                   )}
                                 </div>
                               )}
@@ -3097,7 +3114,7 @@ export default function AdminPage() {
                                   exactly the form they're submitting. */}
                               {addressEditId === lead.id && (
                                 <div className="mt-2 rounded-lg bg-white/[0.04] border border-white/10 p-2 space-y-1.5">
-                                  <p className="text-[10px] font-bold uppercase tracking-wider text-amber-300">✏️ Edit shipping address</p>
+                                  <p className="text-2xs font-bold uppercase tracking-wider text-amber-300">✏️ Edit shipping address</p>
                                   <input
                                     type="text"
                                     value={addressDraft.street}
@@ -3174,10 +3191,10 @@ export default function AdminPage() {
                             <div className="flex items-center gap-2">
                               <span className="text-[#ffb400] text-sm font-bold leading-none">{"★".repeat(Math.min(5, Math.max(0, lead.review.rating)))}<span className="text-white/15">{"★".repeat(Math.max(0, 5 - lead.review.rating))}</span></span>
                               {lead.review.verified && (
-                                <span className="px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase tracking-wider bg-[#00c853]/15 text-[#7be8a8] border border-[#00c853]/40">✓ Verified</span>
+                                <span className="px-1.5 py-0.5 rounded text-2xs font-extrabold uppercase tracking-wider bg-[#00c853]/15 text-[#7be8a8] border border-[#00c853]/40">✓ Verified</span>
                               )}
                             </div>
-                            <span className="text-[10px] text-[#888]">{new Date(lead.review.createdAt).toLocaleDateString()}</span>
+                            <span className="text-2xs text-[#888]">{new Date(lead.review.createdAt).toLocaleDateString()}</span>
                           </div>
                           {lead.review.title && (
                             <p className="text-[12px] font-bold text-white leading-tight mb-1 break-words">{lead.review.title}</p>
@@ -3189,7 +3206,7 @@ export default function AdminPage() {
                       <div className="mt-2 pt-2 border-t border-white/[0.06]">
                         {lead.latestNote && (
                           <div className="text-[11px] text-[#d4d4d4] bg-white/[0.03] border-l-2 border-[#00c853]/40 pl-2 py-1 rounded-sm" title={lead.latestNote}>
-                            <span className="text-[9px] uppercase tracking-wider text-[#c5c5c5] font-bold">Note{lead.noteCount && lead.noteCount > 1 ? ` (${lead.noteCount})` : ""}: </span>
+                            <span className="text-2xs uppercase tracking-wider text-[#c5c5c5] font-bold">Note{lead.noteCount && lead.noteCount > 1 ? ` (${lead.noteCount})` : ""}: </span>
                             <span className="break-words">{lead.latestNote.length > 80 ? lead.latestNote.slice(0, 80) + "…" : lead.latestNote}</span>
                           </div>
                         )}
@@ -3210,10 +3227,10 @@ export default function AdminPage() {
                             </div>
                           </div>
                         ) : (
-                          <button type="button" onClick={() => { setNoteOpenId(lead.id); setNoteDraft(""); }} className="text-[10px] text-[#c5c5c5] hover:text-[#d4d4d4] transition mt-1 cursor-pointer">+ {lead.latestNote ? "Add another note" : "Add internal note"}</button>
+                          <button type="button" onClick={() => { setNoteOpenId(lead.id); setNoteDraft(""); }} className="text-2xs text-[#c5c5c5] hover:text-[#d4d4d4] transition mt-1 cursor-pointer">+ {lead.latestNote ? "Add another note" : "Add internal note"}</button>
                         )}
                       </div>
-                      <p className="mt-2 pt-2 border-t border-white/[0.06] text-[9px] font-bold uppercase tracking-wider text-[#8a8a8a]">Quick actions</p>
+                      <p className="mt-2 pt-2 border-t border-white/[0.06] text-2xs font-bold uppercase tracking-wider text-[#8a8a8a]">Quick actions</p>
                       <div className="mt-1 flex flex-wrap gap-1.5">
                         {/* Review-link grab — one click puts the per-customer
                             review URL on the clipboard so Skywalker can text
@@ -3221,7 +3238,7 @@ export default function AdminPage() {
                         <button
                           type="button"
                           onClick={() => copyReviewLink(lead)}
-                          className={`inline-flex items-center gap-1 text-[10px] font-bold transition cursor-pointer px-2 py-1 rounded border ${copiedLinkId === lead.id ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-300" : "bg-[#ffb400]/10 border-[#ffb400]/30 text-[#ffd54f] hover:bg-[#ffb400]/20"}`}
+                          className={`inline-flex items-center gap-1 text-2xs font-bold transition cursor-pointer px-2 py-1 rounded border ${copiedLinkId === lead.id ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-300" : "bg-[#ffb400]/10 border-[#ffb400]/30 text-[#ffd54f] hover:bg-[#ffb400]/20"}`}
                           title="Copy a review link prefilled with this customer's name + device"
                         >
                           {copiedLinkId === lead.id ? "✓ Copied! Paste in SMS or print/QR" : "★ Copy review link"}
@@ -3232,7 +3249,7 @@ export default function AdminPage() {
                           type="button"
                           onClick={() => openEmailComposer(lead)}
                           disabled={!lead.email}
-                          className="inline-flex items-center gap-1 text-[10px] font-bold transition cursor-pointer px-2 py-1 rounded border bg-sky-500/10 border-sky-500/35 text-sky-200 hover:bg-sky-500/20 disabled:opacity-40 disabled:cursor-not-allowed"
+                          className="inline-flex items-center gap-1 text-2xs font-bold transition cursor-pointer px-2 py-1 rounded border bg-sky-500/10 border-sky-500/35 text-sky-200 hover:bg-sky-500/20 disabled:opacity-40 disabled:cursor-not-allowed"
                           title={lead.email ? "Send a one-off custom email to this customer" : "No customer email on file"}
                         >
                           {emailSentById[lead.id] ? "✓ Sent" : "✉️ Email"}
@@ -3247,7 +3264,7 @@ export default function AdminPage() {
                           type="button"
                           onClick={() => openCounterOffer(lead, { prefillQuote: true })}
                           disabled={!lead.phone && !lead.email}
-                          className="inline-flex items-center gap-1 text-[10px] font-bold transition cursor-pointer px-2 py-1 rounded border bg-emerald-500/10 border-emerald-500/40 text-emerald-200 hover:bg-emerald-500/20 disabled:opacity-40 disabled:cursor-not-allowed"
+                          className="inline-flex items-center gap-1 text-2xs font-bold transition cursor-pointer px-2 py-1 rounded border bg-emerald-500/10 border-emerald-500/40 text-emerald-200 hover:bg-emerald-500/20 disabled:opacity-40 disabled:cursor-not-allowed"
                           title={!lead.phone && !lead.email ? "Need phone or email to send the invoice" : "Send the seller a final invoice at the quoted price — they approve, then you pay"}
                         >
                           🧾 Final invoice
@@ -3261,7 +3278,7 @@ export default function AdminPage() {
                           type="button"
                           onClick={() => openCounterOffer(lead)}
                           disabled={!lead.phone && !lead.email}
-                          className={`inline-flex items-center gap-1 text-[10px] font-bold transition cursor-pointer px-2 py-1 rounded border ${
+                          className={`inline-flex items-center gap-1 text-2xs font-bold transition cursor-pointer px-2 py-1 rounded border ${
                             lead.counterOffer?.status === "pending"
                               ? "bg-amber-500/15 border-amber-500/45 text-amber-200 hover:bg-amber-500/25"
                               : lead.counterOffer?.status === "accepted"
@@ -3284,7 +3301,7 @@ export default function AdminPage() {
                       {/* Customer note from counter-response, if present. */}
                       {lead.counterOffer?.customerNote && (
                         <div className="mt-1.5 text-[11px] text-[#dcdcdc] bg-purple-500/10 border border-purple-500/30 border-l-2 border-l-purple-400 pl-2 py-1 rounded-sm">
-                          <span className="text-[9px] uppercase tracking-wider text-purple-300 font-bold">Customer note: </span>
+                          <span className="text-2xs uppercase tracking-wider text-purple-300 font-bold">Customer note: </span>
                           <span className="break-words">{lead.counterOffer.customerNote}</span>
                         </div>
                       )}
@@ -3294,7 +3311,7 @@ export default function AdminPage() {
                           template; staff doesn't have to think about HTML. */}
                       {emailComposeId === lead.id && (
                         <div className="mt-2 rounded-lg bg-white/[0.04] border border-sky-500/30 p-2.5 space-y-1.5 max-w-[420px]">
-                          <p className="text-[10px] font-bold uppercase tracking-wider text-sky-300">✉️ Email {lead.email}</p>
+                          <p className="text-2xs font-bold uppercase tracking-wider text-sky-300">✉️ Email {lead.email}</p>
                           <input
                             type="text"
                             value={emailSubject}
@@ -3311,11 +3328,11 @@ export default function AdminPage() {
                             maxLength={5000}
                             className="w-full bg-black/40 border border-white/10 rounded px-2 py-1.5 text-xs text-white leading-relaxed focus:outline-none focus:border-sky-400 resize-none"
                           />
-                          <div className="flex items-center justify-between text-[10px] text-[#888]">
+                          <div className="flex items-center justify-between text-2xs text-[#888]">
                             <span>{emailBody.length}/5000 · Hi {(lead.name || "there").split(" ")[0]}, … — Skywalker &amp; team</span>
                           </div>
                           {emailErrorById[lead.id] && (
-                            <p className="text-[10px] text-red-300">⚠️ {emailErrorById[lead.id]}</p>
+                            <p className="text-2xs text-red-300">⚠️ {emailErrorById[lead.id]}</p>
                           )}
                           <div className="flex gap-1.5">
                             <button
@@ -3338,7 +3355,7 @@ export default function AdminPage() {
                       )}
                     </div>
                     <div className="text-sm">
-                      <p className="text-[9px] font-bold uppercase tracking-wider text-[#8a8a8a]">Offer</p>
+                      <p className="text-2xs font-bold uppercase tracking-wider text-[#8a8a8a]">Offer</p>
                       <p className="text-lg leading-tight font-extrabold text-[#00c853]">{lead.quote || "—"}</p>
                       {(() => {
                         // Headline margin = NET after fees + shipping, matching what
@@ -3429,7 +3446,7 @@ export default function AdminPage() {
                         <span>{lead.payout}</span>
                         {(() => {
                           const s = payoutChipStatus(lead.payout);
-                          const base = "inline-block px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider border";
+                          const base = "inline-block px-1.5 py-0.5 rounded text-2xs font-bold uppercase tracking-wider border";
                           if (s === "verified") return <span title="Payout handle format checks out — submitted handles pass the same strict validation /api/lead does, so this is a positive signal" className={`${base} bg-[#00c853]/15 border-[#00c853]/40 text-[#00c853]`}>✓ verified</span>;
                           if (s === "invalid") return <span title="Payout handle failed its format check — confirm with the customer before paying" className={`${base} bg-amber-500/15 border-amber-500/40 text-amber-300`}>⚠ check handle</span>;
                           if (s === "no-handle") return <span title="No payout handle entered — needs follow-up" className={`${base} bg-amber-500/15 border-amber-500/40 text-amber-300`}>⚠ no handle</span>;
@@ -3438,12 +3455,12 @@ export default function AdminPage() {
                       </p>
                       <div className="flex items-center gap-3 mt-2 pt-2 border-t border-white/[0.06] flex-wrap">
                         {adjustingId !== lead.id && (
-                          <button type="button" onClick={() => { setAdjustingId(lead.id); setAdjustQuote(""); setAdjustReason(""); }} className="text-[10px] text-[#c5c5c5] hover:text-[#d4d4d4] cursor-pointer">✏️ Adjust quote</button>
+                          <button type="button" onClick={() => { setAdjustingId(lead.id); setAdjustQuote(""); setAdjustReason(""); }} className="text-2xs text-[#c5c5c5] hover:text-[#d4d4d4] cursor-pointer">✏️ Adjust quote</button>
                         )}
                         <button
                           type="button"
                           onClick={() => setCorrectingLead(lead)}
-                          className="text-[10px] text-[#00c853] hover:text-[#27e672] cursor-pointer"
+                          className="text-2xs text-[#00c853] hover:text-[#27e672] cursor-pointer"
                           title="Inspecting the device — enter the IMEI, pull the real model from Sickw, save the corrected specs to this lead"
                         >
                           🔧 Correct device (IMEI)
@@ -3452,7 +3469,7 @@ export default function AdminPage() {
                           type="button"
                           onClick={() => runFraudCheck(lead)}
                           disabled={fraudCheckingId === lead.id}
-                          className="text-[10px] text-[#8a8aff] hover:text-[#a8a8ff] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                          className="text-2xs text-[#8a8aff] hover:text-[#a8a8ff] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                           title="Ask Claude to assess this lead's fraud risk based on IP, UA, contact, prior leads, and device claim"
                         >
                           {fraudCheckingId === lead.id ? "🤖 Analyzing…" : "🤖 AI fraud check"}
@@ -3468,7 +3485,7 @@ export default function AdminPage() {
                             ? "bg-yellow-500/10 border-yellow-500/30 text-yellow-200"
                             : "bg-emerald-500/10 border-emerald-500/30 text-emerald-200"
                         }`}>
-                          <p className="font-bold uppercase tracking-wider text-[10px] mb-1">
+                          <p className="font-bold uppercase tracking-wider text-2xs mb-1">
                             🤖 {fraudVerdictById[lead.id].verdict?.replace(/_/g, " ") || "verdict"}
                             {fraudVerdictById[lead.id].score !== undefined ? ` · score ${fraudVerdictById[lead.id].score}` : ""}
                             {fraudVerdictById[lead.id].recommendation ? ` · ${fraudVerdictById[lead.id].recommendation}` : ""}
@@ -3483,7 +3500,7 @@ export default function AdminPage() {
                       )}
                       {adjustingId === lead.id && (
                         <div className="mt-2 p-2.5 bg-yellow-500/10 border border-yellow-500/30 rounded-lg space-y-2 max-w-[240px]">
-                          <p className="text-[10px] text-yellow-300 font-bold uppercase tracking-wider">Adjust offer</p>
+                          <p className="text-2xs text-yellow-300 font-bold uppercase tracking-wider">Adjust offer</p>
                           <div className="flex items-center gap-1.5">
                             <span className="text-[#d4d4d4] text-sm font-bold">$</span>
                             <input type="text" inputMode="numeric" value={adjustQuote} onChange={(e) => setAdjustQuote(e.target.value.replace(/\D/g, ""))} placeholder="New $" className="flex-1 bg-black/40 border border-white/10 rounded px-2 py-1.5 text-xs text-white focus:outline-none focus:border-yellow-400" autoFocus />
@@ -3537,7 +3554,7 @@ export default function AdminPage() {
                         ))}
                       </select>
                       {savingId === lead.id && (
-                        <p className="text-[10px] text-[#dcdcdc] mt-1">Saving…</p>
+                        <p className="text-2xs text-[#dcdcdc] mt-1">Saving…</p>
                       )}
                       {/* Quick-action one-click status flips — Skywalker
                           2026-05-19. Faster than the dropdown when the
@@ -3557,7 +3574,7 @@ export default function AdminPage() {
                               <button
                                 type="button"
                                 onClick={() => saveStatus(lead, "shipped")}
-                                className="text-[10px] font-bold text-sky-300 hover:text-sky-100 bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 rounded px-2 py-1 cursor-pointer transition"
+                                className="text-2xs font-bold text-sky-300 hover:text-sky-100 bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 rounded px-2 py-1 cursor-pointer transition"
                                 title="Customer texted they dropped at FedEx (or you saw it on tracking)"
                               >
                                 📦 Dropped off
@@ -3567,7 +3584,7 @@ export default function AdminPage() {
                               <button
                                 type="button"
                                 onClick={() => saveStatus(lead, "received")}
-                                className="text-[10px] font-bold text-purple-300 hover:text-purple-100 bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/40 rounded px-2 py-1 cursor-pointer transition"
+                                className="text-2xs font-bold text-purple-300 hover:text-purple-100 bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/40 rounded px-2 py-1 cursor-pointer transition"
                                 title="Package arrived — mark Received and inspect"
                               >
                                 📬 Received
@@ -3578,7 +3595,7 @@ export default function AdminPage() {
                                 <button
                                   type="button"
                                   onClick={() => saveStatus(lead, "met")}
-                                  className="text-[10px] font-bold text-amber-300 hover:text-amber-100 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 rounded px-2 py-1 cursor-pointer transition"
+                                  className="text-2xs font-bold text-amber-300 hover:text-amber-100 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 rounded px-2 py-1 cursor-pointer transition"
                                   title="Met them at the slot, completed handoff"
                                 >
                                   🤝 Met them
@@ -3586,7 +3603,7 @@ export default function AdminPage() {
                                 <button
                                   type="button"
                                   onClick={() => saveStatus(lead, "rejected", "no-show at scheduled meetup")}
-                                  className="text-[10px] font-bold text-red-300 hover:text-red-100 bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 rounded px-2 py-1 cursor-pointer transition"
+                                  className="text-2xs font-bold text-red-300 hover:text-red-100 bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 rounded px-2 py-1 cursor-pointer transition"
                                   title="Customer didn't show — reject lead"
                                 >
                                   🚫 No-show
@@ -3600,7 +3617,7 @@ export default function AdminPage() {
                             <button
                               type="button"
                               onClick={() => startPayout(lead, isLocal ? "met" : "paid")}
-                              className="text-[10px] font-bold text-[#7be8a8] hover:text-white bg-[#00c853]/15 hover:bg-[#00c853]/25 border border-[#00c853]/40 rounded px-2 py-1 cursor-pointer transition"
+                              className="text-2xs font-bold text-[#7be8a8] hover:text-white bg-[#00c853]/15 hover:bg-[#00c853]/25 border border-[#00c853]/40 rounded px-2 py-1 cursor-pointer transition"
                               title="Record what you paid and text/email the seller their final receipt"
                             >
                               💵 Complete & send receipt
@@ -3615,17 +3632,17 @@ export default function AdminPage() {
                       {view === "trash" ? (
                         <div className="mt-1.5 space-y-1">
                           {lead.hoursToAutoPurge === 0 ? (
-                            <p className="text-[10px] text-amber-300">🕳 Gone from Active views — still here; Restore brings it back</p>
+                            <p className="text-2xs text-amber-300">🕳 Gone from Active views — still here; Restore brings it back</p>
                           ) : typeof lead.hoursToAutoPurge === "number" ? (
-                            <p className="text-[10px] text-amber-300">⏳ Leaves Active views in {lead.hoursToAutoPurge}h (stays in Trash)</p>
+                            <p className="text-2xs text-amber-300">⏳ Leaves Active views in {lead.hoursToAutoPurge}h (stays in Trash)</p>
                           ) : lead.deletedAt ? (
-                            <p className="text-[10px] text-[#888]">🔒 Kept indefinitely — active lead won&apos;t auto-purge</p>
+                            <p className="text-2xs text-[#888]">🔒 Kept indefinitely — active lead won&apos;t auto-purge</p>
                           ) : null}
                           <button
                             type="button"
                             onClick={() => restoreLead(lead)}
                             disabled={restoringId === lead.id}
-                            className="text-[10px] text-[#00c853] hover:text-[#00e676] border border-[#00c853]/40 hover:border-[#00c853]/70 rounded px-2 py-1 transition cursor-pointer disabled:opacity-50"
+                            className="text-2xs text-[#00c853] hover:text-[#00e676] border border-[#00c853]/40 hover:border-[#00c853]/70 rounded px-2 py-1 transition cursor-pointer disabled:opacity-50"
                             title="Move this lead back to the Active feed"
                           >
                             {restoringId === lead.id ? "Restoring…" : "↻ Restore"}
@@ -3636,14 +3653,14 @@ export default function AdminPage() {
                           type="button"
                           onClick={() => deleteLead(lead)}
                           disabled={deletingId === lead.id}
-                          className="mt-1.5 text-[10px] text-[#ff8088] hover:text-[#ff5566] border border-[#ff5566]/30 hover:border-[#ff5566]/60 rounded px-2 py-1 transition cursor-pointer disabled:opacity-50"
+                          className="mt-1.5 text-2xs text-[#ff8088] hover:text-[#ff5566] border border-[#ff5566]/30 hover:border-[#ff5566]/60 rounded px-2 py-1 transition cursor-pointer disabled:opacity-50"
                           title="Move to Trash — recoverable from the Trash view"
                         >
                           {deletingId === lead.id ? "Trashing…" : "🗑 Trash"}
                         </button>
                       )}
                       {savedFlash[lead.id] && (
-                        <p className="text-[10px] text-[#00c853] mt-1">
+                        <p className="text-2xs text-[#00c853] mt-1">
                           ✓ Saved{savedFlash[lead.id]!.sms ? " · SMS sent" : ""}{savedFlash[lead.id]!.email ? " · email sent" : ""}
                           {isPaid(lead.status) && statusFilter === "active" && (
                             <>
@@ -3660,7 +3677,7 @@ export default function AdminPage() {
                       )}
                       {rejectingId === lead.id && (
                         <div className="mt-2 p-2.5 bg-red-500/10 border border-red-500/30 rounded-lg space-y-2 max-w-[260px]">
-                          <p className="text-[10px] text-red-300 font-bold uppercase tracking-wider">Reason for rejection</p>
+                          <p className="text-2xs text-red-300 font-bold uppercase tracking-wider">Reason for rejection</p>
                           <select
                             value={rejectionReason}
                             onChange={(e) => setRejectionReason(e.target.value)}
@@ -3709,10 +3726,10 @@ export default function AdminPage() {
                       )}
                       {payingId === lead.id && (
                         <div className="mt-2 p-2.5 bg-[#00c853]/8 border border-[#00c853]/30 rounded-lg space-y-2 max-w-[320px]">
-                          <p className="text-[10px] text-[#7be8a8] font-bold uppercase tracking-wider">💰 Complete trade · {payingStatus === "met" ? "paid in person" : "paid digitally"}</p>
+                          <p className="text-2xs text-[#7be8a8] font-bold uppercase tracking-wider">💰 Complete trade · {payingStatus === "met" ? "paid in person" : "paid digitally"}</p>
                           {/* Where the final receipt goes — so staff knows
                               before tapping what the seller will get. */}
-                          <p className="text-[10px] text-[#c5c5c5] leading-snug">
+                          <p className="text-2xs text-[#c5c5c5] leading-snug">
                             {lead.phone || lead.email
                               ? <>Receipt goes to {[lead.phone && `📱 text ${lead.phone}`, lead.email && `✉️ ${lead.email}`].filter(Boolean).join(" · ")}</>
                               : "No phone or email on file — nothing will be sent"}
@@ -3734,7 +3751,7 @@ export default function AdminPage() {
                               className="flex-1 bg-black/40 border border-white/10 rounded px-2 py-1.5 text-xs text-white focus:outline-none focus:border-[#00c853]"
                               autoFocus
                             />
-                            <span className="text-[9px] text-[#666] uppercase tracking-wider">paid</span>
+                            <span className="text-2xs text-[#666] uppercase tracking-wider">paid</span>
                           </div>
                           <select
                             value={payoutMethod}
@@ -3783,22 +3800,22 @@ export default function AdminPage() {
                               lead.devices too). Otherwise staff enters one or
                               explicitly overrides before Mark Paid enables. */}
                           {(lead.imei || (lead.devices && lead.devices.length > 0 && lead.devices.every((d) => !!d.imei))) ? (
-                            <p className="text-[10px] text-[#7be8a8] flex items-center gap-1">
+                            <p className="text-2xs text-[#7be8a8] flex items-center gap-1">
                               <span>✓ IMEI/serial on file{lead.imei ? ":" : ` for all ${lead.devices?.length} devices`}</span>
                               {lead.imei && <span className="font-mono text-[#c5c5c5]">{lead.imei}</span>}
                             </p>
                           ) : (
                             <div className="rounded border border-[#ffcf4d]/30 bg-[#ffcf4d]/[0.06] p-2 space-y-1.5">
-                              <p className="text-[10px] text-[#ffcf4d] font-bold">No IMEI/serial on record — required before payout</p>
+                              <p className="text-2xs text-[#ffcf4d] font-bold">No IMEI/serial on record — required before payout</p>
                               {/* Hint only — a bundle's single checkout IMEI
                                   doesn't say which device it is, so it never
                                   counts as on file. */}
                               {lead.sharedImei && (
-                                <p className="text-[10px] text-[#c5c5c5]">Customer entered one IMEI for the whole order: <span className="font-mono">{lead.sharedImei}</span> — confirm which device it belongs to.</p>
+                                <p className="text-2xs text-[#c5c5c5]">Customer entered one IMEI for the whole order: <span className="font-mono">{lead.sharedImei}</span> — confirm which device it belongs to.</p>
                               )}
                               {/* Some units filled, some blank: a hint, never on file. */}
                               {(lead.imeiPartial || lead.devices?.some((d) => d.imeiPartial)) && (
-                                <p className="text-[10px] text-[#c5c5c5]">Customer gave IMEIs for some units, not all{lead.imeiPartial ? <> ({partialOf(lead.imeiPartial)}): <span className="font-mono">{partialIds(lead.imeiPartial)}</span></> : " (see each device)"} — get the rest at inspection.</p>
+                                <p className="text-2xs text-[#c5c5c5]">Customer gave IMEIs for some units, not all{lead.imeiPartial ? <> ({partialOf(lead.imeiPartial)}): <span className="font-mono">{partialIds(lead.imeiPartial)}</span></> : " (see each device)"} — get the rest at inspection.</p>
                               )}
                               <input
                                 type="text"
@@ -3808,7 +3825,7 @@ export default function AdminPage() {
                                 disabled={payoutImeiOverride}
                                 className="w-full bg-black/40 border border-white/10 rounded px-2 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-[#00c853] disabled:opacity-40"
                               />
-                              <label className="flex items-center gap-2 text-[10px] text-[#c5c5c5] cursor-pointer select-none">
+                              <label className="flex items-center gap-2 text-2xs text-[#c5c5c5] cursor-pointer select-none">
                                 <input
                                   type="checkbox"
                                   checked={payoutImeiOverride}
@@ -3833,7 +3850,7 @@ export default function AdminPage() {
                             <span>Also create a profit-ledger row (cost = ${payoutAmount || "0"})</span>
                           </label>
                           {payoutMissingFor(lead).length > 0 && (
-                            <p className="text-[10px] text-[#ffcf4d] leading-snug">
+                            <p className="text-2xs text-[#ffcf4d] leading-snug">
                               To finish, add: {payoutMissingFor(lead).join(" · ")}
                               {payoutMissingFor(lead).includes("IMEI / serial") && " (or tick “No identifier” and add a note)"}
                             </p>
@@ -3889,7 +3906,7 @@ export default function AdminPage() {
                                         cost: amt,
                                         fees: 0,
                                         shipping: 0,
-                                        saleDate: new Date().toISOString().slice(0, 10),
+                                        saleDate: chicagoDay(), // the Profit page filters by Austin's day, not UTC's
                                         leadId: lead.id,
                                         note: composedNote || "auto-created at payout",
                                       }),
@@ -3923,8 +3940,8 @@ export default function AdminPage() {
                     {smsOpenId === lead.id && (
                       <div className="md:col-span-6 mt-3 mx-1 px-3 py-2 bg-black/40 border border-white/10 rounded-lg">
                         <div className="flex items-center justify-between mb-2">
-                          <p className="text-[10px] uppercase tracking-wider text-[#dcdcdc] font-bold">💬 SMS thread · {lead.phone}</p>
-                          <button onClick={() => loadSmsThread(lead)} className="text-[10px] text-[#c5c5c5] hover:text-[#d4d4d4] cursor-pointer">↻ Refresh</button>
+                          <p className="text-2xs uppercase tracking-wider text-[#dcdcdc] font-bold">💬 SMS thread · {lead.phone}</p>
+                          <button onClick={() => loadSmsThread(lead)} className="text-2xs text-[#c5c5c5] hover:text-[#d4d4d4] cursor-pointer">↻ Refresh</button>
                         </div>
                         {smsThreads[lead.id]?.loading && <p className="text-xs text-[#c5c5c5] py-2">Loading…</p>}
                         {smsThreads[lead.id]?.error && <p className="text-xs text-red-400 py-2">{smsThreads[lead.id]!.error}</p>}
@@ -3937,7 +3954,7 @@ export default function AdminPage() {
                               <div key={m.sid} className={`flex ${m.direction === "in" ? "justify-start" : "justify-end"}`}>
                                 <div className={`max-w-[80%] px-3 py-2 rounded-2xl text-xs ${m.direction === "in" ? "bg-white/10 text-white rounded-bl-sm" : "bg-[#00c853]/20 text-[#0a0a0a] rounded-br-sm"}`}>
                                   <p className="whitespace-pre-wrap break-words">{m.body}</p>
-                                  <p className="text-[9px] text-[#dcdcdc] mt-1 font-mono">{new Date(m.timestamp).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</p>
+                                  <p className="text-2xs text-[#dcdcdc] mt-1 font-mono">{new Date(m.timestamp).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</p>
                                 </div>
                               </div>
                             ))}
@@ -3989,7 +4006,7 @@ export default function AdminPage() {
               <span className="w-px h-6 bg-white/15" aria-hidden />
               <button
                 onClick={runBulkDelete}
-                disabled={bulkSaving}
+                disabled={bulkSaving || view === "trash"}
                 title={view === "trash" ? "Selected leads are already in Trash" : "Move selected leads to Trash"}
                 className="px-4 py-2 bg-red-500/15 text-red-300 border border-red-500/40 rounded-lg text-sm font-semibold hover:bg-red-500/25 cursor-pointer transition disabled:opacity-40 disabled:cursor-not-allowed"
               >
@@ -4009,7 +4026,7 @@ export default function AdminPage() {
         const L = detailLead;
         const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
           <div className="border-t border-white/10 pt-3">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-[#8a8a8a] mb-1.5">{title}</p>
+            <p className="text-2xs font-bold uppercase tracking-wider text-[#8a8a8a] mb-1.5">{title}</p>
             {children}
           </div>
         );
@@ -4116,9 +4133,9 @@ export default function AdminPage() {
                           )}
                           {(d.brokenGlass || d.brokenFunctional === false || d.paidOff === false) && (
                             <div className="mt-1.5 flex flex-wrap gap-1">
-                              {d.brokenGlass && <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-orange-500/15 text-orange-200 border border-orange-500/30">{d.brokenGlass.toUpperCase()} GLASS</span>}
-                              {d.brokenFunctional === false && <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-red-500/20 text-red-100 border border-red-500/40">NOT FUNCTIONAL</span>}
-                              {d.paidOff === false && <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-500/20 text-amber-100 border border-amber-500/40">BALANCE OWED</span>}
+                              {d.brokenGlass && <span className="px-1.5 py-0.5 rounded text-2xs font-bold bg-orange-500/15 text-orange-200 border border-orange-500/30">{d.brokenGlass.toUpperCase()} GLASS</span>}
+                              {d.brokenFunctional === false && <span className="px-1.5 py-0.5 rounded text-2xs font-bold bg-red-500/20 text-red-100 border border-red-500/40">NOT FUNCTIONAL</span>}
+                              {d.paidOff === false && <span className="px-1.5 py-0.5 rounded text-2xs font-bold bg-amber-500/20 text-amber-100 border border-amber-500/40">BALANCE OWED</span>}
                             </div>
                           )}
                           {d.photos && d.photos.length > 0 && <div className="mt-2">{photoGrid(d.photos)}</div>}
@@ -4135,9 +4152,9 @@ export default function AdminPage() {
                       )}
                       {(L.brokenGlass || L.brokenFunctional === false || L.paidOff === false) && (
                         <div className="mt-1.5 flex flex-wrap gap-1">
-                          {L.brokenGlass && <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-orange-500/15 text-orange-200 border border-orange-500/30">{L.brokenGlass.toUpperCase()} GLASS</span>}
-                          {L.brokenFunctional === false && <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-red-500/20 text-red-100 border border-red-500/40">NOT FUNCTIONAL</span>}
-                          {L.paidOff === false && <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-500/20 text-amber-100 border border-amber-500/40">BALANCE OWED</span>}
+                          {L.brokenGlass && <span className="px-1.5 py-0.5 rounded text-2xs font-bold bg-orange-500/15 text-orange-200 border border-orange-500/30">{L.brokenGlass.toUpperCase()} GLASS</span>}
+                          {L.brokenFunctional === false && <span className="px-1.5 py-0.5 rounded text-2xs font-bold bg-red-500/20 text-red-100 border border-red-500/40">NOT FUNCTIONAL</span>}
+                          {L.paidOff === false && <span className="px-1.5 py-0.5 rounded text-2xs font-bold bg-amber-500/20 text-amber-100 border border-amber-500/40">BALANCE OWED</span>}
                         </div>
                       )}
                     </div>
@@ -4237,7 +4254,7 @@ export default function AdminPage() {
           >
             <div className="sticky top-0 bg-[#0a0a0a] border-b border-white/10 px-5 py-4 flex items-start justify-between gap-4">
               <div className="min-w-0">
-                <p className="text-[10px] uppercase tracking-[0.18em] text-[#00c853] font-bold mb-1">Customer history</p>
+                <p className="text-2xs uppercase tracking-[0.18em] text-[#00c853] font-bold mb-1">Customer history</p>
                 <h2 className="text-xl font-bold text-white truncate">{historyKey.value}</h2>
                 <p className="text-xs text-[#a0a0a0] mt-1">
                   {historyLeads.length} {historyLeads.length === 1 ? "lead" : "leads"}
@@ -4271,12 +4288,12 @@ export default function AdminPage() {
                         </div>
                         <div className="text-right shrink-0">
                           {h.quote && <p className="text-[#00c853] font-bold text-base">{h.quote}</p>}
-                          <span className="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold" style={{ background: m.color + "22", color: m.color, border: `1px solid ${m.color}55` }}>{m.label}</span>
+                          <span className="inline-block mt-1 px-2 py-0.5 rounded-full text-2xs font-bold" style={{ background: m.color + "22", color: m.color, border: `1px solid ${m.color}55` }}>{m.label}</span>
                         </div>
                       </div>
                       {h.latestNote && (
                         <p className="text-[11px] text-[#d4d4d4] mt-2 bg-white/[0.03] border-l-2 border-[#00c853]/40 pl-2 py-1">
-                          <span className="text-[#888] uppercase tracking-wider text-[9px] font-bold">Note: </span>
+                          <span className="text-[#888] uppercase tracking-wider text-2xs font-bold">Note: </span>
                           {h.latestNote.slice(0, 200)}
                         </p>
                       )}
@@ -4334,7 +4351,7 @@ export default function AdminPage() {
           <div className={`w-full max-w-lg bg-[#0f0f0f] border ${(modalIsMulti || modalIsItemized) ? "border-amber-500/40" : modalIsFinal ? "border-emerald-500/30" : "border-purple-500/30"} rounded-2xl p-5 shadow-2xl max-h-[92vh] overflow-y-auto`}>
             <div className="flex items-start justify-between mb-3">
               <div>
-                <p className={`text-[10px] uppercase tracking-[0.18em] font-bold ${(modalIsMulti || modalIsItemized) ? "text-amber-300" : modalIsFinal ? "text-emerald-300" : "text-purple-300"}`}>{modalIsMulti ? `🧾 Itemized invoice · ${modalDeviceCount} device${modalDeviceCount === 1 ? "" : "s"}` : modalIsItemized ? "🧾 Itemized invoice" : modalIsFinal ? "🧾 Final invoice — confirm & pay" : "💬 Counter-offer"}</p>
+                <p className={`text-2xs uppercase tracking-[0.18em] font-bold ${(modalIsMulti || modalIsItemized) ? "text-amber-300" : modalIsFinal ? "text-emerald-300" : "text-purple-300"}`}>{modalIsMulti ? `🧾 Itemized invoice · ${modalDeviceCount} device${modalDeviceCount === 1 ? "" : "s"}` : modalIsItemized ? "🧾 Itemized invoice" : modalIsFinal ? "🧾 Final invoice — confirm & pay" : "💬 Counter-offer"}</p>
                 <h2 className="text-lg font-bold text-white mt-0.5">{counterOfferLead.name || counterOfferLead.id}</h2>
                 <p className="text-[11px] text-[#888] mt-0.5">{counterOfferLead.model || counterOfferLead.device}{counterOfferLead.storage ? ` · ${counterOfferLead.storage}` : ""}{counterOfferLead.condition ? ` · ${counterOfferLead.condition}` : ""}</p>
               </div>
@@ -4353,7 +4370,7 @@ export default function AdminPage() {
                 <datalist id="ded-presets-m">
                   <option value="Cracked screen" /><option value="Cracked back glass" /><option value="IMEI blacklisted / bad ESN" /><option value="Activation lock (iCloud/Google)" /><option value="Financed / carrier locked" /><option value="Battery service needed" /><option value="Heavy scratches / wear" /><option value="Won't power on" /><option value="Water damage" /><option value="Missing parts / accessories" />
                 </datalist>
-                <p className="text-[10px] text-[#888] mb-2">One invoice, every device. Each device auto-loaded from the order — set its price and add per-device deductions. One approval pays the whole order.</p>
+                <p className="text-2xs text-[#888] mb-2">One invoice, every device. Each device auto-loaded from the order — set its price and add per-device deductions. One approval pays the whole order.</p>
                 <div className="space-y-3">
                   {counterOfferItems.map((it, i) => {
                     const tot = itemFinal(it);
@@ -4361,7 +4378,7 @@ export default function AdminPage() {
                     return (
                       <div key={i} className="bg-white/[0.03] border border-white/10 rounded-xl p-3">
                         <div className="flex gap-2 items-center mb-2">
-                          <span className="text-[10px] text-[#666] font-bold w-4 shrink-0">{i + 1}.</span>
+                          <span className="text-2xs text-[#666] font-bold w-4 shrink-0">{i + 1}.</span>
                           <input value={it.device} onChange={(e) => setItem(i, { device: e.target.value })} disabled={counterOfferSending} placeholder="Device (e.g. iPhone 14)" className="flex-1 bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-400 disabled:opacity-50" />
                           <button type="button" onClick={() => removeItem(i)} disabled={counterOfferSending} title="Remove device" className="text-[#888] hover:text-red-300 text-lg leading-none px-1 cursor-pointer disabled:opacity-40">×</button>
                         </div>
@@ -4383,7 +4400,7 @@ export default function AdminPage() {
                           </div>
                         ))}
                         <div className="flex items-center justify-between mt-1.5 pl-6">
-                          <button type="button" onClick={() => addItemDed(i)} disabled={counterOfferSending} className="text-[10px] font-bold text-amber-300 hover:text-amber-200 cursor-pointer disabled:opacity-40">+ deduction</button>
+                          <button type="button" onClick={() => addItemDed(i)} disabled={counterOfferSending} className="text-2xs font-bold text-amber-300 hover:text-amber-200 cursor-pointer disabled:opacity-40">+ deduction</button>
                           {(it.device.trim() || it.quote.trim()) && <span className={`text-[11px] font-bold ${over ? "text-red-300" : "text-[#00c853]"}`}>{over ? "deductions exceed price" : `= $${tot}`}</span>}
                         </div>
                         {(() => {
@@ -4397,7 +4414,7 @@ export default function AdminPage() {
                                   disabled={counterOfferSending}
                                   onClick={() => setItem(i, { deductions: [...it.deductions, { label: c.label, amount: String(c.amount) }] })}
                                   title={`Add "${c.label}" −$${c.amount}`}
-                                  className="text-[10px] font-semibold px-2 py-0.5 rounded-full border border-amber-500/30 text-amber-200/90 hover:bg-amber-500/10 cursor-pointer disabled:opacity-40"
+                                  className="text-2xs font-semibold px-2 py-0.5 rounded-full border border-amber-500/30 text-amber-200/90 hover:bg-amber-500/10 cursor-pointer disabled:opacity-40"
                                 >
                                   {c.label} <span className="text-[#ff8a80]">−${c.amount}</span>
                                 </button>
@@ -4411,14 +4428,14 @@ export default function AdminPage() {
                 </div>
                 <button type="button" onClick={addDeviceToOffer} disabled={counterOfferSending} className="w-full mt-3 py-2 rounded-lg border border-dashed border-amber-500/40 text-amber-300 text-xs font-bold hover:bg-amber-500/10 cursor-pointer disabled:opacity-40">+ Add device</button>
                 <div className="mt-3 rounded-lg p-3 flex items-baseline justify-between bg-emerald-500/10 border border-emerald-500/30">
-                  <span className="text-[10px] uppercase tracking-wider text-[#dcdcdc] font-bold">Order total<span className="text-[#888] font-normal normal-case tracking-normal"> · {modalDeviceCount} devices</span></span>
+                  <span className="text-2xs uppercase tracking-wider text-[#dcdcdc] font-bold">Order total<span className="text-[#888] font-normal normal-case tracking-normal"> · {modalDeviceCount} devices</span></span>
                   <span className="text-2xl font-bold text-[#00c853]">${modalGrand}</span>
                 </div>
               </div>
             ) : (
               <>
             <div className="bg-white/5 border border-white/10 rounded-lg p-3 mb-3 flex items-baseline justify-between">
-              <span className="text-[10px] uppercase tracking-wider text-[#888] font-bold">Original quote</span>
+              <span className="text-2xs uppercase tracking-wider text-[#888] font-bold">Original quote</span>
               <span className="text-2xl font-bold text-[#00c853]">{counterOfferLead.quote || "—"}</span>
             </div>
 
@@ -4438,8 +4455,8 @@ export default function AdminPage() {
               <option value="Missing parts / accessories" />
             </datalist>
             <div className="flex items-center justify-between mb-1">
-              <label className="text-[10px] uppercase tracking-wider text-[#dcdcdc] font-bold">Deductions (itemized invoice)</label>
-              <button type="button" onClick={() => setCounterOfferDeductions((c) => [...c, { label: "", amount: "" }])} disabled={counterOfferSending} className="text-[10px] font-bold text-amber-300 hover:text-amber-200 cursor-pointer disabled:opacity-40">+ Add deduction</button>
+              <label className="text-2xs uppercase tracking-wider text-[#dcdcdc] font-bold">Deductions (itemized invoice)</label>
+              <button type="button" onClick={() => setCounterOfferDeductions((c) => [...c, { label: "", amount: "" }])} disabled={counterOfferSending} className="text-2xs font-bold text-amber-300 hover:text-amber-200 cursor-pointer disabled:opacity-40">+ Add deduction</button>
             </div>
             {modalChips.length > 0 && (
               <div className="flex flex-wrap gap-1.5 mb-2">
@@ -4450,7 +4467,7 @@ export default function AdminPage() {
                     disabled={counterOfferSending}
                     onClick={() => setCounterOfferDeductions((cur) => [...cur, { label: c.label, amount: String(c.amount) }])}
                     title={`Add "${c.label}" −$${c.amount}`}
-                    className="text-[10px] font-semibold px-2 py-1 rounded-full border border-amber-500/30 text-amber-200/90 hover:bg-amber-500/10 cursor-pointer disabled:opacity-40"
+                    className="text-2xs font-semibold px-2 py-1 rounded-full border border-amber-500/30 text-amber-200/90 hover:bg-amber-500/10 cursor-pointer disabled:opacity-40"
                   >
                     {c.label} <span className="text-[#ff8a80]">−${c.amount}</span>
                   </button>
@@ -4458,7 +4475,7 @@ export default function AdminPage() {
               </div>
             )}
             {counterOfferDeductions.length === 0 ? (
-              <p className="text-[10px] text-[#888] mb-3">Add line items (bad IMEI, cracks, etc.) to send an itemized invoice — or leave empty for a plain offer.</p>
+              <p className="text-2xs text-[#888] mb-3">Add line items (bad IMEI, cracks, etc.) to send an itemized invoice — or leave empty for a plain offer.</p>
             ) : (
               <div className="space-y-2 mb-2">
                 {counterOfferDeductions.map((d, i) => (
@@ -4476,12 +4493,12 @@ export default function AdminPage() {
 
             {modalIsItemized ? (
               <div className={`rounded-lg p-3 mb-3 flex items-baseline justify-between border ${modalDedsExceed ? "bg-red-500/10 border-red-500/40" : "bg-emerald-500/10 border-emerald-500/30"}`}>
-                <span className="text-[10px] uppercase tracking-wider text-[#dcdcdc] font-bold">Final offer<span className="text-[#888] font-normal normal-case tracking-normal"> · ${modalQuote} − ${modalDedTotal}</span></span>
+                <span className="text-2xs uppercase tracking-wider text-[#dcdcdc] font-bold">Final offer<span className="text-[#888] font-normal normal-case tracking-normal"> · ${modalQuote} − ${modalDedTotal}</span></span>
                 <span className={`text-2xl font-bold ${modalDedsExceed ? "text-red-300" : "text-[#00c853]"}`}>${modalItemFinal}</span>
               </div>
             ) : (
               <>
-                <label className="block text-[10px] uppercase tracking-wider text-[#dcdcdc] font-bold mb-1">{modalIsFinal ? "Final offer ($)" : "Offer ($)"}</label>
+                <label className="block text-2xs uppercase tracking-wider text-[#dcdcdc] font-bold mb-1">{modalIsFinal ? "Final offer ($)" : "Offer ($)"}</label>
                 <input
                   type="number"
                   min="0"
@@ -4491,14 +4508,14 @@ export default function AdminPage() {
                   className={`w-full bg-black/40 border border-white/10 rounded-lg px-3 py-2.5 text-base text-white focus:outline-none transition mb-1 disabled:opacity-50 ${modalIsFinal ? "focus:border-emerald-400" : "focus:border-purple-400"}`}
                   placeholder="e.g. 320"
                 />
-                <p className="text-[10px] text-[#888] mb-3">
+                <p className="text-2xs text-[#888] mb-3">
                   {modalIsFinal
                     ? "At or above the quote → plain final invoice (confirm & pay)."
                     : "Below the quote → a lump counter with the reason below. (Or add deductions above for an itemized invoice.)"}
                 </p>
                 {!modalIsFinal && (
                   <>
-                    <label className="block text-[10px] uppercase tracking-wider text-[#dcdcdc] font-bold mb-1">Reason (customer sees this verbatim)</label>
+                    <label className="block text-2xs uppercase tracking-wider text-[#dcdcdc] font-bold mb-1">Reason (customer sees this verbatim)</label>
                     <textarea
                       value={counterOfferReason}
                       onChange={(e) => setCounterOfferReason(e.target.value)}
@@ -4508,7 +4525,7 @@ export default function AdminPage() {
                       className="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-2.5 text-sm text-white leading-relaxed focus:outline-none focus:border-purple-400 transition resize-none disabled:opacity-50"
                       placeholder="Be honest and specific. e.g. 'Back glass has a hairline crack we couldn't see in your photos.'"
                     />
-                    <p className="text-[10px] text-[#888] mt-1">{counterOfferReason.length}/500 · Goes verbatim in their SMS + email.</p>
+                    <p className="text-2xs text-[#888] mt-1">{counterOfferReason.length}/500 · Goes verbatim in their SMS + email.</p>
                   </>
                 )}
               </>
@@ -4547,7 +4564,7 @@ export default function AdminPage() {
                 Cancel
               </button>
             </div>
-            <p className="text-[10px] text-[#666] mt-3 leading-relaxed">
+            <p className="text-2xs text-[#666] mt-3 leading-relaxed">
               Customer gets a SMS{counterOfferLead.email ? " + email" : ""} with {modalIsFinal ? "an approve/decline" : "an accept/decline"} link. {modalIsFinal ? "Approve" : "Accept"} → we pay {counterOfferLead.payout || "via their chosen method"}. Decline → we ship back free.
             </p>
           </div>

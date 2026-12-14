@@ -7,10 +7,12 @@ import { useEffect, useState } from "react";
 // (see globals.css). The actual attribute is set pre-paint by the inline
 // script in layout.tsx (no flash); this just flips + persists it.
 export function ThemeToggle() {
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
-
+  // Read the attribute the pre-paint script set, in an effect (a lazy
+  // initializer would read it on the server too and mismatch). "light" is
+  // that script's default, so the first paint shows the right icon.
+  const [theme, setTheme] = useState<"dark" | "light">("light");
   useEffect(() => {
-    const current = (document.documentElement.getAttribute("data-theme") as "dark" | "light") || "dark";
+    const current = (document.documentElement.getAttribute("data-theme") as "dark" | "light") || "light";
     setTheme(current);
   }, []);
 
@@ -24,8 +26,8 @@ export function ThemeToggle() {
   return (
     <button
       onClick={toggle}
-      aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-      title="Toggle light / dark mode"
+      aria-label={theme === "dark" ? "Turn the glass backdrop on" : "Turn the glass backdrop off"}
+      title="Glass backdrop on / off"
       className="w-9 h-9 rounded-full hover:bg-white/10 hover:text-[#00c853] flex items-center justify-center cursor-pointer tap-press transition text-white"
     >
       {theme === "dark" ? (

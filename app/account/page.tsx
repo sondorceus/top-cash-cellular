@@ -420,7 +420,7 @@ export default function AccountPage() {
               className="w-full px-4 py-3.5 rounded-2xl bg-white/5 border border-white/15 text-white placeholder:text-[#888] focus:outline-none focus:border-[#00c853]"
               autoFocus
             />
-            {loginError && <p className="text-[#ff5566] text-xs font-semibold">{loginError}</p>}
+            {loginError && <p role="alert" className="text-[#ff5566] text-xs font-semibold">{loginError}</p>}
             {loginNotice && <p role="status" className="text-[#00c853] text-xs font-semibold">{loginNotice}</p>}
             <button
               type="submit"

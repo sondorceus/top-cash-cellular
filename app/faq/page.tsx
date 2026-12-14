@@ -60,8 +60,8 @@ const FAQ: { q: string; a: ReactNode; aText?: string }[] = [
   },
   {
     q: "How do I track my package?",
-    a: <>Two ways. (1) Use the FedEx tracking number we email you at fedex.com/track. (2) Visit our <Link href="/track" className="text-[#00c853] hover:underline">/track page</Link>, enter your phone or email, and see the live status of every device you've sent us — from \"label minted\" to \"received\" to \"paid.\" No password, identity is the contact info itself.</>,
-    aText: "Two ways. (1) Use the FedEx tracking number we email you at fedex.com/track. (2) Visit our /track page, enter your phone or email, and see the live status of every device you've sent us — from \"label minted\" to \"received\" to \"paid.\" No password, identity is the contact info itself.",
+    a: <>Two ways. (1) Use the FedEx tracking number we email you at fedex.com/track. (2) Visit our <Link href="/track" className="text-[#00c853] hover:underline">/track page</Link>, enter your phone or email, and see the live status of every device you've sent us — from &ldquo;label minted&rdquo; to &ldquo;received&rdquo; to &ldquo;paid.&rdquo; We text or email you a secure link; no password to remember.</>,
+    aText: "Two ways. (1) Use the FedEx tracking number we email you at fedex.com/track. (2) Visit our /track page, enter your phone or email, and see the live status of every device you've sent us — from \"label minted\" to \"received\" to \"paid.\" We text or email you a secure link; no password to remember.",
   },
   {
     q: "What if I don't have a printer?",

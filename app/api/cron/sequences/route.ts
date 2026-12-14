@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { safeEqual } from "../../../lib/admin-auth";
 import { fetchCommsPaged } from "../../../lib/mc-comms";
 import { logComm } from "../../../lib/comms-log";
 import { SEQUENCES, lockUntilLabel, type SeqVars } from "../../../lib/email-sequences";
@@ -90,7 +91,7 @@ async function postMarker(body: string, tags: string[]): Promise<boolean> {
 export async function GET(req: NextRequest) {
   const auth = req.headers.get("authorization") || "";
   const secret = process.env.CRON_SECRET;
-  if (!secret || auth !== `Bearer ${secret}`) {
+  if (!secret || !safeEqual(auth, `Bearer ${secret}`)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
   const dryRun = req.nextUrl.searchParams.get("dry") === "1";

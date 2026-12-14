@@ -219,7 +219,7 @@ export default async function ShopPage() {
               </div>
             ))}
           </div>
-          <p className="text-xs text-[#555] mt-6">
+          <p className="text-xs text-[#9a9a9a] mt-6">
             Anything else? Email {EMAIL} — a human answers.
           </p>
         </div>

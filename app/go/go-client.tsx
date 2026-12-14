@@ -785,6 +785,7 @@ export default function GoClient({ rows, src, reviews, variant = "std", mode = "
   // Photo attach — the flaw a phone-buyback chat can't have: sellers WANT to
   // show the crack. The picker lives in the Composer; this is the upload state.
   const [uploading, setUploading] = useState(false);
+  const [failedDraft, setFailedDraft] = useState(""); // a message a failed send hands back to the composer
   // Settable: the restore effect swaps in a server-verified ?sid= session
   // from the owner's SMS deep-link. Read once per mount: a second call on a
   // fresh visit would mint a second id.
@@ -1511,7 +1512,7 @@ export default function GoClient({ rows, src, reviews, variant = "std", mode = "
   // fromReply: the /api/chat "category" widget under a typed turn's reply
   // (2026-09-30) — once per turn, so not a repeat tap.
   function categoryTap(cat: (typeof CATEGORIES)[number], fromReply = false) {
-    if (gBusy) return;
+    if (gBusy || sending || uploading) return; // a tap under a pending turn got folded into that turn's reply
     if (!fromReply && repeatTap(`cat:${cat.key}`)) return;
     interactedRef.current = true;
     setChatOpen(true);
@@ -1557,7 +1558,7 @@ export default function GoClient({ rows, src, reviews, variant = "std", mode = "
   }
 
   function deviceTap(r: BoardRow, prefill?: TypedSpec) {
-    if (gBusy) return;
+    if (gBusy || sending || uploading) return;
     if (repeatTap(`dev:${r.id}`)) return;
     interactedRef.current = true;
     setChatOpen(true);
@@ -1809,6 +1810,7 @@ export default function GoClient({ rows, src, reviews, variant = "std", mode = "
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           method: "local",
+          ...(adoptKRef.current ? { k: adoptKRef.current } : {}),
           name: lk.name,
           ...(lk.contact.includes("@") ? { email: lk.contact } : { phone: lk.contact }),
           model: batch.map((b) => b.model).join(" + "),
@@ -2245,6 +2247,7 @@ export default function GoClient({ rows, src, reviews, variant = "std", mode = "
       // the model, and the breadcrumb lets the console see the gap.
       logNote(`client send failed: ${t.slice(0, 80)}`);
       setMsgs((m) => [...m, { from: "bot", kind: "err", text: "we're having a moment — try that again, or tap your phone above and we'll price it." }]);
+      setFailedDraft(t); // back into the composer, so "try that again" is one tap
     }
     setSending(false);
   }
@@ -2315,6 +2318,7 @@ export default function GoClient({ rows, src, reviews, variant = "std", mode = "
         const jpg = await downscalePhoto(batch[i]);
         const fd = new FormData();
         fd.append("session", sessionId);
+        if (adoptKRef.current) fd.append("k", adoptKRef.current);
         fd.append("file", jpg, "photo.jpg");
         const r = await fetch("/api/go/upload", { method: "POST", body: fd });
         const d = await r.json().catch(() => null);
@@ -2470,7 +2474,7 @@ export default function GoClient({ rows, src, reviews, variant = "std", mode = "
         {!threadStarted && (
           <div className="go-msg ml-10 grid grid-cols-3 gap-2">
             {CATEGORIES.map((c) => (
-              <button key={c.key} type="button" disabled={gBusy} onClick={() => categoryTap(c)}
+              <button key={c.key} type="button" disabled={gBusy || sending || uploading} onClick={() => categoryTap(c)}
                 className="rounded-2xl border border-white/[0.18] bg-white/[0.10] p-2 text-center active:scale-95 transition-transform">
                 <span className="rounded-xl bg-white flex items-center justify-center mx-auto" style={{ height: 62 }}>
                   <img src={c.img} alt="" className="max-h-[54px] max-w-[80%] object-contain" />
@@ -2610,7 +2614,7 @@ export default function GoClient({ rows, src, reviews, variant = "std", mode = "
                 {m.q && <div className="text-sm leading-[21.7px] text-white/80 mb-2">{m.q}</div>}
                 <div className="flex flex-wrap gap-2">
                   {m.options.map((o) => (
-                    <button key={o.key} type="button" disabled={!!m.done || gBusy}
+                    <button key={o.key} type="button" disabled={!!m.done || gBusy || sending || uploading}
                       onClick={() => void chipTap(m.dim, o.key, o.label)}
                       className="text-sm text-white border border-[#00c853]/55 rounded-full px-4 py-[10px] active:scale-95 transition-transform">
                       {o.label}
@@ -2793,6 +2797,8 @@ export default function GoClient({ rows, src, reviews, variant = "std", mode = "
         // they get tapped while scrolled up re-reading — the result landed
         // below the fold (auto-follow off) and the tap looked dead.
         onSend={(t) => { nearBottomRef.current = true; void send(t); }}
+        restoreDraft={failedDraft}
+        onDraftRestored={() => setFailedDraft("")}
         onPhotos={(fs) => void sendPhotos(fs)}
         onPickModel={(r, pre) => { nearBottomRef.current = true; deviceTap(r, pre); }}
         // The instant-quote bar: once the in-thread tiles are gone, never
@@ -2897,7 +2903,7 @@ export default function GoClient({ rows, src, reviews, variant = "std", mode = "
         <div className="mt-4 rounded-3xl border border-white/20 bg-white/[0.06] p-4">
           <div className="grid grid-cols-3 gap-2">
             {CATEGORIES.map((c) => (
-              <button key={c.key} type="button" disabled={gBusy}
+              <button key={c.key} type="button" disabled={gBusy || sending || uploading}
                 onClick={() => categoryTap(c)}
                 className="rounded-2xl border border-white/20 bg-white/[0.10] p-2 text-center active:scale-95 transition-transform">
                 <span className="rounded-xl bg-white flex items-center justify-center mx-auto" style={{ height: 64 }}>
@@ -2989,13 +2995,17 @@ export default function GoClient({ rows, src, reviews, variant = "std", mode = "
 // thread had twenty messages. Mounted only while the chat is open, so the
 // placeholder ticker runs only then (it used to tick on every site page for
 // the whole visit, chat closed).
-function Composer({ rows, lot, sending, uploading, takeover, gBusy, hasPhoto, onSend, onPhotos, onPickModel, quickCats, onQuickCat }: {
+function Composer({ rows, lot, sending, uploading, takeover, gBusy, hasPhoto, onSend, onPhotos, onPickModel, quickCats, onQuickCat, restoreDraft, onDraftRestored }: {
   rows: BoardRow[]; lot: boolean; sending: boolean; uploading: boolean; takeover: boolean; gBusy: boolean; hasPhoto: boolean;
+  restoreDraft?: string; onDraftRestored?: () => void;
   onSend: (text: string) => void; onPhotos: (files: File[]) => void; onPickModel: (r: BoardRow, prefill: TypedSpec) => void;
   // instant-quote bar categories — empty while it shouldn't show
   quickCats: typeof CATEGORIES; onQuickCat: (c: (typeof CATEGORIES)[number]) => void;
 }) {
   const [draft, setDraft] = useState("");
+  useEffect(() => {
+    if (restoreDraft) { setDraft((d) => d || restoreDraft); onDraftRestored?.(); }
+  }, [restoreDraft, onDraftRestored]);
   // Composer placeholder — rotates through things a seller can actually type
   // (Sonny 2026-09-12: "remove the 'i got 4 phones' and do something
   // better"). A model name lights up the tap-to-price chips; the others
@@ -3025,7 +3035,7 @@ function Composer({ rows, lot, sending, uploading, takeover, gBusy, hasPhoto, on
   return (
     <>
       {/* tap-to-price suggestions for a typed model */}
-      {typedMatches.length > 0 && !takeover && !gBusy && (
+      {typedMatches.length > 0 && !takeover && !gBusy && !sending && !uploading && (
         // pan-x (2026-09-30): the strip only ever slides sideways — a
         // vertical start on it pans nothing (see the touch guard)
         <div className="mx-4 mb-2 flex gap-2 overflow-x-auto pb-1" style={{ scrollbarWidth: "none", overscrollBehavior: "contain", touchAction: "pan-x" }} aria-label="tap your model to price it">

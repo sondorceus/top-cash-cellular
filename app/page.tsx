@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useLayoutEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from "react";
 import { track as vercelTrack } from "@vercel/analytics";
 import { BRAND_ICONS } from "./components/brand-icons";
 import { getResellEstimateForModel, resellMultiplierForCondition, marginCapFor, applyGalaxyDrop, iwmRuleCeiling } from "./lib/resell-estimates";
@@ -11,6 +11,7 @@ import { formatOfferNumber } from "./lib/offer-number";
 import { emailFieldError } from "./lib/email-format";
 import { SlideOnScrollNav } from "./components/SlideOnScrollNav";
 import { HeaderSearch } from "./components/HeaderSearch";
+import { GoogleSignInButton } from "./components/GoogleSignInButton";
 import Pic from "./components/Pic";
 import ColorShots, { shotFade } from "./components/ColorShots";
 import { asksColorFirst, colorChoices, colorImage } from "./data/color-images";
@@ -1943,14 +1944,10 @@ const GARMIN_EDITIONS: Record<string, Array<{id: string; label: string; adj: num
   ],
   gepixgen2: [
     { id: "epix_gen_2_standard_edition", label: "Epix (Gen 2) Standard Edition", adj: 1 },
-    { id: "epix_pro_gen_2_standard_editio", label: "Epix Pro (Gen 2) Standard Edition", adj: 1 },
     { id: "epix_gen_2_sapphire_edition", label: "Epix (Gen 2) Sapphire Edition", adj: 1 },
-    { id: "epix_pro_gen_2_sapphire_editio", label: "Epix Pro (Gen 2) Sapphire Edition", adj: 14 },
   ],
   gepixprogen2: [
-    { id: "epix_gen_2_standard_edition", label: "Epix (Gen 2) Standard Edition", adj: 1 },
     { id: "epix_pro_gen_2_standard_editio", label: "Epix Pro (Gen 2) Standard Edition", adj: 1 },
-    { id: "epix_gen_2_sapphire_edition", label: "Epix (Gen 2) Sapphire Edition", adj: 1 },
     { id: "epix_pro_gen_2_sapphire_editio", label: "Epix Pro (Gen 2) Sapphire Edition", adj: 14 },
   ],
 };
@@ -4224,9 +4221,9 @@ function ReviewsCarousel({ reviews }: { reviews: { name: string; loc: string; te
   const loop = Array.from({ length: setLen }, (_, i) => reviews[i % reviews.length]);
   return (
     <div className="overflow-hidden tcc-marquee-mask">
-      <div className="flex gap-3 w-max animate-[marquee_40s_linear_infinite] hover:[animation-play-state:paused] py-1">
+      <div className="flex gap-3 w-max animate-[marquee_40s_linear_infinite] motion-reduce:[animation:none] hover:[animation-play-state:paused] py-1">
         {[...loop, ...loop].map((r, i) => (
-          <div key={i} className="flex-shrink-0 w-[280px] md:w-[320px] bg-white/5 border border-white/10 rounded-2xl p-5">
+          <div key={i} aria-hidden={i >= loop.length || undefined} className="flex-shrink-0 w-[280px] md:w-[320px] bg-white/5 border border-white/10 rounded-2xl p-5">
             <div className="flex items-center justify-between gap-2 mb-3">
               <div className="flex gap-0.5 text-[#ffb400] text-sm">{"★".repeat(r.stars)}</div>
               {r.verified && (
@@ -4256,7 +4253,6 @@ function ReviewsCarousel({ reviews }: { reviews: { name: string; loc: string; te
 // and hands off to the parent. Requires NEXT_PUBLIC_GOOGLE_CLIENT_ID
 // in the environment; without it the button falls back to a visible
 // "Sign-in not configured" notice so the bug is obvious instead of silent.
-type GoogleCredentialPayload = { email?: string; name?: string; sub?: string; picture?: string };
 declare global {
   interface Window {
     google?: {
@@ -4295,68 +4291,9 @@ declare global {
     };
   }
 }
-function decodeJwtPayload(token: string): GoogleCredentialPayload | null {
-  try {
-    const seg = token.split(".")[1];
-    if (!seg) return null;
-    const b64 = seg.replace(/-/g, "+").replace(/_/g, "/");
-    const padded = b64 + "===".slice((b64.length + 3) % 4);
-    return JSON.parse(atob(padded));
-  } catch { return null; }
-}
-function GoogleSignInButton({ onCredential }: { onCredential: (p: GoogleCredentialPayload) => void }) {
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
-  // Stable handle to onCredential so the GSI callback always sees the latest.
-  const onCredentialRef = useRef(onCredential);
-  useEffect(() => { onCredentialRef.current = onCredential; }, [onCredential]);
-
-  useEffect(() => {
-    if (!clientId) {
-      setError("Google sign-in is not configured (missing NEXT_PUBLIC_GOOGLE_CLIENT_ID).");
-      return;
-    }
-    let cancelled = false;
-    let tries = 0;
-    const tryInit = () => {
-      if (cancelled) return;
-      const g = window.google;
-      if (!g?.accounts?.id) {
-        if (++tries > 50) { setError("Google sign-in failed to load. Please refresh."); return; }
-        setTimeout(tryInit, 100);
-        return;
-      }
-      try {
-        g.accounts.id.initialize({
-          client_id: clientId,
-          callback: (resp) => {
-            const payload = decodeJwtPayload(resp.credential);
-            if (payload) onCredentialRef.current(payload);
-            else setError("Couldn't read Google credential. Try again.");
-          },
-        });
-        if (containerRef.current) {
-          containerRef.current.innerHTML = "";
-          g.accounts.id.renderButton(containerRef.current, {
-            theme: "outline", size: "large", text: "continue_with", shape: "pill", width: 320,
-          });
-        }
-      } catch (e) {
-        setError(`Google sign-in init failed: ${String(e)}`);
-      }
-    };
-    tryInit();
-    return () => { cancelled = true; };
-  }, [clientId]);
-
-  return (
-    <div>
-      <div ref={containerRef} className="flex justify-center" />
-      {error && <p className="text-[#ff5566] text-xs font-semibold mt-2 text-center">{error}</p>}
-    </div>
-  );
-}
+// The homepage's own Google button (removed 2026-12-14) only polled for
+// window.google and never loaded the script once the loader moved into the
+// shared component: "failed to load" after 5 s on every checkout.
 
 // Today's Austin calendar day, YYYY-MM-DD — slot dates are Austin days. The
 // UTC date rolls over at 7pm CDT and hid tonight's windows. (bug fix)
@@ -5050,6 +4987,15 @@ export default function Home() {
   const [recycleError, setRecycleError] = useState<string | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [showConfetti, setShowConfetti] = useState(false);
+  const [quoteSaveFailed, setQuoteSaveFailed] = useState(false);
+  // One set of pieces per burst: fresh Math.random() in render teleported
+  // every piece on any state change during the 3 s.
+  const confettiPieces = useMemo(() => showConfetti ? Array.from({ length: 60 }).map(() => ({
+    left: `${Math.random() * 100}%`, delay: `${Math.random() * 0.8}s`,
+    w: `${8 + Math.random() * 8}px`, h: `${8 + Math.random() * 8}px`,
+    bg: ['#00c853','#00e676','#fff','#76ff03','#ffd600','#ff6d00'][Math.floor(Math.random() * 6)],
+    r: Math.random() > 0.5 ? '50%' : '2px', rot: `rotate(${Math.random() * 360}deg)`,
+  })) : [], [showConfetti]);
   // Handoff method picked on the contact step (NOT after submit) — keeps the
   // funnel one-pass and the done page purely a confirmation, no second fork.
   const [handoffMethod, setHandoffMethod] = useState<"ship" | "local" | null>(null);
@@ -5201,7 +5147,7 @@ export default function Home() {
       });
       if (!r.ok) return;
       const d = await r.json();
-      placeJustPickedRef.current = true;
+      placeJustPickedRef.current = !!d.street;
       if (d.street) setShipStreet(d.street);
       if (d.city) setShipCity(d.city);
       if (d.state) setShipState(d.state);
@@ -5227,9 +5173,11 @@ export default function Home() {
       setPayout(null);
       setPayoutHandle("");
       setPayoutHandleConfirm("");
-      setStep("payout");
+      // Only when the customer is past the cart: mid-way through a second
+      // device's questions this yanked them to the payout picker.
+      if (step === "contact" || step === "payout") setStep("payout");
     }
-  }, [handoffMethod, payout]);
+  }, [handoffMethod, payout, step]);
 
   // Live $cashtag existence check — fires while the customer types
   // their handle on the payout step. Debounced 500ms after the last
@@ -5351,7 +5299,7 @@ export default function Home() {
   // changes while a code is entered, so the confirmation/error stays true.
   useEffect(() => {
     if (couponInput.trim().length < 6) return;
-    if (couponState === "checking") return;
+    if (couponState === "checking" || couponState === "idle") return; // a code never applied is not re-checked
     const t = setTimeout(() => { checkCoupon(); }, 500);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -5631,6 +5579,13 @@ export default function Home() {
       after?.();
     }, 300);
   };
+  useEffect(() => {
+    if (!cartOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") closeCart(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cartOpen]);
 
   // One handoff for the whole order — no mixed ship+local carts. Picking a
   // method (hero dual-path, cart picker, checkout picker) sets the cart-level
@@ -5844,8 +5799,8 @@ export default function Home() {
     const t = setTimeout(() => {
       const top = cartItems.reduce((max, it) => it.price > max ? it.price : max, 0);
       const msg = top > 0
-        ? `Lock in your $${top} quote — price holds 14 days`
-        : "Your quote is locked for 14 days — pick up where you left off";
+        ? `Submit to lock in your $${top} quote for 14 days`
+        : "Pick up where you left off — submit to lock your price";
       setActionToast(msg);
       setAbandonNudged(true);
       setTimeout(() => setActionToast(null), 4000);
@@ -6023,7 +5978,8 @@ export default function Home() {
   const [animatedStats, setAnimatedStats] = useState({ devices: 0, payout: 0, time: 0 });
 
   useEffect(() => {
-    const saved = localStorage.getItem("cookie-consent");
+    let saved: string | null = null;
+    try { saved = localStorage.getItem("cookie-consent"); } catch { /* storage blocked */ }
     setCookieConsent(saved);
   }, []);
 
@@ -6389,7 +6345,9 @@ export default function Home() {
       // resume on the payout step so the customer re-enters it.
       const handleMissing = s.step === "contact" && !!s.payout && !!PAYOUT_HANDLE_META[s.payout.id]
         && !(typeof s.payoutHandle === "string" && s.payoutHandle.trim());
-      setStep(handleMissing ? "payout" : s.step);
+      const restored = handleMissing ? "payout" : s.step;
+      setStep(restored);
+      try { window.history.replaceState({ step: restored }, "", `#${restored}`); } catch {}
     } catch {}
   }, []);
 
@@ -6415,7 +6373,7 @@ export default function Home() {
   useEffect(() => {
     // "done" is never restored, and the submit handler wipes the session
     // just before it — don't re-save it (with the payout handle) here.
-    if (step === "device" || step === "done") { localStorage.removeItem("tcc-session"); return; }
+    if (step === "device" || step === "done") { try { localStorage.removeItem("tcc-session"); } catch {} return; }
     try {
       localStorage.setItem("tcc-session", JSON.stringify({
         step, deviceType, selectedSeries, model, storage, condition, carrier, quantity, email,
@@ -6943,8 +6901,13 @@ export default function Home() {
         body: "Add it to your box and we'll text you a fair custom quote within the hour.",
       };
 
+  // How many history entries THIS page pushed and has not yet popped. A
+  // restored session (reload, or back from a search result) has none, and
+  // history.back() there left the site.
+  const ownHistoryDepth = useRef(0);
   const pushHistory = useCallback((s: string) => {
     window.history.pushState({ step: s }, "", `#${s}`);
+    ownHistoryDepth.current += 1;
     // GA4 funnel-step event — fires once per step transition. Lets
     // analytics.google.com's Funnel Explorer show drop-off by step (which
     // step do customers bail at?). Skywalker 2026-05-19 — needs live
@@ -7039,7 +7002,7 @@ export default function Home() {
     };
   }, [deviceType, model]);
   useEffect(() => {
-    const onPop = () => { handleBackRef.current?.(); };
+    const onPop = () => { if (ownHistoryDepth.current > 0) ownHistoryDepth.current -= 1; handleBackRef.current?.(); };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
@@ -7048,7 +7011,10 @@ export default function Home() {
     // entry to pop — let it fire popstate so the URL updates with the
     // state change. Otherwise (edge cases like deeplinks that didn't
     // push) fall back to running handleBack directly.
-    if (typeof window !== "undefined" && window.history.length > 1) {
+    // Only when this page itself pushed the entry: on a restored session
+    // the entry behind us is the search result the customer came from,
+    // and history.back() left the site.
+    if (typeof window !== "undefined" && ownHistoryDepth.current > 0) {
       window.history.back();
     } else {
       handleBackRef.current?.();
@@ -7059,6 +7025,7 @@ export default function Home() {
   // Every TCC Back button calls goBack() (below) which routes through
   // window.history.back() so the URL and React state stay in sync.
   const handleBack = () => {
+    if (step === "inquiry") { setStep(category ? "brand" : "category"); return; }
     if (step === "model" && selectedSubSeries) { setSelectedSubSeries(null); return; }
     if (step === "model" && selectedSeries) { setSelectedSeries(null); return; }
     if (step === "model") { if (category) { setStep("brand"); } else { setStep("category"); } setDeviceType(null); }
@@ -7258,6 +7225,8 @@ export default function Home() {
     // silently inflating or distorting it.
     setCouponCode(""); setCouponPercent(0); setCouponLabel("");
     setAccessoriesIncluded(false); setBrokenFunctional(null); setBrokenGlass(null); setBrokenDisplay(null); setBrokenFaceId(null);
+    // The custom-inquiry photos: they were posted again with the next inquiry.
+    setPhotoUrls([]); setPhotoError(null);
   };
 
   // Brand → flat variant lists (the series intermediate step was removed
@@ -8119,7 +8088,7 @@ export default function Home() {
                     ].map((cat) => (
                       <button
                         key={cat.id}
-                        onClick={() => { setCategory(cat.id); setStep("brand"); pushHistory("brand"); }}
+                        onClick={() => { clearDeviceAnswers(); setCategory(cat.id); setStep("brand"); pushHistory("brand"); }}
                         className="group/cat flex flex-col items-center justify-center gap-2 p-4 rounded-2xl bg-white/[0.06] border border-white/10 hover:bg-[#00c853]/10 hover:border-[#00c853]/50 hover:-translate-y-0.5 transition-all duration-[180ms] cursor-pointer tap-press"
                       >
                         <CategoryIcon id={cat.id} className="w-9 h-9 text-white group-hover/cat:text-[#00c853] transition" />
@@ -8152,6 +8121,7 @@ export default function Home() {
                             key={d.model}
                             onClick={(e) => {
                               e.stopPropagation();
+                              clearDeviceAnswers();
                               setCategory(d.cat);
                               setDeviceType(d.dt);
                               setModel({ id: d.model, label: d.title, base: d.floor, image: d.photo }); setColor(null);
@@ -8527,6 +8497,7 @@ export default function Home() {
                     key={cat.id}
                     type="button"
                     onClick={() => {
+                      clearDeviceAnswers();
                       setCategory(cat.id);
                       setStep("brand");
                       pushHistory("brand");
@@ -8636,7 +8607,7 @@ export default function Home() {
                   ].map((cat) => (
                     <button
                       key={cat.id}
-                      onClick={() => closeMobileMenu(() => { setCategory(cat.id); setStep("brand"); pushHistory("brand"); })}
+                      onClick={() => closeMobileMenu(() => { clearDeviceAnswers(); setCategory(cat.id); setStep("brand"); pushHistory("brand"); })}
                       className="flex flex-col items-center justify-center p-3 rounded-xl bg-white/[0.06] border border-white/10 hover:bg-white/10 hover:border-[#00c853]/40 transition cursor-pointer tap-press"
                     >
                       <CategoryIcon id={cat.id} className="w-7 h-7 mb-1 text-white" />
@@ -8835,6 +8806,10 @@ export default function Home() {
                     if (partsSubmitting) return;
                     if (!partsEmail && !partsPhone) {
                       alert("Add an email or phone so we can send the quote.");
+                      return;
+                    }
+                    if (!partsEmail && partsPhone.replace(/\D/g, "").length !== 10) {
+                      alert("That phone number needs 10 digits, or add an email instead.");
                       return;
                     }
                     // Mirror /api/lead's TCPA rule (a 10-digit phone needs
@@ -9083,7 +9058,7 @@ export default function Home() {
             <div className="mt-3 text-center">
               <p className="text-[#00c853] text-2xs font-extrabold uppercase tracking-[0.18em]">{conditionZoom.label}</p>
               <p className="text-[#d6d6d6] text-sm mt-0.5">{conditionZoom.cap}</p>
-              <p className="text-[#777] text-2xs mt-2">Tap anywhere to close</p>
+              <p className="text-[#8a8a8a] text-2xs mt-2">Tap anywhere to close</p>
             </div>
           </div>
         </div>
@@ -9884,7 +9859,7 @@ export default function Home() {
             <h2 className="text-2xl font-bold mb-1">What are you selling?</h2>
             <p className="text-[#e6e6e6] text-sm mb-4">Pick a category, or search by name below.</p>
             <div className="mb-6">{searchBar}</div>
-            <div className="grid grid-cols-4 md:grid-cols-5 gap-2 md:gap-3">
+            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2 md:gap-3">
               {[
                 { id: "phones" as const, label: "Sell Phone" },
                 { id: "tablets" as const, label: "Sell Tablet" },
@@ -9956,7 +9931,7 @@ export default function Home() {
       {step === "inquiry" && page === "home" && (
         <section className="tcc-step-in">
           <div className="max-w-lg md:max-w-3xl lg:max-w-7xl mx-auto px-4 pt-6 pb-8">
-            <button onClick={() => { setStep("category"); pushHistory("category"); }} aria-label="Go back" className="inline-flex items-center gap-2 text-[#00c853] text-sm font-semibold mb-6 px-4 py-2 rounded-full bg-white/5 border border-white/10 hover:bg-white/10 cursor-pointer transition tap-press">
+            <button onClick={goBack} aria-label="Go back" className="inline-flex items-center gap-2 text-[#00c853] text-sm font-semibold mb-6 px-4 py-2 rounded-full bg-white/5 border border-white/10 hover:bg-white/10 cursor-pointer transition tap-press">
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
               Back
             </button>
@@ -10189,7 +10164,7 @@ export default function Home() {
                         if (!files?.length) return;
                         setUploading(true);
                         setPhotoError(null);
-                        const urls: string[] = [...photoUrls];
+                        const urls: string[] = [];
                         let firstErr: string | null = null;
                         for (const file of Array.from(files)) {
                           if (file.size > 20 * 1024 * 1024) { firstErr = firstErr || `Photo "${file.name}" is over 20MB — try a smaller image.`; continue; }
@@ -10205,7 +10180,7 @@ export default function Home() {
                             firstErr = firstErr || `Upload error: ${(err as Error).message || "network failure"}`;
                           }
                         }
-                        setPhotoUrls(urls);
+                        if (urls.length) setPhotoUrls((prev) => [...prev, ...urls]);
                         if (firstErr) setPhotoError(firstErr);
                         setUploading(false);
                         e.target.value = "";
@@ -11783,12 +11758,14 @@ export default function Home() {
                       <div className="flex-1 min-w-0 flex items-center gap-2">
                         <p className="font-extrabold text-base text-white leading-tight">{s.label}</p>
                         {!hasAdditiveSpecs(model.id) && (
-                          <button
-                            type="button"
+                          <span
+                            role="button"
+                            tabIndex={0}
                             onClick={(e) => { e.stopPropagation(); setStorageHelpId(s.id); }}
+                            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); setStorageHelpId(s.id); } }}
                             aria-label={`What ${s.label} is good for`}
                             className="group/info relative p-3 -m-3 flex items-center justify-center shrink-0 cursor-pointer"
-                          ><span className="w-3.5 h-3.5 rounded-full border border-[#00c853] text-[#00c853] text-2xs font-bold flex items-center justify-center leading-none group-hover/info:bg-[#00c853] group-hover/info:text-[#0a0a0a] transition">i</span></button>
+                          ><span className="w-3.5 h-3.5 rounded-full border border-[#00c853] text-[#00c853] text-2xs font-bold flex items-center justify-center leading-none group-hover/info:bg-[#00c853] group-hover/info:text-[#0a0a0a] transition">i</span></span>
                         )}
                       </div>
                       <svg className="w-4 h-4 text-[#e6e6e6] flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
@@ -11901,13 +11878,19 @@ export default function Home() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <p className="font-extrabold text-base text-white leading-tight">{getConditionLabel(c, deviceType).label}</p>
+                      {/* A <span role=button>, not a <button>: a button inside the
+                          tile's button is invalid HTML — the browser closed the
+                          outer one at the inner, React hydrated against a different
+                          tree and re-rendered the whole list on every load. */}
                       {(c as { details?: string[] }).details && (
-                        <button
-                          type="button"
+                        <span
+                          role="button"
+                          tabIndex={0}
                           onClick={(e) => { e.stopPropagation(); setConditionHelpId(c.id); }}
+                          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); setConditionHelpId(c.id); } }}
                           aria-label={`What qualifies as ${getConditionLabel(c, deviceType).label}`}
                           className="group/info relative p-3 -m-3 flex items-center justify-center shrink-0 cursor-pointer"
-                        ><span className="w-3.5 h-3.5 rounded-full border border-[#00c853] text-[#00c853] text-2xs font-bold flex items-center justify-center leading-none group-hover/info:bg-[#00c853] group-hover/info:text-[#0a0a0a] transition">i</span></button>
+                        ><span className="w-3.5 h-3.5 rounded-full border border-[#00c853] text-[#00c853] text-2xs font-bold flex items-center justify-center leading-none group-hover/info:bg-[#00c853] group-hover/info:text-[#0a0a0a] transition">i</span></span>
                       )}
                     </div>
                     <p className="text-[#c8c8c8] text-xs leading-snug mt-0.5">{getConditionLabel(c, deviceType).desc || c.desc}</p>
@@ -12428,16 +12411,10 @@ export default function Home() {
         <section className="tcc-fade-in relative">
           {showConfetti && (
             <div className="fixed inset-0 pointer-events-none z-50 overflow-hidden">
-              {Array.from({ length: 60 }).map((_, i) => (
+              {confettiPieces.map((p, i) => (
                 <div key={i} className="absolute animate-[confettiFall_2.5s_ease-out_forwards]" style={{
-                  left: `${Math.random() * 100}%`,
-                  top: `-5%`,
-                  animationDelay: `${Math.random() * 0.8}s`,
-                  width: `${8 + Math.random() * 8}px`,
-                  height: `${8 + Math.random() * 8}px`,
-                  background: ['#00c853','#00e676','#fff','#76ff03','#ffd600','#ff6d00'][Math.floor(Math.random() * 6)],
-                  borderRadius: Math.random() > 0.5 ? '50%' : '2px',
-                  transform: `rotate(${Math.random() * 360}deg)`,
+                  left: p.left, top: `-5%`, animationDelay: p.delay, width: p.w, height: p.h,
+                  background: p.bg, borderRadius: p.r, transform: p.rot,
                 }} />
               ))}
             </div>
@@ -13132,13 +13109,17 @@ export default function Home() {
                     if (!quoteEmail) return;
                     const err = emailFieldError(quoteEmail);
                     if (err) { setEmailErr(err); return; }
-                    try { await fetch("/api/lead", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ previewSave: true, name: "", phone: "", email: quoteEmail, device: deviceType, model: model?.label, storage: storageText, condition: conditionText, carrier: carrier?.label, quote, payout: "TBD" }) }); } catch {}
+                    let ok = false;
+                    try { const r = await fetch("/api/lead", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ previewSave: true, name: "", phone: "", email: quoteEmail, device: deviceType, model: model?.label, storage: storageText, condition: conditionText, carrier: carrier?.label, quote, payout: "TBD" }) }); ok = r.ok; } catch {}
+                    if (!ok) { setQuoteSaveFailed(true); return; }
+                    setQuoteSaveFailed(false);
                     setQuoteSaved(true);
                   }} className="bg-white/10 text-white px-4 py-2.5 rounded-xl text-sm font-semibold cursor-pointer hover:bg-white/15 transition tap-press">
                     Save
                   </button>
                 </div>
                 {emailErr && <p className="text-xs mt-2 text-amber-300">{emailErr.message}{emailErr.suggestion && <> <button type="button" onClick={applyEmailSuggestion} className="underline font-semibold text-[#00c853] cursor-pointer">Use it</button></>}</p>}
+                {quoteSaveFailed && !emailErr && <p role="alert" className="text-xs mt-2 text-amber-300">Couldn&apos;t save just now — try again in a moment.</p>}
               </div>
             ) : (
               <p className="mt-5 text-[#00c853] text-sm font-medium">Quote saved! Check your inbox.</p>
@@ -13264,8 +13245,6 @@ export default function Home() {
                 </button>
                 <p className="text-2xs text-[#b8b8b8] text-center">We only check that the email matches a past order. No password needed.</p>
               </form>
-
-              <p className="text-center text-[#d4d4d4] text-xs my-2">Create An Account</p>
 
               <div className="flex items-center gap-3 my-3"><div className="flex-1 h-px bg-white/10" /><span className="text-[#d4d4d4] text-xs">or</span><div className="flex-1 h-px bg-white/10" /></div>
 
@@ -13469,7 +13448,7 @@ export default function Home() {
                         placeholder={meta.placeholder}
                         autoComplete="off"
                         spellCheck={false}
-                        className={`w-full px-3 py-2.5 bg-black/40 border rounded-lg text-sm text-white placeholder:text-[#777] focus:outline-none ${
+                        className={`w-full px-3 py-2.5 bg-black/40 border rounded focus:outline-none focus:ring-2 focus:ring-[#00c853]/30-lg text-sm text-white placeholder:text-[#8a8a8a] focus:outline-none ${
                           btcInvalid || cashtagFormatBad || zelleInvalid
                             ? "border-red-500/60"
                             : (isBtc && btcValid) || (isCashApp && cashtagFormatOk) || (isZelle && zelleValid)
@@ -13513,7 +13492,7 @@ export default function Home() {
                         placeholder="Re-enter to confirm"
                         autoComplete="off"
                         spellCheck={false}
-                        className={`w-full px-3 py-2.5 bg-black/40 border rounded-lg text-sm text-white placeholder:text-[#777] focus:outline-none ${
+                        className={`w-full px-3 py-2.5 bg-black/40 border rounded focus:outline-none focus:ring-2 focus:ring-[#00c853]/30-lg text-sm text-white placeholder:text-[#8a8a8a] focus:outline-none ${
                           !hc ? "border-white/15 focus:border-[#00c853]" : matched ? "border-[#00c853]" : "border-red-500/60"
                         }`}
                       />
@@ -14539,7 +14518,7 @@ export default function Home() {
                   if (digits.length >= 6) setPhone(`(${digits.slice(0,3)}) ${digits.slice(3,6)}-${digits.slice(6)}`);
                   else if (digits.length >= 3) setPhone(`(${digits.slice(0,3)}) ${digits.slice(3)}`);
                   else setPhone(digits);
-                }} required={handoffMethod === "ship"} pattern="\(\d{3}\) \d{3}-\d{4}" placeholder="(512) 555-0000" data-validate="phone" className="w-full px-4 py-3.5 tcc-input text-sm" />
+                }} required={handoffMethod === "ship"} placeholder="(512) 555-0000" data-validate="phone" className="w-full px-4 py-3.5 tcc-input text-sm" />
                 {phone && (
                   <label className="mt-2 flex items-start gap-2.5 cursor-pointer select-none">
                     <input
@@ -15095,7 +15074,7 @@ export default function Home() {
                     <div className="flex gap-1.5 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                       {items.map((it) => {
                         const isActive = it.__key === effective;
-                        const count = (photosByItemKey[it.__key] ?? (it.__key === effective ? photoUrls : [])).length;
+                        const count = (it.__key === effective ? photoUrls : (photosByItemKey[it.__key] ?? [])).length;
                         return (
                           <button
                             key={it.__key}
@@ -15237,7 +15216,7 @@ export default function Home() {
                   submitting is the yes (complianceAttested). Same words as the
                   old box, so keep them right above the button. */}
               <p data-attestation className="text-[#c5c5c5] text-2xs text-center leading-relaxed">
-                By submitting, you confirm you&apos;re 18 or older and the legal owner of {imeiUnits.length > 1 ? "these devices" : "this device"} with the right to sell {imeiUnits.length > 1 ? "them" : "it"}: not lost or stolen, any balance owed is current, and activation locks (Find My / Google FRP / Samsung account) will be removed before payout. The quote is an estimate; the final offer is confirmed at inspection. See our <a href="/?page=terms" className="underline hover:text-[#00c853]">terms</a>.
+                By submitting, you confirm you&apos;re 18 or older and the legal owner of {imeiUnits.length > 1 ? "these devices" : "this device"} with the right to sell {imeiUnits.length > 1 ? "them" : "it"}: not lost or stolen, any balance owed is current, and activation locks (Find My / Google FRP / Samsung account) will be removed before payout. The quote is an estimate; the final offer is confirmed at inspection. See our <a href="/terms" target="_blank" rel="noopener" className="underline hover:text-[#00c853]">terms</a>.
               </p>
               <button
                 type="submit"
@@ -15267,7 +15246,7 @@ export default function Home() {
                 </svg>
                 support@topcashcellular.com
               </a>
-              <p className="text-[#666] text-2xs mt-2">
+              <p className="text-[#8a8a8a] text-2xs mt-2">
                 We reply within ~1 hour · Mon–Sat · Austin, TX
               </p>
             </div>
@@ -15735,7 +15714,7 @@ export default function Home() {
                 <div className="mt-4 pt-4 border-t border-[#00c853]/15">
                   <button
                     type="button"
-                    onClick={() => { setInquiryCategory("Bulk / Business"); setInquirySent(false); setInquiryDesc(""); setModel(null); setCondition(null); setStep("inquiry"); pushHistory("inquiry"); window.scrollTo({ top: 0 }); }}
+                    onClick={() => { setPage("home"); setInquiryCategory("Bulk / Business"); setInquirySent(false); setInquiryDesc(""); setModel(null); setCondition(null); setStep("inquiry"); pushHistory("inquiry"); window.scrollTo({ top: 0 }); }}
                     className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-white/[0.05] hover:bg-[#00c853]/[0.12] border border-white/10 hover:border-[#00c853]/45 transition cursor-pointer tap-press"
                   >
                     <svg className="w-4 h-4 shrink-0 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
@@ -16248,7 +16227,7 @@ export default function Home() {
             <div>
               <p className="text-white font-semibold text-xs uppercase tracking-wider mb-3">Quick Navigation</p>
               <div className="space-y-2">
-                <button onClick={() => { setStep("category"); window.scrollTo({ top: 0 }); pushHistory("category"); }} className="block text-xs hover:text-[#00c853] transition cursor-pointer text-left">Get Custom Quote</button>
+                <button onClick={() => { setPage("home"); setStep("category"); window.scrollTo({ top: 0 }); pushHistory("category"); }} className="block text-xs hover:text-[#00c853] transition cursor-pointer text-left">Get Custom Quote</button>
                 <a href="/how-it-works" className="block text-xs hover:text-[#00c853] transition">How It Works</a>
                 <a href="/grading-guide" className="block text-xs hover:text-[#00c853] transition">Grading Guide</a>
                 <a href="/shipping-returns" className="block text-xs hover:text-[#00c853] transition">Shipping &amp; Returns</a>
@@ -16307,7 +16286,7 @@ export default function Home() {
           <div className="border-t border-[#00c853]/15 pt-6 mb-6">
             <button
               type="button"
-              onClick={() => { setInquiryCategory("Bulk / Business"); setInquirySent(false); setInquiryDesc(""); setModel(null); setCondition(null); setStep("inquiry"); pushHistory("inquiry"); window.scrollTo({ top: 0 }); }}
+              onClick={() => { setPage("home"); setInquiryCategory("Bulk / Business"); setInquirySent(false); setInquiryDesc(""); setModel(null); setCondition(null); setStep("inquiry"); pushHistory("inquiry"); window.scrollTo({ top: 0 }); }}
               className="w-full flex items-center justify-center gap-2 sm:gap-3 flex-wrap text-center bg-white/[0.04] hover:bg-[#00c853]/[0.08] border border-white/10 hover:border-[#00c853]/35 rounded-full px-4 py-2.5 transition cursor-pointer tap-press"
             >
               <svg className="w-4 h-4 shrink-0 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
@@ -16667,7 +16646,7 @@ export default function Home() {
                         const imgSrc = item.image || lookupImage(item.modelId);
                         return (
                           <div
-                            key={i}
+                            key={cartLineKey(item)}
                             className="relative overflow-hidden rounded-2xl"
                             onTouchStart={(e) => {
                               const target = (e.currentTarget.querySelector(".swipe-target") as HTMLElement) || null;
@@ -16691,7 +16670,9 @@ export default function Home() {
                                 ref.el.style.transform = "translateX(-110%)";
                                 ref.el.style.opacity = "0";
                                 const snap = item;
+                                const el = ref.el;
                                 setTimeout(() => {
+                                  el.style.transition = "none"; el.style.transform = ""; el.style.opacity = "";
                                   setCartItems(prev => prev.filter((_, idx) => idx !== i));
                                   setCartToast({ model: snap.model, price: snap.price * snap.quantity, kind: "remove" });
                                   setTimeout(() => setCartToast(null), 2400);
@@ -16855,7 +16836,7 @@ export default function Home() {
           hardcoded top-[52px] that broke when the search row was added. */}
 
       {cookieConsent === null && (
-        <div className="fixed bottom-0 left-0 right-0 z-50 bg-[#111]/95 backdrop-blur-sm border-t border-white/10 px-3 pt-2 consent-bar-ios animate-[fadeIn_0.27s_ease-out]">
+        <div className={`fixed left-0 right-0 z-50 bg-[#111]/95 backdrop-blur-sm border-t border-white/10 px-3 pt-2 consent-bar-ios animate-[fadeIn_0.27s_ease-out] ${page === "home" && (step === "quote" || step === "payout" || step === "contact") ? "bottom-[76px]" : "bottom-0"}`}>
           <div className="max-w-lg md:max-w-3xl lg:max-w-7xl mx-auto flex flex-wrap items-center gap-x-3 gap-y-2">
             <p className="text-white/80 text-2xs flex-1 min-w-[180px]">
               {/* One-liner on phones — the full sentence wrapped to 3-4 lines and

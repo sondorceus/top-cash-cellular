@@ -91,19 +91,24 @@ function matchModel(tokens: Set<string>): { m: BoardModel; used: Set<string> } |
   return best;
 }
 
+// Lowest tier first: "new screen, cracked back" is broken, "clean but
+// scratched" is fair. "new"/"clean" alone are not a condition ("new to
+// selling" priced a used phone as sealed).
 const CONDITION_WORDS: [string, string[]][] = [
-  ["sealed", ["sealed", "unopened", "new"]],
-  ["mint", ["mint", "excellent", "perfect", "flawless", "pristine"]],
-  ["good", ["good", "great", "clean"]],
-  ["fair", ["fair", "scratched", "scratches", "worn", "rough"]],
   ["broken", ["broken", "cracked", "crack", "shattered", "damaged", "bad"]],
+  ["fair", ["fair", "scratched", "scratches", "worn", "rough"]],
+  ["good", ["good", "great"]],
+  ["mint", ["mint", "excellent", "perfect", "flawless", "pristine", "like new"]],
+  ["sealed", ["sealed", "unopened", "brand new", "new in box", "bnib"]],
 ];
-const CARRIER_WORDS: [string, string[]][] = [
-  ["unlocked", ["unlocked"]],
-  ["att", ["att"]],
-  ["tmobile", ["tmobile", "tmo", "metro"]],
-  ["verizon", ["verizon", "vzw"]],
-  ["other", ["cricket", "boost", "sprint", "xfinity", "spectrum", "visible", "tracfone"]],
+// The same reading as the quote engine's canonicalCarrier: "t mobile",
+// "at&t" and "at t" used to fall through to "other" (the prepaid tier).
+const CARRIER_WORDS: [string, RegExp][] = [
+  ["unlocked", /\bunlock/],
+  ["tmobile", /\bt[\s_-]?mobile\b|\btmo\b|\bmetro\b/],
+  ["att", /\bat\s*&\s*t\b|\bat\s+t\b|\batt\b|\bcricket\b/],
+  ["verizon", /\bverizon\b|\bvzw\b|\bvisible\b/],
+  ["other", /\b(boost|sprint|xfinity|spectrum|tracfone|straight talk|mint mobile|google fi)\b/],
 ];
 
 const COUNT_WORDS: Record<string, number> = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6 };
@@ -134,6 +139,7 @@ export function parseLine(line: string): ParsedItem {
   item.model = entry.id;
   const steps = entry.steps as GoStep[];
   const rest = [...tokens].filter((t) => !hit.used.has(t));
+  const restText = ` ${rest.join(" ")} `; // the leftover words as a phrase, for "t mobile" / "like new"
 
   if (steps.includes("storage") && entry.cat !== "macbook") {
     const keys = storageKeysFor(entry.id);
@@ -148,12 +154,12 @@ export function parseLine(line: string): ParsedItem {
     const allowMint = entry.conditions !== 4;
     for (const [key, words] of CONDITION_WORDS) {
       if (key === "mint" && !allowMint) continue;
-      if (words.some((w) => rest.includes(w))) { item.condition = key; break; }
+      if (words.some((w) => restText.includes(` ${w} `))) { item.condition = key; break; }
     }
   }
   if (steps.includes("carrier")) {
-    for (const [key, words] of CARRIER_WORDS) {
-      if (words.some((w) => rest.includes(w))) { item.carrier = key; break; }
+    for (const [key, re] of CARRIER_WORDS) {
+      if (re.test(restText)) { item.carrier = key; break; }
     }
   }
   if (steps.includes("connectivity")) {

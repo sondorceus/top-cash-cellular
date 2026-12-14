@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { price as shopPrice } from "../../../lib/shop-price";
 import { clientIp, rateLimit, rateLimitResponse } from "../../../lib/rate-limit";
 import { mutateListings, ListingsUnavailableError, type ShopListing } from "../../../lib/shop-listings";
 import { validateEmail } from "../../../lib/email-validate";
@@ -64,6 +65,7 @@ async function claimUnit(listingId: string): Promise<Claim> {
       if (!l || l.status === "removed") return { write: false, result: { kind: "gone" } };
       if (l.status !== "listed") return { write: false, result: { kind: l.status } };
       l.status = "on_hold";
+      l.heldAt = holdAt;
       l.updatedAt = holdAt;
       return { write: true, result: { kind: "held", listing: { ...l }, holdAt } };
     });
@@ -146,7 +148,7 @@ export async function POST(req: NextRequest) {
   }
   const { listing, holdAt } = claim;
 
-  const price = (listing.priceCents / 100).toFixed(2);
+  const price = shopPrice(listing.priceCents).slice(1); // "250" / "249.99", the one formatter
   const deviceLine = [listing.modelLabel, listing.storage, listing.color, listing.carrier]
     .filter(Boolean)
     .join(" · ");
@@ -236,7 +238,7 @@ export async function POST(req: NextRequest) {
         from: `${BRAND} <noreply@topcashcellular.com>`,
         replyTo: EMAIL,
         to: emailRaw,
-        subject: `Your ${listing.modelLabel} is on hold — we'll text you to arrange ${fulfilment === "pickup" ? "pickup" : "delivery"}`,
+        subject: `Your ${listing.modelLabel} is on hold — we'll ${phone ? "text" : "email"} you to arrange ${fulfilment === "pickup" ? "pickup" : "delivery"}`,
         html: mailShell({
           preheader: `We're holding the ${deviceLine} for you.`,
           eyebrow: "Reserved",
@@ -255,8 +257,8 @@ export async function POST(req: NextRequest) {
         text:
           `We're holding the ${deviceLine} (${GRADE_LABEL[listing.grade]}) for you at $${price}. ` +
           (fulfilment === "pickup"
-            ? `We'll text you to set a pickup time in ${LOCATION_DISPLAY} — pay in person by cash, Zelle, or Cash App.`
-            : `We'll text you to confirm payment (Zelle or Cash App) and shipping.`) +
+            ? `We'll ${phone ? "text" : "email"} you to set a pickup time in ${LOCATION_DISPLAY} — pay in person by cash, Zelle, or Cash App.`
+            : `We'll ${phone ? "text" : "email"} you to confirm payment (Zelle or Cash App) and shipping.`) +
           ` 30-day returns on everything. — ${BRAND}`,
       });
     } catch {}

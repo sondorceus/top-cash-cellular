@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { safeEqual } from "../../../lib/admin-auth";
 import { mailShell, esc } from "../../../lib/email-shell";
 import { randomBytes } from "crypto";
 import { fetchCommsPaged } from "../../../lib/mc-comms";
@@ -381,7 +382,7 @@ export async function GET(req: NextRequest) {
   // Auth — Vercel cron sends `Authorization: Bearer ${CRON_SECRET}`.
   const auth = req.headers.get("authorization") || "";
   const secret = process.env.CRON_SECRET;
-  if (!secret || auth !== `Bearer ${secret}`) {
+  if (!secret || !safeEqual(auth, `Bearer ${secret}`)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
   const dryRun = req.nextUrl.searchParams.get("dry") === "1";

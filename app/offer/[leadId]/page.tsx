@@ -552,11 +552,15 @@ export default function OfferPage({ params }: { params: Promise<{ leadId: string
   // flagged review — never show "$0" as though it were a real offer.
   const itemNeedsReview = (it: { needsReview?: boolean; quote?: number }) =>
     !!it.needsReview || (it.quote ?? 0) <= 0;
-  const total = (offer.needsReview || (offer.devices ?? []).some(itemNeedsReview))
+  // The hero total agrees with the items section: a single custom-quote
+  // lead has "Quote: TBD (custom) — …" and used to print that sentence in
+  // 4xl green while the items said "Manual review".
+  const quoteFigure = (offer.quote || "").match(/^\$?([\d,]+(?:\.\d+)?)\s*$/);
+  const total = (offer.needsReview || (offer.devices ?? []).some(itemNeedsReview) || items.some(itemNeedsReview))
     ? "Manual review"
     : (offer.totalPayout != null
         ? `$${offer.totalPayout.toLocaleString()}`
-        : (offer.quote && /\$/.test(offer.quote) ? offer.quote : (offer.quote ? `$${offer.quote}` : "—")));
+        : (quoteFigure ? `$${quoteFigure[1]}` : "Manual review"));
   const isPaid = offer.status === "paid" || offer.status === "met";
   const isCancelled = offer.cancelled || offer.status === "rejected";
   // A bare link (no `k`) is a shared quote: the API redacted the private
@@ -665,7 +669,7 @@ export default function OfferPage({ params }: { params: Promise<{ leadId: string
             <div className="flex items-start justify-between flex-wrap gap-3 mb-4">
               <div>
                 <p className="text-2xs text-[#8a8f9c] uppercase tracking-[0.18em] font-bold mb-1">Offer</p>
-                <p className="text-2xl font-extrabold tracking-tight">#{offer.id.slice(0, 10).toUpperCase()}</p>
+                <p className="text-2xl font-extrabold tracking-tight break-all">#{formatOfferNumber(offer.id)}</p>
                 <p className="text-[#bdbdbd] text-xs mt-1">{fmtDate(offer.timestamp)}</p>
               </div>
               <div className="text-right">
@@ -714,7 +718,7 @@ export default function OfferPage({ params }: { params: Promise<{ leadId: string
         {/* Live-tracking reassurance — ship leads get an SMS + email at
             every FedEx movement (the fedex-poll cron), so tell them up
             front they don't need to keep checking. Skywalker 2026-05-22. */}
-        {isShip && !isPaid && !isCancelled && (
+        {isShip && !isPaid && !isCancelled && !redacted && (
           <div className="bg-[#00c853]/[0.06] border border-[#00c853]/30 rounded-2xl p-4 mb-5 flex items-start gap-2.5">
             <svg aria-hidden="true" className="w-5 h-5 shrink-0 text-[#00c853] mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -805,7 +809,7 @@ export default function OfferPage({ params }: { params: Promise<{ leadId: string
         )}
 
         {/* Shipping prep checklist — ship leads only, before label drop-off */}
-        {isShip && !isPaid && !isCancelled && (
+        {isShip && !isPaid && !isCancelled && !redacted && (
           <div className="bg-gradient-to-b from-white/[0.06] to-white/[0.015] border border-white/10 rounded-2xl p-5 mb-5">
             <p className="text-2xs uppercase tracking-[0.18em] text-[#00c853] font-bold mb-3">Shipping checklist</p>
             <p className="text-[#bdbdbd] text-sm mb-4">Quick walkthrough before you drop off — we won&apos;t check, but it keeps your payout on schedule.</p>
@@ -928,7 +932,7 @@ export default function OfferPage({ params }: { params: Promise<{ leadId: string
               <p className="text-[#888] text-2xs mt-2">Spotted a mistake? Edit a device above — your estimate updates instantly.</p>
             </>
           )}
-          {!isCancelled && offer.status !== "quote_requested" && (
+          {!isCancelled && !redacted && offer.status !== "quote_requested" && (
             <p className="text-[#888] text-2xs mt-2 flex items-start gap-1.5"><svg aria-hidden="true" className="w-4 h-4 shrink-0 text-[#00c853]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg><span>Device details lock once your trade is on its way. Need a change? <a href={`mailto:support@topcashcellular.com?subject=${encodeURIComponent("Offer " + offer.id)}`} className="text-[#00c853] hover:underline">Email us</a>.</span></p>
           )}
         </div>
@@ -1050,17 +1054,17 @@ export default function OfferPage({ params }: { params: Promise<{ leadId: string
                           value={coAmount}
                           onChange={(e) => setCoAmount(e.target.value.replace(/[^0-9]/g, "").slice(0, 6))}
                           placeholder="e.g. 450"
-                          className="w-full px-3 py-2 bg-black/40 border border-white/15 rounded-lg text-sm text-white placeholder:text-[#777] focus:outline-none focus:border-[#00c853]"
+                          className="w-full px-3 py-2 bg-black/40 border border-white/15 rounded-lg text-sm text-white placeholder:text-[#8a8a8a] focus:outline-none focus:border-[#00c853]"
                         />
                       </div>
                       <div>
-                        <label className="block text-2xs font-bold uppercase tracking-wider text-[#888] mb-1">Why? <span className="text-[#666] normal-case font-normal">(optional)</span></label>
+                        <label className="block text-2xs font-bold uppercase tracking-wider text-[#888] mb-1">Why? <span className="text-[#8a8a8a] normal-case font-normal">(optional)</span></label>
                         <textarea
                           value={coReason}
                           onChange={(e) => setCoReason(e.target.value.slice(0, 300))}
                           placeholder="Anything that helps us understand — condition, accessories, what you've seen elsewhere…"
                           rows={2}
-                          className="w-full px-3 py-2 bg-black/40 border border-white/15 rounded-lg text-sm text-white placeholder:text-[#777] focus:outline-none focus:border-[#00c853] resize-none"
+                          className="w-full px-3 py-2 bg-black/40 border border-white/15 rounded-lg text-sm text-white placeholder:text-[#8a8a8a] focus:outline-none focus:border-[#00c853] resize-none"
                         />
                       </div>
                       {coError && <p role="alert" className="text-red-300 text-2xs font-semibold">{coError}</p>}
@@ -1082,7 +1086,7 @@ export default function OfferPage({ params }: { params: Promise<{ leadId: string
                           Cancel
                         </button>
                       </div>
-                      <p className="text-2xs text-[#666] leading-relaxed">We&apos;ll review your number and reply. Your device stays yours until you accept.</p>
+                      <p className="text-2xs text-[#8a8a8a] leading-relaxed">We&apos;ll review your number and reply. Your device stays yours until you accept.</p>
                     </div>
                   )}
                 </div>
@@ -1099,7 +1103,7 @@ export default function OfferPage({ params }: { params: Promise<{ leadId: string
                       value={pmCompetitor}
                       onChange={(e) => setPmCompetitor(e.target.value.slice(0, 60))}
                       placeholder="ItsWorthMore, Gazelle, Swappa, Backmarket…"
-                      className="w-full px-3 py-2 bg-black/40 border border-white/15 rounded-lg text-sm text-white placeholder:text-[#777] focus:outline-none focus:border-[#00c853]"
+                      className="w-full px-3 py-2 bg-black/40 border border-white/15 rounded-lg text-sm text-white placeholder:text-[#8a8a8a] focus:outline-none focus:border-[#00c853]"
                     />
                   </div>
                   <div>
@@ -1110,27 +1114,27 @@ export default function OfferPage({ params }: { params: Promise<{ leadId: string
                       value={pmAmount}
                       onChange={(e) => setPmAmount(e.target.value.replace(/[^0-9]/g, "").slice(0, 6))}
                       placeholder="e.g. 425"
-                      className="w-full px-3 py-2 bg-black/40 border border-white/15 rounded-lg text-sm text-white placeholder:text-[#777] focus:outline-none focus:border-[#00c853]"
+                      className="w-full px-3 py-2 bg-black/40 border border-white/15 rounded-lg text-sm text-white placeholder:text-[#8a8a8a] focus:outline-none focus:border-[#00c853]"
                     />
                   </div>
                   <div>
-                    <label className="block text-2xs font-bold uppercase tracking-wider text-[#888] mb-1">Link to their quote <span className="text-[#666] normal-case font-normal">(optional)</span></label>
+                    <label className="block text-2xs font-bold uppercase tracking-wider text-[#888] mb-1">Link to their quote <span className="text-[#8a8a8a] normal-case font-normal">(optional)</span></label>
                     <input
                       type="url"
                       value={pmUrl}
                       onChange={(e) => setPmUrl(e.target.value.slice(0, 240))}
                       placeholder="https://…"
-                      className="w-full px-3 py-2 bg-black/40 border border-white/15 rounded-lg text-sm text-white placeholder:text-[#777] focus:outline-none focus:border-[#00c853]"
+                      className="w-full px-3 py-2 bg-black/40 border border-white/15 rounded-lg text-sm text-white placeholder:text-[#8a8a8a] focus:outline-none focus:border-[#00c853]"
                     />
                   </div>
                   <div>
-                    <label className="block text-2xs font-bold uppercase tracking-wider text-[#888] mb-1">Anything else? <span className="text-[#666] normal-case font-normal">(optional)</span></label>
+                    <label className="block text-2xs font-bold uppercase tracking-wider text-[#888] mb-1">Anything else? <span className="text-[#8a8a8a] normal-case font-normal">(optional)</span></label>
                     <textarea
                       value={pmNote}
                       onChange={(e) => setPmNote(e.target.value.slice(0, 300))}
                       placeholder="e.g. condition we matched, screenshot details"
                       rows={2}
-                      className="w-full px-3 py-2 bg-black/40 border border-white/15 rounded-lg text-sm text-white placeholder:text-[#777] focus:outline-none focus:border-[#00c853] resize-none"
+                      className="w-full px-3 py-2 bg-black/40 border border-white/15 rounded-lg text-sm text-white placeholder:text-[#8a8a8a] focus:outline-none focus:border-[#00c853] resize-none"
                     />
                   </div>
                   {pmError && <p role="alert" className="text-red-300 text-2xs font-semibold">{pmError}</p>}
@@ -1152,7 +1156,7 @@ export default function OfferPage({ params }: { params: Promise<{ leadId: string
                       Cancel
                     </button>
                   </div>
-                  <p className="text-2xs text-[#666] leading-relaxed">A real person reviews every request — no auto-honored numbers. We&apos;ll match or beat any honest comparable quote we can verify.{hasNoMatch && ` ${NO_PRICE_MATCH} aren't included.`}</p>
+                  <p className="text-2xs text-[#8a8a8a] leading-relaxed">A real person reviews every request — no auto-honored numbers. We&apos;ll match or beat any honest comparable quote we can verify.{hasNoMatch && ` ${NO_PRICE_MATCH} aren't included.`}</p>
                 </div>
               </>
             )}

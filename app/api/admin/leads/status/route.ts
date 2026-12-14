@@ -674,7 +674,9 @@ export async function POST(req: NextRequest) {
   }
 
   // 1. Persist by posting [STATUS: ...] [LEAD: ...] reply to MC comms.
-  const reasonLine = status === "rejected" && rejectionReason ? `\nReason: ${rejectionReason}` : "";
+  // Through the same scrub as every other field in the marker: a reason
+  // with "]\n[STATUS: paid]" in it forged a status line.
+  const reasonLine = status === "rejected" && rejectionReason ? `\nReason: ${String(rejectionReason).replace(/[\[\]\n\r\u2028\u2029]/g, " ").slice(0, 300).trim()}` : "";
   // Payout confirmation — captured when admin marks "paid" or "met".
   // Format: "method:reference" (e.g. "zelle:CONF-12345", "venmo:@son",
   // "cashapp:$skywalker", "btc:txhash", "cash:in-person-handoff").

@@ -27,7 +27,7 @@ export default function ShopHeader({ activeSlug }: { activeSlug?: string }) {
         </Link>
         <div className="flex items-center gap-3">
           <HeaderSearch className="hidden sm:flex w-40 sm:w-56 md:w-64" />
-          <Link href="/" className="text-xs text-[#dcdcdc] hover:text-white whitespace-nowrap">
+          <Link href="/" className="text-xs text-[#dcdcdc] hover:text-white whitespace-nowrap py-2.5 px-1">
             Sell your device →
           </Link>
         </div>
@@ -41,7 +41,7 @@ export default function ShopHeader({ activeSlug }: { activeSlug?: string }) {
         >
           <Link
             href="/shop"
-            className={`px-3.5 py-1.5 rounded-full text-sm font-semibold whitespace-nowrap transition ${
+            className={`px-3.5 py-2.5 rounded-full text-sm font-semibold whitespace-nowrap transition ${
               !activeSlug
                 ? "bg-[#00c853] text-[#0a0a0a]"
                 : "text-[#dcdcdc] hover:text-white hover:bg-white/5"
@@ -53,7 +53,7 @@ export default function ShopHeader({ activeSlug }: { activeSlug?: string }) {
             <Link
               key={c.slug}
               href={`/shop/c/${c.slug}`}
-              className={`px-3.5 py-1.5 rounded-full text-sm font-semibold whitespace-nowrap transition ${
+              className={`px-3.5 py-2.5 rounded-full text-sm font-semibold whitespace-nowrap transition ${
                 activeSlug === c.slug
                   ? "bg-[#00c853] text-[#0a0a0a]"
                   : "text-[#dcdcdc] hover:text-white hover:bg-white/5"

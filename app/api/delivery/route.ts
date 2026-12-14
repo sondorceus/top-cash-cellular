@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
+import { sessionOwned } from "../../lib/go-owner";
 import { notifyOwnerSms } from "../../lib/owner-sms";
 import { rateLimit, rateLimitResponse, clientIp } from "../../lib/rate-limit";
 import { appendChatMsg, validGoSession } from "../../lib/gochat-store";
@@ -53,7 +54,9 @@ export async function POST(req: NextRequest) {
   // choice to their thread (deep-linkable from the comm, and the reminders
   // cron reads the HANDOFF-CHOICE note to stop nudging). Only ids the /go
   // client can mint are accepted.
-  const session = typeof data.session === "string" && validGoSession(data.session) ? data.session : "";
+  // ...and only from its owner (cookie or texted k): a bare id could write a
+  // HANDOFF-CHOICE into a stranger's thread and silence their reminders.
+  const session = typeof data.session === "string" && validGoSession(data.session) && sessionOwned(req, data.session, typeof data.k === "string" ? data.k : "") ? data.session : "";
 
   if (method !== "shipping" && method !== "local") {
     return NextResponse.json({ error: "method must be shipping or local" }, { status: 400 });
@@ -109,7 +112,9 @@ export async function POST(req: NextRequest) {
   } catch {}
 
   if (session) {
-    void appendChatMsg(session, "note", `HANDOFF-CHOICE: ${method === "local" ? "local meetup" : "ship (free label)"} — chosen on /go`);
+    // after(), not a floating promise: the function can be frozen once the
+    // response is out, and the note the reminders cron keys on never landed.
+    after(() => appendChatMsg(session, "note", `HANDOFF-CHOICE: ${method === "local" ? "local meetup" : "ship (free label)"} — chosen on /go`).catch(() => {}));
   }
 
   const summary = method === "shipping"

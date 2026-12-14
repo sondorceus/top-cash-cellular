@@ -189,7 +189,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           }}
         />
       </head>
-      <body className="min-h-full flex flex-col">
+      {/* suppressHydrationWarning: the inline script above adds "at-top"
+          before React hydrates, which React 19 logged as a mismatch. */}
+      <body className="min-h-full flex flex-col" suppressHydrationWarning>
         {children}
         {/* Site-wide chat: the /go overlay behind a floating button (see components/SiteChat) */}
         <SiteChat />

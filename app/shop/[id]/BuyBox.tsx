@@ -112,7 +112,7 @@ export default function BuyBox({
   };
 
   const inputCls =
-    "w-full bg-white/5 border border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-[#666] focus:outline-none focus:border-[#00c853]/60";
+    "w-full bg-white/5 border border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-[#8a8a8a] focus:outline-none focus:border-[#00c853]/60";
 
   return (
     <form onSubmit={submit} className="bg-white/5 border border-white/10 rounded-2xl p-5">
@@ -154,7 +154,7 @@ export default function BuyBox({
           maxLength={400}
         />
       </div>
-      {error && <p className="text-sm text-[#ff6b6b] mt-3">{error}</p>}
+      {error && <p role="alert" className="text-sm text-[#ff6b6b] mt-3">{error}</p>}
       <button
         type="submit"
         disabled={busy}
@@ -162,7 +162,7 @@ export default function BuyBox({
       >
         {busy ? "Holding it for you…" : "Put it on hold"}
       </button>
-      <p className="text-2xs text-[#666] mt-2.5 text-center">
+      <p className="text-2xs text-[#8a8a8a] mt-2.5 text-center">
         No payment now. We confirm with you before anything moves.
       </p>
     </form>

@@ -45,6 +45,12 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // "printing your label…" for five minutes (2026-09-26).
 export const maxDuration = 90;
 
+// One label purchase in flight per session (2026-12-14, review): two taps
+// landing before the first LABEL note was written both bought a FedEx label.
+// The second caller waits for the first and gets its result.
+const minting = new Map<string, Promise<Response>>();
+const MINT_MAX = 500;
+
 // Line breaks (U+2028/U+2029 included) become spaces: these fields are
 // "Key: value" lines of the [DELIVERY OPTION] comm.
 function clean(v: unknown, max: number): string {
@@ -53,9 +59,22 @@ function clean(v: unknown, max: number): string {
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
 
 export async function POST(req: NextRequest) {
-  const ip = clientIp(req);
   let body: Record<string, unknown>;
   try { body = await req.json(); } catch { return NextResponse.json({ ok: false, kind: "ADDRESS_INVALID", hint: "bad request" }, { status: 400 }); }
+  const sidKey = typeof body.session === "string" ? body.session : "";
+  const inFlight = sidKey ? minting.get(sidKey) : undefined;
+  if (inFlight) return (await inFlight).clone();
+  const run = labelPost(req, body);
+  if (sidKey) {
+    if (minting.size >= MINT_MAX) minting.delete(minting.keys().next().value as string);
+    minting.set(sidKey, run);
+    run.finally(() => { if (minting.get(sidKey) === run) minting.delete(sidKey); }).catch(() => {});
+  }
+  return run;
+}
+
+async function labelPost(req: NextRequest, body: Record<string, unknown>): Promise<NextResponse> {
+  const ip = clientIp(req);
   if (!body || typeof body !== "object") return NextResponse.json({ ok: false, kind: "ADDRESS_INVALID", hint: "bad request" }, { status: 400 });
   const sid = typeof body.session === "string" ? body.session : "";
   if (!validGoSession(sid)) return NextResponse.json({ ok: false, kind: "ADDRESS_INVALID", hint: "start from your quote" }, { status: 400 });

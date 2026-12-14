@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { safeEqual } from "../../../lib/admin-auth";
 import { callAI, postAIMarker } from "../../../lib/ai-gateway";
 
 // Daily AI summary cron — fires once a morning, reads the last 24h
@@ -18,7 +19,7 @@ const MC_KEY = process.env.MC_API_KEY || "";
 export async function GET(req: NextRequest) {
   const auth = req.headers.get("authorization") || "";
   const secret = process.env.CRON_SECRET;
-  if (!secret || auth !== `Bearer ${secret}`) {
+  if (!secret || !safeEqual(auth, `Bearer ${secret}`)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 

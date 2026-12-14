@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { safeEqual } from "../../lib/admin-auth";
 import { list, del } from "@vercel/blob";
 
 // Skywalker 2026-05-17 — photos auto-delete 24h after upload so we
@@ -18,7 +19,7 @@ const PHOTO_TTL_MS = 24 * 60 * 60 * 1000;
 export async function GET(req: NextRequest) {
   const auth = req.headers.get("authorization") || "";
   const secret = process.env.CRON_SECRET;
-  if (!secret || auth !== `Bearer ${secret}`) {
+  if (!secret || !safeEqual(auth, `Bearer ${secret}`)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 

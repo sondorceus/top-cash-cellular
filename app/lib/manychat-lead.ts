@@ -91,7 +91,7 @@ export async function recordManychatLead(body: Record<string, unknown>): Promise
     if (unpriced && total) bulkLines.push(`Priced so far: $${total} (${unpriced} still to quote)`);
   }
   if (!itemsRaw && res.ok && offer != null) quotes.push({ spec: res.spec.specLine, offer });
-  const note = str(body.note).replace(/\s+/g, " ").slice(0, 300);
+  const note = str(body.note).replace(/[\[\]\r\n\u2028\u2029]/g, " ").replace(/\s+/g, " ").slice(0, 300);
 
   const lockUntil = new Date(Date.now() + LOCK_DAYS * 86_400_000).toISOString().slice(0, 10);
 

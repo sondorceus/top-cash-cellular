@@ -35,7 +35,7 @@ import { lookupImei, type ImeiLookup } from "../../../lib/imei-lookup";
 import { luhnValid } from "../../../lib/sell-tools";
 import { parseTyped, parseLine, guessCategory, type ParsedItem } from "../../../lib/manychat-parse";
 import { appendChatMsg, readChat, takeoverStale } from "../../../lib/gochat-store";
-import { forwardSellerMessage } from "../../../lib/takeover-forward";
+import { forwardSellerMessage, cleanSellerText } from "../../../lib/takeover-forward";
 import { parkWait, readWait, clearWait } from "../../../lib/manychat-wait";
 import { looksSpanish, looksEnglish, esText, esCaption } from "../../../lib/manychat-es";
 import { POST as chatTurn } from "../../chat/route";
@@ -502,7 +502,7 @@ async function bulkBlock(origin: string, items: ParsedItem[]): Promise<NextRespo
       lines.push(`• ${name} — ${money(offer)}${it.qty > 1 ? ` each = ${money(offer * it.qty)}` : ""}`);
     } else {
       unpriced += it.qty;
-      lines.push(`• ${name} — ${missing.length ? `need ${missing.join(" + ")}` : "priced by hand"}`);
+      lines.push(`• ${name} — ${missing.length ? `need ${missing.map(stepWord).join(" + ")}` : "priced by hand"}`);
     }
   }
   const shown = lines.slice(0, 15);
@@ -580,6 +580,15 @@ function phoneOf(t: unknown): string {
   const m = String(t ?? "").match(PHONE_RE);
   return m ? (m[1] || m[2]) : "";
 }
+// "storage" -> "storage size", for the "need …" line of a bulk quote.
+function stepWord(st: string): string {
+  return ({ storage: "storage size", condition: "condition", carrier: "carrier", opt: "which version", processor: "chip", memory: "RAM", extras: "extras" } as Record<string, string>)[st] || st;
+}
+// "2026-12-28" -> "Dec 28": the lock date the way a seller reads it.
+function prettyDay(iso: string): string {
+  const d = new Date(`${iso}T12:00:00-06:00`);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/Chicago" });
+}
 function hasPhone(t: unknown): boolean {
   return !!phoneOf(t) || /(?:^|\D)\d{15}(?!\d)/.test(String(t ?? "")) || !!imeiIn(String(t ?? ""));
 }
@@ -588,7 +597,9 @@ function hasPhone(t: unknown): boolean {
 // seller says we already gave them (the owner quotes by hand too, in chats
 // this bot never saw). Returns the amount, or "".
 function priorQuoteClaim(t: string): string {
-  const said = /\b(you|u|ya?ll|y['’]all|he|she|they|sonny|owner|the guy|someone|somebody)\b[^.?!\n]{0,30}\b(told|said|quoted|offered|promised|gave)\b|\b(was|were|got|been)\s+(told|quoted|offered|promised)\b|\blike (you|u|he|they) said\b|\b(me\s+)?(dij(o|eron|iste)|ofreci(o|ó|eron)|ofreciste)\b/i.test(t);
+  // Subjects that mean us: "the guy at the mall offered $300" is another
+  // buyer's price and used to be honored as ours.
+  const said = /\b(you|u|ya?ll|y['’]all|you guys|sonny|the owner|your (guy|team|bot|page))\b[^.?!\n]{0,30}\b(told|said|quoted|offered|promised|gave)\b|\blike (you|u) said\b|\b(me\s+)?(dijiste|ofreciste)\b/i.test(t);
   if (!said) return "";
   const m = t.match(/\$\s?(\d{2,4})\b/) || t.match(/\b(\d{3,4})\b(?!\s*(?:gb|tb|g\b|pro\b|plus\b|max\b))/i);
   return m ? m[1] : "";
@@ -601,7 +612,7 @@ function alertPriorQuote(psid: string, amount: string, words: string) {
   claimAlerted.set(key, Date.now());
   const on = offerFor(psid);
   const p = notifyOwnerSms(
-    `💬 Messenger: a seller says we already quoted $${amount}. The bot told them it stands inside 14 days and that you'll confirm.\nTheir words: "${words.slice(0, 300)}"${on ? `\nOn the table: ${on}` : ""}\nReply in the chat: https://app.manychat.com/fb1156424260895883/chat/${psid}`,
+    `💬 Messenger: a seller says we already quoted $${amount}. The bot told them it stands inside 14 days and that you'll confirm.\nTheir words: "${cleanSellerText(words).slice(0, 300)}"${on ? `\nOn the table: ${on}` : ""}\nReply in the chat: https://app.manychat.com/fb1156424260895883/chat/${psid}`,
   ).catch((e) => { console.error("[manychat/flow] prior-quote alert threw:", e); return false; });
   try { after(() => p); } catch { void p; }
   void appendChatMsg(sidOf(psid), "note", `HANDOFF: seller says we already quoted $${amount} — owner to confirm. Never deny it.`).catch(() => {});
@@ -678,7 +689,7 @@ async function aiTurn(origin: string, psid: string, text: string, keepListening 
   // Owner has taken this chat over in the console: say nothing, keep listening.
   if (got?.takeover) return NextResponse.json({ version: "v2", content: { messages: [], ...(keepListening ? { external_message_callback: listen(origin) } : {}) } });
   const reply = (got?.reply || "").trim();
-  return say(reply || "Thanks for the message. Our team will follow up with you shortly.");
+  return say(reply || "Thanks for the message. We'll get back to you shortly.");
 }
 // Brief the AI on what the wizard already did, in the note formats it reads.
 async function briefAi(psid: string, quotes: { spec: string; offer: number }[], contact?: string, locked?: boolean) {
@@ -760,7 +771,15 @@ async function toSpanish(res: NextResponse): Promise<NextResponse> {
 
 export async function POST(req: NextRequest) {
   const ctx: Ctx = { lang: "en", t0: Date.now() };
-  const res = await handle(req, ctx);
+  let res: NextResponse;
+  try {
+    res = await handle(req, ctx);
+  } catch (e) {
+    // A thrown turn used to reach ManyChat as a 500, which it shows the
+    // seller as nothing at all.
+    console.error("[manychat/flow] turn threw:", e);
+    res = block("One moment — we hit a snag. Tap Menu to start over, or just tell us the phone and we'll price it.", []);
+  }
   const out = ctx.lang === "es" ? await toSpanish(res) : res;
   return ctx.who ? parkHooks(out, ctx) : out;
 }
@@ -903,7 +922,10 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
     const live = who ? await readChat(sidOf(who), Date.now(), 1).catch(() => null) : null;
     if (live?.takeover && !takeoverStale(live)) {
       const said = cleanTyped(body.text ?? body.phone);
-      const newDevice = live.handedOff && (s.step === "lead" || /^\s*(menu|men[uú]|start over|empezar de nuevo)\s*[.!]?\s*$/i.test(said));
+      // Only a typed phone number (a new lead) or "menu" wakes the bot while
+      // the owner has the chat: plain words at step "lead" used to get a
+      // bot reply on top of his.
+      const newDevice = live.handedOff && ((s.step === "lead" && hasPhone(said)) || /^\s*(menu|men[uú]|start over|empezar de nuevo)\s*[.!]?\s*$/i.test(said));
       if (!newDevice) {
         if (said) {
           await appendChatMsg(sidOf(who), "user", said).catch(() => {});
@@ -1004,7 +1026,7 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
     }
     if (tap) { step = tap; if (tap === "menu") body.text = text; }
     else if (startsQuote(typedLines(body.text))) { step = "typed"; body.text = typedLines(body.text); }
-    else if (!psid) return block("Thanks for the message. Our team will follow up with you shortly.", []);
+    else if (!psid) return block("Thanks for the message. We'll get back to you shortly.", []);
     else return aiTurn(origin, psid, text, false);
   } else {
     // A wizard callback carrying typed text: note it so Default Reply's copy stands down.
@@ -1163,7 +1185,7 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
   if (step === "ai") {
     const psid = psidOf(body.id);
     const text = String(body.text || "").trim();
-    if (!psid || !text) return sayAndListen(origin, "Thanks for the message. Our team will follow up with you shortly.");
+    if (!psid || !text) return sayAndListen(origin, "Thanks for the message. We'll get back to you shortly.");
     const byImei = await imeiTurn(origin, psid, text);
     if (byImei) return byImei;
     return aiTurn(origin, psid, text);
@@ -1176,7 +1198,7 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
     const state = psid ? await readChat(sidOf(psid), since, 20).catch(() => null) : null;
     const reply = state?.msgs.filter((m) => m.role === "bot" && m.ts > since).pop()?.text;
     if (reply) return sayAndListen(origin, reply);
-    if (tries >= 3) return sayAndListen(origin, "Thanks for your patience. Our team will follow up with you shortly.");
+    if (tries >= 3) return sayAndListen(origin, "Thanks for your patience. We'll get back to you shortly.");
     return block("Still checking. One more moment.", [cb(origin, "Show the reply", { step: "ai_wait", psid, since: String(since), tries: String(tries + 1) })]);
   }
 
@@ -1236,7 +1258,7 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
     });
     if (psid) await briefAi(psid, r.quotes || [], r.contact, true);
     if (psid && r.offer != null) noteOffer(psid, `LOCKED at $${r.offer} (the offer the wizard showed), number on file. They may still ask about it.`);
-    const lockBit = r.lock_until ? ` until ${r.lock_until}` : "";
+    const lockBit = r.lock_until ? ` until ${prettyDay(r.lock_until)}` : "";
     const offerBit = r.offer != null ? ` your $${r.offer} offer` : " your exact offer";
     // Carrier "Not sure" and no IMEI yet: it's needed to verify the carrier.
     const imeiBit = spec.split("~")[3] === "unknown" && !imei ? " Send your IMEI (dial *#06#) so we can verify the carrier." : "";

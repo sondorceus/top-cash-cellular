@@ -55,7 +55,7 @@ export function ListingCard({ l }: { l: ShopListingPublic }) {
             style={{ filter: "drop-shadow(0 14px 18px rgba(0,0,0,0.5))" }}
           />
         ) : (
-          <div className="text-[#555] text-sm font-semibold text-center px-3">{l.modelLabel}</div>
+          <div className="text-[#9a9a9a] text-sm font-semibold text-center px-3">{l.modelLabel}</div>
         )}
         <div className="absolute top-3 left-3">
           <GradeChip grade={l.grade} />

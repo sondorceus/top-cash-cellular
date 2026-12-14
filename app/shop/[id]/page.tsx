@@ -54,6 +54,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: `${name} (${GRADE_LABEL[l.grade]}) — ${priceStr} | ${BRAND}`,
     description: desc,
     alternates: { canonical: `https://topcashcellular.com/shop/${l.id}` },
+    // A sold one-of-one is a permanent "out of stock" page otherwise.
+    ...(l.status === "sold" ? { robots: { index: false, follow: true } } : {}),
     openGraph: {
       title: `${name} — ${priceStr} · ${GRADE_LABEL[l.grade]}`,
       description: desc,
@@ -86,7 +88,9 @@ export default async function ListingPage({ params }: Props) {
 
   const name = [l.modelLabel, l.storage, l.color].filter(Boolean).join(" ");
   const priceStr = price(l.priceCents);
-  const images = l.photos.length ? l.photos : l.stockImage ? [l.stockImage] : [];
+  // Absolute URLs: a stock render is /devices/…, which the rich-results
+  // test rejects as a Product image.
+  const images = (l.photos.length ? l.photos : l.stockImage ? [l.stockImage] : []).map((u) => (u.startsWith("http") ? u : `https://topcashcellular.com${u}`));
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -96,6 +100,7 @@ export default async function ListingPage({ params }: Props) {
     description: `${GRADE_LABEL[l.grade]} condition. ${GRADE_BLURB[l.grade]}`,
     offers: {
       "@type": "Offer",
+      url: `https://topcashcellular.com/shop/${l.id}`,
       price: (l.priceCents / 100).toFixed(2),
       priceCurrency: "USD",
       availability:
@@ -221,7 +226,7 @@ export default async function ListingPage({ params }: Props) {
           </div>
         )}
 
-        <p className="text-xs text-[#555] mt-10">
+        <p className="text-xs text-[#9a9a9a] mt-10">
           Questions about this device? Email {EMAIL} and mention listing {l.id}.
         </p>
       </div>

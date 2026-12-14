@@ -8,7 +8,11 @@
 // re-clicks the accept link after responding just sees a "you've
 // already responded" message from the /counter page.
 
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
+
+// One answer in flight per lead (2026-12-14, review): accept and decline
+// sent together both passed the "already answered" read and both posted.
+const answering = new Map<string, Promise<Response>>();
 import { verifyCounterToken } from "../../../lib/counter-token";
 import { reportError } from "../../../lib/error-report";
 import { rateLimit, rateLimitResponse, clientIp } from "../../../lib/rate-limit";
@@ -43,6 +47,17 @@ export async function POST(req: NextRequest) {
   // The id goes into the marker regexes below — the mint route only signs
   // [\w-]+ ids, so anything else is not a token we issued.
   if (!/^[\w-]+$/.test(payload.leadId)) return NextResponse.json({ error: "Invalid or expired offer link" }, { status: 400 });
+
+  const prior = answering.get(payload.leadId);
+  if (prior) return (await prior).clone();
+  const run = respond(payload, response, note);
+  answering.set(payload.leadId, run);
+  run.finally(() => { if (answering.get(payload.leadId) === run) answering.delete(payload.leadId); }).catch(() => {});
+  return run;
+}
+
+type Payload = NonNullable<ReturnType<typeof verifyCounterToken>>;
+async function respond(payload: Payload, response: "accept" | "decline", note: string | undefined): Promise<NextResponse> {
 
   // Idempotency + double-response defense. Without this, a customer
   // (or anyone replaying the request) could:
@@ -181,9 +196,9 @@ export async function POST(req: NextRequest) {
         signal: AbortSignal.timeout(15_000),
       });
       saved = r.ok;
-      if (!saved) reportError("counter-offer.response.marker", new Error(`MC ${r.status}`), { leadId: payload.leadId, critical: false });
+      if (!saved) after(() => reportError("counter-offer.response.marker", new Error(`MC ${r.status}`), { leadId: payload.leadId, critical: false }));
     } catch (err) {
-      reportError("counter-offer.response.marker", err, { leadId: payload.leadId, critical: false });
+      after(() => reportError("counter-offer.response.marker", err, { leadId: payload.leadId, critical: false }));
     }
   }
   const verb = response === "accept" ? "ACCEPTED ✅" : "DECLINED ❌";
@@ -193,7 +208,7 @@ export async function POST(req: NextRequest) {
     try {
       await notifyOwnerSms(`TCC: A customer ${verb} a counter-offer but it may not have saved — Lead ${payload.leadId}, offer $${payload.offer}. Check the lead in admin.`);
     } catch (err) {
-      reportError("counter-offer.response.owner-alert", err, { leadId: payload.leadId, critical: false });
+      after(() => reportError("counter-offer.response.owner-alert", err, { leadId: payload.leadId, critical: false }));
     }
     return NextResponse.json({ error: "We couldn't save your answer just now. Please try again in a minute, or email support@topcashcellular.com." }, { status: 502 });
   }
@@ -207,7 +222,7 @@ export async function POST(req: NextRequest) {
       `TCC: Counter-offer ${verb} — Lead ${payload.leadId}, offer $${payload.offer} (was $${payload.originalQuote}). ${response === "accept" ? "Move to paid prep." : "Return device free."}${noteText ? ` Their note: "${noteText.slice(0, 200)}"` : ""}`,
     );
   } catch (err) {
-    reportError("counter-offer.response.owner-alert", err, { leadId: payload.leadId, critical: false });
+    after(() => reportError("counter-offer.response.owner-alert", err, { leadId: payload.leadId, critical: false }));
   }
 
   return NextResponse.json({ ok: true, response, leadId: payload.leadId });

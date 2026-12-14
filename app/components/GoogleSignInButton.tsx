@@ -51,7 +51,8 @@ export function decodeJwtPayload(token: string): GoogleCredentialPayload | null 
     if (!seg) return null;
     const b64 = seg.replace(/-/g, "+").replace(/_/g, "/");
     const padded = b64 + "===".slice((b64.length + 3) % 4);
-    return JSON.parse(atob(padded));
+    // atob gives Latin-1 bytes; decode them as UTF-8 or "José" arrives as "JosÃ©".
+    return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(padded), (c) => c.charCodeAt(0))));
   } catch { return null; }
 }
 

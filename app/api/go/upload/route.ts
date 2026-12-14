@@ -18,7 +18,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { after } from "next/server";
 import { put, list } from "@vercel/blob";
-import { appendChatMsg, validGoSession } from "../../../lib/gochat-store";
+import { appendChatMsg, readChat, validGoSession } from "../../../lib/gochat-store";
+import { legacySession, sessionOwned } from "../../../lib/go-owner";
 import { clientIp, rateLimit } from "../../../lib/rate-limit";
 import { notifyOwnerSms } from "../../../lib/owner-sms";
 
@@ -63,6 +64,18 @@ export async function POST(req: NextRequest) {
   const file = form.get("file");
   if (!validGoSession(sid) || !(file instanceof File)) {
     return NextResponse.json({ ok: false, error: "bad upload" }, { status: 400 });
+  }
+  // OWNERSHIP (2026-12-14, review): like label / lock / chat-sync, only the
+  // browser that started this thread (its cookie) or a texted link's k may
+  // put photos in it. A bare session id (they sit in owner alerts and admin
+  // links) could append images to a stranger's thread, fire the first-photo
+  // owner SMS and feed the chat model's vision context.
+  const k = String(form.get("k") || "");
+  if (!sessionOwned(req, sid, k)) {
+    const flags = await readChat(sid, Date.now());
+    if (!legacySession(flags.firstTs) || flags.bound) {
+      return NextResponse.json({ ok: false, error: "open the link from your text to add photos" }, { status: 403 });
+    }
   }
   const type = (file.type || "").toLowerCase();
   const ext = EXT[type];

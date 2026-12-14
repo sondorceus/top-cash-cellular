@@ -58,7 +58,9 @@ export async function GET(req: NextRequest) {
     // Identity check — only the original recipient can redeem. Either
     // email OR phone must match what the code was issued to.
     const emailMatch = c.email && email && c.email === email;
-    const phoneMatch = c.phone && phone && c.phone === phone;
+    // Digits against digits, the way /api/lead compares at redemption, so
+    // the check and the submit agree on whose coupon it is.
+    const phoneMatch = c.phone && phone && String(c.phone).replace(/\D/g, "") === String(phone).replace(/\D/g, "");
     const hint = issuedToHint(c);
     if (email || phone) {
       if (!emailMatch && !phoneMatch) {

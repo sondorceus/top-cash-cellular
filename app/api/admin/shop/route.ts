@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { price as shopPrice } from "../../../lib/shop-price";
 import { safeEqual } from "../../../lib/admin-auth";
 import {
   readListingsDoc,
@@ -164,7 +165,7 @@ export async function POST(req: NextRequest) {
         from: "topcash-web",
         fromName: "Top Cash Cellular",
         role: "system",
-        body: `[SHOP-POST: ${listing.id}] Listed: ${[modelLabel, listing.storage, listing.color, listing.carrier].filter(Boolean).join(" · ")} — ${grade} — $${(priceCents / 100).toFixed(2)}`,
+        body: `[SHOP-POST: ${listing.id}] Listed: ${[modelLabel, listing.storage, listing.color, listing.carrier].filter(Boolean).join(" · ")} — ${grade} — ${shopPrice(priceCents)}`,
         tags: ["shop", "posted"],
         priority: "low",
       }),
@@ -209,17 +210,22 @@ export async function PATCH(req: NextRequest) {
         .slice(0, 8)
     : undefined;
   const now = new Date().toISOString();
+  // The admin tab sends the updatedAt it loaded; an edit against a listing
+  // that moved since (a buyer's hold landed, another tab relisted it) is
+  // refused instead of overwriting it (2026-12-14, review).
+  const ifUpdatedAt = typeof p.ifUpdatedAt === "string" ? p.ifUpdatedAt : null;
 
   // The store write happens FIRST and the MC ledger write after it. The old
   // order (MC, then write the doc read before the MC call) overwrote any
   // buyer hold that landed while MC was slow, and a failed doc write after a
   // landed [SALE] made the retry log the sale twice.
   type Change = { listing: ShopListing; logSale: boolean; voidSale: { saleId?: string } | null };
-  let change: Change | null;
+  let change: Change | null | "stale";
   try {
-    change = await mutateListings<Change | null>((ls) => {
+    change = await mutateListings<Change | null | "stale">((ls) => {
       const listing = ls.find((l) => l.id === id);
       if (!listing) return { write: false, result: null };
+      if (ifUpdatedAt && listing.updatedAt !== ifUpdatedAt) return { write: false, result: "stale" };
 
       // Field edits — only the safe-to-change set. Model identity fields are
       // fixed at post time; repost if the device was entered wrong.
@@ -251,7 +257,9 @@ export async function PATCH(req: NextRequest) {
         if (nextStatus === "listed") {
           // Relisting a fallen-through hold or an un-sold correction.
           listing.soldAt = undefined;
+          listing.heldAt = undefined;
         }
+        if (nextStatus === "on_hold" && listing.status !== "on_hold") listing.heldAt = now;
         listing.status = nextStatus;
       }
       listing.updatedAt = now;
@@ -260,6 +268,7 @@ export async function PATCH(req: NextRequest) {
   } catch (e) {
     return storeDown(e);
   }
+  if (change === "stale") return NextResponse.json({ error: "This listing changed since you loaded it (a buyer may have claimed it). Reload and try again." }, { status: 409 });
   if (!change) return NextResponse.json({ error: "Listing not found" }, { status: 404 });
   const { listing } = change;
 
@@ -280,7 +289,7 @@ export async function PATCH(req: NextRequest) {
         `Cost: ${cost}`,
         `Fees: 0`,
         `Shipping: 0`,
-        `Sale-Date: ${now.slice(0, 10)}`,
+        `Sale-Date: ${new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(now))}`,
         `Note: shop listing ${listing.id}`,
       ].join("\n"),
       ["sale"],

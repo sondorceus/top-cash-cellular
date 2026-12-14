@@ -102,32 +102,32 @@ export default function SiteFooter() {
         <div className="grid grid-cols-2 md:grid-cols-3 gap-6 mb-6">
           <div>
             <p className="text-white font-semibold text-xs uppercase tracking-wider mb-3">Quick Navigation</p>
-            <div className="space-y-2">
-              <A href="/" className="block text-xs hover:text-[#00c853] transition">Get Custom Quote</A>
-              {SHOP_ENABLED && <A href="/shop" className="block text-xs hover:text-[#00c853] transition">Shop Devices</A>}
-              <A href="/how-it-works" className="block text-xs hover:text-[#00c853] transition">How It Works</A>
-              <A href="/grading-guide" className="block text-xs hover:text-[#00c853] transition">Grading Guide</A>
-              <A href="/shipping-returns" className="block text-xs hover:text-[#00c853] transition">Shipping &amp; Returns</A>
-              <A href="/faq" className="block text-xs hover:text-[#00c853] transition">FAQ</A>
+            <div className="space-y-0.5">
+              <A href="/" className="block text-xs py-1.5 hover:text-[#00c853] transition">Get Custom Quote</A>
+              {SHOP_ENABLED && <A href="/shop" className="block text-xs py-1.5 hover:text-[#00c853] transition">Shop Devices</A>}
+              <A href="/how-it-works" className="block text-xs py-1.5 hover:text-[#00c853] transition">How It Works</A>
+              <A href="/grading-guide" className="block text-xs py-1.5 hover:text-[#00c853] transition">Grading Guide</A>
+              <A href="/shipping-returns" className="block text-xs py-1.5 hover:text-[#00c853] transition">Shipping &amp; Returns</A>
+              <A href="/faq" className="block text-xs py-1.5 hover:text-[#00c853] transition">FAQ</A>
             </div>
           </div>
           <div>
             <p className="text-white font-semibold text-xs uppercase tracking-wider mb-3">About Us</p>
-            <div className="space-y-2">
-              <A href="/?page=about" className="block text-xs hover:text-[#00c853] transition">About Us</A>
-              <A href="/?page=affiliate" className="block text-xs hover:text-[#00c853] transition">Become an Affiliate</A>
-              <A href="/it-asset-disposition" className="block text-xs hover:text-[#00c853] transition">IT Asset Disposition</A>
-              <A href="/?page=blog" className="block text-xs hover:text-[#00c853] transition">Blog</A>
-              <A href="/reviews" className="block text-xs hover:text-[#00c853] transition">Reviews</A>
-              <a href={EMAIL_HREF} className="block text-xs hover:text-[#00c853] transition">Contact Us</a>
+            <div className="space-y-0.5">
+              <A href="/?page=about" className="block text-xs py-1.5 hover:text-[#00c853] transition">About Us</A>
+              <A href="/?page=affiliate" className="block text-xs py-1.5 hover:text-[#00c853] transition">Become an Affiliate</A>
+              <A href="/it-asset-disposition" className="block text-xs py-1.5 hover:text-[#00c853] transition">IT Asset Disposition</A>
+              <A href="/?page=blog" className="block text-xs py-1.5 hover:text-[#00c853] transition">Blog</A>
+              <A href="/reviews" className="block text-xs py-1.5 hover:text-[#00c853] transition">Reviews</A>
+              <a href={EMAIL_HREF} className="block text-xs py-1.5 hover:text-[#00c853] transition">Contact Us</a>
             </div>
           </div>
           <div className="col-span-2 md:col-span-1">
             <p className="text-white font-semibold text-xs uppercase tracking-wider mb-3">Legal</p>
-            <div className="space-y-2">
-              <A href="/privacy" className="block text-xs hover:text-[#00c853] transition">Privacy Policy</A>
-              <A href="/terms" className="block text-xs hover:text-[#00c853] transition">Terms &amp; Conditions</A>
-              <A href="/?page=cookies" className="block text-xs hover:text-[#00c853] transition">Cookie Policy</A>
+            <div className="space-y-0.5">
+              <A href="/privacy" className="block text-xs py-1.5 hover:text-[#00c853] transition">Privacy Policy</A>
+              <A href="/terms" className="block text-xs py-1.5 hover:text-[#00c853] transition">Terms &amp; Conditions</A>
+              <A href="/?page=cookies" className="block text-xs py-1.5 hover:text-[#00c853] transition">Cookie Policy</A>
               <button
                 onClick={() => {
                   try { localStorage.removeItem("cookie-consent"); } catch {}
@@ -137,7 +137,7 @@ export default function SiteFooter() {
               >
                 Cookie Settings
               </button>
-              <A href="/accessibility" className="block text-xs hover:text-[#00c853] transition">Accessibility Statement</A>
+              <A href="/accessibility" className="block text-xs py-1.5 hover:text-[#00c853] transition">Accessibility Statement</A>
               <p className="text-xs text-[#9a9a9a] pt-2">{LOCATION_DISPLAY} · Mon–Sat 8 AM–8 PM</p>
             </div>
           </div>
@@ -172,7 +172,7 @@ export default function SiteFooter() {
               Need a repair? ATX Gadget Fix →
             </a>
             <span className="text-[#cfcfcf]/30 text-2xs">·</span>
-            <a href="/admin" className="text-2xs text-[#cfcfcf]/50 hover:text-[#00c853] transition">Staff</a>
+            <a href="/admin" className="text-2xs text-[#cfcfcf]/70 hover:text-[#00c853] transition py-2 inline-block">Staff</a>
           </div>
         </div>
       </div>

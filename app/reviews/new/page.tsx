@@ -162,7 +162,8 @@ function NewReviewInner() {
                     onClick={() => setRating(n)}
                     onMouseEnter={() => setHover(n)}
                     aria-label={`${n} star${n > 1 ? "s" : ""}`}
-                    className="text-4xl leading-none transition-transform hover:scale-110 focus:outline-none"
+                    aria-pressed={rating >= n}
+                    className="text-4xl leading-none transition-transform hover:scale-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00c853]/40 rounded"
                   >
                     <span className={(hover || rating) >= n ? "text-[#ffb400]" : "text-[#333]"}>★</span>
                   </button>

@@ -99,9 +99,17 @@ const EMPTY_DRAFT: Draft = {
   photos: [],
 };
 
+// "on hold 3d": a buyer who claimed and went quiet holds the unit until the
+// owner releases it, so the row says how long that has been.
+function holdAge(iso: string): string {
+  const h = Math.max(0, (Date.now() - new Date(iso).getTime()) / 36e5);
+  return h < 1 ? "just now" : h < 48 ? `${Math.round(h)}h` : `${Math.round(h / 24)}d`;
+}
+
 export default function AdminShopPage() {
   const [listings, setListings] = useState<ShopListing[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
   const [posting, setPosting] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -125,6 +133,7 @@ export default function AdminShopPage() {
       const r = await fetch("/api/admin/shop", { headers: { "x-admin-token": t }, cache: "no-store" });
       if (r.status === 401) {
         setFlash("Not signed in — sign in with Google on /admin (your session may have expired), then reload.");
+        setLoadError("Not signed in.");
         return;
       }
       const d = await r.json().catch(() => ({}));
@@ -132,11 +141,14 @@ export default function AdminShopPage() {
       // instead of showing "Listings (0)".
       if (!r.ok) {
         setFlash(d.error || `Couldn't load listings (server said ${r.status}).`);
+        setLoadError(d.error || `Couldn't load listings (server said ${r.status}).`);
         return;
       }
+      setLoadError("");
       setListings(Array.isArray(d.listings) ? d.listings : []);
     } catch {
       setFlash("Couldn't load listings.");
+      setLoadError("Couldn't load listings.");
     } finally {
       setLoading(false);
     }
@@ -308,11 +320,13 @@ export default function AdminShopPage() {
   };
 
   const markSold = (l: ShopListing) => {
-    const v = window.prompt(`Final sale price for the ${l.modelLabel}?`, (l.priceCents / 100).toFixed(0));
+    // The exact list price as the default, not a rounded one: OK on a
+    // $249.99 unit used to log the sale at $250.
+    const v = window.prompt(`Final sale price for the ${l.modelLabel}?`, String(l.priceCents / 100));
     if (v == null) return;
     const n = parseFloat(v);
-    if (!Number.isFinite(n) || n < 0) return setFlash("Bad price.");
-    patch(l.id, { status: "sold", soldPriceCents: toCents(n) });
+    if (!Number.isFinite(n) || n < 1) return setFlash("Bad price — a sale needs a price of at least $1.");
+    patch(l.id, { status: "sold", soldPriceCents: toCents(n), ifUpdatedAt: l.updatedAt });
   };
 
   const addEditPhotos = async (files: FileList | null) => {
@@ -325,17 +339,17 @@ export default function AdminShopPage() {
   const savePhotoEdit = async () => {
     if (!photoEdit) return;
     // Keep the editor (and the failure message) open if the save didn't land.
-    if (!(await patch(photoEdit.id, { photos: photoEdit.photos }))) return;
+    if (!(await patch(photoEdit.id, { photos: photoEdit.photos, ifUpdatedAt: listings.find((x) => x.id === photoEdit.id)?.updatedAt }))) return;
     setPhotoEdit(null);
     setFlash("Photos saved — live now.");
   };
 
   const editPrice = (l: ShopListing) => {
-    const v = window.prompt(`New list price for the ${l.modelLabel}?`, (l.priceCents / 100).toFixed(0));
+    const v = window.prompt(`New list price for the ${l.modelLabel}?`, String(l.priceCents / 100));
     if (v == null) return;
     const n = parseFloat(v);
     if (!Number.isFinite(n) || n < 1) return setFlash("Bad price.");
-    patch(l.id, { priceCents: toCents(n) });
+    patch(l.id, { priceCents: toCents(n), ifUpdatedAt: l.updatedAt });
   };
 
   // ----- stats --------------------------------------------------------------
@@ -547,7 +561,7 @@ export default function AdminShopPage() {
 
         {/* listings */}
         <div className="text-sm font-bold mb-3">
-          Listings {loading ? "…" : `(${listings.length})`}
+          Listings {loading || loadError ? "…" : `(${listings.length})`}
         </div>
         <div className="space-y-2">
           {listings.map((l) => {
@@ -591,8 +605,8 @@ export default function AdminShopPage() {
                     {margin != null ? ` · ${margin}%` : ""}
                   </div>
                 </div>
-                <span className={`px-2.5 py-1 rounded-full text-[10.5px] font-bold border uppercase tracking-wide ${pill}`}>
-                  {l.status.replace("_", " ")}
+                <span className={`px-2.5 py-1 rounded-full text-2xs font-bold border uppercase tracking-wide ${pill}`} title={l.status === "on_hold" && l.heldAt ? `on hold since ${new Date(l.heldAt).toLocaleString()}` : undefined}>
+                  {l.status.replace("_", " ")}{l.status === "on_hold" && l.heldAt ? ` · ${holdAge(l.heldAt)}` : ""}
                 </span>
                 <div className={`flex gap-1.5 ${busy ? "opacity-50 pointer-events-none" : ""}`}>
                   {l.status !== "sold" && (
@@ -601,7 +615,7 @@ export default function AdminShopPage() {
                     </button>
                   )}
                   {l.status === "listed" && (
-                    <button onClick={() => patch(l.id, { status: "on_hold" })} className="px-3 py-1.5 rounded-full text-xs font-bold bg-white/5 border border-white/15 hover:border-[#ffb400]/60 transition">
+                    <button onClick={() => patch(l.id, { status: "on_hold", ifUpdatedAt: l.updatedAt })} className="px-3 py-1.5 rounded-full text-xs font-bold bg-white/5 border border-white/15 hover:border-[#ffb400]/60 transition">
                       Hold
                     </button>
                   )}
@@ -610,9 +624,10 @@ export default function AdminShopPage() {
                       onClick={() =>
                         // Relisting a SOLD unit also pulls its sale out of the
                         // profit ledger (a 30-day return) — never on a stray click.
-                        (l.status !== "sold" ||
-                          window.confirm(`Relist the sold ${l.modelLabel}? Its sale comes out of the profit ledger (use this for a return).`)) &&
-                        patch(l.id, { status: "listed" })
+                        (l.status === "sold"
+                          ? window.confirm(`Relist the sold ${l.modelLabel}? Its sale comes out of the profit ledger (use this for a return).`)
+                          : window.confirm(`Relist the ${l.modelLabel}? The buyer holding it loses the hold.`)) &&
+                        patch(l.id, { status: "listed", ifUpdatedAt: l.updatedAt })
                       }
                       className="px-3 py-1.5 rounded-full text-xs font-bold bg-white/5 border border-white/15 hover:border-[#00c853]/60 transition"
                     >
@@ -638,7 +653,7 @@ export default function AdminShopPage() {
                   )}
                   {l.status !== "sold" && (
                     <button
-                      onClick={() => window.confirm(`Remove the ${l.modelLabel}? It disappears from the shop.`) && patch(l.id, { status: "removed" })}
+                      onClick={() => window.confirm(`Remove the ${l.modelLabel}? It disappears from the shop.`) && patch(l.id, { status: "removed", ifUpdatedAt: l.updatedAt })}
                       className="px-3 py-1.5 rounded-full text-xs font-bold bg-white/5 border border-white/15 hover:border-[#ff6b6b]/60 transition"
                     >
                       Remove
@@ -696,8 +711,11 @@ export default function AdminShopPage() {
               </div>
             );
           })}
-          {!loading && listings.length === 0 && (
-            <div className="text-sm text-[#63636e] py-6">Nothing posted yet — the form above puts your first device live.</div>
+          {!loading && loadError && (
+            <div role="alert" className="text-sm text-[#ff8a80] py-6">{loadError} Reload to try again.</div>
+          )}
+          {!loading && !loadError && listings.length === 0 && (
+            <div className="text-sm text-[#8a8f9c] py-6">Nothing posted yet — the form above puts your first device live.</div>
           )}
         </div>
       </div>

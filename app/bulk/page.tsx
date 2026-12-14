@@ -148,7 +148,7 @@ export default function BulkPage() {
             <Link href="/" className="inline-block mt-6 text-[#00c853] hover:underline text-sm">← Back to home</Link>
           </div>
         ) : (
-          <div className="bg-white/5 border border-white/10 rounded-2xl p-6 space-y-4">
+          <form className="bg-white/5 border border-white/10 rounded-2xl p-6 space-y-4" onSubmit={(e) => { e.preventDefault(); if (!/^\S+@\S+\.\S+$/.test(email.trim())) { setError("Please enter a valid email address."); return; } void submit(); }}>
             <h2 className="text-lg font-bold mb-2">Tell us about your devices</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Full name *" aria-label="Full name" className="px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-sm text-white placeholder:text-[#d4d4d4] focus:outline-none focus:border-[#00c853]" />
@@ -169,12 +169,12 @@ export default function BulkPage() {
                 </span>
               </label>
             )}
-            <input value={count} onChange={(e) => setCount(e.target.value)} placeholder="How many devices? (e.g. 25)" aria-label="Approximate number of devices" className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-sm text-white placeholder:text-[#d4d4d4] focus:outline-none focus:border-[#00c853]" />
+            <input value={count} onChange={(e) => setCount(e.target.value)} inputMode="numeric" placeholder="How many devices? (e.g. 25)" aria-label="Approximate number of devices" className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-sm text-white placeholder:text-[#d4d4d4] focus:outline-none focus:border-[#00c853]" />
             <textarea value={details} onChange={(e) => setDetails(e.target.value)} required rows={5} placeholder="Mix of devices? Brands, models, conditions — anything you can describe. e.g. '20 iPhone 13 Pro 256GB, 10 MacBook Air M2, all flawless.'" aria-label="Device details" className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-sm text-white placeholder:text-[#d4d4d4] focus:outline-none focus:border-[#00c853] resize-none" />
-            {error && <p className="text-sm text-red-400">{error}</p>}
-            <button onClick={submit} disabled={submitting} className="w-full bg-[#00c853] text-[#0a0a0a] py-4 rounded-2xl text-base font-semibold hover:bg-[#00e676] transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer">{submitting ? "Sending…" : "Get a custom quote →"}</button>
+            {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
+            <button type="submit" disabled={submitting} className="w-full bg-[#00c853] text-[#0a0a0a] py-4 rounded-2xl text-base font-semibold hover:bg-[#00e676] transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer">{submitting ? "Sending…" : "Get a custom quote →"}</button>
             <p className="text-xs text-[#dcdcdc] text-center">Or email us a list at <a href="mailto:support@topcashcellular.com" className="text-white hover:text-[#00c853] transition">support@topcashcellular.com</a> for the fastest response.</p>
-          </div>
+          </form>
         )}
       </div>
 

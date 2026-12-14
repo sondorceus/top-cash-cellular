@@ -142,6 +142,14 @@ export async function POST(req: NextRequest) {
   if (lead === "foreign") {
     return NextResponse.json({ ok: false, error: "This offer belongs to a different contact." }, { status: 403 });
   }
+  // No lead, no send (2026-12-14, review): without this the route was an
+  // open email + SMS relay from our domain — any phone or address, with the
+  // caller's text in the subject, the plain-text body and the SMS. The funnel
+  // always confirms with the id /api/lead just returned, so a confirmation
+  // that names no lead we can read is not the funnel's.
+  if (!lead) {
+    return NextResponse.json({ ok: false, error: "We couldn't match this confirmation to an offer. Your offer is saved — we'll be in touch." }, { status: 403 });
+  }
   const leadBonus = lead ? lead.bonus : null;
   // Defense in depth: never promise more than the largest bonus /api/lead
   // can apply (one $25 coupon + the referee credit), whatever the lead says.
@@ -827,7 +835,10 @@ ${YELP_URL ? `<a href="${YELP_URL}" style="display:inline-block;margin:0 4px;pad
   // it just got back); a request that carries smsOptIn: true counts too. A
   // ship handoff collects the phone for the FedEx label, not for texts — its
   // lead says "no", and this used to text it anyway.
-  const smsConsent = body.smsOptIn === true || !!lead?.smsOptIn;
+  // Consent is what the lead recorded, never a flag on the request: a body
+  // flag alone texted ship-only customers (whose lead says "no") and anyone
+  // whose number a caller typed in.
+  const smsConsent = !!lead?.smsOptIn;
   if (phone && smsConsent) {
     const smsBody = isPending
       ? `Top Cash Cellular: We got your request for ${model}! Our team will text or email your custom quote within the hour. Questions? Just reply to this text.`

@@ -961,6 +961,9 @@ async function handleLead(req: NextRequest, held: { dedupKey: string | null }) {
         // never validated, so one inflated line hid inside an honest total.
         // Clamp the line value the email/admin will render; the total clamp
         // below still governs what we'd pay.
+        // A line sent as a string ("9999") skipped this clamp and was still
+        // rendered and summed as a number below (2026-12-14, review).
+        { const q = (d as { quote?: unknown }).quote; if (typeof q === "string" && q.trim() !== "") (d as { quote?: unknown }).quote = Number(q) || 0; }
         if (typeof d.quote === "number" && d.quote > lineAllowed + SERVER_QUOTE_TOLERANCE) {
           console.warn(`[lead] Line tamper: ${String(d.model).slice(0, 60)} submitted=$${d.quote} lineCap=$${lineAllowed} — line clamped.`);
           if (cap === 0) refused += d.quote;

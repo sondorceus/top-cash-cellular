@@ -55,7 +55,7 @@ export default async function CategoryPage({ params }: Props) {
   const emptyState = (
     <div className="bg-white/5 border border-white/10 rounded-2xl p-10 sm:p-14 text-center max-w-xl">
       <p className="text-xs font-bold text-[#00c853] tracking-widest uppercase mb-3">Coming soon</p>
-      <div className="text-3xl font-bold mb-3">No {cat.label} in stock right now</div>
+      <div className="text-3xl font-bold mb-3">No {cat.label === "More devices" ? "devices" : cat.label} in stock right now</div>
       <p className="text-[#dcdcdc] text-sm mb-7">
         Devices land here the moment they clear our bench — check back shortly.
         {othersWithStock.length > 0 && " Or see what's available today:"}

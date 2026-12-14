@@ -23,7 +23,7 @@ export default function Gallery({
 
   if (images.length === 0) {
     return (
-      <div className="aspect-square bg-white/[0.03] border border-white/10 rounded-2xl flex items-center justify-center text-[#555] font-semibold">
+      <div className="aspect-square bg-white/[0.03] border border-white/10 rounded-2xl flex items-center justify-center text-[#9a9a9a] font-semibold">
         {alt}
       </div>
     );

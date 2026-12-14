@@ -70,7 +70,7 @@ export default function SiteChat() {
   const [open, setOpen] = useState(false);
   const boardP = useRef<Promise<void> | null>(null);
   const loadBoard = useCallback(() => {
-    boardP.current ??= fetch("/api/go/board", { cache: "force-cache" })
+    boardP.current ??= fetch("/api/go/board", { cache: "force-cache", signal: AbortSignal.timeout(8000) })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (d?.rows) { setRows(d.rows); setReviews(d.reviews || { avg: 0, count: 0, top: [] }); }

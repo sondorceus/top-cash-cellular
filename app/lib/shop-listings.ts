@@ -78,6 +78,7 @@ export type ShopListing = {
   status: ListingStatus;
   postedAt: string; // ISO
   soldAt?: string;
+  heldAt?: string; // ISO, set when a buyer claims it — the admin shows how long a hold has sat
   // PRIVATE. The [SALE: id] this unit was logged under in the MC profit
   // ledger — set only once that write is confirmed, so a relist can
   // tombstone exactly that sale. Never serialized by toPublic().

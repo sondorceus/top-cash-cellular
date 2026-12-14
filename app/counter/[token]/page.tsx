@@ -310,7 +310,7 @@ export default function CounterOfferPage({ params }: { params: Promise<{ token: 
         </div>
 
         {responseState === "error" && (
-          <p className="text-red-400 text-sm mt-4 text-center">{errorMsg}</p>
+          <p role="alert" className="text-red-400 text-sm mt-4 text-center">{errorMsg}</p>
         )}
 
         <p className="text-2xs text-[#666] text-center mt-6 leading-relaxed">

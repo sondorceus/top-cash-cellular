@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { safeEqual } from "../../../lib/admin-auth";
 import { fetchCommsPaged } from "../../../lib/mc-comms";
 import { notifyOwnerSms } from "../../../lib/owner-sms";
 import { listChatSessions, readChat, validGoSession } from "../../../lib/gochat-store";
@@ -85,7 +86,7 @@ const NO_LEADS_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 export async function GET(req: NextRequest) {
   const auth = req.headers.get("authorization") || "";
   const secret = process.env.CRON_SECRET;
-  if (!secret || auth !== `Bearer ${secret}`) {
+  if (!secret || !safeEqual(auth, `Bearer ${secret}`)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
   // ?dry=1 computes everything and sends NOTHING. Arming an alert system on a
