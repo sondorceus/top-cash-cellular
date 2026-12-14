@@ -283,10 +283,11 @@ export default function PricesAdminPage() {
 
   // Re-pull the grid after a save/revert. A 401 (session expired) is shown
   // instead of crashing the editor on an error payload.
-  const reload = async () => {
+  const reload = async (): Promise<Payload | null> => {
     const r = await fetch("/api/admin/prices", { headers: { "x-admin-token": getToken() }, cache: "no-store" });
-    if (r.ok) loadData(await r.json());
-    else setLoadError(r.status === 401 ? "Session expired — sign in again on /admin." : `Reload failed (HTTP ${r.status}).`);
+    if (r.ok) { const d = (await r.json()) as Payload; loadData(d); return d; }
+    setLoadError(r.status === 401 ? "Session expired — sign in again on /admin." : `Reload failed (HTTP ${r.status}).`);
+    return null;
   };
 
   const grouped = useMemo(() => {
@@ -458,8 +459,46 @@ export default function PricesAdminPage() {
   };
 
   const save = async () => {
+    if (saving) return;
     const t = getToken();
     if (!t) return;
+    // Staged numbers that already equal the live value are dropped before the
+    // send (2026-12-14): a re-typed baseline used to be saved as an override
+    // identical to the bundled default, which then showed as "overridden" for
+    // good and bumped the doc stamp for nothing.
+    const price: PriceTable = {};
+    for (const [m, st] of Object.entries(edits.price)) {
+      for (const [st2, conds] of Object.entries(st)) {
+        for (const [c, v] of Object.entries(conds)) {
+          const live = data.overrides.priceTable[m]?.[st2]?.[c] ?? data.effective.priceTable[m]?.[st2]?.[c];
+          if (v === live) continue;
+          ((price[m] ??= {})[st2] ??= {})[c] = v;
+        }
+      }
+    }
+    const carrier: CarrierTable = {};
+    for (const [m, cs] of Object.entries(edits.carrier)) {
+      for (const [k, v] of Object.entries(cs)) {
+        const live = data.overrides.carrierDeductions[m]?.[k] ?? data.effective.carrierDeductions[m]?.[k];
+        if (v === live) continue;
+        (carrier[m] ??= {})[k] = v;
+      }
+    }
+    const base: Record<string, number> = {};
+    for (const [m, v] of Object.entries(edits.base)) if (v !== data.overrides.baseOverrides?.[m]) base[m] = v;
+    const condAdj: Record<string, Record<string, number>> = {};
+    for (const [m, cs] of Object.entries(edits.condAdj)) {
+      for (const [k, v] of Object.entries(cs)) {
+        if (v === data.overrides.conditionAdj?.[m]?.[k]) continue;
+        (condAdj[m] ??= {})[k] = v;
+      }
+    }
+    if (Object.keys(price).length + Object.keys(carrier).length + Object.keys(base).length + Object.keys(condAdj).length === 0) {
+      say("info", "Nothing to save — every staged number already matches the live price.");
+      setEdits({ price: {}, carrier: {}, base: {}, condAdj: {} });
+      setDataVersion((v) => v + 1);
+      return;
+    }
     setSaving(true);
     setLastSaveMsg(null);
     try {
@@ -467,19 +506,32 @@ export default function PricesAdminPage() {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-admin-token": t },
         body: JSON.stringify({
-          priceTable: edits.price,
-          carrierDeductions: edits.carrier,
-          baseOverrides: edits.base,
-          conditionAdj: edits.condAdj,
+          priceTable: price,
+          carrierDeductions: carrier,
+          baseOverrides: base,
+          conditionAdj: condAdj,
           expectUpdatedAt: data.overrides.updatedAt ?? null,
         }),
       });
       if (await conflicted(r)) return;
       if (!r.ok) { await failed(r, "Save"); return; }
-      const j = await r.json();
-      say("ok", `✓ Saved at ${new Date(j.updatedAt).toLocaleTimeString()} — ${j.changes} cell${j.changes === 1 ? "" : "s"} changed · ${j.overrideModels} model override(s) live`);
+      const j = (await r.json()) as { noop?: boolean; updatedAt: string; changes: number; overrideModels: number };
       setEdits({ price: {}, carrier: {}, base: {}, condAdj: {} });
-      await reload();
+      const fresh = await reload();
+      if (j.noop) { say("info", "Nothing changed — the live prices already had these numbers."); return; }
+      // A saved cell the engine still caps (owner pin / IWM rule / Galaxy drop
+      // / resell cap) moves nothing on the site. Say so with the save, not
+      // only in the amber chip staff had to notice (2026-12-14).
+      let capped = 0;
+      for (const [m, st] of Object.entries(price)) {
+        for (const [st2, conds] of Object.entries(st)) {
+          for (const c of Object.keys(conds)) {
+            const cell = fresh?.effectiveOffer?.[m]?.[st2]?.[c];
+            if (cell && cell.offer != null && cell.offer < cell.raw) capped++;
+          }
+        }
+      }
+      say("ok", `✓ Saved at ${new Date(j.updatedAt).toLocaleTimeString()} — ${j.changes} cell${j.changes === 1 ? "" : "s"} changed · ${j.overrideModels} model override(s) live${capped > 0 ? `\n⚠ ${capped} of the saved cell${capped === 1 ? " is" : "s are"} capped by the engine (owner pin / IWM rule / resell cap) — the customer's number did not move there. Look for the amber "capped" chip.` : ""}`);
     } finally {
       setSaving(false);
     }
@@ -494,7 +546,11 @@ export default function PricesAdminPage() {
 
   // One revert path for every scope: stamp, 409 handling, visible failures.
   // Resolves true only when the server confirmed the change.
-  const revert = async (query: string, okMsg: string): Promise<boolean> => {
+  // onDone drops the staged edits in the reverted scope (2026-12-14): they
+  // used to survive the revert, so the next Save quietly put the override
+  // back and the "✓ Reverted" line was a lie.
+  const revert = async (query: string, okMsg: string, onDone?: () => void): Promise<boolean> => {
+    if (saving) return false; // a double tap sent two DELETEs; the second 409'd and reloaded the grid
     const t = getToken();
     if (!t) return false;
     setSaving(true);
@@ -502,7 +558,10 @@ export default function PricesAdminPage() {
       const r = await fetch(`/api/admin/prices?${query}${query ? "&" : ""}${stampParam()}`, { method: "DELETE", headers: { "x-admin-token": t } });
       if (await conflicted(r)) return false;
       if (!r.ok) { await failed(r, "Revert"); return false; }
-      say("ok", okMsg);
+      const j = (await r.json().catch(() => ({}))) as { noop?: boolean };
+      onDone?.();
+      if (j.noop) say("info", "Nothing to revert — that scope had no saved override.");
+      else say("ok", okMsg);
       await reload();
       return true;
     } finally {
@@ -515,28 +574,37 @@ export default function PricesAdminPage() {
     // Condition-adjustments-only revert. Uses the dedicated ?condModel=
     // scope so the model's price-cell / carrier / base overrides survive.
     // (Previously this called ?model= and silently wiped ALL overrides.)
-    await revert(`condModel=${encodeURIComponent(modelId)}`, `✓ Reverted ${modelId} condition adjustments`);
+    await revert(`condModel=${encodeURIComponent(modelId)}`, `✓ Reverted ${modelId} condition adjustments`, () =>
+      setEdits((prev) => { const c = { ...prev.condAdj }; delete c[modelId]; return { ...prev, condAdj: c }; }));
   };
 
   const resetBase = async (modelId: string) => {
     if (!window.confirm(`Revert ${modelId} base price back to the bundled default?`)) return;
-    await revert(`base=${encodeURIComponent(modelId)}`, `✓ Reverted ${modelId} base price to baseline`);
+    await revert(`base=${encodeURIComponent(modelId)}`, `✓ Reverted ${modelId} base price to baseline`, () => clearBaseCell(modelId));
   };
 
   const resetCell = async (model: string, storage: string, cond: string) => {
     if (!window.confirm(`Revert ${model} / ${storage} / ${cond} back to the baseline?`)) return;
     const cell = `${model}/${storage}/${cond}`;
-    await revert(`cell=${encodeURIComponent(cell)}`, `✓ Reverted ${cell} to baseline`);
+    await revert(`cell=${encodeURIComponent(cell)}`, `✓ Reverted ${cell} to baseline`, () => clearPriceCell(model, storage, cond));
   };
 
   const resetCarrier = async (model: string) => {
     if (!window.confirm(`Revert carrier deductions for ${model} back to baseline?`)) return;
-    await revert(`carrier=${encodeURIComponent(model)}`, `✓ Reverted ${model} carrier deductions to baseline`);
+    await revert(`carrier=${encodeURIComponent(model)}`, `✓ Reverted ${model} carrier deductions to baseline`, () =>
+      setEdits((prev) => { const c = { ...prev.carrier }; delete c[model]; return { ...prev, carrier: c }; }));
   };
 
   const resetModel = async (model: string) => {
     if (!window.confirm(`Revert EVERY ${model} cell back to baseline?`)) return;
-    await revert(`model=${encodeURIComponent(model)}`, `✓ Reverted all ${model} overrides`);
+    await revert(`model=${encodeURIComponent(model)}`, `✓ Reverted all ${model} overrides`, () =>
+      setEdits((prev) => {
+        const price = { ...prev.price }; delete price[model];
+        const carrier = { ...prev.carrier }; delete carrier[model];
+        const base = { ...prev.base }; delete base[model];
+        const condAdj = { ...prev.condAdj }; delete condAdj[model];
+        return { price, carrier, base, condAdj };
+      }));
   };
 
   const resetAll = async () => {

@@ -35,6 +35,9 @@ interface Totals {
   shipping: number;
   profit: number;
   marginPct: number;
+  // Bought (Mark Paid) and not sold yet — stock, not sales. 2026-12-14.
+  unsold: number;
+  unsoldCost: number;
 }
 
 interface Payload { sales: Sale[]; totals: Totals }
@@ -397,8 +400,8 @@ export default function ProfitPage() {
     };
     const rows = filtered.sales.map((s) => [
       s.id, s.saleDate, s.device, s.platform,
-      s.soldPrice.toFixed(2), s.cost.toFixed(2), s.fees.toFixed(2), s.shipping.toFixed(2),
-      s.profit.toFixed(2), s.leadId || "", s.note || "",
+      isUnsold(s) ? "" : s.soldPrice.toFixed(2), s.cost.toFixed(2), s.fees.toFixed(2), s.shipping.toFixed(2),
+      isUnsold(s) ? "" : s.profit.toFixed(2), s.leadId || "", s.note || "",
     ].map(escape).join(","));
     const csv = [header.join(","), ...rows].join("\r\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
@@ -511,15 +514,16 @@ export default function ProfitPage() {
     const hi = weekRange.toISO;
     const sales = (data?.sales || []).filter((s) => s.saleDate >= lo && s.saleDate <= hi);
     const ads = (adData?.entries || []).filter((a) => a.spendDate >= lo && a.spendDate <= hi);
+    const sold = sales.filter((s) => !isUnsold(s));
     let revenue = 0, cost = 0, fees = 0, shipping = 0, salesProfit = 0;
-    for (const s of sales) {
+    for (const s of sold) {
       revenue += s.soldPrice; cost += s.cost; fees += s.fees; shipping += s.shipping; salesProfit += s.profit;
     }
     const adSpend = ads.reduce((acc, a) => acc + a.amount, 0);
     const net = salesProfit - adSpend;
     const r2 = (n: number) => Math.round(n * 100) / 100;
     return {
-      salesCount: sales.length,
+      salesCount: sold.length,
       adCount: ads.length,
       revenue: r2(revenue), cost: r2(cost), fees: r2(fees), shipping: r2(shipping),
       salesProfit: r2(salesProfit), adSpend: r2(adSpend), net: r2(net),
@@ -535,6 +539,7 @@ export default function ProfitPage() {
     if (range === "today") return [];
     const days = new Map<string, { date: string; salesProfit: number; adSpend: number }>();
     for (const s of filtered.sales) {
+      if (isUnsold(s)) continue;
       const row = days.get(s.saleDate) || { date: s.saleDate, salesProfit: 0, adSpend: 0 };
       row.salesProfit += s.profit;
       days.set(s.saleDate, row);
@@ -555,6 +560,7 @@ export default function ProfitPage() {
   const platformBreakdown = useMemo(() => {
     const map = new Map<string, { platform: string; count: number; revenue: number; profit: number }>();
     for (const s of filtered.sales) {
+      if (isUnsold(s)) continue;
       const k = s.platform || "Other";
       const cur = map.get(k) || { platform: k, count: 0, revenue: 0, profit: 0 };
       cur.count += 1;
@@ -619,9 +625,19 @@ export default function ProfitPage() {
             8-wide on desktop — Net profit (right-most) is the
             headline; Sales profit + Ad spend feed into it. */}
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
-          <StatCard label="Sales" value={filtered.totals.count.toString()} tone="ink" />
+          <StatCard
+            label="Sales"
+            value={filtered.totals.count.toString()}
+            sub={filtered.totals.unsold > 0 ? `${filtered.totals.unsold} bought, not sold yet` : undefined}
+            tone="ink"
+          />
           <StatCard label="Revenue" value={`$${money(filtered.totals.revenue)}`} tone="ink" />
-          <StatCard label="Cost paid" value={`$${money(filtered.totals.cost)}`} tone="ink" />
+          <StatCard
+            label="Cost paid"
+            value={`$${money(filtered.totals.cost)}`}
+            sub={filtered.totals.unsold > 0 ? `+ $${money(filtered.totals.unsoldCost)} in ${filtered.totals.unsold} unsold` : "on sold units"}
+            tone="ink"
+          />
           <StatCard label="Fees" value={`$${money(filtered.totals.fees)}`} tone="muted" />
           <StatCard label="Shipping" value={`$${money(filtered.totals.shipping)}`} tone="muted" />
           <StatCard
@@ -936,12 +952,16 @@ export default function ProfitPage() {
                           )}
                         </td>
                         <td className="px-3 py-2 text-[#aaa]">{s.platform}</td>
-                        <td className="px-3 py-2 text-right">${money(s.soldPrice)}</td>
+                        <td className="px-3 py-2 text-right">
+                          {isUnsold(s)
+                            ? <span className="text-amber-300 text-xs font-semibold" title="Bought and paid, not sold yet. Fill in the sale here or from the lead's Sold button.">not sold yet</span>
+                            : <>${money(s.soldPrice)}</>}
+                        </td>
                         <td className="px-3 py-2 text-right text-[#aaa]">${money(s.cost)}</td>
                         <td className="px-3 py-2 text-right text-[#aaa]">${money(s.fees)}</td>
                         <td className="px-3 py-2 text-right text-[#aaa]">${money(s.shipping)}</td>
-                        <td className={`px-3 py-2 text-right font-bold ${s.profit >= 0 ? "text-[#00c853]" : "text-red-300"}`}>
-                          ${money(s.profit)}
+                        <td className={`px-3 py-2 text-right font-bold ${isUnsold(s) ? "text-[#8a8a8a]" : s.profit >= 0 ? "text-[#00c853]" : "text-red-300"}`}>
+                          {isUnsold(s) ? <span className="font-normal" title="No profit until it sells">—</span> : <>${money(s.profit)}</>}
                         </td>
                         <td className="px-3 py-2 text-right whitespace-nowrap">
                           <button
@@ -1198,15 +1218,24 @@ function StatCard({ label, value, sub, tone }: { label: string; value: string; s
 }
 
 function emptyTotals(): Totals {
-  return { count: 0, revenue: 0, cost: 0, fees: 0, shipping: 0, profit: 0, marginPct: 0 };
+  return { count: 0, revenue: 0, cost: 0, fees: 0, shipping: 0, profit: 0, marginPct: 0, unsold: 0, unsoldCost: 0 };
+}
+
+// A row Mark Paid / Met logged with no sale yet (sold price 0). It is stock in
+// hand, not a sale: it stays out of every count, profit and margin here, and
+// shows what is tied up instead. Before 2026-12-14 each one counted as a sale
+// at a loss of its full cost.
+function isUnsold(s: { soldPrice: number }): boolean {
+  return s.soldPrice <= 0;
 }
 
 // Client-side rollup mirrors the server's so range-filtered totals
 // stay consistent without a round-trip.
 function rollupClient(sales: Sale[]): Totals {
   const t = emptyTotals();
-  t.count = sales.length;
   for (const s of sales) {
+    if (isUnsold(s)) { t.unsold++; t.unsoldCost += s.cost; continue; }
+    t.count++;
     t.revenue += s.soldPrice;
     t.cost += s.cost;
     t.fees += s.fees;

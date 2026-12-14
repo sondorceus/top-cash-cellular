@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { safeEqual } from "../../../lib/admin-auth";
 import { parseDollarAmount, parseTotalPayoutLine } from "../../../lib/lead-money";
-import { latestContactUpdates } from "../../../lib/lead-devices";
+import { isRealBuybackLead, latestContactUpdates } from "../../../lib/lead-devices";
 import { fetchCommsRead } from "../../../lib/mc-comms";
 
 const MC_API = "https://missioncontrolsdjg-production.up.railway.app";
@@ -151,7 +151,8 @@ export async function GET(req: NextRequest) {
   // the customer on) the number the customer corrected to. 2026-09-25.
   const contactUpdates = latestContactUpdates(messages);
   for (const m of messages) {
-    if (!m.body || !m.body.includes("[NEW BUYBACK LEAD")) continue;
+    // Same lead predicate as /admin and /admin/analytics (2026-12-14).
+    if (!isRealBuybackLead(m.body)) continue;
     if (deletedLeads.has(m.id)) continue;
     // Recycle-only leads are $0 by definition — they belong on the leads
     // page (with their ♻ chip) but they pollute customer totals if we

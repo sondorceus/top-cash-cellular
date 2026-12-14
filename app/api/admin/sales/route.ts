@@ -68,7 +68,15 @@ interface SalesTotals {
   shipping: number;
   profit: number;
   marginPct: number;         // profit / revenue (0..1), 0 when revenue is 0
+  // Rows logged by Mark Paid / Met with no sale yet (Sold-Price 0): bought
+  // and paid for, still in hand. They are NOT sales (2026-12-14): count /
+  // revenue / cost / profit above cover sold rows only, these two show what
+  // is tied up in stock.
+  unsold: number;
+  unsoldCost: number;
 }
+
+const isUnsold = (s: { soldPrice: number }) => s.soldPrice <= 0;
 
 function parseSaleBody(body: string): Omit<SaleRecord, "id" | "createdAt" | "profit"> | null {
   const get = (key: string) => {
@@ -134,8 +142,10 @@ const readLedger = (memoMs: number) =>
   fetchCommsRead({ apiKey: MC_KEY, pageSize: 5000, maxPages: 6, includeArchive: true, memoMs });
 
 function rollup(sales: SaleRecord[]): SalesTotals {
-  const t = { count: sales.length, revenue: 0, cost: 0, fees: 0, shipping: 0, profit: 0, marginPct: 0 };
+  const t = { count: 0, revenue: 0, cost: 0, fees: 0, shipping: 0, profit: 0, marginPct: 0, unsold: 0, unsoldCost: 0 };
   for (const s of sales) {
+    if (isUnsold(s)) { t.unsold++; t.unsoldCost += s.cost; continue; }
+    t.count++;
     t.revenue += s.soldPrice;
     t.cost += s.cost;
     t.fees += s.fees;
@@ -144,7 +154,7 @@ function rollup(sales: SaleRecord[]): SalesTotals {
   }
   t.marginPct = t.revenue > 0 ? t.profit / t.revenue : 0;
   // Round to 2dp so the wire payload doesn't drag floating-point noise.
-  for (const k of ["revenue", "cost", "fees", "shipping", "profit"] as const) {
+  for (const k of ["revenue", "cost", "fees", "shipping", "profit", "unsoldCost"] as const) {
     t[k] = Math.round(t[k] * 100) / 100;
   }
   t.marginPct = Math.round(t.marginPct * 10000) / 10000;

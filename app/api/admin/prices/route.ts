@@ -501,6 +501,25 @@ async function commit(
   action: string,
   extra: Record<string, unknown> = {},
 ): Promise<NextResponse> {
+  // Nothing would change (a re-typed baseline, a revert of a cell with no
+  // override): say so and write nothing (2026-12-14). A no-op used to
+  // snapshot, write a new versioned doc, bump the stamp every open console
+  // was holding (409s for the others) and post a 0-cell [PRICE-CHANGE].
+  const changes = diffOverrides(current, next);
+  if (changes.length === 0) {
+    return NextResponse.json({
+      ok: true,
+      noop: true,
+      action,
+      overrideModels: Object.keys(current.priceTable).length,
+      carrierOverrides: Object.keys(current.carrierDeductions).length,
+      updatedAt: current.updatedAt ?? null,
+      updatedBy: current.updatedBy ?? null,
+      pathname: null,
+      changes: 0,
+      ...extra,
+    });
+  }
   if (!(await snapshotToHistory(current))) {
     return NextResponse.json({ error: "Couldn't snapshot the current prices to history — nothing was saved (there would be no way back). Try again." }, { status: 502 });
   }
@@ -514,7 +533,6 @@ async function commit(
     console.error("[admin/prices] versioned write failed:", e);
     return NextResponse.json({ error: "Couldn't write the new price document — nothing changed. Try again." }, { status: 502 });
   }
-  const changes = diffOverrides(current, next);
   postPriceChangeMarker({ by, action, changes, updatedAt });
   return NextResponse.json({
     ok: true,

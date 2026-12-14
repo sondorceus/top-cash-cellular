@@ -3,6 +3,7 @@ import { safeEqual } from "../../../lib/admin-auth";
 import { extractLeadValueFromBody } from "../../../lib/lead-money";
 import { fetchCommsRead } from "../../../lib/mc-comms";
 import { duplicatesFromComms } from "../../../lib/lead-dupes";
+import { isRealBuybackLead } from "../../../lib/lead-devices";
 
 const MC_API = "https://missioncontrolsdjg-production.up.railway.app";
 const MC_KEY = process.env.MC_API_KEY || "";
@@ -135,7 +136,10 @@ export async function GET(req: NextRequest) {
   const internalView = req.nextUrl.searchParams.get("internal") || "hide";
   let internalSkipped = 0;
   for (const m of messages) {
-    if (!m.body || !m.body.includes("[NEW BUYBACK LEAD")) continue;
+    // Same lead predicate as /admin (lib/lead-devices isRealBuybackLead):
+    // a staff post quoting the header, or a legacy preview-save, used to be
+    // counted here and hidden there ("94 on one page, 101 on the other").
+    if (!isRealBuybackLead(m.body)) continue;
     if (deletedLeads.has(m.id) || dupes.has(m.id)) continue;
     if (internalView !== "show" && isInternalLead(m.body)) {
       internalSkipped++;

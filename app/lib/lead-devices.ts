@@ -69,6 +69,24 @@ export function isCustomerLeadPost(body: string | undefined): boolean {
   return !!body && /^\s*(?:\[HUMAN HANDOFF\]\s*)?\[(?:NEW BUYBACK LEAD|QUOTE SAVED|CHAT LEAD)/i.test(body);
 }
 
+// A funnel lead the way the Leads page counts one (2026-12-14, shared so
+// /admin, /admin/analytics, Home and Customers agree): a customer post whose
+// header is [NEW BUYBACK LEAD] or [NEW BUYBACK LEAD — N DEVICES], minus the
+// legacy preview-saves. Before the previewSave fix (2026-05-28) the funnel
+// posted a full lead the moment the customer typed their email — a dollar
+// Quote, Payout: TBD (or blank) and NO handoff block. Those stragglers are
+// junk: a completed lead always carries "--- Handoff:", a custom / inquiry
+// quote reads "Quote: TBD (custom)" (no dollar figure) and a recycle lead
+// reads "Payout: Free recycling", so every real lead passes.
+export function isRealBuybackLead(body: string | undefined): body is string {
+  if (!body || !isCustomerLeadPost(body) || !/\[NEW BUYBACK LEAD(\b| — \d+ DEVICES\])/i.test(body)) return false;
+  const field = (key: string) => body.match(new RegExp(`(?:^|\\n)${key}:[ \\t]*([^\\n]*)`, "i"))?.[1]?.trim() || "";
+  const payout = field("Payout").toLowerCase();
+  const hasDollarQuote = /\$\s*\d/.test(field("Quote"));
+  const hasHandoff = /---\s*Handoff:/i.test(body);
+  return hasHandoff || !hasDollarQuote || !(payout === "" || payout === "tbd");
+}
+
 // Escape a string for safe interpolation into a RegExp. leadId is
 // validated to [\w-]+ at every route boundary so nothing is special
 // today, but escaping keeps these matchers safe if that ever loosens.
