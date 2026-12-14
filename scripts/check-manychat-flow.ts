@@ -212,7 +212,7 @@ async function main() {
   r = await call({ step: "lead", spec: "ip17p~256~good~unlocked~~~~", phone: "512-555-0142", id: "1234567", name: "A B" });
   ok("after locking, replies go to the AI", /locked/i.test(r.text) && r.hook?.payload.step === "ai", r.text);
   r = await call({ step: "ai_wait", psid: "1234567", since: String(Date.now()), tries: "3" });
-  ok("ai_wait gives up politely", /follow up/.test(r.text) && r.hook?.payload.step === "ai", r.text);
+  ok("ai_wait gives up politely", /get back to you|follow up/.test(r.text) && r.hook?.payload.step === "ai", r.text);
 
   // ---- Default Reply (any message nothing else was waiting for) ----
   r = await call({ step: "dr", id: "{2223334}", text: "{Galaxy S24 Ultra 256 good unlocked}" });

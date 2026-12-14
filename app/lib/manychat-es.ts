@@ -101,6 +101,8 @@ const SENTENCES: [string, string][] = [
   ["Which model exactly?", "¿Qué modelo exactamente?"],
   ["Thanks for the message. Our team will follow up with you shortly.", "Gracias por tu mensaje. Nuestro equipo te responderá en breve."],
   ["Thanks for your patience. Our team will follow up with you shortly.", "Gracias por tu paciencia. Nuestro equipo te responderá en breve."],
+  ["Thanks for the message. We'll get back to you shortly.", "Gracias por tu mensaje. Te respondemos en breve."],
+  ["Thanks for your patience. We'll get back to you shortly.", "Gracias por tu paciencia. Te respondemos en breve."],
   ["One moment while we check on that for you.", "Un momento mientras lo revisamos."],
   ["Still checking. One more moment.", "Seguimos revisando. Un momento más."],
   ["We didn't catch a phone number there. Please reply with your 10-digit number and we'll lock it in.",
@@ -128,7 +130,12 @@ const SENTENCES: [string, string][] = [
 const STEP_ES: Record<string, string> = {
   storage: "almacenamiento", condition: "condición", carrier: "compañía", connectivity: "conexión",
   disc: "disco", processor: "chip", memory: "memoria", extras: "batería/cargador",
+  // the words the wizard's "need …" line uses since 2026-12-14 (stepWord)
+  "storage size": "almacenamiento", "which version": "qué versión", RAM: "memoria",
 };
+// "Dec 28" -> "28 dic", the lock date the way a Spanish seller reads it.
+const MONTH_ES: Record<string, string> = { Jan: "ene", Feb: "feb", Mar: "mar", Apr: "abr", May: "may", Jun: "jun", Jul: "jul", Aug: "ago", Sep: "sep", Oct: "oct", Nov: "nov", Dec: "dic" };
+const esDay = (d: string) => d.replace(/^([A-Z][a-z]{2}) (\d{1,2})$/, (_m, mo, day) => `${day} ${MONTH_ES[mo] || mo}`);
 // Option labels as they appear inside a spec line: after " · " or "(".
 const LABELS = ["Sealed / New", "Like New", "Good", "Fair", "Broken / Cracked", "Unlocked", "Other carrier", "Not sure"];
 
@@ -153,9 +160,9 @@ export function esText(text: string): string {
   t = t.replace(/…and (\d+) more/, (_m, n) => `…y ${n} más`);
   t = t.replace(/Which (.+) do you have\?/, (_m, noun: string) => `¿Qué ${noun === "console" ? "consola" : noun} tienes?`);
   t = t.replace(
-    /Your price is locked(?: until (\S+))?\. We'll text(?: your (\$[\d,]+) offer| your exact offer) to set up a quick Austin meetup, with cash the same day\./,
+    /Your price is locked(?: until ([^.\n]+?))?\. We'll text(?: your (\$[\d,]+) offer| your exact offer) to set up a quick Austin meetup, with cash the same day\./,
     (_m, until?: string, offer?: string) =>
-      `Tu precio quedó asegurado${until ? ` hasta el ${until}` : ""}. Te enviaremos por mensaje de texto ${offer ? `tu oferta de ${offer}` : "tu oferta exacta"} para coordinar un encuentro rápido en Austin, con pago en efectivo el mismo día.`);
+      `Tu precio quedó asegurado${until ? ` hasta el ${esDay(until)}` : ""}. Te enviaremos por mensaje de texto ${offer ? `tu oferta de ${offer}` : "tu oferta exacta"} para coordinar un encuentro rápido en Austin, con pago en efectivo el mismo día.`);
 
   for (const label of LABELS) {
     const esc = label.replace(/[/\\^$*+?.()|[\]{}]/g, "\\$&");
