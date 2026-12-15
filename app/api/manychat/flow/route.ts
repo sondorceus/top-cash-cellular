@@ -325,6 +325,10 @@ function storageHelp(e: BoardModel, sentImei: boolean): string {
 // "Please look it up" / "you check it": the seller wants us to read the IMEI.
 const LOOK_IT_UP = /\b(look\s*(?:it|that|them)?\s*up|check\s+(?:it|that|the\s+imei)|run\s+(?:it|that|the\s+imei)|you\s+(?:tell\s+me|check|look)|b[uú]scal[oa]|rev[ií]sal[oa]|ch[eé]cal[oa])\b/i;
 
+const BARE_NEW = /^\s*(?:it'?s\s+|its\s+|it\s+is\s+|is\s+|est[aá]\s+|es\s+)?(?:brand\s+)?(?:new|nuev[oa])\s*[.!]*\s*$/i;
+const NEW_ASK = "Is it still sealed in the box, or opened? Sealed: tap Sealed / New. Opened with no wear: tap Like New.";
+const COLOR_ONLY = /^\s*(?:bur|burg|burgundy|black|white|silver|gold|blue|deep\s+blue|orange|cosmic\s+orange|natural|desert|titanium|natural\s+titanium|desert\s+titanium|space\s+(?:gray|grey|black)|gr[ae]y|pink|green|purple|red|yellow|teal|ultramarine|lavender|sage|mist\s+blue|sky\s+blue|light\s+gold|cloud\s+white|midnight|starlight|graphite|sierra\s+blue|negro|blanco|plata|plateado|dorado|azul|rosa|verde|morado|rojo|gris)(?:\s+(?:color|colou?r|titanium))?\s*[.!]*\s*$/i;
+
 // What a typed message answers, if it answers the waiting question.
 function answerTo(entry: BoardModel, ask: Ask, text: string): string {
   const opts = stepOptions(entry, ask.next);
@@ -675,13 +679,17 @@ function chipsFor(origin: string, text: string): QR[] {
 }
 // A short message that names a model and isn't a question ("18 pro max",
 // "iphone 15 128 good") is the seller starting a quote: the wizard takes it.
+// "How much you offer for", "what would you pay for my": the words before the
+// device don't count toward a short line. "How much you offer for iphone 15
+// pro 250gb Very good condition no flaws" went to the AI (2026-12-11).
+const LEAD_IN = /^\s*(?:(?:hey|hi|hello|yo|ok|okay|so)[\s,!.]+)?(?:how\s+much\s+(?:(?:do|would|will|can|could)\s+)?(?:you|u|y'?all|ya)?\s*(?:guys\s+)?(?:offer|pay|give)?\s*(?:me\s+)?(?:for\s+)?|what\s+(?:do|would|will|can)\s+(?:you|u|y'?all)\s+(?:guys\s+)?(?:offer|pay|give)\s+(?:me\s+)?for\s+)(?:an?\s+|my\s+|the\s+)?/i;
 function startsQuote(text: string): boolean {
   if (text.includes("?") || priorQuoteClaim(text)) return false;
   const named = parseTyped(text).filter((i) => i.model);
   // One device in a short line, or a list (several lines that name models).
   // The count is of the line that names it: a greeting on the line above
   // ("hey boss, couldn't find our chat") doesn't make it a question.
-  return named.length >= 2 || (named.length === 1 && named[0].raw.split(/\s+/).length <= 12);
+  return named.length >= 2 || (named.length === 1 && named[0].raw.replace(LEAD_IN, "").split(/\s+/).length <= 12);
 }
 
 // A phone number as people type one — 10 digits (with or without +1), 7 local,
@@ -815,7 +823,7 @@ async function aiTurn(origin: string, psid: string, text: string, keepListening 
     // Per-contact key for the chat route's own rate limit (it keys on the
     // caller address, and every Messenger turn arrives from this server).
     headers: { "content-type": "application/json", "x-forwarded-for": sidOf(psid), "x-wizard-key": token() },
-    body: JSON.stringify({ message: text.slice(0, 1500), sessionId: sidOf(psid), src: "fbmsgr", history: [], turnId: `fbm${psid}${since}`, wizard: offerFor(psid) }),
+    body: JSON.stringify({ message: text.slice(0, 1500), sessionId: sidOf(psid), src: "fbmsgr", history: [], turnId: `fbm${psid}${since}`, wizard: offerFor(psid), lang: langOf.get(psid) || "" }),
   });
   const run: Promise<{ reply?: string | null; takeover?: boolean } | null> = chatTurn(req)
     .then((r) => r.json())
@@ -884,7 +892,7 @@ const wantsMenu = (text: string) =>
 // A seller who writes Spanish gets the wizard in Spanish. The language rides
 // along in every button and callback payload ("lang"), and is remembered per
 // contact for messages that arrive without one (best effort, per instance).
-const langOf = new Map<string, "es">();
+const langOf = new Map<string, "es" | "en">();
 type Ctx = {
   lang: "en" | "es";
   t0: number;          // when this request came in
@@ -1037,8 +1045,11 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
     else if (looksEnglish(said)) ctx.lang = "en";
     else if (body.lang === "es" || (who && langOf.get(who) === "es")) ctx.lang = "es";
     if (who) {
-      if (ctx.lang === "es") { if (langOf.size > 5000) langOf.clear(); langOf.set(who, "es"); }
-      else if (said || body.lang === "en") langOf.delete(who);
+      if (langOf.size > 5000) langOf.clear();
+      if (ctx.lang === "es") langOf.set(who, "es");
+      // English is remembered too, so the AI is told to answer in English: the
+      // welcome is in both languages and English sellers got Spanish (2026-12-10, -12).
+      else if (looksEnglish(said) || body.lang === "en") langOf.set(who, "en");
     }
   }
 
@@ -1146,7 +1157,25 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
         return nx === "price" ? priceBlock(origin, st) : askBlock(origin, e, st, nx, psid);
       }
     }
-    if (ask && askEntry && text.split(/\s+/).length <= 10 && !parseLine(text).model && !priorQuoteClaim(text)) {
+    // A longer message is read as the condition only when it names one ("Back
+    // glass is cracked and so is front glass ... nothing shows on the lcd"
+    // went to the AI, 2026-12-09). Lowest wins, so cracked stays cracked.
+    const nWords = text.split(/\s+/).length;
+    const longCondition = !!ask && !!askEntry && ask.next === "condition" && nWords > 10 && nWords <= 30 && !!answerTo(askEntry, ask, text);
+    if (ask && askEntry && (nWords <= 10 || longCondition) && !parseLine(text).model && !priorQuoteClaim(text)) {
+      // "New" / "nuevo" alone: still sealed, or opened and used? "Está nuevo"
+      // from a seller who had used it two months was priced sealed, and "new"
+      // went to the AI (2026-12-10).
+      if (ask.next === "condition" && BARE_NEW.test(text) && stepOptions(askEntry, "condition").some((o) => o.key === "sealed")) {
+        return askBlock(origin, askEntry, ask.st, ask.next, psid, `${NEW_ASK}\n\n`);
+      }
+      // A colour ("Bur" for Burgundy) answers no question: keep it for the
+      // owner and ask again. It went to the AI, which answered an English
+      // seller in Spanish (2026-12-10).
+      if (COLOR_ONLY.test(text)) {
+        void appendChatMsg(sidOf(psid), "note", `color: ${text.slice(0, 40)}`).catch(() => {});
+        return askBlock(origin, askEntry, ask.st, ask.next, psid, "Got it. ");
+      }
       const val = answerTo(askEntry, ask, text);
       if (val) {
         const filled = { ...ask.st, step: "", [fieldFor(ask.next)]: val } as State;
@@ -1392,7 +1421,7 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
       return blockAsk("Great. What's the best number to text you?", emc(origin, back, "phone", true));
     }
     // A counter-offer ("$200?") is talk about the offer too, not a bad number (2026-12-13).
-    if (psid && !hasPhone(phoneRaw) && (/[a-z]{2,}/i.test(phoneRaw) || /\$\s*\d/.test(phoneRaw))) {
+    if (psid && !hasPhone(phoneRaw) && (/[a-z]{2,}/i.test(phoneRaw) || /\$\s*\d/.test(phoneRaw) || /^\s*[?¿]+\s*$/.test(phoneRaw))) {
       const [model, storage, condition, carrier, opt, processor, memory, extras] = spec.split("~");
       const res = resolveGoSpec({ model, storage, condition, carrier, opt, processor, memory, extras });
       const offer = res.ok ? await goQuote(res.spec) : null;

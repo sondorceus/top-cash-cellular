@@ -741,6 +741,39 @@ async function main() {
     ok("Spanish: Samsung's storage help", !/[A-Za-z]{4,} (the|and|it) /.test(es2) && /Almacenamiento/.test(es2), es2);
   }
 
+
+  // ---- closed ManyChat chats, read 2026-12-15 (Dec 7-12) ----
+  {
+    const T = (s: string) => parseTyped(s);
+    let t = T("Tengo 3 iPhone 15s and 1 16 pro Max like news");
+    ok("'like news' is Like New", t.some((i) => i.model === "ip16pm" && i.condition === "mint"), JSON.stringify(t));
+    t = T("Two iPhone 13s one is cracked on the back");
+    ok("'two iPhone 13s, one is cracked' → one cracked, one not", t.length === 2 && t[0].qty === 1 && t[0].condition === "broken" && t[1].qty === 1 && !t[1].condition && t[1].model === "ip13", JSON.stringify(t));
+    ok("'3x iPhone 14 cracked' still all cracked", T("3x iPhone 14 128 cracked att").every((i) => i.qty === 3 && i.condition === "broken"));
+    ok("'nuevo' alone is not sealed", !parseLine("iPhone 17 pro max 256 nuevo att").condition, JSON.stringify(parseLine("iPhone 17 pro max 256 nuevo att")));
+    ok("'sellado' and 'nuevo en caja' are sealed", parseLine("iPhone 17 pro max sellado").condition === "sealed" && parseLine("iPhone 17 pro max nuevo en caja").condition === "sealed");
+    ok("'como nuevo' is Like New", parseLine("iPhone 17 pro max como nuevo").condition === "mint");
+  }
+  r = await call({ step: "dr", id: "7771701", text: "How much you offer for iphone 15 pro 250gb Very good condition no flaws" });
+  ok("'How much you offer for iphone 15 pro … very good' → the storage question, condition kept", /How much storage does it have\?/.test(r.text) && r.qrs.some((q) => q.payload.model === "ip15p" && q.payload.condition === "good"), r.text);
+  r = await call({ step: "dr", id: "7771702", text: "18 pro max" });
+  r = await call({ step: "dr", id: "7771702", text: "256GB" });
+  r = await call({ step: "dr", id: "7771702", text: "new" });
+  ok("'new' at the condition question → sealed or opened?", /^Is it still sealed in the box, or opened\?/.test(r.text) && r.qrs.some((q) => q.payload.condition === "sealed") && r.qrs.some((q) => q.payload.condition === "mint"), r.text);
+  r = await call({ step: "dr", id: "7771703", text: "Tengo un 17 promax" });
+  r = await call({ step: "dr", id: "7771703", text: "256GB" });
+  r = await call({ step: "dr", id: "7771703", text: "Está nuevo" });
+  ok("'Está nuevo' → the same question in Spanish, not the carrier", /^¿Sigue sellado en su caja, o ya lo abriste\?/.test(r.text) && !/compañía/.test(r.text.split("\n")[0]), r.text);
+  r = await call({ step: "dr", id: "7771704", text: "18 pro max" });
+  r = await call({ step: "dr", id: "7771704", text: "256" });
+  r = await call({ step: "dr", id: "7771704", text: "Bur" });
+  ok("a colour at the condition question → asks it again", /^Got it\. What condition is it in\?/.test(r.text) && r.qrs.some((q) => q.payload.model === "ip18pm"), r.text);
+  r = await call({ step: "dr", id: "7771705", text: "IPhone 14 pro max 1TB factory unlocked" });
+  r = await call({ step: "dr", id: "7771705", text: "Back glass is cracked and so is front glass still powers on but nothing shows on the lcd" });
+  ok("a long damage story at the condition question → Broken, priced", /Your offer: /.test(r.text) && /Broken/.test(r.text), r.text);
+  r = await call({ step: "lead", spec: "ip18pm~256~mint~verizon~~~~", phone: "?", id: "7771706" });
+  ok("a lone '?' at the number ask is not 'we didn't catch a phone number'", !/didn't catch a phone number/.test(r.text), r.text);
+
   console.log(`${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 }

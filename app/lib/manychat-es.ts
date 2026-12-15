@@ -130,6 +130,7 @@ const SENTENCES: [string, string][] = [
   [" Or dial *#06# and send us the IMEI, and we'll look it up.", " O marca *#06# y envíanos el IMEI, y lo buscamos."],
   ["Our IMEI check didn't show the storage.", "La revisión del IMEI no mostró el almacenamiento."],
   ["Tap the closest one below.", "Toca la más cercana abajo."],
+  ["Is it still sealed in the box, or opened? Sealed: tap Sealed / New. Opened with no wear: tap Like New.", "¿Sigue sellado en su caja, o ya lo abriste? Sellado: toca Sellado / Nuevo. Abierto sin desgaste: toca Como nuevo."],
   ["No problem. ", "No hay problema. "],
   ["Type what's missing and we'll price it now, or tap Proceed and we'll text you.", "Escribe lo que falta y lo cotizamos ahora, o toca Continuar y te escribimos."],
 
@@ -163,6 +164,7 @@ export function esText(text: string): string {
   t = t.replace(/^Got it: (.+)\.\n\n/, (_m, d) => `Listo: ${d}.\n\n`);
   t = t.replace(/^That IMEI is a (.+), not the (.+)\.\n\n/, (_m, a, b) => `Ese IMEI es de un ${a}, no del ${b}.\n\n`);
   t = t.replace(/^Your IMEI shows (.+)\.\n\n/, (_m, c) => `Tu IMEI muestra ${c}.\n\n`);
+  t = t.replace(/^Got it\. /, "Listo. ");
   t = t.replace(/Do you have both, the (.+) and the (.+)\?/, (_m, a, b) => `¿Tienes los dos, el ${a} y el ${b}?`);
   t = t.replace(/Got it\. If we quoted you (\$[\d,]+) in the last 14 days, it stands\. The owner will confirm it here shortly\./,
     (_m, amt) => `Entendido. Si te cotizamos ${amt} en los últimos 14 días, se respeta. El dueño lo confirmará aquí en breve.`);

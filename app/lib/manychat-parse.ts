@@ -53,10 +53,15 @@ function norm(text: string): string {
     .replace(/\b(never|not|un)[\s-]*(been\s+)?open(ed)?(\s+(or|nor|and)\s+(activated|used))?\b/g, "sealed")
     .replace(/\b(never|not)\s+(been\s+)?activated\b/g, "sealed")
     .replace(/\b(closed|bnib|nib|unactivated|factory\s+sealed|shrink\s*wrapped|in\s+(the\s+)?plastic)\b/g, "sealed")
-    .replace(/like\s+new/g, "mint")
+    .replace(/like\s+news?\b/g, "mint")
     // Spanish, in the seller's own words.
     .replace(/como\s+nuev[oa]s?/g, "mint")
-    .replace(/\b(sellad[oa]s?|nuev[oa]s?|sin\s+abrir)\b/g, "sealed")
+    // "Nuevo" alone is not "sealed": "Está nuevo" came from a seller who had used
+    // the phone two months, and it was priced sealed (2026-12-10). It reads as
+    // "new", and the condition question then asks sealed or opened.
+    .replace(/\bnuev[oa]s?\s+en\s+(?:su\s+)?caja\b/g, "sealed")
+    .replace(/\b(sellad[oa]s?|sin\s+abrir)\b/g, "sealed")
+    .replace(/\bnuev[oa]s?\b/g, "new")
     .replace(/\b(buen[oa]s?|buen\s+estado)\b/g, "good")
     .replace(/\b(regular|rayad[oa]s?|usad[oa]s?)\b/g, "fair")
     .replace(/\b(rot[oa]s?|quebrad[oa]s?|estrellad[oa]s?|danad[oa]s?)\b/g, "broken")
@@ -245,7 +250,14 @@ export function parseTyped(text: string): ParsedItem[] {
     }
     const run = splitModels(line);
     if (run.length > 1) { out.push(...shareBoth(line, run)); continue; }
-    out.push(parseLine(line));
+    const p = parseLine(line);
+    // "Two iPhone 13s one is cracked on the back": the condition is ONE of
+    // them; both were priced cracked (2026-12-10).
+    if (p.model && p.qty > 1 && p.condition && /\b(?:one|1|uno|una)\s+(?:of\s+(?:them|the\s+two|those)\s+|de\s+ellos\s+)?(?:is|has|got|was|tiene|est[aá])\b/i.test(line)) {
+      out.push({ ...p, qty: 1 }, { ...p, qty: p.qty - 1, condition: undefined });
+      continue;
+    }
+    out.push(p);
   }
   return out.slice(0, 40);
 }

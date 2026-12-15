@@ -266,7 +266,7 @@ const INSTANT_CATALOG = (() => {
   return ["iPhone", "Galaxy S", "Galaxy Z", "Galaxy Note", "Pixel"].filter((f) => fam[f]).map((f) => `${f}: ${fam[f].sort((a, b) => gen(b) - gen(a) || a.localeCompare(b)).join(", ")}`).join(" · ");
 })();
 
-type ChatPayload = { message?: unknown; history?: unknown; contact?: unknown; mode?: unknown; sessionId?: unknown; fbp?: unknown; fbc?: unknown; src?: unknown; landed?: unknown; turnId?: unknown; wizard?: unknown };
+type ChatPayload = { message?: unknown; history?: unknown; contact?: unknown; mode?: unknown; sessionId?: unknown; fbp?: unknown; fbc?: unknown; src?: unknown; landed?: unknown; turnId?: unknown; wizard?: unknown; lang?: unknown };
 
 // One reply per client turn. The /go client retries a dropped fetch once,
 // and on a phone a request that reached us but lost its response looks
@@ -339,6 +339,8 @@ async function handleTurn(req: NextRequest, payload: ChatPayload): Promise<NextR
   // in-process and proves it with the server's own token.
   const wizKey = process.env.MANYCHAT_TOKEN || "";
   const wizardCtx = wizKey && req.headers.get("x-wizard-key") === wizKey && typeof payload.wizard === "string" ? payload.wizard.slice(0, 600) : "";
+  // The language the wizard has seen the seller write in (Messenger only).
+  const wizardLang = wizKey && req.headers.get("x-wizard-key") === wizKey && (payload.lang === "en" || payload.lang === "es") ? payload.lang : "";
   const landedPath = (typeof payload.landed === "string" ? payload.landed : "").replace(/[^a-zA-Z0-9_\-/?=&.]/g, "").slice(0, 80);
   // "human" mode = the visitor tapped "Talk to a human", so Theot runs the
   // warm concierge lead-capture flow and the lead is flagged for a real
@@ -1309,6 +1311,7 @@ async function handleTurn(req: NextRequest, payload: ChatPayload): Promise<NextR
       // The Messenger wizard hands its free-text turns to this same brain
       // (app/api/manychat/flow). Nothing on this route's page exists there.
       wizardCtx ? `WIZARD STATE — AUTHORITATIVE, the seller is looking at this right now: ${wizardCtx} Treat it as a quote already given: never say they have not told you the model, never re-ask specs it already has. If they say the price is too low or push back, answer about THIS offer.` : "",
+      wizardLang === "en" ? "LANGUAGE FOR THIS REPLY: this seller writes in English, so reply in English. The page's welcome message is in English and Spanish; that does not make the seller Spanish." : wizardLang === "es" ? "LANGUAGE FOR THIS REPLY: this seller writes in Spanish, so reply in natural Spanish." : "",
       srcTag === "fbmsgr" ? "CHANNEL: this conversation is happening in Facebook Messenger, not on the website. The seller sees plain text only — there is no page, card, form or 'instant quote flow' on their screen, so never point at one. There IS a button menu in this chat and you know it: iPhone, Samsung Galaxy, iPad, Game console, MacBook, Several devices, Something else. Tapping one walks model → storage → condition → carrier → instant price → Proceed. If they ask for the menu or buttons, tell them to type MENU and it comes up — never say there is no menu. They can also just type a device ('iPhone 15 Pro 256 good unlocked') and get the price at once. MORE THAN ONE of the same device, or a mixed lot: tell them to type the count and the device ('3 iPhone 14 128 good att'), or one device per line, and the whole lot is priced in one go — do not price them one at a time yourself. A PRICE THEY SAY WE ALREADY GAVE ('you told me 870', 'like you said on the 30th', a screenshot of an earlier chat): the owner also quotes by hand in chats you cannot see, so NEVER say there is no record, never say you cannot verify it, never argue and never push the other number. Say a quote stands for 14 days and the owner will confirm it here, and call notify_team with their price in their own words. 'Closed', 'never opened', 'not opened' about a device means factory sealed — it is not a goodbye. A message that makes no sense, is off-topic, or you cannot read: do not guess and do not make something up — say in one line that you did not follow, and ask what device they are selling or tell them to type MENU. Any QUOTES ALREADY GIVEN were shown to them by the Messenger wizard a moment ago. Do not offer a shipping label in this channel; the next step is a meetup in Austin. If they are not sure what model or storage they have ('idk', 'not sure', 'no se', 'I think it is a...', 'one of the pro ones'), do not ask again and do not guess: ask for the IMEI (dial *#06#) right away — or the serial number for a MacBook or Wi-Fi iPad —, call check_imei when it comes, and tell them what it is. If they name two different devices, ask in one line whether they have both. If they are not sure of the carrier, ask for the IMEI (dial *#06#) — it is needed to verify. Keep every reply super short: one or two short sentences, one question at most." : "",
     ].filter(Boolean).join("\n\n");
 
