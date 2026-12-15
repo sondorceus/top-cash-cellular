@@ -33,7 +33,7 @@ import { recordManychatLead } from "../../../lib/manychat-lead";
 import { notifyOwnerSms } from "../../../lib/owner-sms";
 import { lookupImei, type ImeiLookup } from "../../../lib/imei-lookup";
 import { luhnValid } from "../../../lib/sell-tools";
-import { parseTyped, parseLine, guessCategory, type ParsedItem } from "../../../lib/manychat-parse";
+import { parseTyped, parseLine, guessCategory, saysClean, type ParsedItem } from "../../../lib/manychat-parse";
 import { appendChatMsg, readChat, takeoverStale } from "../../../lib/gochat-store";
 import { forwardSellerMessage, cleanSellerText } from "../../../lib/takeover-forward";
 import { parkWait, readWait, clearWait } from "../../../lib/manychat-wait";
@@ -266,14 +266,15 @@ function firstMissing(entry: BoardModel, s: Partial<State>): GoStep | "price" {
 // "tengo un 17 promax", was asked the storage and typed "no se" was asked
 // what phone she had (2026-12-07). Kept in memory and as a note in the chat
 // store, so another server instance can find it.
-type Ask = { st: Partial<State>; next: GoStep; at: number };
+// `both`: a "Do you have both?" question is open (the two specs it offered).
+type Ask = { st: Partial<State>; next: GoStep; at: number; both?: { a: string; b: string } };
 const pendingAsk = new Map<string, Ask>();
-function noteAsk(psid: string, st: Partial<State>, next: GoStep) {
+function noteAsk(psid: string, st: Partial<State>, next: GoStep, both?: Ask["both"]) {
   if (!psid) return;
   if (pendingAsk.size > 2000) pendingAsk.clear();
-  const ask: Ask = { st: carry({ step: "", ...st } as State), next, at: Date.now() };
+  const ask: Ask = { st: carry({ step: "", ...st } as State), next, at: Date.now(), ...(both ? { both } : {}) };
   pendingAsk.set(psid, ask);
-  void appendChatMsg(`fbm-${psid}`, "note", `ASK: ${JSON.stringify({ st: ask.st, next })}`).catch(() => {});
+  void appendChatMsg(`fbm-${psid}`, "note", `ASK: ${JSON.stringify({ st: ask.st, next, ...(both ? { both } : {}) })}`).catch(() => {});
 }
 function clearAsk(psid: string) {
   if (!psid) return;
@@ -287,8 +288,8 @@ async function askFor(psid: string): Promise<Ask | null> {
     const st = await readChat(`fbm-${psid}`, since, 30, 30);
     const last = st.msgs.filter((x) => x.role === "note" && x.ts > since && (x.text.startsWith("ASK: ") || x.text.startsWith("quote shown:") || x.text.startsWith("LOCKED:"))).pop();
     if (!last || !last.text.startsWith("ASK: {")) return null;
-    const j = JSON.parse(last.text.slice(5)) as { st: Partial<State>; next: GoStep };
-    return j?.st?.model && j.next ? { st: j.st, next: j.next, at: last.ts } : null;
+    const j = JSON.parse(last.text.slice(5)) as { st: Partial<State>; next: GoStep; both?: Ask["both"] };
+    return j?.st?.model && j.next ? { st: j.st, next: j.next, at: last.ts, ...(j.both ? { both: j.both } : {}) } : null;
   } catch { return null; }
 }
 // One question of the menu, with its buttons. `who` (when known) rides along
@@ -319,8 +320,24 @@ function answerTo(entry: BoardModel, ask: Ask, text: string): string {
   const parsed = parseLine(`${entry.label} ${text}`);
   const v = parsed.model === entry.id ? (parsed as Record<string, unknown>)[fieldFor(ask.next)] : undefined;
   if (typeof v === "string" && opts.some((o) => o.key === v)) return v;
+  // "It's clean", "No crack at all" at the condition question: Good, never
+  // Broken (a seller who wrote "No crack at all" was priced as cracked, 2026-12-12).
+  if (ask.next === "condition" && saysClean(text) && opts.some((o) => o.key === "good")) return "good";
   if (UNSURE.test(text.trim()) && !WHICH_DEVICE.test(text) && opts.some((o) => o.key === "unknown")) return "unknown";
   return "";
+}
+
+function otherAnswers(entry: BoardModel, ask: Ask, text: string): State | null {
+  const parsed = parseLine(`${entry.label} ${text}`) as Record<string, unknown>;
+  if (parsed.model !== entry.id) return null;
+  const filled = { ...ask.st, step: "" } as Record<string, unknown>;
+  let n = 0;
+  for (const st of entry.steps as GoStep[]) {
+    if (st === ask.next) continue;
+    const f = fieldFor(st), v = parsed[f];
+    if (!filled[f] && typeof v === "string" && stepOptions(entry, st).some((o) => o.key === v)) { filled[f] = v; n++; }
+  }
+  return n ? (filled as State) : null;
 }
 
 // Not sure what they have at all ("no se que modelo es", "not sure which
@@ -339,10 +356,33 @@ function bothBlock(origin: string, ask: Ask, a: BoardModel, it: ParsedItem, b: B
   const stA = { step: "", ...ask.st } as State;
   const short = (m: BoardModel) => m.label.replace(/^(iPhone|Samsung Galaxy|Galaxy)\s+/i, "");
   const only = (m: BoardModel, st: State) => cb(origin, `Only ${short(m)}`, { ...carry(st), step: firstMissing(m, st), id: who });
+  // Remembered, so a typed answer ("no, just the 16", "yes both") is understood:
+  // the same question was asked four times in a row (2026-12-14).
+  noteAsk(who, ask.st, ask.next, { a: specOf(stA), b: specOf(stB) });
   return block(`Do you have both, the ${a.label} and the ${b.label}?`, [
     cb(origin, "Both", { step: "both", a: specOf(stA), b: specOf(stB), id: who }),
     only(b, stB), only(a, stA), restart(origin),
   ]);
+}
+
+function itemOfSpec(sp: string): ParsedItem {
+  const [model, storage, condition, carrier, opt] = String(sp || "").split("~");
+  return { qty: 1, raw: "", model, storage: storage || undefined, condition: condition || undefined, carrier: carrier || undefined, opt: opt || undefined };
+}
+// A typed answer to "Do you have both, the A and the B?": "both" / "yes",
+// "a" or "b" (one of them named, or "no, just the 16"), or null (not an answer).
+function bothPick(text: string, both: { a: string; b: string }): "both" | "a" | "b" | null {
+  const a = both.a.split("~")[0], b = both.b.split("~")[0];
+  const named = new Set(parseTyped(text).filter((i) => i.model).map((i) => i.model!));
+  const only = /\b(only|just|solo|nada\s+m[aá]s|no|nope|nah)\b/i.test(text);
+  if (named.has(a) && named.has(b)) return only ? null : "both";
+  if (named.has(b) && !named.has(a)) return "b";
+  if (named.has(a) && !named.has(b)) return "a";
+  if (named.size) return null;
+  if (/\b(both|all|yes|yeah|yep|yup|ambos|los\s+dos|las\s+dos|s[ií]|i\s+do)\b/i.test(text) && !only) return "both";
+  // "No" / "just one": the one named last is the one they meant ("actually it's a 16").
+  if (/^\s*(no|nope|nah|just\s+one|only\s+one|solo\s+uno|solo\s+una)\b/i.test(text)) return "b";
+  return null;
 }
 
 // ---- an IMEI typed into the chat: look it up and carry on with the menu ----
@@ -513,7 +553,7 @@ async function bulkBlock(origin: string, items: ParsedItem[]): Promise<NextRespo
   const encoded = items.map((it) => `${it.qty}*${specOf(it)}`).join("|");
   const head = total > 0
     ? `Your lot: ${units} devices, ${money(total)}${unpriced ? ` so far (${unpriced} still to price)` : " total"}`
-    : `Your lot: ${units} devices. We'll price this one by hand.`;
+    : `Your lot: ${units} devices.${lines.every((l) => l.endsWith("priced by hand")) ? " We'll price these by hand." : ""}`;
   const tail = total > 0
     ? "These prices are good for 14 days. Tap Proceed to lock them in, or type any question."
     : items.length === 1 && unpriced
@@ -625,18 +665,45 @@ const PRIOR_QUOTE_REPLY = (amount: string) => `Got it. If we quoted you $${amoun
 // A lot of one model that is still missing something ("2 iPhone 18 Pro Max —
 // need storage + carrier"), and the seller types the missing part ("256
 // verizon"): fill it in and price the lot, instead of sending it to the AI.
-function lotFill(itemsRaw: unknown, typed: string): ParsedItem | null {
-  const lot = String(itemsRaw || "").split("|").filter(Boolean);
-  const one = lot.length === 1 ? lot[0].match(/^(\d+)\*(.+)$/) : null;
-  if (!one) return null;
-  const [model, storage, condition, carrier, opt] = one[2].split("~");
-  const entry = BOARD_BY_ID.get(model);
-  if (!entry || typed.split(/\s+/).length > 8) return null;
-  const add = parseLine(`${entry.label} ${typed}`);
-  if (add.model !== model) return null;
-  const gained = (!storage && add.storage) || (!condition && add.condition) || (!carrier && add.carrier) || (!opt && add.opt);
-  if (!gained) return null;
-  return { qty: Number(one[1]) || 1, raw: typed, model, storage: storage || add.storage, condition: condition || add.condition, carrier: carrier || add.carrier, opt: opt || add.opt };
+// What a typed message adds to a lot on the table: the whole lot back with the
+// gaps it fills, or null (not about the lot). A line naming a lot device fills
+// that device; words naming no device ("both are 256GB T-Mobile") fill every
+// device still missing them. Typing one device's line used to price that one
+// alone and drop the rest of the lot (2026-12-13).
+const LOT_FIELDS = ["storage", "condition", "carrier", "opt"] as const;
+function lotFill(itemsRaw: unknown, typed: string): ParsedItem[] | null {
+  const lot: ParsedItem[] = [];
+  for (const x of String(itemsRaw || "").split("|").filter(Boolean)) {
+    const m = x.match(/^(\d+)\*(.+)$/);
+    if (!m) return null;
+    const it = { ...itemOfSpec(m[2]), qty: Number(m[1]) || 1, raw: typed };
+    if (!it.model || !BOARD_BY_ID.has(it.model)) return null;
+    lot.push(it);
+  }
+  if (!lot.length) return null;
+  const words = typed.split(/\s+/).filter(Boolean).length;
+  const fill = (it: ParsedItem, add: ParsedItem, got: Set<string>) => {
+    for (const k of LOT_FIELDS) if (!it[k] && add[k]) { it[k] = add[k]; got.add(k); }
+  };
+  const got = new Set<string>();
+  const named = lot.length > 1 ? parseTyped(typed).filter((i) => i.model) : [];
+  if (named.length) {
+    // A device that isn't in the lot: that's a new quote, not a fill.
+    if (named.some((n) => !lot.some((it) => it.model === n.model))) return null;
+    for (const n of named) {
+      const it = lot.find((x) => x.model === n.model && LOT_FIELDS.some((k) => !x[k] && n[k])) || lot.find((x) => x.model === n.model)!;
+      fill(it, n, got);
+    }
+    return got.size ? lot : null;
+  }
+  for (const it of lot) {
+    const add = parseLine(`${BOARD_BY_ID.get(it.model!)!.label} ${typed}`);
+    if (add.model === it.model) fill(it, add, got);
+  }
+  // Short answers fill; a long message only when it plainly lists the specs
+  // (a question that mentions one spec stays a question).
+  if (!got.size || words > 40 || (words > 8 && got.size < 2)) return null;
+  return lot;
 }
 
 // `backTo`: the wizard step to return to after the answer. A question asked
@@ -961,7 +1028,7 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
     } else if (tap === "unlocked") step = "lead";
     else if (tap) { markTurn(psidOf(body.id), t); step = tap; if (tap === "menu") body.text = t; if (/^(start over|empezar de nuevo)$/i.test(t)) startOverTap = true; }
     else if (wantsMenu(t)) step = "cat";
-    else if (filled) { markTurn(psidOf(body.id), t); return bulkBlock(origin, [filled]); }
+    else if (filled) { markTurn(psidOf(body.id), t); return bulkBlock(origin, filled); }
     else if (/[a-z]{2,}/i.test(t) && startsQuote(typedLines(body.phone))) {
       // "I did the 18 pro max" — naming the device already quoted, with nothing
       // new, is talk about this offer, not a fresh quote.
@@ -996,7 +1063,20 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
     const tap = tapStep(text, false);
     const ask = psid && !tap && !wantsMenu(text) ? await askFor(psid) : null;
     const askEntry = ask ? BOARD_BY_ID.get(String(ask.st.model || "")) : undefined;
-    if (ask && askEntry && text.split(/\s+/).length <= 6 && !parseLine(text).model && !priorQuoteClaim(text)) {
+    if (ask?.both && !tap && !priorQuoteClaim(text)) {
+      const pick = bothPick(text, ask.both);
+      const pair = [itemOfSpec(ask.both.a), itemOfSpec(ask.both.b)].filter((i) => i.model && BOARD_BY_ID.has(i.model));
+      if (pick && pair.length === 2) {
+        clearAsk(psid);
+        if (pick === "both") return bulkBlock(origin, pair);
+        const it = pick === "a" ? pair[0] : pair[1];
+        const e = BOARD_BY_ID.get(it.model!)!;
+        const st = { step: "", id: psid, model: it.model, storage: it.storage, condition: it.condition, carrier: it.carrier, opt: it.opt } as State;
+        const nx = firstMissing(e, st);
+        return nx === "price" ? priceBlock(origin, st) : askBlock(origin, e, st, nx, psid);
+      }
+    }
+    if (ask && askEntry && text.split(/\s+/).length <= 10 && !parseLine(text).model && !priorQuoteClaim(text)) {
       const val = answerTo(askEntry, ask, text);
       if (val) {
         const filled = { ...ask.st, step: "", [fieldFor(ask.next)]: val } as State;
@@ -1004,6 +1084,11 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
         if (nx === "price") { clearAsk(psid); return priceBlock(origin, filled); }
         return askBlock(origin, askEntry, filled, nx, psid);
       }
+      // The answer to a different question of the same device ("Unlocked" when
+      // asked the condition): keep it and ask this one again. It went to the AI,
+      // which answered an English seller in Spanish (2026-12-13).
+      const more = otherAnswers(askEntry, ask, text);
+      if (more) { const nx = firstMissing(askEntry, more); if (nx !== "price") return askBlock(origin, askEntry, more, nx, psid, "Got it. "); }
       if (UNSURE.test(text) && !WHICH_DEVICE.test(text)) return askBlock(origin, askEntry, ask.st, ask.next, psid, `${ASK_HELP[ask.next] || "No problem. Tap the closest one below."}\n\n`);
     }
     if (ask && !tap && UNSURE.test(text) && WHICH_DEVICE.test(text) && text.split(/\s+/).length <= 20) {
@@ -1176,10 +1261,7 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
   }
   if (step === "both") {
     clearAsk(psidOf(body.id));
-    const items = [String(body.a || ""), String(body.b || "")].map((sp): ParsedItem => {
-      const [model, storage, condition, carrier, opt] = sp.split("~");
-      return { qty: 1, raw: "", model, storage: storage || undefined, condition: condition || undefined, carrier: carrier || undefined, opt: opt || undefined };
-    }).filter((i) => i.model && BOARD_BY_ID.has(i.model));
+    const items = [String(body.a || ""), String(body.b || "")].map(itemOfSpec).filter((i) => i.model && BOARD_BY_ID.has(i.model));
     if (items.length === 2) return bulkBlock(origin, items);
     return blockAsk(TYPE_HINT, emc(origin, { step: "typed" }, "text"));
   }
@@ -1227,7 +1309,8 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
     if (!hasPhone(phoneRaw) && /^\s*(yes|yeah|yep|yup|ok|okay|sure|proceed|lets do it|let's do it|lock it|lock it in|deal|si|sí|claro|dale|listo|de acuerdo)\b[\s.!]*$/i.test(phoneRaw)) {
       return blockAsk("Great. What's the best number to text you?", emc(origin, back, "phone", true));
     }
-    if (psid && !hasPhone(phoneRaw) && /[a-z]{2,}/i.test(phoneRaw)) {
+    // A counter-offer ("$200?") is talk about the offer too, not a bad number (2026-12-13).
+    if (psid && !hasPhone(phoneRaw) && (/[a-z]{2,}/i.test(phoneRaw) || /\$\s*\d/.test(phoneRaw))) {
       const [model, storage, condition, carrier, opt, processor, memory, extras] = spec.split("~");
       const res = resolveGoSpec({ model, storage, condition, carrier, opt, processor, memory, extras });
       const offer = res.ok ? await goQuote(res.spec) : null;
@@ -1265,8 +1348,10 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
     const offerBit = r.offer != null ? ` your $${r.offer} offer` : " your exact offer";
     // Carrier "Not sure" and no IMEI yet: it's needed to verify the carrier.
     const imeiBit = spec.split("~")[3] === "unknown" && !imei ? " Send your IMEI (dial *#06#) so we can verify the carrier." : "";
+    // No price shown (priced by hand): nothing to call "locked" (2026-12-14).
+    const lockLine = r.offer != null || (r.quotes?.length ?? 0) > 0 ? `Your price is locked${lockBit}. ` : "";
     return blockAsk(
-      `You did it! 🎉 Your price is locked${lockBit}. We'll text${offerBit} to set up a quick Austin meetup, with cash the same day.${imeiBit}`,
+      `You did it! 🎉 ${lockLine}We'll text${offerBit} to set up a quick Austin meetup, with cash the same day.${imeiBit}`,
       listen(origin),
     );
   }

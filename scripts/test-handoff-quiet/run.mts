@@ -182,7 +182,7 @@ c11 = await raw({ id: H, name: "Ana Lopez", phone: "can i come at 5", step: "lea
 check(/5 works/.test(said(c11)) && !c11.external_message_callback && waits(H).length === 1, "a question instead of the number: answered, hook kept on our side");
 const mcH = W.mc.length;
 c11 = await dr(H, "512 555 0123");
-check(/locked/i.test(said(c11)) && !c11.external_message_callback, "the number then sent through Default Reply still locks the price");
+check(/You did it/i.test(said(c11)) && !c11.external_message_callback, "the number then sent through Default Reply still records the lead (hand-priced: no price to lock)");
 check(W.mc.length > mcH && JSON.stringify(W.mc.slice(mcH)).includes("555"), "…and the lead reaches Mission Control");
 st = await store.readChat(`fbm-${H}`);
 check(st.takeover && st.handedOff, "…and the chat is handed to you");
@@ -190,7 +190,7 @@ check(st.takeover && st.handedOff, "…and the chat is handed to you");
 const I = "707070707";
 await raw({ id: I, step: "proceed", spec: "other~~~~~~~", items: "", offer: "" });
 c11 = await raw({ id: I, name: "Sam", phone: "5125550124", step: "lead", spec: "other~~~~~~~", items: "", offer: "" });
-check(/locked/i.test(said(c11)), "a number through the open number-ask hook locks the price");
+check(/You did it/i.test(said(c11)), "a number through the open number-ask hook records the lead");
 const mcI = W.mc.length;
 c11 = await dr(I, "5125550124");
 check(!(c11.messages || []).length && W.mc.length === mcI, "…and Default Reply's copy of that number is not answered twice");

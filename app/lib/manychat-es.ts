@@ -150,7 +150,7 @@ export function esText(text: string): string {
   t = t.replace(/Your lot: (\d+) devices, (\$[\d,]+) so far \((\d+) still to price\)/,
     (_m, n, total, left) => `Tu lote: ${n} equipos, ${total} hasta ahora (${left === "1" ? "falta 1" : `faltan ${left}`} por cotizar)`);
   t = t.replace(/Your lot: (\d+) devices, (\$[\d,]+) total/, (_m, n, total) => `Tu lote: ${n} equipos, ${total} en total`);
-  t = t.replace(/Your lot: (\d+) devices\. We'll price this one by hand\./, (_m, n) => `Tu lote: ${n} equipos. Este lo cotizamos a mano.`);
+  t = t.replace(/Your lot: (\d+) devices\.( We'll price these by hand\.)?/, (_m, n, hand) => `Tu lote: ${n} equipos.${hand ? " Estos los cotizamos a mano." : ""}`);
   t = t.replace(/ each = /g, " c/u = ");
   t = t.replace(/^Got it: (.+)\.\n\n/, (_m, d) => `Listo: ${d}.\n\n`);
   t = t.replace(/Do you have both, the (.+) and the (.+)\?/, (_m, a, b) => `¿Tienes los dos, el ${a} y el ${b}?`);
@@ -163,6 +163,8 @@ export function esText(text: string): string {
     /Your price is locked(?: until ([^.\n]+?))?\. We'll text(?: your (\$[\d,]+) offer| your exact offer) to set up a quick Austin meetup, with cash the same day\./,
     (_m, until?: string, offer?: string) =>
       `Tu precio quedó asegurado${until ? ` hasta el ${esDay(until)}` : ""}. Te enviaremos por mensaje de texto ${offer ? `tu oferta de ${offer}` : "tu oferta exacta"} para coordinar un encuentro rápido en Austin, con pago en efectivo el mismo día.`);
+  t = t.replace(/We'll text your exact offer to set up a quick Austin meetup, with cash the same day\./,
+    "Te enviaremos por mensaje de texto tu oferta exacta para coordinar un encuentro rápido en Austin, con pago en efectivo el mismo día.");
 
   for (const label of LABELS) {
     const esc = label.replace(/[/\\^$*+?.()|[\]{}]/g, "\\$&");

@@ -627,6 +627,67 @@ async function main() {
   r = await call({ step: "carrier", model: "ip16", storage: "128", condition: "mint", lang: "es" });
   ok("Spanish: the lock question", /¿Está bloqueado a una compañía\? Si ya está pagado y desbloqueado, toca Desbloqueado\./.test(r.text), r.text);
 
+  // ---- real ManyChat chats that went wrong (read 2026-12-15) ----
+  // "No crack at all" was priced Broken / Cracked; the seller blocked the page.
+  eq("'no crack at all' is not damage", P("iPhone 16 Pro Max 256 no crack at all unlocked").condition, undefined);
+  eq("'no cracks or scratches, perfect' is mint", P("iPhone 15 Pro 128 perfect condition no scratches or dings").condition, "mint");
+  eq("'sin rayones' is not damage", P("iPhone 15 128 sin rayones").condition, undefined);
+  eq("a real crack still is", P("iPhone 15 128 screen is cracked").condition, "broken");
+  r = await call({ step: "dr", id: "7771501", text: "16 pro max gold 256gb" });
+  r = await call({ step: "dr", id: "7771501", text: "No crack at all" });
+  ok("'No crack at all' at the condition question → Good, then the carrier", /Is it locked to a carrier\?/.test(r.text) && r.qrs.some((q) => q.payload.condition === "good"), r.text);
+  r = await call({ step: "dr", id: "7771502", text: "iPhone 17 pro max 256" });
+  r = await call({ step: "dr", id: "7771502", text: "It's clean." });
+  ok("'It's clean.' at the condition question → Good", r.qrs.some((q) => q.payload.condition === "good"), r.text);
+  // "15 Prax" was read as a plain iPhone 15 and offered $195 (owner paid $325).
+  eq("'15 Prax' is the Pro Max", P("Iphone 15 Prax 256 gb").model, "ip15pm");
+  eq("'14 promas' is the Pro Max", P("14 promas 128").model, "ip14pm");
+  // An Apple Watch "Series 12" was quoted as an iPhone 12.
+  eq("a watch is never an iPhone", P("I have a serious 12 apple watch with wifi/cellular it's a 46mm").model, undefined);
+  eq("'Series 12' alone is not an iPhone 12", P("It's a Series 12.").model, undefined);
+  // "I phone" with a space, and "phone 18" with the i left off.
+  eq("'I phone 11'", P("I phone 11 64").model, "ip11");
+  eq("'phone 18 pro max'", P("un phone 18 pro max").model, "ip18pm");
+  // The carrier question answered in words.
+  eq("'not locked and paid off' is unlocked", P("iPhone 11 no it's not locked and paid off").carrier, "unlocked");
+  // "Do you have both?" answered by typing: asked four times in a row before.
+  r = await call({ step: "dr", id: "7771503", text: "iPhone 14" });
+  r = await call({ step: "dr", id: "7771503", text: "Actually it's a 16" });
+  ok("a second model → both question", /Do you have both, the iPhone 14 and the iPhone 16\?/.test(r.text), r.text);
+  r = await call({ step: "dr", id: "7771503", text: "No, just the iPhone 16." });
+  ok("'No, just the iPhone 16.' → the 16's storage", /How much storage/.test(r.text) && r.qrs.some((q) => q.payload.model === "ip16"), r.text);
+  r = await call({ step: "dr", id: "7771504", text: "iPhone 14" });
+  r = await call({ step: "dr", id: "7771504", text: "16" });
+  r = await call({ step: "dr", id: "7771504", text: "yes both" });
+  ok("'yes both' → a lot of the two", /Your lot: 2 devices/.test(r.text) && /iPhone 14/.test(r.text) && /iPhone 16/.test(r.text), r.text);
+  // An answer to another question ("Unlocked" when asked the condition) is kept.
+  r = await call({ step: "dr", id: "7771505", text: "Iphone 15 Prax 256 gb" });
+  r = await call({ step: "dr", id: "7771505", text: "Unlocked" });
+  ok("'Unlocked' at the condition question: kept, condition asked again in English", /^Got it\. What condition is it in\?/.test(r.text) && r.qrs.some((q) => q.payload.carrier === "unlocked"), r.text);
+  r = await call({ step: "dr", id: "7771505", text: "Very good condition" });
+  ok("…then the price for the Pro Max, unlocked", /Your offer: \$/.test(r.text) && /iPhone 15 Pro Max · 256GB · Good · Unlocked/.test(r.text), r.text);
+  // A counter-offer at the number ask is talk, not a bad number.
+  r = await call({ step: "lead", spec: "ip15~256~good~unlocked~~~~", phone: "$200?", id: "7771506" });
+  ok("'$200?' at the number ask is not 'we didn't catch a phone number'", !/didn't catch a phone number/.test(r.text), r.text);
+  // A hand-priced lead is not told its price is locked.
+  r = await call({ step: "lead", spec: "ip11~64~fair~unlocked~~~~", phone: "5125550147", id: "7771507" });
+  ok("hand-priced lead: no 'your price is locked'", /You did it!/.test(r.text) && !/price is locked/.test(r.text), r.text);
+  // Lots: one device's line fills that device and keeps the rest.
+  r = await call({ step: "dr", id: "7771508", text: "13 and 15 pro max" });
+  ok("two models → a lot, no 'this one by hand'", /Your lot: 2 devices\./.test(r.text) && !/this one by hand/.test(r.text), r.text);
+  r = await call({ step: "dr", id: "7771508", text: "iPhone 13 128GB good unlocked" });
+  ok("one line of the lot → priced, the other kept", /Your lot: 2 devices, \$[\d,]+ so far \(1 still to price\)/.test(r.text) && /iPhone 15 Pro Max — need/.test(r.text), r.text);
+  r = await call({ step: "dr", id: "7771509", text: "iPhone 15 plus and 15 pro max" });
+  r = await call({ step: "dr", id: "7771509", text: "Both are 256GB TMobile" });
+  ok("'Both are 256GB TMobile' fills both", (r.text.match(/256GB · T-Mobile/g) || []).length === 2, r.text);
+  eq("'both locked to T-Mobile' is both", parseTyped("15 pro max 256 GB and 15 plus 256 GB both locked to T-Mobile").map((i) => i.carrier), ["tmobile", "tmobile"]);
+  r = await call({ step: "dr", id: "7771510", text: "2 iPhone 16" });
+  r = await call({ step: "dr", id: "7771510", text: "The carrier is Verizon storages I believe 126 condition is like brand new in the box except the box has been opened" });
+  ok("a long message listing the specs fills the lot (like new, Verizon)", /2× iPhone 16 \(Like New · Verizon\)/.test(r.text), r.text);
+  r = await call({ step: "dr", id: "7771511", text: "2 iPhone 16" });
+  r = await call({ step: "dr", id: "7771511", text: "do you guys pay more if it's unlocked or does it not matter to you" });
+  ok("a question naming one spec is still a question", !/Your lot/.test(r.text), r.text);
+
   console.log(`${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 }

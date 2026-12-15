@@ -36,7 +36,18 @@ function norm(text: string): string {
     .replace(/at\s*&\s*t/g, "att")
     .replace(/t[\s-]?mobile/g, "tmobile")
     .replace(/wi[\s-]?fi/g, "wifi")
+    // A used phone "like brand new" is Like New, not sealed.
+    .replace(/like\s+brand\s+new/g, "like new")
     .replace(/brand\s+new/g, "sealed")
+    // Damage that is NOT there: "no crack at all", "no cracks or scratches",
+    // "isn't cracked", "sin rayones". A seller who said "No crack at all" was
+    // priced as Broken / Cracked and blocked the page (2026-12-12).
+    .replace(/\b(?:no|not|zero|without|w\/o|never(?:\s+been)?|isn['’]?t|is\s+not|sin|no\s+tiene)\s+(?:any\s+|a\s+single\s+|one\s+|ningun[oa]?s?\s+)?(?:cracks?|cracked|scratch(?:es|ed)?|scuffs?|scuffed|dents?|dented|dings?|chips?|chipped|marks?|damages?|damaged|broken|rayones|rayaduras?|golpes|quebraduras?|danos)(?:\s*(?:,|or|and|nor|\/|ni|o|y)\s*(?:no\s+|any\s+|sin\s+)?(?:cracks?|cracked|scratch(?:es|ed)?|scuffs?|scuffed|dents?|dented|dings?|chips?|chipped|marks?|damages?|damaged|broken|rayones|rayaduras?|golpes|quebraduras?|danos))*(?:\s+(?:at\s+all|anywhere|on\s+it|whatsoever))?/g, " clean ")
+    .replace(/\bnothing\s+(?:is\s+)?wrong(?:\s+with\s+it)?/g, " clean ")
+    // "not locked", "no it's not locked and paid off": the carrier question
+    // says "Paid off and unlocked: tap Unlocked", so both mean Unlocked.
+    .replace(/\b(?:not|isn['’]?t|is\s+not|no\s+longer|never)\s+(?:carrier[\s-]+)?locked\b/g, " unlocked ")
+    .replace(/\bpaid\s*off\b/g, " unlocked ")
     // A sealed box, the way sellers say it: "closed", "never opened",
     // "not opened", "never activated", "BNIB".
     .replace(/\b(never|not|un)[\s-]*(been\s+)?open(ed)?(\s+(or|nor|and)\s+(activated|used))?\b/g, "sealed")
@@ -55,8 +66,13 @@ function norm(text: string): string {
     // Plurals, as people say them for a lot: "pro maxes", "iphones", "15s".
     .replace(/\b(max|plus)es\b/g, "$1")
     .replace(/\b(pro|max|ultra|mini|air|iphone|ipad|macbook|phone|fold|flip|watch)s\b/g, "$1")
+    // "I phone 11", and "phone 18 pro max" with the i left off.
+    .replace(/\bi\s+phone\b/g, "iphone")
+    .replace(/\bphone\s+(1[1-9]|[6-9]|se)\b/g, "iphone $1")
     .replace(/\b(s?\d{2})s\b/g, "$1")
     .replace(/pro\s*max/g, "pro max")
+    // Pro Max as it gets mistyped: "15 Prax" was read as a plain iPhone 15 (2026-12-13).
+    .replace(/\b(\d{2})\s*(?:prax|promx|promac|promaz|promas|pormax|por\s+max|pro\s+(?:mx|maz|mas|mac))\b/g, "$1 pro max")
     .replace(/\b(\d{2})\s*pm\b/g, "$1 pro max")
     .replace(/\b(s\d{2})\s*u\b/g, "$1 ultra")
     .replace(/\b(s\d{2})\s*\+/g, "$1 plus")
@@ -76,6 +92,9 @@ const MODEL_TOKENS: { m: BoardModel; need: string[]; all: Set<string> }[] = BOAR
 
 function matchModel(tokens: Set<string>): { m: BoardModel; used: Set<string> } | null {
   let best: { m: BoardModel; used: Set<string>; n: number } | null = null;
+  // A watch is never a phone: "series 12 apple watch, 46mm" was quoted as an
+  // iPhone 12 (2026-12-14).
+  const watch = tokens.has("watch") || tokens.has("series") || [...tokens].some((t) => /^\d{2}mm$/.test(t));
   for (const c of MODEL_TOKENS) {
     if (!c.need.length || !c.need.every((t) => tokens.has(t))) continue;
     // A variant word the seller typed that this model lacks → not this model.
@@ -85,6 +104,7 @@ function matchModel(tokens: Set<string>): { m: BoardModel; used: Set<string> } |
     // Brand sanity: "iphone" typed can't be a Galaxy/iPad and vice versa.
     if (tokens.has("iphone") && !c.all.has("iphone")) continue;
     if (tokens.has("ipad") && !c.all.has("ipad")) continue;
+    if (watch && !c.all.has("watch")) continue;
     if ((tokens.has("galaxy") || tokens.has("samsung")) && !c.all.has("galaxy")) continue;
     if (!best || c.need.length > best.n) best = { m: c.m, used: new Set(c.need), n: c.need.length };
   }
@@ -178,7 +198,7 @@ export function parseLine(line: string): ParsedItem {
 // a brand word, or a model number with its variant ("17 pro") begins — and
 // only if what came before it already names a model, so "iPhone 15 Pro 256"
 // and "iPhone 13 with iPhone box" stay one device.
-const STARTS_DEVICE = /^(?:(?:\d{1,2}|two|three|four|five|six|seven|eight|nine|ten|dos|tres|cuatro|cinco|seis)\s*x?\s+)?(?:(?:iphones?|ipads?|galaxy|samsung|macbooks?|playstation|ps\s?\d|xbox|switch|pixel)\b|s?\d{2}s?\s+(?:pro|max|plus|mini|ultra|fe|e)\b)/i;
+const STARTS_DEVICE = /^(?:(?:\d{1,2}|two|three|four|five|six|seven|eight|nine|ten|dos|tres|cuatro|cinco|seis)\s*x?\s+)?(?:(?:i\s?phones?|ipads?|galaxy|samsung|macbooks?|playstation|ps\s?\d|xbox|switch|pixel)\b|s?\d{2}s?\s+(?:pro|max|plus|mini|ultra|fe|e)\b)/i;
 function splitModels(line: string): ParsedItem[] {
   const words = line.split(/\s+/).filter(Boolean);
   const cuts: number[] = [0];
@@ -193,6 +213,24 @@ function splitModels(line: string): ParsedItem[] {
   return cuts.map((c, i) => parseLine(words.slice(c, cuts[i + 1] ?? words.length).join(" ")));
 }
 
+// "15 pro max 256 and 15 plus 256, both locked to T-Mobile": a spec said once
+// for "both" / "all" belongs to every device on the line, not only the last
+// one (2026-12-12). Only a value nobody on the line contradicts is shared.
+function shareBoth(line: string, parts: ParsedItem[]): ParsedItem[] {
+  if (!/\b(both|all|each|ambos|todos|los\s+dos|las\s+dos)\b/i.test(line)) return parts;
+  for (const k of ["storage", "condition", "carrier"] as const) {
+    const vals = new Set(parts.map((p) => p[k]).filter(Boolean));
+    if (vals.size !== 1) continue;
+    const v = [...vals][0]!;
+    for (const p of parts) {
+      if (p[k] || !p.model) continue;
+      if (k === "storage" && !storageKeysFor(p.model).includes(v)) continue;
+      p[k] = v;
+    }
+  }
+  return parts;
+}
+
 // Split a typed message into device lines. Newlines and semicolons always
 // split; commas / "and" split only when every piece names a model (so
 // "iPhone 15, 256, good" stays one device).
@@ -203,13 +241,22 @@ export function parseTyped(text: string): ParsedItem[] {
     const soft = line.split(/,|\s+and\s+|\s+&\s+/i).map((s) => s.trim()).filter(Boolean);
     if (soft.length > 1) {
       const parts = soft.map(parseLine);
-      if (parts.every((p) => p.model)) { out.push(...parts); continue; }
+      if (parts.every((p) => p.model)) { out.push(...shareBoth(line, parts)); continue; }
     }
     const run = splitModels(line);
-    if (run.length > 1) { out.push(...run); continue; }
+    if (run.length > 1) { out.push(...shareBoth(line, run)); continue; }
     out.push(parseLine(line));
   }
   return out.slice(0, 40);
+}
+
+// "It's clean", "no cracks at all", "nothing wrong with it": no damage named,
+// and no other condition word. Not a condition in a typed line ("new"/"clean"
+// alone aren't), but it answers the condition QUESTION: Good.
+export function saysClean(text: string): boolean {
+  const t = ` ${norm(text)} `;
+  if (!/ clean /.test(t)) return false;
+  return !CONDITION_WORDS.some(([, words]) => words.some((w) => t.includes(` ${w} `)));
 }
 
 // Which category the seller seems to mean when no exact model matched —
