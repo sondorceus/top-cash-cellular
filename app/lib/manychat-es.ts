@@ -123,6 +123,14 @@ const SENTENCES: [string, string][] = [
   ["Type each one on its own line with what's missing (like: iPhone 15 Pro Max 256 good unlocked) and we'll price them now. Or tap Proceed and we'll text you.", "Escribe cada uno en su propia línea con lo que falta (así: iPhone 15 Pro Max 256 bueno desbloqueado) y los cotizamos ahora. O toca Continuar y te escribimos."],
   ["No problem. Good is normal light wear, Fair is scratches or dents, Broken is cracked or not working right. Tap the closest one.", "No hay problema. Bueno es uso normal, Regular es rayones o golpes, Roto es estrellado o que no funciona bien. Toca la más cercana."],
   ["No problem. Tap the closest one below.", "No hay problema. Toca la más cercana abajo."],
+  ["Open Settings > Device care > Storage and look at the total, like 256 GB, then tap it below.", "Abre Configuración > Mantenimiento del dispositivo > Almacenamiento, mira el total (como 256 GB) y tócalo abajo."],
+  ["Open Settings > Storage and look at the total, like 128 GB, then tap it below.", "Abre Configuración > Almacenamiento, mira el total (como 128 GB) y tócalo abajo."],
+  ["Click the Apple menu > About This Mac and look at Storage, then tap it below.", "Haz clic en el menú Apple > Acerca de esta Mac, mira Almacenamiento y tócalo abajo."],
+  ["Open Settings > General > About and look at Capacity, then tap it below.", "Abre Configuración > General > Información, mira Capacidad y tócalo abajo."],
+  [" Or dial *#06# and send us the IMEI, and we'll look it up.", " O marca *#06# y envíanos el IMEI, y lo buscamos."],
+  ["Our IMEI check didn't show the storage.", "La revisión del IMEI no mostró el almacenamiento."],
+  ["Tap the closest one below.", "Toca la más cercana abajo."],
+  ["No problem. ", "No hay problema. "],
   ["Type what's missing and we'll price it now, or tap Proceed and we'll text you.", "Escribe lo que falta y lo cotizamos ahora, o toca Continuar y te escribimos."],
 
 ];
@@ -153,6 +161,8 @@ export function esText(text: string): string {
   t = t.replace(/Your lot: (\d+) devices\.( We'll price these by hand\.)?/, (_m, n, hand) => `Tu lote: ${n} equipos.${hand ? " Estos los cotizamos a mano." : ""}`);
   t = t.replace(/ each = /g, " c/u = ");
   t = t.replace(/^Got it: (.+)\.\n\n/, (_m, d) => `Listo: ${d}.\n\n`);
+  t = t.replace(/^That IMEI is a (.+), not the (.+)\.\n\n/, (_m, a, b) => `Ese IMEI es de un ${a}, no del ${b}.\n\n`);
+  t = t.replace(/^Your IMEI shows (.+)\.\n\n/, (_m, c) => `Tu IMEI muestra ${c}.\n\n`);
   t = t.replace(/Do you have both, the (.+) and the (.+)\?/, (_m, a, b) => `¿Tienes los dos, el ${a} y el ${b}?`);
   t = t.replace(/Got it\. If we quoted you (\$[\d,]+) in the last 14 days, it stands\. The owner will confirm it here shortly\./,
     (_m, amt) => `Entendido. Si te cotizamos ${amt} en los últimos 14 días, se respeta. El dueño lo confirmará aquí en breve.`);

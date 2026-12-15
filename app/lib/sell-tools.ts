@@ -241,7 +241,7 @@ export async function runQuote(input: QuoteToolInput, opts: { askGlass?: boolean
         ok: false,
         device: hit.label,
         slug: hit.slug,
-        reason: `no instant price for a ${hit.label} in ${input.storage} — the tiers we price instantly are ${keys.join("/")}. Most sellers misremember storage: have them check Settings > General > About (or the box) and confirm which of ${keys.join("/")} it is. If they're sure it really is ${input.storage}, hand it to the team as a manual quote — do NOT tell them the device doesn't exist, and do NOT invent a number.`,
+        reason: `no instant price for a ${hit.label} in ${input.storage} — the tiers we price instantly are ${keys.join("/")}. Most sellers misremember storage: have them check ${/galaxy|samsung/i.test(hit.label) ? "Settings > Device care > Storage" : /pixel/i.test(hit.label) ? "Settings > Storage" : "Settings > General > About"} (or the box) and confirm which of ${keys.join("/")} it is. If they're sure it really is ${input.storage}, hand it to the team as a manual quote — do NOT tell them the device doesn't exist, and do NOT invent a number.`,
       };
     }
   }

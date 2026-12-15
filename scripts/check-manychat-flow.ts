@@ -688,6 +688,59 @@ async function main() {
   r = await call({ step: "dr", id: "7771511", text: "do you guys pay more if it's unlocked or does it not matter to you" });
   ok("a question naming one spec is still a question", !/Your lot/.test(r.text), r.text);
 
+
+  // ---- Jose Bustos, 2026-12-15: an "iPhone 16" whose IMEI is a Galaxy S23 ----
+  // He was sent to an iPhone's Settings and asked for the IMEI he had already sent.
+  {
+    const G = globalThis as { __tccImeiLookup?: unknown };
+    const samsung = (cap?: string, slowMs = 0) => async (imei: string, onId?: (m: string) => void) => {
+      await new Promise((res) => setTimeout(res, 100));
+      onId?.("Galaxy S23");
+      await new Promise((res) => setTimeout(res, slowMs));
+      return { ok: true, imei, brand: "SAMSUNG", model: "Galaxy S23", ...(cap ? { capacity: cap } : {}), carrier: "AT&T United States", fmiOn: false, blacklisted: false, cost: 0.12, ownerNote: `IMEI: ${imei} → Galaxy S23${cap ? ` · ${cap}` : ""} · AT&T United States · blacklist clean` };
+    };
+    // The storage arrives after the bot has answered (slower than its wait).
+    G.__tccImeiLookup = samsung("256 GB", 6000);
+    r = await call({ step: "dr", id: "7771601", text: "iPhone 16" });
+    r = await call({ step: "dr", id: "7771601", text: "Idk" });
+    ok("Bustos: idk at an iPhone's storage → the iPhone's Settings and the IMEI", /General > About/.test(r.text) && /send us the IMEI/.test(r.text), r.text);
+    r = await call({ step: "dr", id: "7771601", text: "353648110000014" });
+    ok("Bustos: the IMEI says Galaxy S23 → says it is not the iPhone 16", /^That IMEI is a Galaxy S23, not the iPhone 16\.\n\nHow much storage/.test(r.text) && r.qrs.some((q) => q.payload.model === "gs23"), r.text);
+    ok("Bustos: nothing about the carrier or the blacklist reaches the seller", !/at&t|blacklist|find my/i.test(r.text), r.text);
+    r = await call({ step: "dr", id: "7771601", text: "Idk" });
+    ok("Bustos: idk at the Galaxy's storage → the storage from his IMEI", /^Your IMEI shows 256GB\.\n\nWhat condition is it in\?/.test(r.text) && r.qrs.some((q) => q.payload.model === "gs23" && q.payload.storage === "256"), r.text);
+    ok("Bustos: no iPhone menus, no second IMEI ask", !/General > About|Capacity|send us the IMEI/.test(r.text), r.text);
+
+    r = await call({ step: "dr", id: "7771602", text: "Galaxy S23" });
+    r = await call({ step: "dr", id: "7771602", text: "353648110000022" });
+    r = await call({ step: "dr", id: "7771602", text: "Please look it up" });
+    ok("'Please look it up' at the storage → the storage from the IMEI", /^Your IMEI shows 256GB\./.test(r.text), r.text);
+
+    // The Samsung check did not return the storage.
+    G.__tccImeiLookup = samsung(undefined, 0);
+    r = await call({ step: "dr", id: "7771603", text: "353648110000030" });
+    ok("Samsung IMEI, no storage in the lookup → asks the storage", /^Got it: Galaxy S23\.\n\nHow much storage/.test(r.text), r.text);
+    r = await call({ step: "dr", id: "7771603", text: "idk" });
+    ok("then idk → Samsung's own Settings, no iPhone menus, no IMEI ask", /Our IMEI check didn't show the storage\. Open Settings > Device care > Storage/.test(r.text) && !/General > About|send us the IMEI/.test(r.text) && r.qrs.some((q) => q.payload.model === "gs23"), r.text);
+
+    // The storage comes back inside the bot's wait: straight to the condition.
+    G.__tccImeiLookup = samsung("256 GB", 300);
+    r = await call({ step: "dr", id: "7771604", text: "353648110000048" });
+    ok("Samsung IMEI with the storage in time → Galaxy S23 256GB, asks the condition", /^Got it: Galaxy S23 256GB\.\n\nWhat condition is it in\?/.test(r.text), r.text);
+    delete G.__tccImeiLookup;
+  }
+  // A Galaxy with no IMEI sent yet: Samsung's Settings, and the IMEI offer.
+  r = await call({ step: "dr", id: "7771605", text: "Galaxy S23" });
+  r = await call({ step: "dr", id: "7771605", text: "not sure" });
+  ok("Galaxy, not sure of the storage → Samsung's Settings and the IMEI", /Device care > Storage/.test(r.text) && /send us the IMEI/.test(r.text) && !/General > About/.test(r.text), r.text);
+  {
+    const { esText } = await import("../app/lib/manychat-es");
+    const es = esText("That IMEI is a Galaxy S23, not the iPhone 16.\n\nHow much storage does it have?");
+    ok("Spanish: the IMEI's other device", /^Ese IMEI es de un Galaxy S23, no del iPhone 16\./.test(es), es);
+    const es2 = esText("Our IMEI check didn't show the storage. Open Settings > Device care > Storage and look at the total, like 256 GB, then tap it below.");
+    ok("Spanish: Samsung's storage help", !/[A-Za-z]{4,} (the|and|it) /.test(es2) && /Almacenamiento/.test(es2), es2);
+  }
+
   console.log(`${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 }

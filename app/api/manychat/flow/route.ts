@@ -308,9 +308,23 @@ const UNSURE = /(?:^|[^a-záéíóúñ])(no\s*s[eé]|no\s+lo\s+s[eé]|no\s+estoy
 // Unsure about WHICH device it is (not about selling, the price, or one spec).
 const WHICH_DEVICE = /\b(model|modelo|device|equipo|which\s+(one|iphone|phone|ipad|samsung|galaxy)|what\s+(i\s+have|it\s+is|phone|device|iphone|ipad|model|kind|type|one)|cu[aá]l(\s+es)?|qu[eé]\s+(modelo|iphone|tel[eé]fono|celular|equipo|tengo|es))\b/i;
 const ASK_HELP: Partial<Record<GoStep, string>> = {
-  storage: "No problem. Open Settings > General > About and look at Capacity, then tap it below. Or dial *#06# and send us the IMEI, and we'll look it up.",
   condition: "No problem. Good is normal light wear, Fair is scratches or dents, Broken is cracked or not working right. Tap the closest one.",
 };
+// Where the storage is shown, for THIS device. A seller with a Galaxy S23 was
+// sent to an iPhone's Settings > General > About, and then asked for the IMEI
+// he had already sent (2026-12-15).
+function storageHelp(e: BoardModel, sentImei: boolean): string {
+  const name = `${e.line} ${e.label}`;
+  const where = /galaxy|samsung/i.test(name) ? "Open Settings > Device care > Storage and look at the total, like 256 GB, then tap it below."
+    : /pixel/i.test(name) ? "Open Settings > Storage and look at the total, like 128 GB, then tap it below."
+    : e.cat === "macbook" ? "Click the Apple menu > About This Mac and look at Storage, then tap it below."
+    : e.cat === "console" ? "Tap the closest one below."
+    : "Open Settings > General > About and look at Capacity, then tap it below.";
+  return `${sentImei ? "Our IMEI check didn't show the storage." : "No problem."} ${where}${sentImei || e.cat === "console" ? "" : " Or dial *#06# and send us the IMEI, and we'll look it up."}`;
+}
+// "Please look it up" / "you check it": the seller wants us to read the IMEI.
+const LOOK_IT_UP = /\b(look\s*(?:it|that|them)?\s*up|check\s+(?:it|that|the\s+imei)|run\s+(?:it|that|the\s+imei)|you\s+(?:tell\s+me|check|look)|b[uú]scal[oa]|rev[ií]sal[oa]|ch[eé]cal[oa])\b/i;
+
 // What a typed message answers, if it answers the waiting question.
 function answerTo(entry: BoardModel, ask: Ask, text: string): string {
   const opts = stepOptions(entry, ask.next);
@@ -396,7 +410,12 @@ const IMEI_WAIT_MS = 5_500; // ManyChat gives a dynamic block about 10 s
 // minutes ("Duplicate Order"), and its lock calls can run 25 s, so the model
 // is kept the moment the first call names it — here and as a note in the chat.
 const imeiModel = new Map<string, string>();
+// The storage, which comes with the slower brand calls (Samsung's "Storage:
+// 256 GB" arrives seconds after the model). Kept so "idk" at the storage
+// question is answered from it, never with "send us the IMEI" again.
+const imeiCap = new Map<string, string>();
 const imeiRunning = new Map<string, Promise<unknown>>();
+const CAP_RE = /^\d+(?:\.\d+)?\s?(?:GB|TB)$/i;
 // 15 digits, written any way the phone shows them ("35 655262 134883 8"),
 // with or without words around them ("here's the imei …", "… look it up").
 function imeiIn(text: string): string {
@@ -414,19 +433,64 @@ async function knownImeiModel(psid: string, imei: string): Promise<string> {
     return model;
   } catch { return ""; }
 }
-// The menu's next step for a device the lookup named.
-function imeiAnswer(origin: string, psid: string, imei: string, model: string): NextResponse | Promise<NextResponse> | null {
-  const parsed = parseLine(model);
+async function knownImeiCap(psid: string, imei: string): Promise<string> {
+  const mem = imeiCap.get(imei);
+  if (mem) return mem;
+  try {
+    const st = await readChat(sidOf(psid), Date.now() - 14 * 86_400_000, 60, 60);
+    for (const x of st.msgs.filter((m) => m.role === "note" && m.text.startsWith(`IMEI: ${imei} → `)).reverse()) {
+      const cap = x.text.slice(`IMEI: ${imei} → `.length).split(" · ").map((s) => s.trim()).find((s) => CAP_RE.test(s));
+      if (cap) { imeiCap.set(imei, cap); return cap; }
+    }
+  } catch { /* no store: nothing known */ }
+  return "";
+}
+// The IMEI this seller sent most recently (this instance, or the chat's notes).
+async function lastImei(psid: string): Promise<string> {
+  const mem = imeiSeen.get(psid);
+  if (mem) return mem;
+  try {
+    const st = await readChat(sidOf(psid), Date.now() - 14 * 86_400_000, 60, 60);
+    const hit = st.msgs.filter((m) => m.role === "note" && /^IMEI: \d{15} → /.test(m.text)).pop();
+    return hit ? hit.text.slice(6, 21) : "";
+  } catch { return ""; }
+}
+// A model name plus the storage the lookup found, read as one device.
+function readImeiModel(model: string, cap: string) {
+  const parsed = parseLine(cap && !/\d\s?(?:gb|tb)\b/i.test(model) ? `${model} ${cap}` : model);
   const entry = parsed.model ? BOARD_BY_ID.get(parsed.model) : undefined;
+  const storage = entry && parsed.storage && stepOptions(entry, "storage").some((o) => o.key === parsed.storage) ? parsed.storage : undefined;
+  return { entry, storage };
+}
+// The storage of `entry` from the seller's IMEI, if they sent one for THIS
+// device. A lookup still running gets a few seconds to finish.
+async function imeiStorage(psid: string, entry: BoardModel): Promise<{ key: string; sent: boolean }> {
+  const imei = psid ? await lastImei(psid) : "";
+  if (!imei) return { key: "", sent: false };
+  const model = imeiModel.get(imei) || await knownImeiModel(psid, imei);
+  if (!model || readImeiModel(model, "").entry?.id !== entry.id) return { key: "", sent: false };
+  const running = imeiRunning.get(imei);
+  if (running && !imeiCap.has(imei)) await Promise.race([running, new Promise((r) => setTimeout(r, 4_000))]);
+  const got = readImeiModel(model, await knownImeiCap(psid, imei));
+  return { key: got.storage || "", sent: true };
+}
+// The menu's next step for a device the lookup named.
+async function imeiAnswer(origin: string, psid: string, imei: string, model: string, capText = ""): Promise<NextResponse | null> {
+  const { entry, storage } = readImeiModel(model, capText);
   if (!entry) {
     noteOffer(psid, `IMEI ${imei} was looked up: it is a ${model}. It is not in the instant menu, so the team prices it. Tell them what it is in one short line and ask for their number. Do not call check_imei again.`);
     return null;
   }
-  const st = { step: "", model: entry.id, storage: parsed.storage } as State;
+  const st = { step: "", model: entry.id, storage } as State;
   const cap = st.storage ? ` ${STORAGE_DISPLAY[st.storage] || st.storage}` : "";
+  // The seller named another device first (an "iPhone 16" whose IMEI is a
+  // Galaxy S23, 2026-12-15): say so, so they can tell us which one they sell.
+  const prev = psid ? await askFor(psid) : null;
+  const was = prev?.st.model && prev.st.model !== entry.id ? BOARD_BY_ID.get(String(prev.st.model)) : undefined;
+  const lead = was ? `That IMEI is a ${entry.label}${cap}, not the ${was.label}.\n\n` : `Got it: ${entry.label}${cap}.\n\n`;
   const next = firstMissing(entry, st);
   if (next === "price") { clearAsk(psid); return priceBlock(origin, st); }
-  return askBlock(origin, entry, st, next, psid, `Got it: ${entry.label}${cap}.\n\n`);
+  return askBlock(origin, entry, st, next, psid, lead);
 }
 const imeiWaitBlock = (origin: string, psid: string, imei: string, tries: number) =>
   block(tries ? "Still looking it up. One more moment." : "Looking up that IMEI. One moment.", [cb(origin, "Show the result", { step: "imei_wait", id: psid, imei, tries: String(tries + 1) })]);
@@ -441,7 +505,7 @@ async function imeiTurn(origin: string, psid: string, text: string): Promise<Nex
   imeiSeen.set(psid, imei);
   // Already looked up (this chat, or a moment ago): answer from that.
   const known = await knownImeiModel(psid, imei);
-  if (known) return imeiAnswer(origin, psid, imei, known);
+  if (known) return imeiAnswer(origin, psid, imei, known, await knownImeiCap(psid, imei));
   if (imeiRunning.has(imei)) return imeiWaitBlock(origin, psid, imei, 0);
   if (!rateLimit(`mcf-imei:${psid}`, 4, 10 * 60_000).ok || !rateLimit("mcf-imei:global", 30, 10 * 60_000).ok) return null;
   let named: (m: string) => void = () => {};
@@ -453,6 +517,7 @@ async function imeiTurn(origin: string, psid: string, text: string): Promise<Nex
     void appendChatMsg(sidOf(psid), "note", `IMEI: ${imei} → ${model}`).catch(() => {});
     named(model);
   }).then(async (lk) => {
+    if (lk?.capacity && CAP_RE.test(lk.capacity.trim())) { if (imeiCap.size > 2000) imeiCap.clear(); imeiCap.set(imei, lk.capacity.trim()); }
     if (lk?.ownerNote) await appendChatMsg(sidOf(psid), "note", lk.ownerNote).catch(() => {});
     if (lk?.ok && lk.model && !imeiModel.has(imei)) imeiModel.set(imei, lk.model);
     named(lk?.ok && lk.model ? lk.model : "");
@@ -460,10 +525,15 @@ async function imeiTurn(origin: string, psid: string, text: string): Promise<Nex
     .finally(() => { imeiRunning.delete(imei); });
   imeiRunning.set(imei, run);
   try { after(() => run); } catch { /* outside a request: it still runs */ }
+  const t0 = Date.now();
   const got = await Promise.race([first, new Promise<null>((r) => setTimeout(() => r(null), IMEI_WAIT_MS))]);
   if (got === null) return imeiWaitBlock(origin, psid, imei, 0);
   if (!got) return null;
-  return imeiAnswer(origin, psid, imei, imeiModel.get(imei) || got);
+  // The model came from the fast call; the storage comes with the slower
+  // ones. Use what is left of the wait for it.
+  const left = IMEI_WAIT_MS - (Date.now() - t0);
+  if (!imeiCap.has(imei) && !/\d\s?(?:gb|tb)\b/i.test(got) && left > 200) await Promise.race([run, new Promise((r) => setTimeout(r, left))]);
+  return imeiAnswer(origin, psid, imei, imeiModel.get(imei) || got, imeiCap.get(imei) || "");
 }
 
 const TYPE_HINT =
@@ -1089,6 +1159,18 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
       // which answered an English seller in Spanish (2026-12-13).
       const more = otherAnswers(askEntry, ask, text);
       if (more) { const nx = firstMissing(askEntry, more); if (nx !== "price") return askBlock(origin, askEntry, more, nx, psid, "Got it. "); }
+      // Not sure of the storage, or "please look it up": the IMEI they sent
+      // already has it (2026-12-15, a Galaxy S23 whose lookup said 256 GB).
+      if (ask.next === "storage" && (UNSURE.test(text) || LOOK_IT_UP.test(text)) && !WHICH_DEVICE.test(text)) {
+        const fromImei = await imeiStorage(psid, askEntry);
+        if (fromImei.key) {
+          const filled = { ...ask.st, step: "", storage: fromImei.key } as State;
+          const nx = firstMissing(askEntry, filled);
+          if (nx === "price") { clearAsk(psid); return priceBlock(origin, filled); }
+          return askBlock(origin, askEntry, filled, nx, psid, `Your IMEI shows ${STORAGE_DISPLAY[fromImei.key] || fromImei.key}.\n\n`);
+        }
+        return askBlock(origin, askEntry, ask.st, ask.next, psid, `${storageHelp(askEntry, fromImei.sent)}\n\n`);
+      }
       if (UNSURE.test(text) && !WHICH_DEVICE.test(text)) return askBlock(origin, askEntry, ask.st, ask.next, psid, `${ASK_HELP[ask.next] || "No problem. Tap the closest one below."}\n\n`);
     }
     if (ask && !tap && UNSURE.test(text) && WHICH_DEVICE.test(text) && text.split(/\s+/).length <= 20) {
@@ -1253,7 +1335,7 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
     const tries = Number(body.tries) || 1;
     const model = psid && imei ? await knownImeiModel(psid, imei) : "";
     if (model) {
-      const ans = await imeiAnswer(origin, psid, imei, model);
+      const ans = await imeiAnswer(origin, psid, imei, model, await knownImeiCap(psid, imei));
       return ans || aiTurn(origin, psid, `What is IMEI ${imei}?`);
     }
     if (tries < 4 && imei && psid) return imeiWaitBlock(origin, psid, imei, tries);
