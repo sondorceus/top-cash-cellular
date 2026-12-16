@@ -76,6 +76,7 @@ type Answers = {
 type State = {
   step: string;
   cat?: Cat; line?: string; model?: string;
+  id?: string;
 } & Answers;
 
 // Which saved fields we carry forward on every tap.
@@ -142,7 +143,9 @@ function stepPrompt(step: GoStep): string {
     // 2026-12-11: was "Which carrier is it on?" -- sellers named the carrier they
     // USE and a paid-off, unlocked iPhone 16 was priced locked ($145; the owner
     // paid $250). The buttons price the lock, so the question asks about the lock.
-    case "carrier": return "Is it locked to a carrier? Paid off and unlocked: tap Unlocked.";
+    // 2026-12-16: "Paid off and unlocked: tap Unlocked." dropped, the owner
+    // found the messages too long; the offer still shows the unlocked price.
+    case "carrier": return "Is it locked to a carrier?";
     case "connectivity": return "Wi-Fi only, or Wi-Fi + Cellular?";
     case "disc": return "Disc drive or digital edition?";
     case "processor": return "Which chip does it have?";
@@ -294,16 +297,21 @@ async function askFor(psid: string): Promise<Ask | null> {
 }
 // One question of the menu, with its buttons. `who` (when known) rides along
 // on the buttons so the next question is remembered too.
-function askBlock(origin: string, entry: BoardModel, st: Partial<State>, next: GoStep, who: string, lead = ""): NextResponse {
+function askBlock(origin: string, entry: BoardModel, st: Partial<State>, next: GoStep, who: string, lead = "", opt: { prompt?: string; omit?: string[] } = {}): NextResponse {
   const field = fieldFor(next);
-  const qrs = stepOptions(entry, next).slice(0, 10).map((o) => {
+  const qrs = stepOptions(entry, next).filter((o) => !opt.omit?.includes(o.key)).slice(0, 10).map((o) => {
     const filled = { ...st, step: "", [field]: o.key } as State;
     return cb(origin, o.label, { ...carry(filled), step: firstMissing(entry, filled), ...(who ? { id: who } : {}) });
   });
   qrs.push(restart(origin));
   if (who) noteAsk(who, st, next);
-  return block(`${lead}${stepPrompt(next)}`, qrs);
+  return block(`${lead}${opt.prompt || stepPrompt(next)}`, qrs);
 }
+// "Is it locked to a carrier?" answered with a plain yes or no. "Yes" went to
+// the AI, which asked again whether it was unlocked (2026-12-15).
+const LOCKED_YES = /^\s*(?:yes|yeah|yea|yep|yup|ya|si|sí|correct|it\s+is|it['’]?s\s+locked|yes,?\s+(?:it['’]?s\s+|it\s+is\s+)?(?:carrier\s+)?locked|(?:carrier\s+)?locked|locked\s+(?:by|to)\s+(?:the\s+|a\s+)?carrier|bloqueado|s[ií],?\s+(?:est[aá]\s+)?bloqueado|est[aá]\s+bloqueado)\s*[.!]*\s*$/i;
+const ICLOUD_LOCK = /(?:i\s?cloud\s*(?:lock|bloque)|(?:lock\w*|bloquead\w*)\s+(?:to|by|on|en|a|por|con)\s+(?:the\s+|my\s+|an?\s+|su\s+|mi\s+|la\s+)?(?:i\s?cloud|apple\s*id|cuenta)|activation\s*lock|forg[oe]t\w*\s+(?:the\s+|my\s+|his\s+|her\s+)?(?:apple\s*(?:id\s+)?|i\s?cloud\s+)?pas+\w*|(?:apple|i\s?cloud)\s*(?:id\s+)?pas+word|olvid\w*\s+(?:la\s+|mi\s+)?contrase[ñn]a|contrase[ñn]a\s+de\s+(?:apple|icloud))/i;
+const LOCKED_NO = /^\s*(?:no|nope|nah|no,?\s+it['’]?s\s+not|it['’]?s\s+not|no\s+est[aá]\s+bloqueado|no\s+lo\s+est[aá])\s*[.!]*\s*$/i;
 const UNSURE = /(?:^|[^a-záéíóúñ])(no\s*s[eé]|no\s+lo\s+s[eé]|no\s+estoy\s+segur[oa]|ni\s+idea|no\s+tengo\s+idea|not\s+(too\s+|really\s+|100%\s+)?sure|unsure|no\s+idea|no\s+clue|idk|dunno|i\s*(do\s*not|don['’]?t|dont)\s+(really\s+)?know|can['’]?t\s+tell)(?![a-záéíóúñ])/i;
 // Unsure about WHICH device it is (not about selling, the price, or one spec).
 const WHICH_DEVICE = /\b(model|modelo|device|equipo|which\s+(one|iphone|phone|ipad|samsung|galaxy)|what\s+(i\s+have|it\s+is|phone|device|iphone|ipad|model|kind|type|one)|cu[aá]l(\s+es)?|qu[eé]\s+(modelo|iphone|tel[eé]fono|celular|equipo|tengo|es))\b/i;
@@ -418,6 +426,7 @@ const imeiModel = new Map<string, string>();
 // 256 GB" arrives seconds after the model). Kept so "idk" at the storage
 // question is answered from it, never with "send us the IMEI" again.
 const imeiCap = new Map<string, string>();
+const imeiSim = new Map<string, string>();
 const imeiRunning = new Map<string, Promise<unknown>>();
 const CAP_RE = /^\d+(?:\.\d+)?\s?(?:GB|TB)$/i;
 // 15 digits, written any way the phone shows them ("35 655262 134883 8"),
@@ -448,6 +457,29 @@ async function knownImeiCap(psid: string, imei: string): Promise<string> {
     }
   } catch { /* no store: nothing known */ }
   return "";
+}
+async function knownImeiSim(psid: string, imei: string): Promise<string> {
+  const mem = imeiSim.get(imei);
+  if (mem) return mem;
+  try {
+    const st = await readChat(sidOf(psid), Date.now() - 14 * 86_400_000, 60, 60);
+    for (const x of st.msgs.filter((m) => m.role === "note" && m.text.startsWith(`IMEI: ${imei} → `)).reverse()) {
+      const sim = x.text.slice(`IMEI: ${imei} → `.length).split(" · ").map((s) => s.trim()).find((s) => /^SIM /.test(s));
+      if (sim) { imeiSim.set(imei, sim.slice(4)); return sim.slice(4); }
+    }
+  } catch { /* no store: nothing known */ }
+  return "";
+}
+// The seller's IMEI for THIS device reads unlocked: the carrier question is
+// not asked. A seller whose IMEI came back "256GB, unlocked" was still asked
+// "Is it locked to a carrier?" (2026-12-15).
+async function skipKnownCarrier(psid: string, entry: BoardModel, st: State): Promise<State> {
+  if (!psid || firstMissing(entry, st) !== "carrier" || !stepOptions(entry, "carrier").some((o) => o.key === "unlocked")) return st;
+  const imei = await lastImei(psid);
+  if (!imei) return st;
+  const model = imeiModel.get(imei) || await knownImeiModel(psid, imei);
+  if (!model || readImeiModel(model, "").entry?.id !== entry.id) return st;
+  return /^unlocked\b/i.test((await knownImeiSim(psid, imei)).trim()) ? { ...st, carrier: "unlocked" } : st;
 }
 // The IMEI this seller sent most recently (this instance, or the chat's notes).
 async function lastImei(psid: string): Promise<string> {
@@ -491,9 +523,9 @@ async function imeiAnswer(origin: string, psid: string, imei: string, model: str
   // Galaxy S23, 2026-12-15): say so, so they can tell us which one they sell.
   const prev = psid ? await askFor(psid) : null;
   const was = prev?.st.model && prev.st.model !== entry.id ? BOARD_BY_ID.get(String(prev.st.model)) : undefined;
-  const lead = was ? `That IMEI is a ${entry.label}${cap}, not the ${was.label}.\n\n` : `Got it: ${entry.label}${cap}.\n\n`;
+  const lead = was ? `That IMEI is ${/^[aeiou]/i.test(entry.label) ? "an" : "a"} ${entry.label}${cap}, not the ${was.label}.\n\n` : `Got it: ${entry.label}${cap}.\n\n`;
   const next = firstMissing(entry, st);
-  if (next === "price") { clearAsk(psid); return priceBlock(origin, st); }
+  if (next === "price") { clearAsk(psid); return priceBlock(origin, { ...st, id: psid } as State); }
   return askBlock(origin, entry, st, next, psid, lead);
 }
 const imeiWaitBlock = (origin: string, psid: string, imei: string, tries: number) =>
@@ -522,6 +554,7 @@ async function imeiTurn(origin: string, psid: string, text: string): Promise<Nex
     named(model);
   }).then(async (lk) => {
     if (lk?.capacity && CAP_RE.test(lk.capacity.trim())) { if (imeiCap.size > 2000) imeiCap.clear(); imeiCap.set(imei, lk.capacity.trim()); }
+    if (lk?.simLock) { if (imeiSim.size > 2000) imeiSim.clear(); imeiSim.set(imei, lk.simLock.trim()); }
     if (lk?.ownerNote) await appendChatMsg(sidOf(psid), "note", lk.ownerNote).catch(() => {});
     if (lk?.ok && lk.model && !imeiModel.has(imei)) imeiModel.set(imei, lk.model);
     named(lk?.ok && lk.model ? lk.model : "");
@@ -553,7 +586,7 @@ function specOf(i: { model?: string; storage?: string; condition?: string; carri
 // unlocked and its owner just named the carrier they use (2026-12-11).
 const UNLOCKED_CAPTION = "It's unlocked";
 const UNLOCKED_TAP = /^(it'?s unlocked|its unlocked|est[aá] desbloqueado)[.!]?$/i;
-const unlockedLine = (n: number) => `Paid off and unlocked? Then it's ${money(n)}. Tap ${UNLOCKED_CAPTION}.`;
+const unlockedLine = (n: number) => `Unlocked and paid off: ${money(n)}. Tap ${UNLOCKED_CAPTION}.`;
 async function unlockedOffer(s: State, offer: number): Promise<number | null> {
   if (!["att", "verizon", "unknown"].includes(String(s.carrier || ""))) return null;
   const res = resolveGoSpec({
@@ -562,6 +595,42 @@ async function unlockedOffer(s: State, offer: number): Promise<number | null> {
   });
   const u = res.ok ? await goQuote(res.spec) : null;
   return u != null && u > offer ? u : null;
+}
+
+// Offers shown per contact, so a second device priced soon after another
+// ("I also have a paid off unlocked 17 Pro Max") can be sold together. The
+// iPhone Duo she had just been offered was dropped and only the 17 Pro Max
+// was locked (2026-12-15). Kept in memory and as a chat note.
+const shown = new Map<string, { spec: string; at: number }[]>();
+const SHOWN_MS = 3 * 3600_000;
+async function shownBefore(psid: string, spec: string): Promise<string> {
+  const model = spec.split("~")[0];
+  let list = shown.get(psid);
+  if (!list) {
+    try {
+      const st = await readChat(sidOf(psid), Date.now() - SHOWN_MS, 40, 40);
+      list = [];
+      for (const m of st.msgs) {
+        if (m.role !== "note" || !m.text.startsWith("SHOWN: ")) continue;
+        const v = m.text.slice(7).trim();
+        if (v === "-") list = [];
+        else list.push({ spec: v, at: m.ts });
+      }
+    } catch { list = []; }
+  }
+  const hit = list.filter((x) => Date.now() - x.at < SHOWN_MS && x.spec.split("~")[0] !== model && BOARD_BY_ID.has(x.spec.split("~")[0])).pop();
+  return hit ? hit.spec : "";
+}
+function rememberShown(psid: string, spec: string) {
+  if (shown.size > 2000) shown.clear();
+  const list = (shown.get(psid) || []).filter((x) => x.spec !== spec && Date.now() - x.at < SHOWN_MS);
+  list.push({ spec, at: Date.now() });
+  shown.set(psid, list.slice(-5));
+  void appendChatMsg(sidOf(psid), "note", `SHOWN: ${spec}`).catch(() => {});
+}
+function forgetShown(psid: string) {
+  shown.delete(psid);
+  void appendChatMsg(sidOf(psid), "note", "SHOWN: -").catch(() => {});
 }
 
 async function priceBlock(origin: string, s: State): Promise<NextResponse> {
@@ -581,12 +650,18 @@ async function priceBlock(origin: string, s: State): Promise<NextResponse> {
   const ask = emc(origin, { step: "lead", spec: encoded, offer: offer ?? "" });
   const unl = offer != null ? await unlockedOffer(s, offer) : null;
   const unlBtn = unl != null ? [cb(origin, UNLOCKED_CAPTION, { ...carry({ ...s, step: "" }), carrier: "unlocked", step: "price" })] : [];
+  const who = psidOf(s.id);
+  const prev = who && offer != null ? await shownBefore(who, encoded) : "";
+  const prevLabel = prev ? BOARD_BY_ID.get(prev.split("~")[0])?.label || "" : "";
+  const bothLine = prevLabel ? `Selling the ${prevLabel} too? Tap Both.\n` : "";
+  const bothBtn = prevLabel ? [cb(origin, "Both", { step: "both", a: prev, b: encoded, id: who })] : [];
+  if (who && offer != null) rememberShown(who, encoded);
 
   if (offer != null) {
     return offerBlock(origin,
-      `Your offer: $${offer.toLocaleString("en-US")}\n${label}${chips ? ` · ${chips}` : ""}\n\n${s.carrier === "unknown" ? "Carrier not sure? We'll need the IMEI to verify it (dial *#06#).\n\n" : ""}${unl != null ? unlockedLine(unl) + "\n\n" : ""}This price is good for 14 days. Tap Proceed to lock it in, or type any question.`,
+      `Your offer: $${offer.toLocaleString("en-US")}\n${label}${chips ? ` · ${chips}` : ""}\n\n${unl != null ? unlockedLine(unl) + "\n" : ""}${s.carrier === "unknown" ? "Not sure of the carrier? Send the IMEI (dial *#06#).\n" : ""}${bothLine}${unl != null || s.carrier === "unknown" || bothLine ? "\n" : ""}Good for 14 days. Tap Proceed to lock it in.`,
       { spec: encoded, offer },
-      unlBtn,
+      [...unlBtn, ...bothBtn],
     );
   }
   return blockAsk(
@@ -629,7 +704,7 @@ async function bulkBlock(origin: string, items: ParsedItem[]): Promise<NextRespo
     ? `Your lot: ${units} devices, ${money(total)}${unpriced ? ` so far (${unpriced} still to price)` : " total"}`
     : `Your lot: ${units} devices.${lines.every((l) => l.endsWith("priced by hand")) ? " We'll price these by hand." : ""}`;
   const tail = total > 0
-    ? "These prices are good for 14 days. Tap Proceed to lock them in, or type any question."
+    ? "Good for 14 days. Tap Proceed to lock them in."
     : items.length === 1 && unpriced
       ? "Type what's missing and we'll price it now, or tap Proceed and we'll text you."
       : "Type each one on its own line with what's missing (like: iPhone 15 Pro Max 256 good unlocked) and we'll price them now. Or tap Proceed and we'll text you.";
@@ -1154,7 +1229,7 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
         const e = BOARD_BY_ID.get(it.model!)!;
         const st = { step: "", id: psid, model: it.model, storage: it.storage, condition: it.condition, carrier: it.carrier, opt: it.opt } as State;
         const nx = firstMissing(e, st);
-        return nx === "price" ? priceBlock(origin, st) : askBlock(origin, e, st, nx, psid);
+        return nx === "price" ? priceBlock(origin, { ...st, id: psid } as State) : askBlock(origin, e, st, nx, psid);
       }
     }
     // A longer message is read as the condition only when it names one ("Back
@@ -1162,7 +1237,23 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
     // went to the AI, 2026-12-09). Lowest wins, so cracked stays cracked.
     const nWords = text.split(/\s+/).length;
     const longCondition = !!ask && !!askEntry && ask.next === "condition" && nWords > 10 && nWords <= 30 && !!answerTo(askEntry, ask, text);
+    // Locked to an Apple ID ("Is no looked but I forget apple pasword",
+    // 2026-12-15): not a carrier answer. The team prices these by hand.
+    if (ask && askEntry && ICLOUD_LOCK.test(text)) {
+      clearAsk(psid);
+      noteOffer(psid, `The seller says the ${askEntry.label} is locked to an Apple ID / iCloud (password forgotten). Do not quote it and do not ask the menu's questions: say in one short line that our team prices iCloud-locked phones by hand, ask for their number, and call notify_team.`);
+      return aiTurn(origin, psid, text);
+    }
     if (ask && askEntry && (nWords <= 10 || longCondition) && !parseLine(text).model && !priorQuoteClaim(text)) {
+      if (ask.next === "carrier" && LOCKED_YES.test(text) && stepOptions(askEntry, "carrier").some((o) => o.key === "att")) {
+        return askBlock(origin, askEntry, ask.st, "carrier", psid, "", { prompt: "Which carrier is it locked to?", omit: ["unlocked"] });
+      }
+      if (ask.next === "carrier" && LOCKED_NO.test(text) && stepOptions(askEntry, "carrier").some((o) => o.key === "unlocked")) {
+        const filled = { ...ask.st, step: "", carrier: "unlocked" } as State;
+        const nx = firstMissing(askEntry, filled);
+        if (nx === "price") { clearAsk(psid); return priceBlock(origin, { ...filled, id: psid } as State); }
+        return askBlock(origin, askEntry, filled, nx, psid);
+      }
       // "New" / "nuevo" alone: still sealed, or opened and used? "Está nuevo"
       // from a seller who had used it two months was priced sealed, and "new"
       // went to the AI (2026-12-10).
@@ -1178,10 +1269,16 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
       }
       const val = answerTo(askEntry, ask, text);
       if (val) {
-        const filled = { ...ask.st, step: "", [fieldFor(ask.next)]: val } as State;
+        const filled = await skipKnownCarrier(psid, askEntry, { ...ask.st, step: "", [fieldFor(ask.next)]: val } as State);
         const nx = firstMissing(askEntry, filled);
-        if (nx === "price") { clearAsk(psid); return priceBlock(origin, filled); }
+        if (nx === "price") { clearAsk(psid); return priceBlock(origin, { ...filled, id: psid } as State); }
         return askBlock(origin, askEntry, filled, nx, psid);
+      }
+      // A size this device does not come in ("128GB" for an iPhone Duo): list
+      // the sizes. It went to the AI, and the chat got lost (2026-12-15).
+      if (ask.next === "storage" && /^\s*(?:it['’]?s\s+|the\s+\w+\s+is\s+)?\d+\s*(?:gb|tb|g|gigs?)?\s*[.!]*\s*$/i.test(text)) {
+        const sizes = stepOptions(askEntry, "storage").map((o) => o.label);
+        if (sizes.length > 1) return askBlock(origin, askEntry, ask.st, "storage", psid, "", { prompt: `The ${askEntry.label} comes in ${sizes.slice(0, -1).join(", ")} or ${sizes[sizes.length - 1]}. Which is yours?` });
       }
       // The answer to a different question of the same device ("Unlocked" when
       // asked the condition): keep it and ask this one again. It went to the AI,
@@ -1190,12 +1287,12 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
       if (more) { const nx = firstMissing(askEntry, more); if (nx !== "price") return askBlock(origin, askEntry, more, nx, psid, "Got it. "); }
       // Not sure of the storage, or "please look it up": the IMEI they sent
       // already has it (2026-12-15, a Galaxy S23 whose lookup said 256 GB).
-      if (ask.next === "storage" && (UNSURE.test(text) || LOOK_IT_UP.test(text)) && !WHICH_DEVICE.test(text)) {
+      if (ask.next === "storage" && (UNSURE.test(text) || LOOK_IT_UP.test(text) || /\bimei\b/i.test(text)) && !WHICH_DEVICE.test(text)) {
         const fromImei = await imeiStorage(psid, askEntry);
         if (fromImei.key) {
-          const filled = { ...ask.st, step: "", storage: fromImei.key } as State;
+          const filled = await skipKnownCarrier(psid, askEntry, { ...ask.st, step: "", storage: fromImei.key } as State);
           const nx = firstMissing(askEntry, filled);
-          if (nx === "price") { clearAsk(psid); return priceBlock(origin, filled); }
+          if (nx === "price") { clearAsk(psid); return priceBlock(origin, { ...filled, id: psid } as State); }
           return askBlock(origin, askEntry, filled, nx, psid, `Your IMEI shows ${STORAGE_DISPLAY[fromImei.key] || fromImei.key}.\n\n`);
         }
         return askBlock(origin, askEntry, ask.st, ask.next, psid, `${storageHelp(askEntry, fromImei.sent)}\n\n`);
@@ -1267,7 +1364,7 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
       cb(origin, "Several devices", { step: "type" }),
       cb(origin, "Something else", { step: "other" }),
     ];
-    return block("Top Cash Cellular: type or select your device to see its value.\n\nWe buy most phones, iPads, MacBooks and consoles. iPhone 13 and up, locked or unlocked, one or in bulk.\n\nEscribe o selecciona tu equipo para ver su valor.", qrs);
+    return block("Top Cash Cellular: type or select your device to see its value. iPhone 13 and up, locked or unlocked.\n\nEscribe o selecciona tu equipo para ver su valor.", qrs);
   }
 
   // ---- fast path: wait for one typed message (a device, or a list) ----
@@ -1307,7 +1404,7 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
       const next = firstMissing(entry, st);
       if (next !== "price") return askBlock(origin, entry, st, next, psidOf(body.id), `${entry.label}. `);
       clearAsk(psidOf(body.id));
-      Object.assign(s, st);
+      Object.assign(s, st, psidOf(body.id) ? { id: psidOf(body.id) } : {});
       return priceBlock(origin, s);
     }
 
@@ -1454,6 +1551,7 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
       psid: rawId.includes("{{") ? "" : rawId,
     });
     if (psid) await briefAi(psid, r.quotes || [], r.contact, true);
+    if (psid) forgetShown(psid);
     if (psid && r.offer != null) noteOffer(psid, `LOCKED at $${r.offer} (the offer the wizard showed), number on file. They may still ask about it.`);
     const lockBit = r.lock_until ? ` until ${prettyDay(r.lock_until)}` : "";
     const offerBit = r.offer != null ? ` your $${r.offer} offer` : " your exact offer";

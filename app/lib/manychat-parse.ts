@@ -47,6 +47,10 @@ function norm(text: string): string {
     // "not locked", "no it's not locked and paid off": the carrier question
     // says "Paid off and unlocked: tap Unlocked", so both mean Unlocked.
     .replace(/\b(?:not|isn['’]?t|is\s+not|no\s+longer|never)\s+(?:carrier[\s-]+)?locked\b/g, " unlocked ")
+    // "Is no looked" (2026-12-15): "locked" mistyped.
+    .replace(/\b(?:not?|isn['’]?t|is\s+not?)\s+look(?:ed)?\b/g, " unlocked ")
+    // "Paid off, but locked by carrier" is locked, not unlocked (2026-12-15).
+    .replace(/\bpaid\s*off\b[^.;\n]{0,25}?\b(?:but|yet|still)\s+(?:it['’]?s\s+|is\s+)?(?:still\s+)?(?:carrier[\s-]+)?locked\b/g, " locked ")
     .replace(/\bpaid\s*off\b/g, " unlocked ")
     // A sealed box, the way sellers say it: "closed", "never opened",
     // "not opened", "never activated", "BNIB".

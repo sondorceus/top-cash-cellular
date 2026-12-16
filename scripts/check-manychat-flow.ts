@@ -269,7 +269,7 @@ async function main() {
   r = await call({ step: "condition", model: "ip17p", storage: "256", lang: "es" });
   ok("spanish condition buttons", /¿En qué condición está\?/.test(r.text) && r.qrs.some((q) => q.caption === "Bueno" && q.payload.condition === "good" && q.payload.lang === "es"), r.text + r.qrs.map((q) => q.caption).join("|"));
   r = await call({ step: "typed", text: "iphone 17 pro 256 bueno desbloqueado", lang: "es", id: "9990001" });
-  ok("spanish price", /Tu oferta: \$590/.test(r.text) && /Bueno · Desbloqueado/.test(r.text) && /válido por 14 días/.test(r.text) && r.hook?.payload.lang === "es", r.text);
+  ok("spanish price", /Tu oferta: \$590/.test(r.text) && /Bueno · Desbloqueado/.test(r.text) && /Válido por 14 días/.test(r.text) && r.hook?.payload.lang === "es", r.text);
   console.log("--- spanish price ---\n" + r.text + "\n--------------------");
   r = await call({ step: "lead", spec: "ip17p~256~good~unlocked~~~~", phone: "512-555-0142", id: "9990001", name: "A B", lang: "es" });
   ok("spanish lock", /Tu precio quedó asegurado/.test(r.text) && !/Your price/.test(r.text), r.text);
@@ -326,7 +326,7 @@ async function main() {
 
   // ---- the offer ends with "questions, or proceed" ----
   r = await call({ step: "typed", text: "iphone 17 256 good att", id: "9990101" });
-  ok("offer has a Proceed button and still takes a typed reply", /Tap Proceed to lock it in, or type any question/.test(r.text) && r.hook?.payload.step === "lead" && r.qrs.some((q) => q.caption === "Proceed" && q.payload.step === "proceed"), r.text);
+  ok("offer has a Proceed button and still takes a typed reply", /Good for 14 days\. Tap Proceed to lock it in\.$/.test(r.text) && r.hook?.payload.step === "lead" && r.qrs.some((q) => q.caption === "Proceed" && q.payload.step === "proceed"), r.text);
   const leadSpec = String(r.hook?.payload.spec || "");
   const tap = r.qrs.find((q) => q.caption === "Proceed")!;
   r = await call(tap.payload as Record<string, unknown>);
@@ -385,7 +385,7 @@ async function main() {
 
   // ---- carrier "Not sure" → the IMEI is asked for ----
   r = await call({ step: "price", model: "ip14p", storage: "256", condition: "mint", carrier: "unknown" });
-  ok("Not sure carrier: offer says the IMEI is needed", /We'll need the IMEI to verify it \(dial \*#06#\)/.test(r.text) && /Your offer: /.test(r.text), r.text);
+  ok("Not sure carrier: offer says the IMEI is needed", /Not sure of the carrier\? Send the IMEI \(dial \*#06#\)\./.test(r.text) && /Your offer: /.test(r.text), r.text);
   const unk = String(r.hook?.payload.spec || "");
   r = await call({ step: "price", model: "ip14p", storage: "256", condition: "mint", carrier: "att" });
   ok("known carrier: no IMEI line", !/IMEI/.test(r.text), r.text);
@@ -595,27 +595,27 @@ async function main() {
   // ---- the carrier question asks about the LOCK; a locked pick shows the unlocked price (2026-12-11) ----
   // A paid-off iPhone 16 128GB like new was tapped as a carrier and offered $145; the owner paid $250.
   r = await call({ step: "carrier", model: "ip16", storage: "128", condition: "mint" });
-  ok("carrier question asks whether it is locked", /Is it locked to a carrier\? Paid off and unlocked: tap Unlocked\./.test(r.text) && !/Which carrier is it on/.test(r.text), r.text);
+  ok("carrier question asks whether it is locked", /^(?:.*\n)*Is it locked to a carrier\?$/m.test(r.text) && !/Which carrier is it on/.test(r.text), r.text);
   const unl16 = await call({ step: "price", model: "ip16", storage: "128", condition: "mint", carrier: "unlocked" });
   const unlAmt = (unl16.text.match(/Your offer: (\$[\d,]+)/) || [])[1] || "?";
-  ok("unlocked pick: no unlocked line, no extra button", !/Paid off and unlocked/.test(unl16.text) && !unl16.qrs.some((q) => q.caption === "It's unlocked"), unl16.text);
+  ok("unlocked pick: no unlocked line, no extra button", !/Unlocked and paid off/.test(unl16.text) && !unl16.qrs.some((q) => q.caption === "It's unlocked"), unl16.text);
   for (const carrier of ["att", "verizon", "unknown"]) {
     r = await call({ step: "price", model: "ip16", storage: "128", condition: "mint", carrier });
     const btn = r.qrs.find((q) => q.caption === "It's unlocked");
-    ok(`${carrier} pick: offer shows the unlocked price`, r.text.includes(`Paid off and unlocked? Then it's ${unlAmt}. Tap It's unlocked.`), r.text);
+    ok(`${carrier} pick: offer shows the unlocked price`, r.text.includes(`Unlocked and paid off: ${unlAmt}. Tap It's unlocked.`), r.text);
     ok(`${carrier} pick: It's unlocked button re-prices as unlocked`, !!btn && btn.payload.carrier === "unlocked" && btn.payload.step === "price" && btn.payload.model === "ip16" && btn.payload.storage === "128" && btn.payload.condition === "mint", JSON.stringify(r.qrs.map((q) => q.caption)));
     ok(`${carrier} pick: Proceed stays first, Start over last`, r.qrs[0]?.caption === "Proceed" && r.qrs[r.qrs.length - 1]?.caption === "Start over", JSON.stringify(r.qrs.map((q) => q.caption)));
     if (btn) {
       const r2 = await call(btn.payload);
-      ok(`${carrier} pick → tap It's unlocked: the unlocked offer`, r2.text.includes(`Your offer: ${unlAmt}`) && !/Paid off and unlocked/.test(r2.text), r2.text);
+      ok(`${carrier} pick → tap It's unlocked: the unlocked offer`, r2.text.includes(`Your offer: ${unlAmt}`) && !/Unlocked and paid off/.test(r2.text), r2.text);
     }
   }
   r = await call({ step: "price", model: "ip16", storage: "128", condition: "mint", carrier: "tmobile" });
-  ok("T-Mobile pick: no unlocked line", !/Paid off and unlocked/.test(r.text) && !r.qrs.some((q) => q.caption === "It's unlocked"), r.text);
+  ok("T-Mobile pick: no unlocked line", !/Unlocked and paid off/.test(r.text) && !r.qrs.some((q) => q.caption === "It's unlocked"), r.text);
   r = await call({ step: "price", model: "ip16", storage: "128", condition: "mint", carrier: "other" });
-  ok("prepaid pick: no unlocked line", !/Paid off and unlocked/.test(r.text), r.text);
+  ok("prepaid pick: no unlocked line", !/Unlocked and paid off/.test(r.text), r.text);
   r = await call({ step: "price", model: "ps5", condition: "good", opt: "disc" });
-  ok("a console has no unlocked line", !/Paid off and unlocked/.test(r.text) && !r.qrs.some((q) => q.caption === "It's unlocked"), r.text);
+  ok("a console has no unlocked line", !/Unlocked and paid off/.test(r.text) && !r.qrs.some((q) => q.caption === "It's unlocked"), r.text);
   // the caption typed (or arriving as text) at the offer re-prices the same phone
   r = await call({ step: "lead", id: "9990901", spec: "ip16~128~mint~att~~~~", offer: 145, phone: "It's unlocked" });
   ok("typed It's unlocked at the offer → the unlocked offer", r.text.includes(`Your offer: ${unlAmt}`) && /iPhone 16/.test(r.text), r.text);
@@ -623,9 +623,9 @@ async function main() {
   ok("typed 'está desbloqueado' → the unlocked offer, in Spanish", r.text.includes(`Tu oferta: ${unlAmt}`), r.text);
   // Spanish
   r = await call({ step: "price", model: "ip16", storage: "128", condition: "mint", carrier: "att", lang: "es" });
-  ok("Spanish: unlocked line and button translated", r.text.includes(`¿Ya está pagado y desbloqueado? Entonces son ${unlAmt}. Toca Está desbloqueado.`) && r.qrs.some((q) => q.caption === "Está desbloqueado" && q.payload.carrier === "unlocked"), r.text + JSON.stringify(r.qrs.map((q) => q.caption)));
+  ok("Spanish: unlocked line and button translated", r.text.includes(`Desbloqueado y pagado: ${unlAmt}. Toca Está desbloqueado.`) && r.qrs.some((q) => q.caption === "Está desbloqueado" && q.payload.carrier === "unlocked"), r.text + JSON.stringify(r.qrs.map((q) => q.caption)));
   r = await call({ step: "carrier", model: "ip16", storage: "128", condition: "mint", lang: "es" });
-  ok("Spanish: the lock question", /¿Está bloqueado a una compañía\? Si ya está pagado y desbloqueado, toca Desbloqueado\./.test(r.text), r.text);
+  ok("Spanish: the lock question", /^¿Está bloqueado a una compañía\?$/.test(r.text), r.text);
 
   // ---- real ManyChat chats that went wrong (read 2026-12-15) ----
   // "No crack at all" was priced Broken / Cracked; the seller blocked the page.
@@ -773,6 +773,76 @@ async function main() {
   ok("a long damage story at the condition question → Broken, priced", /Your offer: /.test(r.text) && /Broken/.test(r.text), r.text);
   r = await call({ step: "lead", spec: "ip18pm~256~mint~verizon~~~~", phone: "?", id: "7771706" });
   ok("a lone '?' at the number ask is not 'we didn't catch a phone number'", !/didn't catch a phone number/.test(r.text), r.text);
+
+  // ---- open ManyChat chats, read 2026-12-16 ----
+  // "Is it locked to a carrier?" answered "Yes": which one, not the AI asking
+  // again whether it is unlocked (2026-12-15).
+  r = await call({ step: "dr", id: "7771801", text: "iPhone 15 pro max good condition" });
+  r = await call({ step: "dr", id: "7771801", text: "256GB" });
+  ok("the carrier question is short", /^Is it locked to a carrier\?$/.test(r.text), r.text);
+  r = await call({ step: "dr", id: "7771801", text: "Yes" });
+  ok("'Yes' to the lock question → which carrier, no Unlocked button", /^Which carrier is it locked to\?$/.test(r.text) && r.qrs.some((q) => q.payload.carrier === "att") && !r.qrs.some((q) => q.payload.carrier === "unlocked"), r.text + JSON.stringify(r.qrs.map((q) => q.caption)));
+  r = await call({ step: "dr", id: "7771801", text: "AT&T" });
+  ok("then the carrier → the offer", /Your offer: /.test(r.text) && /· AT&T/.test(r.text), r.text);
+  ok("the offer is short", r.text.length <= 190 && !/type any question/.test(r.text), `${r.text.length}: ${r.text}`);
+  r = await call({ step: "dr", id: "7771802", text: "iPhone 15 pro max 256 good" });
+  r = await call({ step: "dr", id: "7771802", text: "no" });
+  ok("'No' to the lock question → the unlocked offer", /Your offer: /.test(r.text) && /· Unlocked/.test(r.text), r.text);
+  r = await call({ step: "dr", id: "7771803", text: "iPhone 15 pro max 256 good" });
+  r = await call({ step: "dr", id: "7771803", text: "Is no looked" });
+  ok("'Is no looked' → unlocked", /Your offer: /.test(r.text) && /· Unlocked/.test(r.text), r.text);
+  r = await call({ step: "dr", id: "7771804", text: "iPhone 15 pro max 256 good" });
+  r = await call({ step: "dr", id: "7771804", text: "Is no looked but I forget apple pasword" });
+  ok("a forgotten Apple ID password is not a carrier answer: no price, no menu question", !/Your offer|Is it locked to a carrier/.test(r.text) && r.text.length > 0, r.text);
+  {
+    const { parseLine } = await import("../app/lib/manychat-parse");
+    const p = parseLine("iPhone 16 128 good paid off but locked by carrier");
+    ok("'paid off, but locked by carrier' is not unlocked", p.carrier !== "unlocked", JSON.stringify(p));
+    ok("'paid off' alone is still unlocked", parseLine("iPhone 16 128 good paid off").carrier === "unlocked", JSON.stringify(parseLine("iPhone 16 128 good paid off")));
+  }
+  // A second device priced soon after the first: offered together (the Duo
+  // was dropped and only the 17 Pro Max was locked).
+  r = await call({ step: "dr", id: "7771805", text: "iPhone 16 128 good att" });
+  ok("first device: no Both line", /Your offer: /.test(r.text) && !/Tap Both/.test(r.text), r.text);
+  r = await call({ step: "dr", id: "7771805", text: "iPhone 17 Pro Max 256 like new unlocked" });
+  const both = r.qrs.find((q) => q.caption === "Both");
+  ok("second device: its offer, plus 'Selling the iPhone 16 too? Tap Both.'", /Your offer: /.test(r.text) && /iPhone 17 Pro Max/.test(r.text) && /Selling the iPhone 16 too\? Tap Both\./.test(r.text) && !!both, r.text);
+  if (both) {
+    r = await call(both.payload);
+    ok("Both → one lot with the two devices", /Your lot: 2 devices/.test(r.text) && /iPhone 16/.test(r.text) && /iPhone 17 Pro Max/.test(r.text), r.text);
+  }
+  r = await call({ step: "dr", id: "7771806", text: "iPhone 16 128 good att" });
+  r = await call({ step: "dr", id: "7771806", text: "iPhone 16 128 like new att" });
+  ok("the same model priced again: no Both", !/Tap Both/.test(r.text), r.text);
+  // A size the device does not come in: the sizes, not the AI.
+  r = await call({ step: "dr", id: "7771807", text: "iPhone Duo sealed" });
+  r = await call({ step: "dr", id: "7771807", text: "128GB" });
+  ok("a size the Duo does not come in → its sizes", /^The iPhone Duo comes in .+ or .+\. Which is yours\?$/.test(r.text) && !/128/.test(r.text) && r.qrs.some((q) => q.payload.storage), r.text);
+  {
+    const G = globalThis as { __tccImeiLookup?: unknown };
+    G.__tccImeiLookup = async (imei: string) => imei === "356938035643916"
+      ? { ok: true, imei, model: "iPhone 15 Pro Max 256GB Natural Titanium", capacity: "256GB", simLock: "Unlocked", fmiOn: false, blacklisted: false, cost: 0.14, ownerNote: `IMEI: ${imei} → iPhone 15 Pro Max 256GB Natural Titanium · SIM Unlocked · Find My off` }
+      : { ok: false, imei, fmiOn: false, blacklisted: false, cost: 0, ownerNote: "" };
+    // The IMEI already said unlocked: no carrier question (2026-12-15).
+    r = await call({ step: "dr", id: "7771808", text: "356938035643916" });
+    ok("IMEI → model and storage", /^Got it: iPhone 15 Pro Max 256GB\./.test(r.text), r.text);
+    r = await call({ step: "dr", id: "7771808", text: "Clean" });
+    ok("IMEI reads unlocked → straight to the unlocked offer", /Your offer: /.test(r.text) && /· Unlocked/.test(r.text) && !/locked to a carrier/.test(r.text), r.text);
+    // A different device than the one named: "an iPhone", not "a iPhone".
+    r = await call({ step: "dr", id: "7771809", text: "iPhone 16" });
+    r = await call({ step: "dr", id: "7771809", text: "356938035643916" });
+    ok("'That IMEI is an iPhone …'", /^That IMEI is an iPhone 15 Pro Max 256GB, not the iPhone 16\./.test(r.text), r.text);
+    delete G.__tccImeiLookup;
+  }
+  {
+    const { esText } = await import("../app/lib/manychat-es");
+    const es = esText("The iPhone Duo comes in 256GB, 512GB or 1TB. Which is yours?");
+    ok("Spanish: the sizes", /^El iPhone Duo viene en 256GB, 512GB o 1TB\. ¿Cuál es el tuyo\?$/.test(es), es);
+    const es2 = esText("Your offer: $500\niPhone 16 · 128GB · Good · AT&T\n\nSelling the iPhone 15 too? Tap Both.\n\nGood for 14 days. Tap Proceed to lock it in.");
+    ok("Spanish: the Both line", /¿Vendes también el iPhone 15\? Toca Ambos\./.test(es2) && /Válido por 14 días/.test(es2), es2);
+  }
+  r = await call({ step: "cat" });
+  ok("the welcome is short", r.text.length <= 170, `${r.text.length}: ${r.text}`);
 
   console.log(`${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

@@ -81,7 +81,11 @@ const SENTENCES: [string, string][] = [
    "Escribe tu equipo en un solo mensaje, así:\n\niPhone 15 Pro 256 bueno desbloqueado\n\n¿Varios? Uno por línea."],
   ["How much storage does it have?", "¿Cuánto almacenamiento tiene?"],
   ["What condition is it in?", "¿En qué condición está?"],
-  ["Is it locked to a carrier? Paid off and unlocked: tap Unlocked.", "¿Está bloqueado a una compañía? Si ya está pagado y desbloqueado, toca Desbloqueado."],
+  ["Is it locked to a carrier?", "¿Está bloqueado a una compañía?"],
+  ["Which carrier is it locked to?", "¿A qué compañía está bloqueado?"],
+  ["Good for 14 days. Tap Proceed to lock it in.", "Válido por 14 días. Toca Continuar para asegurarlo."],
+  ["Good for 14 days. Tap Proceed to lock them in.", "Válidos por 14 días. Toca Continuar para asegurarlos."],
+  ["Not sure of the carrier? Send the IMEI (dial *#06#).", "¿No sabes la compañía? Envía el IMEI (marca *#06#)."],
   ["Wi-Fi only, or Wi-Fi + Cellular?", "¿Solo Wi-Fi, o Wi-Fi + Celular?"],
   ["Disc drive or digital edition?", "¿Con lector de disco o edición digital?"],
   ["Which chip does it have?", "¿Qué chip tiene?"],
@@ -152,6 +156,10 @@ export function esText(text: string): string {
   let t = text;
   for (const [en, es] of SENTENCES) if (t.includes(en)) t = t.split(en).join(es);
 
+  t = t.replace(/Unlocked and paid off: (\$[\d,]+)\. Tap It's unlocked\./, (_m, amt) => `Desbloqueado y pagado: ${amt}. Toca Está desbloqueado.`);
+  t = t.replace(/^The (.+) comes in (.+)\. Which is yours\?/m, (_m, d, s) => `El ${d} viene en ${s.replace(/ or /, " o ")}. ¿Cuál es el tuyo?`);
+  t = t.replace(/Selling the (.+) too\? Tap Both\./, (_m, d) => `¿Vendes también el ${d}? Toca Ambos.`);
+  t = t.replace(/^That IMEI is an (.+), not the (.+)\.\n\n/, (_m, a, b) => `Ese IMEI es de un ${a}, no del ${b}.\n\n`);
   t = t.replace(/Paid off and unlocked\? Then it's (\$[\d,]+)\. Tap It's unlocked\./,
     (_m, amt) => `¿Ya está pagado y desbloqueado? Entonces son ${amt}. Toca Está desbloqueado.`);
   t = t.replace(/We price the (.+) by hand so you get the most for it\.\n\nReply with the best number to text you and we'll send your exact offer\./,
