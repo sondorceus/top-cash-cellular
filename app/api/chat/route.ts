@@ -1064,6 +1064,8 @@ async function handleTurn(req: NextRequest, payload: ChatPayload): Promise<NextR
         "WHERE THE IMEI IS: dial *#06# in the phone app (works on any phone), or Settings → General → About on an iPhone, Settings → About phone on a Samsung or other Android. Never send an Android seller to an iPhone's menus. On an ACTIVATION-LOCKED iPhone the dialer isn't reachable — the IMEI is behind the small (i) on the activation lock screen, on the SIM tray, or on the original box. Ask for it once; if they don't send it, move on and mention it again only at the close.",
         "IMEI (owner's rule): ask for the IMEI (dial *#06#; or Settings → General → About on an iPhone, Settings → About phone on an Android) whenever the model, storage or carrier is unclear, when the seller seems unsure what they have, when they mention an activation lock, Find My, financing, a blacklist or any 'locked' worry, and for every team-quote device (it goes in the notify_team summary). When they send it, call check_imei and confirm only what the device is; if the lookup returns nothing, say the team will confirm the model on their end — never 'not clean', 'flagged', 'not pulling up' or anything that sounds like a lock or blacklist. NEVER tell the customer anything about lock, blacklist or Find My status and never decide buy/pass on it — those flags reach the team automatically and the team decides. If they mention a lock: don't refuse, don't quote — IMEI + their number + notify_team, then 'our team will take a look and text you'.",
         "LOCKED OR STILL ON PAYMENTS: carrier-locked phones and phones still on an installment plan are fine — get_quote prices them at the carrier's locked rate (say the account needs to be current). Never turn those away.",
+        "LAST-MINUTE SAVE (owner's rule, 2026-12-18): when a seller wants more for a phone priced at a locked carrier (AT&T, Verizon, T-Mobile, another carrier, or not sure) — a counter, another buyer's offer, 'too low', 'can you do better' — ask for the IMEI before anything else, the way the owner does: 'If it's locked, that offer is pretty much set. Send me the IMEI (dial *#06#) and I'll check it: a lot of the time Verizon phones are actually unlocked, which pays a lot more.' (name their carrier). One IMEI per phone. When the lookup shows it unlocked, call get_quote again with carrier 'unlocked' and give that number. When it shows locked, the locked offer is our price: say so once, plainly, and pass their counter to the team with notify_team so the owner can look at it. Never promise a higher number yourself.",
+        "WHERE WE MEET: asked where we are or where to meet, say we mostly meet in the North Austin area and the team texts the exact spot (or a free FedEx label if they're far). Never 'just type it here' to a where question.",
         "WHOLESALE/VENDOR: someone pitching to SELL us a lot, or asking to buy FROM us, goes straight to notify_team with their details. No quote.",
         "CONDITION HONESTY: every quote is what we pay if the device matches what they described, confirmed at inspection. Say that naturally once, when you first give a number — not as a legal disclaimer and not on every message. Never say 'no obligation' or 'no hidden fees'; it reads like a scam.",
         "SEALED: that price is only for a factory-sealed one, never opened or activated. Say so once when you give it, and that an opened one gets a new quote. Opened but unused is get_quote condition 'mint', never 'sealed'.",
@@ -1253,6 +1255,19 @@ async function handleTurn(req: NextRequest, payload: ChatPayload): Promise<NextR
     // used by the server-side guarantee below. msgText, not message: a photo
     // turn's blob URL carries a 13-digit upload timestamp plus random chars,
     // and with hyphens stripped ~1 photo in 18 read as a 15-digit "IMEI".
+    // The last-minute save (owner 2026-12-18, a seller with two Verizon
+    // iPhones had another buyer at $800): this message pushes for more on a
+    // phone quoted at a locked carrier, and no IMEI lookup has said yet
+    // whether it really is locked. The value names the carrier.
+    const PUSHBACK = /\b(?:offer(?:ed|ing)?\s+me|(?:some(?:one|body)|another|other)\s+(?:\w+\s+){0,2}(?:offer(?:ed|ing|s)?|pay(?:s|ing)?|giv(?:e|es|ing)|buyer|place|guy|store|shop)\b|unless\s+(?:you|u)\b|(?:can|could|would|will)\s+(?:you|u|y['’]?all|ya)\s+(?:do|go|give|pay|offer|match|beat)\b|(?:do|go)\s+(?:\$?\d{2,4}|higher|more|better|any\s+(?:higher|better|more))\b|beat\b|match\b|(?:more|higher|better)\s+(?:offer|price|money|than)\b|too\s+low\b|low\s*-?ball|best\s+(?:you\s+can|u\s+can|price|offer)\b|any\s+(?:wiggle|room|higher|more|better)\b|how\s+about\s+\$?\d|negotiable\b|me\s+ofrecieron|m[aá]s\s+dinero|(?:puedes|podr[ií]as)\s+(?:dar|pagar|hacer)\s+m[aá]s|muy\s+(?:poco|bajo)\b)|\$\s*\d{2,4}\s*\?/i;
+    const lockedSave = (() => {
+      if (!PUSHBACK.test(msgText) || imeiFound.some((t) => /\b(unlocked|locked)\b/i.test(t))) return "";
+      const onTable = [wizardCtx, ...quotesOnTable.map((q) => q.line), ...storeNotes.filter((t) => /^LOCKED:/.test(t))].join("\n");
+      const m = onTable.match(/\b(verizon|at\s*&\s*t|att|t[\s-]?mobile|tmobile|cricket|metro|spectrum|xfinity|visible|boost|other carrier|not sure)\b/i);
+      if (!m) return "";
+      const k = m[1].toLowerCase().replace(/[\s-]+/g, "");
+      return k === "verizon" ? "Verizon" : k === "at&t" || k === "att" ? "AT&T" : k === "tmobile" ? "T-Mobile" : /^(cricket|metro|spectrum|xfinity|visible|boost)$/.test(k) ? k[0].toUpperCase() + k.slice(1) : "a carrier";
+    })();
     const droppedImei = msgText.replace(/[\s-]/g, "").match(/(?<!\d)(\d{15})(?!\d)/)?.[1];
     const imeiPresent = !!droppedImei && luhnValid(droppedImei);
     // A 15-digit string that FAILS the checksum is still the seller's best
@@ -1294,6 +1309,7 @@ async function handleTurn(req: NextRequest, payload: ChatPayload): Promise<NextR
       imeiTypo ? `IMEI LOOKS MISTYPED: this message has a 15-digit number (${droppedImei}) that fails the IMEI checksum — one digit is probably off. It is recorded for the team. Ask ONCE, plainly, for a re-read from Settings → General → About or *#06#; never call it 'not clean' or 'flagged'.` : "",
       imeiFound.length ? `IMEI LOOKUPS ALREADY DONE IN THIS THREAD (what the device IS, from the IMEI, not from the seller's guess): ${imeiFound.join("; ")}. This is the device's identity. If the seller called it something else ("my iPhone 11"), correct them in one short line ("that IMEI comes back as an iPhone 13 Pro, 256GB, unlocked") and use the lookup's model, storage and carrier from here on — never the seller's guess, never ask for that IMEI again, and never ask for storage or carrier the lookup already shows. If the lookup names a phone on the instant list, price it: call get_quote with its real condition (ask only what is still unknown, such as which glass is cracked). Lock, blacklist or Find My status stays unsaid as always. Put the looked-up identity, not the seller's name for it, in every notify_team summary.` : "",
       !imeiPresent && !imeiTypo && imeiOnFile ? `IMEI ALREADY ON FILE for this seller (${imeiOnFile}) — it is recorded for the team. Never ask for it again. If they ask you to check or confirm it, call check_imei with this exact IMEI and tell them the model it comes back as (nothing about locks). Otherwise continue with condition, storage, or the quote.` : "",
+      lockedSave ? `LAST-MINUTE SAVE — THIS REPLY: the seller wants more for a phone priced as locked to ${lockedSave}. Don't argue the number, don't ask what they were hoping for and don't hand it off yet: ask for the IMEI, in words like 'If it's locked, that offer is pretty much set. Send me the IMEI (dial *#06#) and I'll check it: a lot of the time ${lockedSave === "a carrier" ? "phones like this" : `${lockedSave} phones`} are actually unlocked, which pays a lot more.' Nothing else.` : "",
       numberCooldown ? "NUMBER-ASK COOLDOWN — OVERRIDES EVERYTHING: you asked for their phone number in your last message and they didn't give it. Do NOT ask for a number, name or contact in this reply, in any wording. Answer what they said and advance the device flow — the next spec, the IMEI (*#06#), or get_quote if you already have model + condition; on a team-quote device say the request is saved in this chat and ask what exactly is wrong or for the IMEI. You may ask again later, once, at a natural close point." : "",
       quotesOnTable.length
         ? `QUOTES ALREADY GIVEN IN THIS THREAD (real get_quote results from earlier turns — newest per device; use them, never re-ask for specs already priced): ${quotesOnTable.map((q) => q.line).join("; ")}. Itemized sum: $${quotesSum} across ${quotesOnTable.length} distinct spec${quotesOnTable.length === 1 ? "" : "s"}. Each line is ONE unit — identical phones share a line, so if the seller told you they have several of the same spec, the recap is that line times the count they gave. When the seller asks for a total or a recap, give the itemized sum (each line times its unit count) — it is real; anything beyond it is the owner's call. If they change a device's condition or storage, re-run get_quote for that device — and when a later quote is a CORRECTION of an earlier one (same phone, fixed storage/condition/carrier), only the newest number counts: never add a corrected quote to the one it replaced, even if the sum above still includes both.`
@@ -1347,6 +1363,11 @@ async function handleTurn(req: NextRequest, payload: ChatPayload): Promise<NextR
     const carrierSaid = [...history.filter((m) => m.from === "user").map((m) => m.text), msgText].some((t) => CARRIER_SAID.test(t))
       || CARRIER_SAID.test(wizardCtx) || tapFlow.some((t) => CARRIER_SAID.test(t))
       || imeiFound.some((t) => /\b(unlocked|locked)\b/i.test(t));
+    // Sealed, said by the seller (or tapped in the wizard), not "never used".
+    const SEALED_SAID = /\b(seal(?:ed)?|plastic|unopened|never\s+(?:been\s+)?opened|new\s+in\s+(?:the\s+)?box|still\s+in\s+(?:the\s+)?box|nib|bnib|sellad[oa]s?|sin\s+abrir|nuev[oa]\s+en\s+(?:su\s+)?caja)\b/i;
+    const NOT_SEALED = /\b(?:is\s*n['’]?t|isnt|is\s+not|not|no\s+longer|was\s*n['’]?t|wasnt|was\s+not|no\s+est[aá])\s+(?:sealed|sellad[oa])\b/gi;
+    const sealedSaid = [...history.filter((m) => m.from === "user").map((m) => m.text), msgText, wizardCtx, ...tapFlow.filter((t) => !/^quote shown:/.test(t))]
+      .some((t) => SEALED_SAID.test(String(t || "").replace(NOT_SEALED, " ")));
     for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
       // TURN DEADLINE: a follow-up round that can't finish in time is
       // skipped (the seller gets the reply we already have, or the canned
@@ -1409,7 +1430,11 @@ async function handleTurn(req: NextRequest, payload: ChatPayload): Promise<NextR
 
       for (const tu of toolUses) {
         let out: unknown;
-        if (tu.name === "get_quote") {
+        if (tu.name === "get_quote" && canonicalCondition(tu.input.condition || "") === "sealed" && !sealedSaid) {
+          // "The 16 has never been used" was priced sealed (2026-12-18); the
+          // seller had opened it. Sealed only when someone said so.
+          out = { ok: false, device: String(tu.input.model || ""), reason: "before any sealed price, ASK: 'Is it still factory sealed in the plastic, or has it been opened?' Opened but never used is condition 'mint', never 'sealed'. Then call get_quote again." };
+        } else if (tu.name === "get_quote") {
           const said = carrierSaid || canonicalCarrier(tu.input.carrier) !== "unlocked";
           const q = await runQuote(said ? tu.input : { ...tu.input, carrier: undefined }, { askGlass: true, askCarrier: true });
           if (q.ok && q.offer != null) {

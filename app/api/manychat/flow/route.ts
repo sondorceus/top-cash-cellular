@@ -511,11 +511,37 @@ async function imeiStorage(psid: string, entry: BoardModel): Promise<{ key: stri
   return { key: got.storage || "", sent: true };
 }
 // The menu's next step for a device the lookup named.
-async function imeiAnswer(origin: string, psid: string, imei: string, model: string, capText = ""): Promise<NextResponse | null> {
+async function imeiAnswer(origin: string, psid: string, imei: string, model: string, capText = "", saveOnly = ""): Promise<NextResponse | null> {
   const { entry, storage } = readImeiModel(model, capText);
+  // saveOnly: sent at the number ask, so only the save for that phone answers.
+  if (saveOnly && entry?.id !== saveOnly) return null;
   if (!entry) {
     noteOffer(psid, `IMEI ${imei} was looked up: it is a ${model}. It is not in the instant menu, so the team prices it. Tell them what it is in one short line and ask for their number. Do not call check_imei again.`);
     return null;
+  }
+  // The IMEI of a phone they were offered a locked price for: unlocked is
+  // the unlocked offer, locked keeps the offer they had (owner 2026-12-18:
+  // "if they're locked, the offer's pretty locked in").
+  const prior = psid ? await lockedOfferFor(psid, entry.id) : null;
+  if (!prior && saveOnly) return null;
+  if (prior) {
+    let sim = (await knownImeiSim(psid, imei)).trim();
+    // The lock status comes with the slower lookup calls: a short wait, then
+    // the "Show the result" button (ManyChat gives a block about 10 s).
+    const running = imeiRunning.get(imei);
+    if (!sim && running) {
+      await Promise.race([running, new Promise((r) => setTimeout(r, 1_500))]);
+      sim = (await knownImeiSim(psid, imei)).trim();
+      if (!sim && imeiRunning.has(imei)) return imeiWaitBlock(origin, psid, imei, 0);
+    }
+    const was = { ...prior, storage: storage || prior.storage, id: psid } as State;
+    clearAsk(psid);
+    if (/^unlocked\b/i.test(sim)) return priceBlock(origin, { ...was, carrier: "unlocked" }, { lead: "Good news: that IMEI shows it's unlocked.\n\n" });
+    if (/^locked\b/i.test(sim)) {
+      const to = was.carrier && !["unknown", "other"].includes(String(was.carrier)) ? ` to ${CARRIER_LABEL[String(was.carrier)]}` : "";
+      return priceBlock(origin, was, { lead: `That IMEI shows it's still locked${to}, so this is our best price on it.\n\n`, noUnlocked: true });
+    }
+    return priceBlock(origin, was, { lead: "Thanks. I couldn't read the lock status from that IMEI.\n\n" });
   }
   const st = { step: "", model: entry.id, storage } as State;
   const cap = st.storage ? ` ${STORAGE_DISPLAY[st.storage] || st.storage}` : "";
@@ -530,7 +556,7 @@ async function imeiAnswer(origin: string, psid: string, imei: string, model: str
 }
 const imeiWaitBlock = (origin: string, psid: string, imei: string, tries: number) =>
   block(tries ? "Still looking it up. One more moment." : "Looking up that IMEI. One moment.", [cb(origin, "Show the result", { step: "imei_wait", id: psid, imei, tries: String(tries + 1) })]);
-async function imeiTurn(origin: string, psid: string, text: string): Promise<NextResponse | null> {
+async function imeiTurn(origin: string, psid: string, text: string, saveOnly = ""): Promise<NextResponse | null> {
   const imei = imeiIn(text);
   if (!imei || !psid) return null;
   // The seller's line is kept (2026-12-14): the console showed the lookup's
@@ -541,7 +567,7 @@ async function imeiTurn(origin: string, psid: string, text: string): Promise<Nex
   imeiSeen.set(psid, imei);
   // Already looked up (this chat, or a moment ago): answer from that.
   const known = await knownImeiModel(psid, imei);
-  if (known) return imeiAnswer(origin, psid, imei, known, await knownImeiCap(psid, imei));
+  if (known) return imeiAnswer(origin, psid, imei, known, await knownImeiCap(psid, imei), saveOnly);
   if (imeiRunning.has(imei)) return imeiWaitBlock(origin, psid, imei, 0);
   if (!rateLimit(`mcf-imei:${psid}`, 4, 10 * 60_000).ok || !rateLimit("mcf-imei:global", 30, 10 * 60_000).ok) return null;
   let named: (m: string) => void = () => {};
@@ -570,7 +596,7 @@ async function imeiTurn(origin: string, psid: string, text: string): Promise<Nex
   // ones. Use what is left of the wait for it.
   const left = IMEI_WAIT_MS - (Date.now() - t0);
   if (!imeiCap.has(imei) && !/\d\s?(?:gb|tb)\b/i.test(got) && left > 200) await Promise.race([run, new Promise((r) => setTimeout(r, left))]);
-  return imeiAnswer(origin, psid, imei, imeiModel.get(imei) || got, imeiCap.get(imei) || "");
+  return imeiAnswer(origin, psid, imei, imeiModel.get(imei) || got, imeiCap.get(imei) || "", saveOnly);
 }
 
 const TYPE_HINT =
@@ -628,12 +654,33 @@ function rememberShown(psid: string, spec: string) {
   shown.set(psid, list.slice(-5));
   void appendChatMsg(sidOf(psid), "note", `SHOWN: ${spec}`).catch(() => {});
 }
+// The last-minute save (owner 2026-12-18): a seller who wants more for a
+// locked phone is asked for its IMEI, because a lot of "Verizon" phones are
+// really unlocked. This is the newest offer the contact saw for `model`
+// (the wizard's, or the AI's "quote shown" note) when it was priced at a
+// locked carrier, so the IMEI they send can re-price it.
+const LOCKED_CARRIERS = new Set(["att", "verizon", "tmobile", "other", "unknown"]);
+async function lockedOfferFor(psid: string, model: string): Promise<State | null> {
+  const seen: (ParsedItem & { at: number })[] = (shown.get(psid) || []).map((x) => ({ ...itemOfSpec(x.spec), at: x.at }));
+  try {
+    const st = await readChat(sidOf(psid), Date.now() - SHOWN_MS, 40, 40);
+    for (const m of st.msgs) {
+      if (m.role !== "note") continue;
+      if (m.text.startsWith("SHOWN: ") && m.text.slice(7).trim() !== "-") seen.push({ ...itemOfSpec(m.text.slice(7).trim()), at: m.ts });
+      const q = m.text.match(/^quote shown:\s*(.+?)\s*→\s*\$\d+/);
+      if (q) { const p = parseLine(q[1]); if (p.model) seen.push({ ...p, at: m.ts }); }
+    }
+  } catch { /* no store: this instance's memory only */ }
+  const hit = seen.filter((x) => x.model === model && Date.now() - x.at < SHOWN_MS).sort((a, b) => a.at - b.at).pop();
+  if (!hit || !hit.condition || !LOCKED_CARRIERS.has(String(hit.carrier || ""))) return null;
+  return { step: "", model: hit.model, storage: hit.storage, condition: hit.condition, carrier: hit.carrier, opt: hit.opt } as State;
+}
 function forgetShown(psid: string) {
   shown.delete(psid);
   void appendChatMsg(sidOf(psid), "note", "SHOWN: -").catch(() => {});
 }
 
-async function priceBlock(origin: string, s: State): Promise<NextResponse> {
+async function priceBlock(origin: string, s: State, opts: { lead?: string; noUnlocked?: boolean } = {}): Promise<NextResponse> {
   const entry = BOARD_BY_ID.get(String(s.model || ""));
   const res = resolveGoSpec({
     model: s.model, storage: s.storage, condition: s.condition, carrier: s.carrier,
@@ -648,7 +695,7 @@ async function priceBlock(origin: string, s: State): Promise<NextResponse> {
   ].filter(Boolean).join(" · ");
   const label = entry?.label || "device";
   const ask = emc(origin, { step: "lead", spec: encoded, offer: offer ?? "" });
-  const unl = offer != null ? await unlockedOffer(s, offer) : null;
+  const unl = offer != null && !opts.noUnlocked ? await unlockedOffer(s, offer) : null;
   const unlBtn = unl != null ? [cb(origin, UNLOCKED_CAPTION, { ...carry({ ...s, step: "" }), carrier: "unlocked", step: "price" })] : [];
   const who = psidOf(s.id);
   const prev = who && offer != null ? await shownBefore(who, encoded) : "";
@@ -659,7 +706,7 @@ async function priceBlock(origin: string, s: State): Promise<NextResponse> {
 
   if (offer != null) {
     return offerBlock(origin,
-      `Your offer: $${offer.toLocaleString("en-US")}\n${label}${chips ? ` · ${chips}` : ""}\n\n${unl != null ? unlockedLine(unl) + "\n" : ""}${s.carrier === "unknown" ? "Not sure of the carrier? Send the IMEI (dial *#06#).\n" : ""}${bothLine}${unl != null || s.carrier === "unknown" || bothLine ? "\n" : ""}Good for 14 days. Tap Proceed to lock it in.`,
+      `${opts.lead || ""}Your offer: $${offer.toLocaleString("en-US")}\n${label}${chips ? ` · ${chips}` : ""}\n\n${unl != null ? unlockedLine(unl) + "\n" : ""}${s.carrier === "unknown" ? "Not sure of the carrier? Send the IMEI (dial *#06#).\n" : ""}${bothLine}${unl != null || s.carrier === "unknown" || bothLine ? "\n" : ""}Good for 14 days. Tap Proceed to lock it in.`,
       { spec: encoded, offer },
       [...unlBtn, ...bothBtn],
     );
@@ -1539,6 +1586,12 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
     const imei = String(body.imei || "").replace(/\D/g, "") || imeiSeen.get(psid) || "";
     // An IMEI as the phone shows it ("35 655262 134883 8") counts too.
     if (/^\D*\d{15}\D*$/.test(phoneRaw) || imeiIn(phoneRaw)) {
+      // The last-minute save: the IMEI of a phone offered a locked price is
+      // checked now, and an unlocked one re-priced (owner 2026-12-18).
+      if (psid && LOCKED_CARRIERS.has(spec.split("~")[3] || "")) {
+        const saved = await imeiTurn(origin, psid, phoneRaw, spec.split("~")[0]);
+        if (saved) return saved;
+      }
       return blockAsk("Got the IMEI. What's the best number to text you?",
         emc(origin, { step: "lead", spec, items: body.items ?? "", offer: body.offer ?? "", imei: phoneRaw.replace(/\D/g, "") }, "phone", true));
     }
@@ -1557,10 +1610,13 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
     const offerBit = r.offer != null ? ` your $${r.offer} offer` : " your exact offer";
     // Carrier "Not sure" and no IMEI yet: it's needed to verify the carrier.
     const imeiBit = spec.split("~")[3] === "unknown" && !imei ? " Send your IMEI (dial *#06#) so we can verify the carrier." : "";
+    // "Where are you located? <name> <number>" got the confirmation and no answer
+    // (2026-12-18). The owner's own words: "Mostly meet north Austin area".
+    const whereBit = /\b(where|located|location)\b|d[oó]nde|ubicad/i.test(phoneRaw) ? " We mostly meet in the North Austin area." : "";
     // No price shown (priced by hand): nothing to call "locked" (2026-12-14).
     const lockLine = r.offer != null || (r.quotes?.length ?? 0) > 0 ? `Your price is locked${lockBit}. ` : "";
     return blockAsk(
-      `You did it! 🎉 ${lockLine}We'll text${offerBit} to set up a quick Austin meetup, with cash the same day.${imeiBit}`,
+      `You did it! 🎉 ${lockLine}We'll text${offerBit} to set up a quick Austin meetup, with cash the same day.${whereBit}${imeiBit}`,
       listen(origin),
     );
   }

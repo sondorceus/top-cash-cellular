@@ -866,6 +866,49 @@ async function main() {
     ok("an iPad is not asked the carrier", !/locked to a carrier/.test(ipad.reason || ""), JSON.stringify(ipad));
   }
 
+  // ---- 2026-12-18: the last-minute save. A seller who wants more for a locked
+  // phone sends its IMEI; unlocked re-prices, locked keeps the offer. ----
+  eq("'The 16 isn\u2019t sealed.' is not sealed", [P("The 16 isn\u2019t sealed.").model, P("The 16 isn\u2019t sealed.").condition], ["ip16", undefined]);
+  eq("'not sealed' with a number", P("The 16 isn't sealed. 5125550100").condition, undefined);
+  eq("'no está sellado' is not sealed", P("no está sellado iphone 15").condition, undefined);
+  eq("sealed still is", P("iphone 16 128 sealed verizon").condition, "sealed");
+  {
+    const G = globalThis as { __tccImeiLookup?: unknown };
+    const looks: Record<string, Record<string, unknown>> = {
+      "356938035661009": { model: "iPhone 16 128GB Black", capacity: "128GB", simLock: "Unlocked" },
+      "356938035661017": { model: "iPhone 16 128GB Black", capacity: "128GB", simLock: "Locked" },
+      "356938035661025": { model: "iPhone 16 128GB Black", capacity: "128GB" },
+      "356938035661033": { model: "iPhone 15 128GB Black", capacity: "128GB", simLock: "Unlocked" },
+      "356938035661041": { model: "iPhone 16 128GB Black", capacity: "128GB", simLock: "Unlocked" },
+    };
+    G.__tccImeiLookup = async (imei: string) => looks[imei] ? { ok: true, imei, fmiOn: false, blacklisted: false, cost: 0.14, ownerNote: "", ...looks[imei] } : { ok: false, imei, fmiOn: false, blacklisted: false, cost: 0, ownerNote: "" };
+    const verizon = (await call({ step: "dr", id: "7771810", text: "iPhone 16 128 good verizon" })).text;
+    const lockedPrice = Number(verizon.match(/Your offer: \$(\d+)/)?.[1] || 0);
+    const unlockedPrice = Number(verizon.match(/Unlocked and paid off: \$(\d+)/)?.[1] || 0);
+    ok("save: the Verizon offer shows an unlocked price above it", lockedPrice > 0 && unlockedPrice > lockedPrice, verizon);
+    r = await call({ step: "dr", id: "7771810", text: "356938035661009" });
+    ok("save: IMEI reads unlocked → the unlocked offer", r.text.startsWith(`Good news: that IMEI shows it's unlocked.\n\nYour offer: $${unlockedPrice}\n`) && /· Good · Unlocked/.test(r.text), r.text);
+    await call({ step: "dr", id: "7771811", text: "iPhone 16 128 good verizon" });
+    r = await call({ step: "dr", id: "7771811", text: "35693803566101 7" });
+    ok("save: IMEI reads locked → the same offer, said plainly, no unlocked line", r.text.startsWith(`That IMEI shows it's still locked to Verizon, so this is our best price on it.\n\nYour offer: $${lockedPrice}\n`) && !/Unlocked and paid off/.test(r.text), r.text);
+    await call({ step: "dr", id: "7771812", text: "iPhone 16 128 good verizon" });
+    r = await call({ step: "dr", id: "7771812", text: "356938035661025" });
+    ok("save: no lock status in the lookup → the offer stays, with the unlocked button", r.text.startsWith(`Thanks. I couldn't read the lock status from that IMEI.\n\nYour offer: $${lockedPrice}`) && r.qrs.some((q) => /unlocked/i.test(q.caption)), r.text);
+    await call({ step: "dr", id: "7771813", text: "iPhone 16 128 good verizon" });
+    r = await call({ step: "dr", id: "7771813", text: "356938035661033" });
+    ok("save: an IMEI for another phone is not the save", /^Got the IMEI\./.test(r.text) && !/Good news|still locked|couldn't read the lock/.test(r.text), r.text);
+    await call({ step: "dr", id: "7771814", text: "iPhone 16 128 good unlocked" });
+    r = await call({ step: "dr", id: "7771814", text: "356938035661041" });
+    ok("save: an offer that was already unlocked is not re-priced", !/Good news|still locked/.test(r.text), r.text);
+    delete G.__tccImeiLookup;
+    const { esText } = await import("../app/lib/manychat-es");
+    ok("Spanish: the save lines", /^Buenas noticias: ese IMEI muestra que está desbloqueado\./.test(esText("Good news: that IMEI shows it's unlocked.\n\nYour offer: $275")) && /^Ese IMEI muestra que sigue bloqueado con Verizon, así que este es nuestro mejor precio\./.test(esText("That IMEI shows it's still locked to Verizon, so this is our best price on it.")), esText("That IMEI shows it's still locked to Verizon, so this is our best price on it."));
+  }
+  r = await call({ step: "lead", spec: "ip16~128~good~verizon~~~~", phone: "Where are you located? D 512-555-0177", id: "7771815", name: "D" });
+  ok("'Where are you located?' with the number → the lead, and where we meet", /^You did it!/.test(r.text) && /We mostly meet in the North Austin area\./.test(r.text), r.text);
+  r = await call({ step: "lead", spec: "ip16~128~good~verizon~~~~", phone: "512-555-0178", id: "7771816", name: "D" });
+  ok("…and a plain number gets no location line", /^You did it!/.test(r.text) && !/North Austin/.test(r.text), r.text);
+
   console.log(`${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 }

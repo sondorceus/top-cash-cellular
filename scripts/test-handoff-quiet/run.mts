@@ -265,5 +265,57 @@ check(/offer\W{1,4}\d/.test(tr), "she says AT&T → priced at the AT&T rate", tr
 tr = await airChat("181800005", [["user", "Hello"], ["bot", "what device?"], ["user", "356938035643916"], ["note", "IMEI: 356938035643916 → IPHONE AIR 256GB SKY BLUE · SIM Unlocked"]], "its clean", { model: "iPhone Air", storage: "256", condition: "good", carrier: "unlocked" });
 check(/offer\W{1,4}\d/.test(tr), "an IMEI lookup that shows Unlocked answers it → priced", tr.slice(0, 160));
 
+// 2026-12-18, two Verizon iPhones and another buyer at $800: a push for more
+// on a locked quote gets the IMEI ask (the owner's last-minute save).
+const sysOf = () => { const b = String(W.ai[W.ai.length - 1] || ""); try { return JSON.stringify(JSON.parse(b).system ?? ""); } catch { return b; } };
+const saveTurn = async (psid: string, notes: string[], text: string) => {
+  let t = Date.now() - 10_000;
+  await store.appendChatMsg(`fbm-${psid}`, "user", "I've got an iPhone 16 128 and a 17 Pro 256, locked to Verizon", t += 1000);
+  for (const n of notes) await store.appendChatMsg(`fbm-${psid}`, "note", n, t += 1000);
+  await store.appendChatMsg(`fbm-${psid}`, "bot", "your 17 Pro comes out to $455 and the 16 to $145, $600 total", t += 1000);
+  aiScript = [{ content: [{ type: "text", text: "send me the IMEI and I'll check it" }], stop_reason: "end_turn" }];
+  await chatTurn(psid, text);
+  return sysOf();
+};
+const VZ = ["quote shown: iPhone 17 Pro 256 mint verizon → $455", "quote shown: iPhone 16 128 mint verizon → $145"];
+let sys = await saveTurn("181800011", VZ, "Somebody just offered me 800 so unless you\u2019re willing to do 900 I\u2019m gonna have to go with him");
+check(/LAST-MINUTE SAVE — THIS REPLY/.test(sys) && /locked to Verizon/.test(sys) && /Verizon phones are actually unlocked/.test(sys), "save: another buyer's $800 on Verizon phones → this reply asks for the IMEI");
+sys = await saveTurn("181800012", VZ, "can you do any better?");
+check(/LAST-MINUTE SAVE — THIS REPLY/.test(sys), "save: 'can you do any better?' → the IMEI ask");
+sys = await saveTurn("181800013", VZ, "ok where do we meet");
+check(!/LAST-MINUTE SAVE — THIS REPLY/.test(sys), "save: not asked when they are not pushing for more");
+sys = await saveTurn("181800014", ["quote shown: iPhone 16 128 mint unlocked → $275"], "can you do 350?");
+check(!/LAST-MINUTE SAVE — THIS REPLY/.test(sys), "save: not asked on an unlocked quote");
+sys = await saveTurn("181800015", [...VZ, "IMEI: 356938035661058 → IPHONE 16 128GB BLACK · SIM Locked"], "can you do 900?");
+check(!/LAST-MINUTE SAVE — THIS REPLY/.test(sys), "save: not asked again once an IMEI shows it locked");
+check(/LAST-MINUTE SAVE \(owner's rule/.test(sys), "save: the standing rule is in every prompt");
+
+// The 16 "has never been used" was priced sealed; it had been opened.
+const sealedCase = async (psid: string, said: string) => {
+  let t = Date.now() - 10_000;
+  await store.appendChatMsg(`fbm-${psid}`, "user", said, t += 1000);
+  await store.appendChatMsg(`fbm-${psid}`, "bot", "what storage is the 16?", t += 1000);
+  aiScript = [quoteCall({ model: "iPhone 16", storage: "128", condition: "sealed", carrier: "verizon" }, "ts" + psid), { content: [{ type: "text", text: "is it still sealed?" }], stop_reason: "end_turn" }];
+  await chatTurn(psid, "128GB");
+  return lastToolResult();
+};
+tr = await sealedCase("181800021", "I've got a iPhone 16. The 16 has never been used. It's locked to Verizon");
+check(/still factory sealed in the plastic/.test(tr) && !/offer\W{1,4}\d/.test(tr), "sealed: 'never been used' → asked sealed or opened, no number", tr.slice(0, 160));
+tr = await sealedCase("181800022", "I've got a iPhone 16, still sealed in the plastic, locked to Verizon");
+check(/offer\W{1,4}\d/.test(tr), "sealed: 'still sealed in the plastic' → priced", tr.slice(0, 160));
+tr = await sealedCase("181800023", "The 16 isn\u2019t sealed, locked to Verizon");
+check(/still factory sealed in the plastic/.test(tr), "sealed: 'isn\u2019t sealed' never counts as sealed", tr.slice(0, 160));
+
+// The IMEI a Messenger seller sends after the AI's locked quote re-prices it.
+{
+  const G = globalThis as { __tccImeiLookup?: unknown };
+  G.__tccImeiLookup = async (imei: string) => ({ ok: true, imei, model: "iPhone 16 128GB Black", capacity: "128GB", simLock: "Unlocked", fmiOn: false, blacklisted: false, cost: 0.14, ownerNote: `IMEI: ${imei} → iPhone 16 128GB Black · 128GB · SIM Unlocked` });
+  await store.appendChatMsg("fbm-181800031", "note", "quote shown: iPhone 16 128 mint verizon → $145", Date.now() - 5000);
+  const out = await msgr("181800031", "356938035661066", "dr");
+  const said = out.map((m: any) => m.text).join(" ");
+  check(/^Good news: that IMEI shows it's unlocked\./.test(said) && /Your offer: \$\d+/.test(said) && /Unlocked/.test(said) && !/\$145\b/.test(said), "save: the AI's Verizon quote + an IMEI that reads unlocked → the unlocked offer", said.slice(0, 160));
+  delete G.__tccImeiLookup;
+}
+
 console.log(fails ? `\n${fails} FAILED` : "\nall passed");
 process.exit(fails ? 1 : 0);

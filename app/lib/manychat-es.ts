@@ -86,6 +86,9 @@ const SENTENCES: [string, string][] = [
   ["Good for 14 days. Tap Proceed to lock it in.", "Válido por 14 días. Toca Continuar para asegurarlo."],
   ["Good for 14 days. Tap Proceed to lock them in.", "Válidos por 14 días. Toca Continuar para asegurarlos."],
   ["Not sure of the carrier? Send the IMEI (dial *#06#).", "¿No sabes la compañía? Envía el IMEI (marca *#06#)."],
+  ["Good news: that IMEI shows it's unlocked.", "Buenas noticias: ese IMEI muestra que está desbloqueado."],
+  ["Thanks. I couldn't read the lock status from that IMEI.", "Gracias. No pude leer el estado de bloqueo de ese IMEI."],
+  [" We mostly meet in the North Austin area.", " Normalmente nos vemos en el norte de Austin."],
   ["Wi-Fi only, or Wi-Fi + Cellular?", "¿Solo Wi-Fi, o Wi-Fi + Celular?"],
   ["Disc drive or digital edition?", "¿Con lector de disco o edición digital?"],
   ["Which chip does it have?", "¿Qué chip tiene?"],
@@ -159,6 +162,7 @@ export function esText(text: string): string {
   t = t.replace(/Unlocked and paid off: (\$[\d,]+)\. Tap It's unlocked\./, (_m, amt) => `Desbloqueado y pagado: ${amt}. Toca Está desbloqueado.`);
   t = t.replace(/^The (.+) comes in (.+)\. Which is yours\?/m, (_m, d, s) => `El ${d} viene en ${s.replace(/ or /, " o ")}. ¿Cuál es el tuyo?`);
   t = t.replace(/Selling the (.+) too\? Tap Both\./, (_m, d) => `¿Vendes también el ${d}? Toca Ambos.`);
+  t = t.replace(/That IMEI shows it's still locked(?: to (.+?))?, so this is our best price on it\./, (_m, c) => `Ese IMEI muestra que sigue bloqueado${c ? ` con ${c}` : ""}, así que este es nuestro mejor precio.`);
   t = t.replace(/^That IMEI is an (.+), not the (.+)\.\n\n/, (_m, a, b) => `Ese IMEI es de un ${a}, no del ${b}.\n\n`);
   t = t.replace(/Paid off and unlocked\? Then it's (\$[\d,]+)\. Tap It's unlocked\./,
     (_m, amt) => `¿Ya está pagado y desbloqueado? Entonces son ${amt}. Toca Está desbloqueado.`);

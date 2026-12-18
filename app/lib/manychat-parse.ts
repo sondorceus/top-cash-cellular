@@ -63,6 +63,9 @@ function norm(text: string): string {
     // "Nuevo" alone is not "sealed": "Está nuevo" came from a seller who had used
     // the phone two months, and it was priced sealed (2026-12-10). It reads as
     // "new", and the condition question then asks sealed or opened.
+    // "The 16 isn't sealed" was read as sealed (2026-12-18). Negated, it is
+    // an opened phone: no condition, so the condition question is asked.
+    .replace(/\b(?:is\s*n['’]?t|isnt|is\s+not|not|no\s+longer|was\s*n['’]?t|wasnt|was\s+not|no\s+est[aá])\s+(?:sealed|sellad[oa])\b/g, "opened")
     .replace(/\bnuev[oa]s?\s+en\s+(?:su\s+)?caja\b/g, "sealed")
     .replace(/\b(sellad[oa]s?|sin\s+abrir)\b/g, "sealed")
     .replace(/\bnuev[oa]s?\b/g, "new")
