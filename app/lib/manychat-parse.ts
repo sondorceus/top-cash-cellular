@@ -77,6 +77,10 @@ function norm(text: string): string {
     .replace(/\b(pro|max|ultra|mini|air|iphone|ipad|macbook|phone|fold|flip|watch)s\b/g, "$1")
     // "I phone 11", and "phone 18 pro max" with the i left off.
     .replace(/\bi\s+phone\b/g, "iphone")
+    // Apple calls it the "iPhone Air"; the board says "iPhone 17 Air".
+    // "iPhone Air 256gb" was not read, went to the AI, and was priced with
+    // no carrier question (2026-12-18).
+    .replace(/\biphone\s+air\b/g, "iphone 17 air")
     .replace(/\bphone\s+(1[1-9]|[6-9]|se)\b/g, "iphone $1")
     .replace(/\b(s?\d{2})s\b/g, "$1")
     .replace(/pro\s*max/g, "pro max")

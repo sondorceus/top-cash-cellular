@@ -241,5 +241,29 @@ const sentL = String(W.ai[W.ai.length - 1] || "");
 check(W.ai.length > aiL && /IMEI LOOKUPS ALREADY DONE/.test(sentL) && /13 PRO 5G 256GB/.test(sentL) && !/partial:/.test(sentL), "the AI is told what the looked-up IMEI is (without the lookup's error tail)");
 check(/never ask for that IMEI again/.test(sentL), "…and not to ask for it again");
 
+// 2026-12-18, a Messenger chat: "iPhone Air 256gb", "It's in clean shape." and the
+// AI priced it with no carrier question. A get_quote with no carrier, or with
+// an "unlocked" the seller never said, must come back as a question.
+const quoteCall = (input: Record<string, unknown>, id: string) => ({ content: [{ type: "tool_use", id, name: "get_quote", input }], stop_reason: "tool_use" });
+const lastToolResult = () => { const b = String(W.ai[W.ai.length - 1] || ""); const i = b.lastIndexOf("tool_result"); return i < 0 ? "" : b.slice(i, i + 1200); };
+const airChat = async (psid: string, lines: [string, string][], last: string, input: Record<string, unknown>) => {
+  let t = Date.now() - 10_000;
+  for (const [role, text] of lines) await store.appendChatMsg(`fbm-${psid}`, role, text, t += 1000);
+  aiScript = [quoteCall(input, "tq" + psid), { content: [{ type: "text", text: "is it locked to a carrier?" }], stop_reason: "end_turn" }];
+  await chatTurn(psid, last);
+  return lastToolResult();
+};
+const AIRCHAT: [string, string][] = [["user", "Hello"], ["bot", "what device are you looking to sell?"], ["user", "iPhone Air 256gb"], ["bot", "what shape is it in, any cracks or clean?"]];
+let tr = await airChat("181800001", AIRCHAT, "It's in clean shape.", { model: "iPhone Air", storage: "256", condition: "good" });
+check(/Is it locked to a carrier/.test(tr) && !/offer\W{1,4}\d/.test(tr), "Air chat: no carrier in the call → the tool asks, no number", tr.slice(0, 160));
+tr = await airChat("181800002", AIRCHAT, "It's in clean shape.", { model: "iPhone Air", storage: "256", condition: "good", carrier: "unlocked" });
+check(/Is it locked to a carrier/.test(tr) && !/offer\W{1,4}\d/.test(tr), "Air chat: an 'unlocked' she never said → still asked", tr.slice(0, 160));
+tr = await airChat("181800003", [...AIRCHAT, ["user", "It's in clean shape."], ["bot", "is it locked to a carrier?"]], "Its unlocked", { model: "iPhone Air", storage: "256", condition: "good", carrier: "unlocked" });
+check(/offer\W{1,4}\d/.test(tr) && !/locked to a carrier/.test(tr), "she says 'Its unlocked' → priced", tr.slice(0, 160));
+tr = await airChat("181800004", [...AIRCHAT, ["user", "It's in clean shape."], ["bot", "is it locked to a carrier?"]], "yes att", { model: "iPhone Air", storage: "256", condition: "good", carrier: "att" });
+check(/offer\W{1,4}\d/.test(tr), "she says AT&T → priced at the AT&T rate", tr.slice(0, 160));
+tr = await airChat("181800005", [["user", "Hello"], ["bot", "what device?"], ["user", "356938035643916"], ["note", "IMEI: 356938035643916 → IPHONE AIR 256GB SKY BLUE · SIM Unlocked"]], "its clean", { model: "iPhone Air", storage: "256", condition: "good", carrier: "unlocked" });
+check(/offer\W{1,4}\d/.test(tr), "an IMEI lookup that shows Unlocked answers it → priced", tr.slice(0, 160));
+
 console.log(fails ? `\n${fails} FAILED` : "\nall passed");
 process.exit(fails ? 1 : 0);

@@ -1337,6 +1337,16 @@ async function handleTurn(req: NextRequest, payload: ChatPayload): Promise<NextR
     // A Messenger deal went to the owner this turn: stand down after the reply.
     let standDown = false;
 
+    // Has the seller said anything about the carrier? (owner 2026-12-18:
+    // the chat priced an iPhone Air as unlocked and never asked.) The model
+    // fills "unlocked" in on its own, so an "unlocked" nobody said, tapped
+    // or read off an IMEI counts as no carrier, and get_quote asks. The
+    // Messenger wizard's own offer and taps count: a carrier picked there is
+    // never asked twice.
+    const CARRIER_SAID = /\b(unlock\w*|locked|paid\s*off|carrier|sim|at\s*&\s*t|att|at\s+t|verizon|visible|t[\s-]?mobile|tmobile|metro|cricket|boost|mint\s*mobile|straight\s*talk|tracfone|total\s*wireless|spectrum|xfinity|us\s*cellular|google\s*fi|prepaid|financ\w*|installments?|still\s+owe|factory|liberad\w*|desbloquead\w*|bloquead\w*|compa[nñ][ií]a)\b/i;
+    const carrierSaid = [...history.filter((m) => m.from === "user").map((m) => m.text), msgText].some((t) => CARRIER_SAID.test(t))
+      || CARRIER_SAID.test(wizardCtx) || tapFlow.some((t) => CARRIER_SAID.test(t))
+      || imeiFound.some((t) => /\b(unlocked|locked)\b/i.test(t));
     for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
       // TURN DEADLINE: a follow-up round that can't finish in time is
       // skipped (the seller gets the reply we already have, or the canned
@@ -1400,7 +1410,8 @@ async function handleTurn(req: NextRequest, payload: ChatPayload): Promise<NextR
       for (const tu of toolUses) {
         let out: unknown;
         if (tu.name === "get_quote") {
-          const q = await runQuote(tu.input, { askGlass: true });
+          const said = carrierSaid || canonicalCarrier(tu.input.carrier) !== "unlocked";
+          const q = await runQuote(said ? tu.input : { ...tu.input, carrier: undefined }, { askGlass: true, askCarrier: true });
           if (q.ok && q.offer != null) {
             quotedAny = true;
             if (leadValue == null || q.offer > leadValue) leadValue = q.offer;

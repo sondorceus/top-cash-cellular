@@ -208,7 +208,7 @@ export type QuoteToolResult = {
 };
 
 /** Run get_quote through the real engine — identical to the funnel's path. */
-export async function runQuote(input: QuoteToolInput, opts: { askGlass?: boolean } = {}): Promise<QuoteToolResult> {
+export async function runQuote(input: QuoteToolInput, opts: { askGlass?: boolean; askCarrier?: boolean } = {}): Promise<QuoteToolResult> {
   const hit = nameToSlug(input.model || "");
   if (!hit) return { ok: false, reason: "not in the instant catalog (or newer than it) — a TEAM QUOTE: we still buy it, the team texts a number. Never say it doesn't exist or that we don't buy it; ask for the IMEI (*#06#) + their number and call notify_team." };
   // Broken foldables: only outer-display damage has a price (foldables.ts).
@@ -266,6 +266,14 @@ export async function runQuote(input: QuoteToolInput, opts: { askGlass?: boolean
   const isSlab = /^(ip(?!ad)|gs\d|ga\d|px\d)/.test(hit.slug) && !isFoldable(hit.slug);
   if (opts.askGlass && isSlab && canonicalCondition(input.condition) === "broken" && !glass) {
     return { ok: false, device: hit.label, slug: hit.slug, reason: `before any number on a broken ${hit.label}, ASK which glass is cracked: 'is the screen cracked, the back, or both?' Then call get_quote again with broken_glass (front = screen only, back = back only, both, or none when nothing is cracked and it is broken for another reason, like the battery). If they already said, do not ask again: call it now with their answer. Give no number before that.` };
+  }
+  // Carrier (owner 2026-12-18): the chat priced a seller's iPhone Air with
+  // no carrier question. A call with no carrier reads as unlocked, the top
+  // price, so the chat (askCarrier) asks first; the price lookups that
+  // send no answer keep the unlocked default.
+  const isPhone = /^(ip(?!ad)|gs\d|gz|gnote|ga\d|px)/.test(hit.slug);
+  if (opts.askCarrier && isPhone && !String(input.carrier ?? "").trim()) {
+    return { ok: false, device: hit.label, slug: hit.slug, reason: `before any number on the ${hit.label}, ASK one short question: 'Is it locked to a carrier?' Paid off and unlocked: call get_quote again with carrier 'unlocked'. Locked to AT&T, Verizon or T-Mobile: that carrier. Not sure: ask for the IMEI (dial *#06#). An IMEI lookup in this thread that shows Unlocked or Locked already answers it.` };
   }
   const carrier = canonicalCarrier(input.carrier);
   const spec: QuoteSpec = {

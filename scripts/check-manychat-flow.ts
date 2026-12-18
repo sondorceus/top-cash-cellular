@@ -145,14 +145,14 @@ async function main() {
   ok("type waits for text", r.hook?.payload.step === "typed" && r.hook?.payload.text === "{{last_input_text}}");
 
   r = await call({ step: "typed", text: "iPhone 17 Pro 256 good unlocked", id: "1", name: "A B" });
-  ok("typed full → price", /\$590/.test(r.text) && r.hook?.payload.step === "lead" && r.hook?.payload.spec.startsWith("ip17p~256~good~unlocked"), r.text);
+  ok("typed full → price", /\$575/.test(r.text) && r.hook?.payload.step === "lead" && r.hook?.payload.spec.startsWith("ip17p~256~good~unlocked"), r.text);
 
   r = await call({ step: "typed", text: "iphone 17 pro 256" });
   ok("typed partial → condition buttons", /condition/i.test(r.text) && r.qrs.some((q) => q.payload.condition === "good" && q.payload.step === "carrier" && q.payload.storage === "256"), r.text);
   r = await call({ step: "carrier", model: "ip17p", storage: "256", condition: "good" });
   ok("carrier → price", r.qrs.some((q) => q.payload.carrier === "unlocked" && q.payload.step === "price"));
   r = await call({ step: "price", model: "ip17p", storage: "256", condition: "good", carrier: "unlocked" });
-  ok("button price unchanged", /\$590/.test(r.text), r.text);
+  ok("button price unchanged", /\$575/.test(r.text), r.text);
 
   r = await call({ step: "typed", text: "3x iphone 15 pro 256 good unlocked\niphone 13 128 fair unlocked\niphone 15" });
   ok("bulk prices lines", /5 devices/.test(r.text) && /each =/.test(r.text) && /need storage/.test(r.text) && !!r.hook?.payload.items, r.text);
@@ -269,7 +269,7 @@ async function main() {
   r = await call({ step: "condition", model: "ip17p", storage: "256", lang: "es" });
   ok("spanish condition buttons", /¿En qué condición está\?/.test(r.text) && r.qrs.some((q) => q.caption === "Bueno" && q.payload.condition === "good" && q.payload.lang === "es"), r.text + r.qrs.map((q) => q.caption).join("|"));
   r = await call({ step: "typed", text: "iphone 17 pro 256 bueno desbloqueado", lang: "es", id: "9990001" });
-  ok("spanish price", /Tu oferta: \$590/.test(r.text) && /Bueno · Desbloqueado/.test(r.text) && /Válido por 14 días/.test(r.text) && r.hook?.payload.lang === "es", r.text);
+  ok("spanish price", /Tu oferta: \$575/.test(r.text) && /Bueno · Desbloqueado/.test(r.text) && /Válido por 14 días/.test(r.text) && r.hook?.payload.lang === "es", r.text);
   console.log("--- spanish price ---\n" + r.text + "\n--------------------");
   r = await call({ step: "lead", spec: "ip17p~256~good~unlocked~~~~", phone: "512-555-0142", id: "9990001", name: "A B", lang: "es" });
   ok("spanish lock", /Tu precio quedó asegurado/.test(r.text) && !/Your price/.test(r.text), r.text);
@@ -843,6 +843,28 @@ async function main() {
   }
   r = await call({ step: "cat" });
   ok("the welcome is short", r.text.length <= 170, `${r.text.length}: ${r.text}`);
+
+  // ---- 2026-12-18: "iPhone Air 256gb" went to the AI, which priced it with no carrier question ----
+  eq("'iPhone Air 256gb' is the iPhone 17 Air", [P("iPhone Air 256gb").model, P("iPhone Air 256gb").storage], ["ip17air", "256"]);
+  eq("'iphone air 1tb clean' too", [P("iphone air 1tb clean").model, P("iphone air 1tb clean").storage], ["ip17air", "1tb"]);
+  eq("'iPhone 17 Air' still is", P("iPhone 17 Air 256 good").model, "ip17air");
+  eq("an iPad Air is not an iPhone", P("ipad air 64 good wifi").model === "ip17air", false);
+  r = await call({ step: "dr", id: "7771801", text: "Hello" });
+  r = await call({ step: "dr", id: "7771801", text: "iPhone Air 256gb" });
+  ok("'iPhone Air 256gb' → the wizard asks the condition", /What condition is it in\?/.test(r.text) && r.qrs.some((q) => q.payload.model === "ip17air" && q.payload.storage === "256"), r.text);
+  r = await call({ step: "dr", id: "7771801", text: "It's in clean shape." });
+  ok("'It's in clean shape.' → the carrier question, no price yet", /Is it locked to a carrier\?/.test(r.text) && !/\$\d/.test(r.text) && r.qrs.some((q) => q.payload.condition === "good"), r.text);
+  {
+    const { runQuote } = await import("../app/lib/sell-tools");
+    const asked = await runQuote({ model: "iPhone Air", storage: "256", condition: "good" }, { askGlass: true, askCarrier: true });
+    ok("the chat's quote tool asks the carrier before a number", !asked.ok && asked.offer == null && /Is it locked to a carrier\?/.test(asked.reason || ""), JSON.stringify(asked));
+    const unl = await runQuote({ model: "iPhone Air", storage: "256", condition: "good", carrier: "unlocked" }, { askGlass: true, askCarrier: true });
+    ok("…and prices once it has one", unl.ok && (unl.offer || 0) > 0, JSON.stringify(unl));
+    const plain = await runQuote({ model: "iPhone Air", storage: "256", condition: "good" });
+    ok("price lookups without askCarrier are unchanged", plain.ok && plain.offer === unl.offer, JSON.stringify(plain));
+    const ipad = await runQuote({ model: "iPad Air 11 M3", storage: "128", condition: "good" }, { askGlass: true, askCarrier: true });
+    ok("an iPad is not asked the carrier", !/locked to a carrier/.test(ipad.reason || ""), JSON.stringify(ipad));
+  }
 
   console.log(`${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
