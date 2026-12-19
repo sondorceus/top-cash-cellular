@@ -7,13 +7,19 @@ import path from "node:path";
 const REPO = path.resolve(fileURLToPath(new URL("../../", import.meta.url)));
 const at = (rel: string) => pathToFileURL(path.join(REPO, rel)).href;
 process.env.MC_API_KEY = "test-mc"; process.env.MANYCHAT_TOKEN = "test-mc-token"; process.env.ANTHROPIC_API_KEY = "test-ai";
+// A made-up store id, so the chat route accepts a photo on "our" store (no real token).
+process.env.BLOB_READ_WRITE_TOKEN = "vercel_blob_rw_teststore_notasecret";
 
 // ---- fake network ----
 let aiScript: any[] = [];
+// Facebook's CDN (and a host that is not it), faked: what a photo link answers.
+let cdn: ((url: string) => Response) | null = null;
+const cdnHits: string[] = [];
 globalThis.fetch = (async (input: any, init: any = {}) => {
   const url = typeof input === "string" ? input : input.url;
   const body = init.body ?? (input instanceof Request ? await input.clone().text() : undefined);
   const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json" } });
+  if (/^https?:\/\/[^/]*(fbcdn\.net|fbsbx\.com|evil\.test)\//.test(url)) { cdnHits.push(url); return cdn ? cdn(url) : new Response("", { status: 404 }); }
   if (url.startsWith("mem://")) { const v = W.blobs.get(url.slice(6)); return v ? new Response(v) : new Response("", { status: 404 }); }
   if (url.includes("missioncontrolsdjg")) { try { W.mc.push(JSON.parse(String(body))); } catch { W.mc.push(body); } return json({ ok: true, message: { id: "m" + W.mc.length } }); }
   if (url.includes("anthropic.com")) {
@@ -335,6 +341,188 @@ check(/still factory sealed in the plastic/.test(tr), "sealed: 'isn\u2019t seale
   await chatTurn("181900005", "hi");
   const p = sysOf();
   check(/'I can offer \$430 for your 13 Pro 256/.test(p) && /SMALL DAMAGE AFTER A CRACKED PRICE/.test(p) && /a real person will check in soon/.test(p), "voice: the prompt has 'I can offer', the real-person line and the small-damage rule");
+}
+
+// ---- pictures on Messenger (owner 2026-12-19: "reading pictures") ----
+{
+  const G = globalThis as { __tccStorePhoto?: (psid: string, url: string) => Promise<string | null>; __tccImeiLookup?: unknown };
+  const full = async (body: Record<string, unknown>) => {
+    const res = await flow.POST(new NextRequest("https://topcashcellular.com/api/manychat/flow", { method: "POST", headers: { authorization: "Bearer test-mc-token", "content-type": "application/json", host: "topcashcellular.com" }, body: JSON.stringify(body) }));
+    await drain();
+    return res.json();
+  };
+  // The seller's turn (the call with the tools), not a background classifier.
+  const lastAi = () => String([...W.ai].reverse().find((b: any) => String(b).includes('"tools"')) || "");
+  const sysOf = () => { try { return JSON.stringify(JSON.parse(lastAi()).system ?? ""); } catch { return lastAi(); } };
+  const userMsgs = async (psid: string) => (await store.readChat(`fbm-${psid}`, 0, 50, 50)).msgs.filter((m: any) => m.role === "user").map((m: any) => m.text);
+  const FB = "https://scontent-dfw5-1.xx.fbcdn.net/v/t1.15752-9/614503412_1178291470_n.jpg?stp=dst-jpg_s2048x2048&_nc_cat=104&oh=03_Q7cD2AE&oe=6764A1B2";
+  const OURS = (psid: string, n = 1) => `https://teststore.public.blob.vercel-storage.com/gochat-img/fbm-${psid}/170000000000${n}-abc123.jpg`;
+  let stored: string[] = [];
+  G.__tccStorePhoto = async (psid, url) => { stored.push(url); return OURS(psid, stored.length); };
+
+  // 1. A photo through Default Reply: stored, shown to the AI, answered once.
+  let calls = W.ai.length;
+  aiScript = [{ content: [{ type: "text", text: "that shows an iPhone 15 Pro, 256GB. what condition is it in?" }], stop_reason: "end_turn" }];
+  let out = await msgr("182000001", FB, "dr");
+  let said = out.map((m: any) => m.text).join(" ");
+  check(said === "that shows an iPhone 15 Pro, 256GB. what condition is it in?", "photo: the AI's answer is what the seller gets", said.slice(0, 120));
+  check(stored.length === 1 && stored[0] === FB, "photo: the Facebook link is what gets stored", JSON.stringify(stored).slice(0, 120));
+  check(lastAi().includes('"type":"image"') && lastAi().includes(OURS("182000001")), "photo: the AI is sent the picture from our own store");
+  check(!W.ai.slice(calls).some((b: any) => String(b).includes("fbcdn.net")), "photo: Facebook's link never goes to the AI");
+  check(!W.ai.slice(calls).some((b: any) => !String(b).includes('"tools"') && String(b).includes("IMG::")), "photo: the background classifier is not handed the picture's address");
+  check(/AS AN IMAGE YOU CAN SEE/.test(sysOf()) && !/you CANNOT see pictures/.test(sysOf()), "photo: the prompt says pictures can be read");
+  let um = await userMsgs("182000001");
+  check(um.filter((t: string) => t.startsWith("IMG::")).length === 1 && um.length === 1, "photo: kept once in the chat record", JSON.stringify(um).slice(0, 160));
+  // 2. The same picture again inside the window (hook + Default Reply): silent.
+  calls = W.ai.length;
+  out = await msgr("182000001", FB, "dr");
+  check(out.length === 0 && W.ai.length === calls, "photo: the same picture twice gets one answer", JSON.stringify(out).slice(0, 120));
+
+  // 3. A picture that can't be kept: the AI hears a photo was sent, sees none.
+  G.__tccStorePhoto = async () => null;
+  aiScript = [{ content: [{ type: "text", text: "that picture didn't come through. can you send it again?" }], stop_reason: "end_turn" }];
+  out = await msgr("182000002", FB.replace("614503412", "614503413"), "dr");
+  check(/didn't come through/.test(out.map((m: any) => m.text).join(" ")) && !lastAi().includes('"type":"image"') && lastAi().includes("(sent a photo)"), "photo: one that didn't load reaches the AI as words only");
+
+  // 4. A voice note, a video: named for what they are, never fetched.
+  stored = [];
+  G.__tccStorePhoto = async (psid, url) => { stored.push(url); return OURS(psid); };
+  aiScript = [{ content: [{ type: "text", text: "voice messages don't play on my end. can you type it?" }], stop_reason: "end_turn" }];
+  out = await msgr("182000003", "https://cdn.fbsbx.com/v/t59.3654-21/audioclip-1734600000000-4096.mp4?oh=abc", "dr");
+  check(stored.length === 0 && lastAi().includes("(sent a voice message)"), "voice note: the AI is told it was a voice message, nothing is stored", JSON.stringify(stored));
+  aiScript = [{ content: [{ type: "text", text: "videos don't play on my end. can you type it?" }], stop_reason: "end_turn" }];
+  out = await msgr("182000004", "https://video.xx.fbcdn.net/v/t42.3356-2/12345_n.mp4?oh=abc", "dr");
+  check(stored.length === 0 && lastAi().includes("(sent a video)"), "video: the AI is told it was a video, nothing is stored");
+
+  // 5. A picture at the number ask: the offer stays on the table.
+  stored = [];
+  aiScript = [{ content: [{ type: "text", text: "i can see the screen has no visible damage. what's the best number to text you?" }], stop_reason: "end_turn" }];
+  let j = await full({ id: "182000005", step: "lead", spec: "ip15pm~256~good~att~~~~", offer: "180", phone: FB.replace("614503412", "614503415") });
+  const hook5 = j.content?.external_message_callback?.payload;
+  const parked5 = (await import(at("app/lib/manychat-wait.ts"))).readWait ? await (await import(at("app/lib/manychat-wait.ts"))).readWait("182000005") : null;
+  const back5 = hook5 || parked5?.payload;
+  check(stored.length === 1 && /best number/.test(String(j.content?.messages?.[0]?.text)), "photo at the number ask: the AI answers it", JSON.stringify(j.content?.messages).slice(0, 140));
+  check(back5?.step === "lead" && back5?.spec === "ip15pm~256~good~att~~~~", "photo at the number ask: the next message still goes to the offer", JSON.stringify(back5).slice(0, 160));
+
+  // 6. A thumbs-up sticker under an offer is a yes, not a picture.
+  stored = [];
+  calls = W.ai.length;
+  j = await full({ id: "182000006", step: "lead", spec: "ip15pm~256~good~att~~~~", offer: "180", phone: "https://scontent.xx.fbcdn.net/v/t39.1997-6/39178562_1505197616293642_5411344281094848512_n.png?_nc_cat=1&oh=abc" });
+  check(/^Great\. What's the best number to text you\?$/.test(String(j.content?.messages?.[0]?.text)) && stored.length === 0 && W.ai.length === calls, "thumbs-up sticker under an offer: asked for the number, no AI, nothing stored", JSON.stringify(j.content?.messages).slice(0, 140));
+  j = await full({ id: "182000007", step: "lead", spec: "ip15pm~256~good~att~~~~", offer: "180", phone: "👍" });
+  check(/^Great\. What's the best number to text you\?$/.test(String(j.content?.messages?.[0]?.text)), "a typed 👍 under an offer: asked for the number", JSON.stringify(j.content?.messages).slice(0, 140));
+
+  // Any other sticker under an offer is not a yes: the AI answers, with the offer kept.
+  aiScript = [{ content: [{ type: "text", text: "want to go ahead? what's the best number to text you?" }], stop_reason: "end_turn" }];
+  j = await full({ id: "182000013", step: "lead", spec: "ip15pm~256~good~att~~~~", offer: "180", phone: "https://scontent.xx.fbcdn.net/v/t39.1997-6/12345678_987654321098765_1234567890_n.png?oh=abc" });
+  check(!/^Great\./.test(String(j.content?.messages?.[0]?.text)) && stored.length === 0 && lastAi().includes("(sent a sticker)"), "another sticker under an offer: not taken as a yes, the AI is told it was a sticker", JSON.stringify(j.content?.messages).slice(0, 140));
+
+  // 7. While the owner has the chat: nothing fetched, nothing said, he is told.
+  stored = [];
+  await store.appendChatMsg("fbm-182000008", "user", "hello", Date.now() - 4000);
+  await store.appendChatMsg("fbm-182000008", "ctl", "takeover:handoff", Date.now() - 3000);
+  calls = W.ai.length;
+  const wrote = sellerWrote();
+  out = await msgr("182000008", FB.replace("614503412", "614503418"), "dr");
+  check(out.length === 0 && stored.length === 0 && W.ai.length === calls && sellerWrote() === wrote + 1, "photo while the owner has the chat: silent, not fetched, forwarded to him", `${out.length}/${stored.length}/${sellerWrote() - wrote}`);
+
+  // 8. A picture in the middle of the menu: the AI is told what the menu has.
+  stored = [];
+  await msgr("182000009", "iPhone 15 Pro 256", "dr");
+  aiScript = [{ content: [{ type: "text", text: "i can see a crack on the back glass. is the screen cracked too?" }], stop_reason: "end_turn" }];
+  out = await msgr("182000009", FB.replace("614503412", "614503419"), "dr");
+  check(stored.length === 1 && /MENU IN PROGRESS: [^"]*iPhone 15 Pro · 256GB/.test(sysOf()) && /What condition is it in\?/.test(sysOf()), "photo mid-menu: the AI is told the phone and the open question", (sysOf().match(/MENU IN PROGRESS.{0,160}/) || [""])[0]);
+
+  // 9. A lock status read off a photo counts as said; without a photo it does not.
+  const quoteIn = { model: "iPhone 15 Pro", storage: "256", condition: "good", carrier: "unlocked", lock_seen_in_photo: true };
+  await store.appendChatMsg("fbm-182000010", "user", "i have an iphone 15 pro 256 in good shape", Date.now() - 5000);
+  await store.appendChatMsg("fbm-182000010", "bot", "is it locked to a carrier?", Date.now() - 4000);
+  await store.appendChatMsg("fbm-182000010", "user", `IMG::${OURS("182000010")}`, Date.now() - 1000);
+  aiScript = [quoteCall(quoteIn, "tqp1"), { content: [{ type: "text", text: "ok" }], stop_reason: "end_turn" }];
+  await chatTurn("182000010", `IMG::${OURS("182000010")}`);
+  check(/offer\W{1,4}\d/.test(lastToolResult()) && !/locked to a carrier/i.test(lastToolResult()), "lock line seen in a photo → priced without asking the carrier", lastToolResult().slice(0, 160));
+  await store.appendChatMsg("fbm-182000011", "user", "i have an iphone 15 pro 256", Date.now() - 5000);
+  aiScript = [quoteCall(quoteIn, "tqp2"), { content: [{ type: "text", text: "is it locked to a carrier?" }], stop_reason: "end_turn" }];
+  await chatTurn("182000011", "its in good shape");
+  check(/Is it locked to a carrier/.test(lastToolResult()) && !/offer\W{1,4}\d/.test(lastToolResult()), "'seen in a photo' with no photo in the chat → still asked", lastToolResult().slice(0, 160));
+  // A picture on someone else's store is never shown to the AI.
+  aiScript = [{ content: [{ type: "text", text: "ok" }], stop_reason: "end_turn" }];
+  await chatTurn("182000012", "IMG::https://otherstore.public.blob.vercel-storage.com/gochat-img/fbm-182000012/1.jpg");
+  check(!lastAi().includes('"type":"image"'), "a picture that is not on our store is never shown to the AI");
+  delete G.__tccStorePhoto;
+
+  // 10. The real fetch-and-store, against a faked Facebook CDN.
+  const photo = await import(at("app/lib/manychat-photo.ts"));
+  const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1, 1, 0, 0, 1]);
+  const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d, 0x49, 0x48, 0x44, 0x52]);
+  const img = (bytes: Uint8Array, type: string, extra: Record<string, string> = {}) => new Response(bytes as unknown as BodyInit, { status: 200, headers: { "content-type": type, ...extra } });
+  const blobsFor = (psid: string) => [...W.blobs.keys()].filter((k: string) => k.startsWith(`gochat-img/fbm-${psid}/`));
+  cdn = () => img(JPEG, "image/jpeg");
+  let u = await photo.storeMessengerPhoto("182000101", FB);
+  check(typeof u === "string" && /gochat-img\/fbm-182000101\/\d{13}-[a-z0-9]+\.jpg$/.test(String(u)) && blobsFor("182000101").length === 1, "store: a real JPEG from Facebook's CDN is kept under the contact's folder", String(u));
+  cdn = () => img(PNG, "image/png");
+  u = await photo.storeMessengerPhoto("182000102", FB);
+  check(/\.png$/.test(String(u)), "store: a PNG is kept as a PNG", String(u));
+  let hits = cdnHits.length;
+  u = await photo.storeMessengerPhoto("182000103", "https://evil.test/v/photo.jpg");
+  check(u === null && cdnHits.length === hits, "store: a link that is not Facebook's CDN is never fetched");
+  u = await photo.storeMessengerPhoto("182000103", "http://scontent.xx.fbcdn.net/v/photo.jpg");
+  check(u === null && cdnHits.length === hits, "store: a plain-http link is never fetched");
+  u = await photo.storeMessengerPhoto("182000103", "https://fbcdn.net.evil.test/v/photo.jpg");
+  check(u === null && cdnHits.length === hits, "store: a look-alike host is never fetched");
+  u = await photo.storeMessengerPhoto("not-a-contact", FB);
+  check(u === null && cdnHits.length === hits, "store: no contact id, nothing fetched");
+  cdn = (url) => (url.includes("evil.test") ? img(JPEG, "image/jpeg") : new Response("", { status: 302, headers: { location: "https://evil.test/steal.jpg" } }));
+  hits = cdnHits.length;
+  u = await photo.storeMessengerPhoto("182000104", FB);
+  check(u === null && !cdnHits.slice(hits).some((h) => h.includes("evil.test")) && blobsFor("182000104").length === 0, "store: a redirect off Facebook's CDN is refused, not followed");
+  cdn = (url) => (url.includes("scontent-b") ? img(JPEG, "image/jpeg") : new Response("", { status: 302, headers: { location: "https://scontent-b.xx.fbcdn.net/v/photo2.jpg" } }));
+  u = await photo.storeMessengerPhoto("182000105", FB);
+  check(typeof u === "string" && blobsFor("182000105").length === 1, "store: a redirect that stays on Facebook's CDN is followed");
+  cdn = () => new Response("<html>sign in</html>", { status: 200, headers: { "content-type": "text/html" } });
+  u = await photo.storeMessengerPhoto("182000106", FB);
+  check(u === null && blobsFor("182000106").length === 0, "store: a web page is not kept");
+  cdn = () => img(new TextEncoder().encode("<script>alert(1)</script>....."), "image/jpeg");
+  u = await photo.storeMessengerPhoto("182000107", FB);
+  check(u === null && blobsFor("182000107").length === 0, "store: something that only claims to be a JPEG is not kept");
+  cdn = () => img(JPEG, "image/jpeg", { "content-length": String(9 * 1024 * 1024) });
+  u = await photo.storeMessengerPhoto("182000108", FB);
+  check(u === null, "store: a file over the size limit is not kept");
+  cdn = () => img(new Uint8Array([0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 0, 0, 0, 0, 0, 0, 0, 0]), "image/gif");
+  u = await photo.storeMessengerPhoto("182000109", FB);
+  check(u === null, "store: a GIF is not kept");
+  cdn = () => img(JPEG, "image/jpeg");
+  let kept = 0;
+  for (let i = 0; i < 10; i++) if (await photo.storeMessengerPhoto("182000110", FB)) kept++;
+  check(kept === 8, "store: at most 8 pictures per contact in ten minutes", String(kept));
+  cdn = null;
+
+  // 11. A dealer's list (three or more IMEIs): handed to the owner, once.
+  let lookups = 0;
+  G.__tccImeiLookup = async (imei: string) => { lookups++; return { ok: true, imei, model: "iPhone 16 128GB Black", capacity: "128GB", simLock: "Unlocked", fmiOn: false, blacklisted: false, cost: 0.14, ownerNote: "" }; };
+  const sms = W.sms.length;
+  calls = W.ai.length;
+  out = await msgr("182000201", "iPhone Duo 256\n356938035661066\n356938035661074\n17 Pro Max 512\n356938035661082\n356938035661090", "dr");
+  said = out.map((m: any) => m.text).join(" ");
+  check(said === "That's a big list. A real person will go through it and get back to you here soon." && W.ai.length === calls && lookups === 0, "dealer list: told a real person will go through it; no AI, no paid lookups", said.slice(0, 120));
+  check(W.sms.length === sms + 1 && /list with 4 IMEIs/.test(String(W.sms[W.sms.length - 1])) && !/3569380/.test(String(W.sms[W.sms.length - 1])), "dealer list: the owner is texted, without the IMEIs", String(W.sms[W.sms.length - 1]).slice(0, 120));
+  out = await msgr("182000201", "hello? anything", "dr");
+  check(out.length === 0, "dealer list: the bot stays quiet afterwards", JSON.stringify(out).slice(0, 120));
+  out = await msgr("182000202", "356938035661066 and 356938035661066", "dr");
+  check(!/big list/.test(out.map((m: any) => m.text).join(" ")), "one IMEI typed twice is not a dealer list");
+  delete G.__tccImeiLookup;
+
+  // 12. The other phone quoted in the chat rides along on the lead.
+  await store.appendChatMsg("fbm-182000301", "note", "quote shown: iPhone 16 128GB Like New Verizon → $145", Date.now() - 9000);
+  await store.appendChatMsg("fbm-182000301", "note", "quote shown: iPhone 17 Pro 256GB Like New Verizon → $450", Date.now() - 8000);
+  const mcN = W.mc.length;
+  await full({ id: "182000301", step: "lead", spec: "ip16~128~mint~verizon~~~~", offer: "145", phone: "512-555-0142", name: "A B" });
+  const leadBody = String((W.mc.slice(mcN).find((m: any) => String(m.body || "").startsWith("[NEW BUYBACK LEAD]")) as any)?.body || "");
+  check(/Also quoted in this chat: iPhone 17 Pro 256GB Like New Verizon → \$450/.test(leadBody) && !/Also quoted[^\n]*iPhone 16 /.test(leadBody), "lead: the other phone quoted in the chat is on it, the locked one is not repeated", (leadBody.match(/Also quoted[^\n]*/) || [leadBody.slice(0, 120)])[0]);
+  const mcN2 = W.mc.length;
+  await full({ id: "182000302", step: "lead", spec: "ip16~128~mint~verizon~~~~", offer: "145", phone: "512-555-0143", name: "C D" });
+  const leadBody2 = String((W.mc.slice(mcN2).find((m: any) => String(m.body || "").startsWith("[NEW BUYBACK LEAD]")) as any)?.body || "");
+  check(leadBody2.length > 0 && !/Also quoted/.test(leadBody2), "lead: nothing extra when only one phone was quoted");
 }
 
 console.log(fails ? `\n${fails} FAILED` : "\nall passed");

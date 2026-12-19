@@ -92,6 +92,8 @@ export async function recordManychatLead(body: Record<string, unknown>): Promise
   }
   if (!itemsRaw && res.ok && offer != null) quotes.push({ spec: res.spec.specLine, offer });
   const note = str(body.note).replace(/[\[\]\r\n\u2028\u2029]/g, " ").replace(/\s+/g, " ").slice(0, 300);
+  // Other devices quoted in the same chat that this lead does not cover.
+  const also = str(body.also).replace(/[\[\]\r\n\u2028\u2029]/g, " ").replace(/\s+/g, " ").slice(0, 300);
 
   const lockUntil = new Date(Date.now() + LOCK_DAYS * 86_400_000).toISOString().slice(0, 10);
 
@@ -106,6 +108,7 @@ export async function recordManychatLead(body: Record<string, unknown>): Promise
     res.ok ? `Condition: ${res.spec.display.condition}` : `Spec: ${specLine}`,
     ...bulkLines,
     note ? `Seller wrote: ${note}` : null,
+    also ? `Also quoted in this chat: ${also}` : null,
     offer != null ? `Quote: $${offer}` : `Quote: TBD (custom)`,
     `Payout: TBD`,
     phone ? `SMS opt-in: via ManyChat (Messenger)` : null,

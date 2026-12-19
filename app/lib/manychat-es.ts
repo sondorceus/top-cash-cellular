@@ -88,6 +88,7 @@ const SENTENCES: [string, string][] = [
   ["Tap Proceed to lock them in. A real person will check in soon if you have any questions.",
    "Toca Continuar para asegurarlos. Una persona de nuestro equipo te escribe pronto si tienes preguntas."],
   ["Tap Proceed and a real person will text you an offer.", "Toca Continuar y una persona de nuestro equipo te enviará una oferta."],
+  ["That's a big list. A real person will go through it and get back to you here soon.", "Es una lista grande. Una persona de nuestro equipo la revisará y te responderá aquí pronto."],
   ["Send the IMEI (dial *#06#) so I can check the carrier.", "Envía el IMEI (marca *#06#) para revisar la compañía."],
   ["Send the IMEI (dial *#06#) and I'll check.", "Envía el IMEI (marca *#06#) y lo reviso."],
   ["A real person will text you your exact offer soon to set up a quick Austin meetup, with cash the same day.",

@@ -34,6 +34,7 @@ import { notifyOwnerSms } from "../../../lib/owner-sms";
 import { lookupImei, type ImeiLookup } from "../../../lib/imei-lookup";
 import { luhnValid } from "../../../lib/sell-tools";
 import { parseTyped, parseLine, guessCategory, saysClean, type ParsedItem } from "../../../lib/manychat-parse";
+import { mediaIn, mediaWords, storeMessengerPhoto, MEDIA_WORDS, type Media } from "../../../lib/manychat-photo";
 import { appendChatMsg, readChat, takeoverStale } from "../../../lib/gochat-store";
 import { forwardSellerMessage, cleanSellerText } from "../../../lib/takeover-forward";
 import { parkWait, readWait, clearWait } from "../../../lib/manychat-wait";
@@ -973,14 +974,15 @@ function offerFor(psid: string): string {
   const o = lastOffer.get(psid);
   return o && Date.now() - o.at < 24 * 3600_000 ? o.line : "";
 }
-async function aiTurn(origin: string, psid: string, text: string, keepListening = true, backTo?: Record<string, unknown>): Promise<NextResponse> {
-  const chips = backTo ? [] : chipsFor(origin, text);
+async function aiTurn(origin: string, psid: string, text: string, keepListening = true, backTo?: Record<string, unknown>, opt: { budgetMs?: number; asking?: string } = {}): Promise<NextResponse> {
+  const isPhoto = text.startsWith("IMG::");
+  const chips = backTo || isPhoto ? [] : chipsFor(origin, text);
   // With buttons attached there is no typed-reply callback on the block: a
   // typed answer goes to the page's Default Reply, which is this same AI.
   const say = (line: string) => (chips.length ? block(line.slice(0, 1900), chips) : backTo ? blockAsk(line.slice(0, 1900), emc(origin, backTo)) : keepListening ? sayAndListen(origin, line) : block(line.slice(0, 1900), []));
   // A price they say we already gave: it stands inside the 14 days, and the
   // owner hears about it now. The AI is not asked; it has no record to check.
-  const claimed = priorQuoteClaim(text);
+  const claimed = isPhoto ? "" : priorQuoteClaim(text);
   if (claimed) {
     alertPriorQuote(psid, claimed, text);
     await appendChatMsg(sidOf(psid), "user", text.slice(0, 1500)).catch(() => {});
@@ -997,13 +999,13 @@ async function aiTurn(origin: string, psid: string, text: string, keepListening 
     // Per-contact key for the chat route's own rate limit (it keys on the
     // caller address, and every Messenger turn arrives from this server).
     headers: { "content-type": "application/json", "x-forwarded-for": sidOf(psid), "x-wizard-key": token() },
-    body: JSON.stringify({ message: text.slice(0, 1500), sessionId: sidOf(psid), src: "fbmsgr", history: [], turnId: `fbm${psid}${since}`, wizard: offerFor(psid), lang: langOf.get(psid) || "" }),
+    body: JSON.stringify({ message: text.slice(0, 1500), sessionId: sidOf(psid), src: "fbmsgr", history: [], turnId: `fbm${psid}${since}`, wizard: offerFor(psid), asking: opt.asking || "", lang: langOf.get(psid) || "" }),
   });
   const run: Promise<{ reply?: string | null; takeover?: boolean } | null> = chatTurn(req)
     .then((r) => r.json())
     .catch((e) => { console.error("[manychat/flow] ai turn threw:", e); return null; });
   const late = Symbol("late");
-  const got = await Promise.race([run, new Promise<typeof late>((r) => setTimeout(() => r(late), AI_ANSWER_MS))]);
+  const got = await Promise.race([run, new Promise<typeof late>((r) => setTimeout(() => r(late), opt.budgetMs ?? AI_ANSWER_MS))]);
   if (got === late) {
     after(() => run); // let the turn finish; its reply is written to the chat store
     return block("One moment while we check on that for you.", [cb(origin, "Show the reply", { step: "ai_wait", psid, since: String(since) })]);
@@ -1013,6 +1015,83 @@ async function aiTurn(origin: string, psid: string, text: string, keepListening 
   const reply = (got?.reply || "").trim();
   return say(reply || "Thanks for the message. We'll get back to you shortly.");
 }
+// ---- a picture from the seller (owner 2026-12-19: "reading pictures") ----
+// The photo is copied into our store and written to the thread as
+// `IMG::<url>`, exactly like a website-chat upload, and the AI turn that
+// follows sees it. Anything that isn't a photo we can keep reaches the AI
+// as words that name it ("(sent a voice message)").
+async function photoTurn(origin: string, psid: string, media: Media, step: string, backTo: Record<string, unknown> | undefined, ctx: Ctx): Promise<NextResponse> {
+  // The same picture can arrive twice (an open reply hook and Default Reply): one answer.
+  const key = turnText(media.url);
+  if (step === "dr" && !ctx.drChecked) {
+    await new Promise((r) => setTimeout(r, 1200));
+    if (sawTurn(psid, key)) return SILENT();
+  }
+  markTurn(psid, key);
+  const stored = media.kind === "photo" ? await storeMessengerPhoto(psid, media.url) : null;
+  if (stored) await appendChatMsg(sidOf(psid), "user", `IMG::${stored}`).catch(() => {});
+  // ManyChat allows a reply about ten seconds; what the fetch used comes off the AI's share.
+  const budgetMs = Math.max(2_000, Math.min(AI_ANSWER_MS, 9_000 - (Date.now() - ctx.t0)));
+  // A picture sent in the middle of the menu ("What condition is it in?"
+  // answered with a photo): the AI is told which device the menu has.
+  const ask = backTo ? null : await askFor(psid);
+  const entry = ask ? BOARD_BY_ID.get(String(ask.st.model || "")) : undefined;
+  const have = ask && entry ? (["storage", "condition", "carrier"] as GoStep[]).map((f) => {
+    const v = String((ask.st as Record<string, unknown>)[f] || "");
+    return v ? stepOptions(entry, f).find((o) => o.key === v)?.label || "" : "";
+  }).filter(Boolean) : [];
+  const asking = ask && entry ? `${[entry.label, ...have].join(" · ")}. Its open question: "${stepPrompt(ask.next)}"` : "";
+  return aiTurn(origin, psid, stored ? `IMG::${stored}` : MEDIA_WORDS[media.kind], true, backTo, { budgetMs, asking });
+}
+
+// ---- a dealer's list: several IMEIs in one message ----
+// A seller pasted a whole inventory (models, each with its IMEIs) and the
+// wizard answered "Got it: iPhone Duo. How much storage does it have?"
+// about the first word; the owner then called him. A list like that is the
+// owner's to price: the seller is told a person will go through it, the
+// owner is texted, and the bot goes quiet on the chat like after any handoff.
+const BIG_LIST_REPLY = "That's a big list. A real person will go through it and get back to you here soon.";
+const imeiCount = (t: string) => new Set(t.match(/(?<!\d)\d{15}(?!\d)/g) || []).size;
+async function bigListTurn(origin: string, psid: string, text: string): Promise<NextResponse> {
+  const sid = sidOf(psid);
+  await appendChatMsg(sid, "user", text.slice(0, 1500)).catch(() => {});
+  await appendChatMsg(sid, "note", "HANDOFF: seller sent a list of devices with IMEIs — owner prices it by hand.").catch(() => {});
+  await appendChatMsg(sid, "ctl", "takeover:handoff").catch(() => {});
+  const key = `${psid}|list`;
+  if (Date.now() - (claimAlerted.get(key) || 0) > 3600_000) {
+    if (claimAlerted.size > 2000) claimAlerted.clear();
+    claimAlerted.set(key, Date.now());
+    const p = notifyOwnerSms(
+      `📋 Messenger: a seller sent a list with ${imeiCount(text)} IMEIs. The bot said a real person will go through it and stopped answering.\nReply in the chat: https://app.manychat.com/fb1156424260895883/chat/${psid}`,
+    ).catch((e) => { console.error("[manychat/flow] big-list alert threw:", e); return false; });
+    try { after(() => p); } catch { void p; }
+  }
+  return sayAndListen(origin, BIG_LIST_REPLY);
+}
+
+// Other devices priced in this chat that the lead being recorded leaves out.
+// A seller with two phones was quoted both by the AI, then the wizard locked
+// one and the lead said nothing of the other (2026-12-18). They go on the
+// lead as a line for the owner; the lead's own quote is unchanged.
+async function otherQuotes(psid: string, model: string): Promise<string[]> {
+  const byModel = new Map<string, string>();
+  try {
+    const st = await readChat(sidOf(psid), Date.now() - SHOWN_MS, 40, 40);
+    for (const m of st.msgs) {
+      if (m.role !== "note") continue;
+      // A lock already recorded those: only what was quoted since counts.
+      if (m.text.startsWith("SHOWN: -") || m.text.startsWith("LOCKED")) { byModel.clear(); continue; }
+      const q = m.text.match(/^quote shown:\s*(.+?)\s*→\s*\$([\d,]+)/);
+      if (!q) continue;
+      const p = parseLine(q[1]);
+      if (p.model && p.model !== model) byModel.set(p.model, `${q[1]} → $${q[2]}`);
+    }
+  } catch { /* no store: nothing to add */ }
+  return [...byModel.values()].slice(-4);
+}
+// A thumbs-up (typed, or the sticker) under an offer is a yes.
+const THUMBS = /^\s*(?:👍|👌|✅|🤝)[\u{1F3FB}-\u{1F3FF}\uFE0F]*\s*$/u;
+
 // Brief the AI on what the wizard already did, in the note formats it reads.
 async function briefAi(psid: string, quotes: { spec: string; offer: number }[], contact?: string, locked?: boolean) {
   const sid = sidOf(psid);
@@ -1047,9 +1126,16 @@ const SILENT = () => NextResponse.json({ version: "v2", content: { messages: [] 
 // ManyChat wraps a field value in literal braces, and hands over a photo or
 // voice note as its CDN link.
 function cleanTyped(raw: unknown): string {
-  return String(raw ?? "").trim().replace(/^\{([\s\S]*)\}$/, "$1")
-    .replace(/https?:\/\/(?:[a-z0-9.-]+\.)?(?:fbcdn\.net|fbsbx\.com)\/\S+/gi, " (sent a photo) ")
+  return mediaWords(String(raw ?? "").trim().replace(/^\{([\s\S]*)\}$/, "$1"))
     .replace(/\s+/g, " ").trim().slice(0, 1500);
+}
+// What a typed value counts as for the one-answer-per-message check. A
+// picture is its own file: two different pictures are two messages, the
+// same one arriving twice is one.
+function turnText(raw: unknown): string {
+  const s = String(raw ?? "").trim().replace(/^\{([\s\S]*)\}$/, "$1");
+  const m = mediaIn(s);
+  return m && !m.rest && m.kind !== "like" ? `media:${m.url.split("?")[0].slice(-160)}` : cleanTyped(s);
 }
 // The same, with line breaks kept: a typed list is one device per line.
 function typedLines(raw: unknown): string {
@@ -1184,7 +1270,7 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
     if (typed) {
       ctx.drChecked = true;
       await new Promise((r) => setTimeout(r, 1200));
-      if (sawTurn(ctx.who, cleanTyped(typed))) return SILENT();
+      if (sawTurn(ctx.who, turnText(typed))) return SILENT();
       const w = await readWait(ctx.who);
       if (w) {
         ctx.consumed = true;
@@ -1258,6 +1344,35 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
         }
         return NextResponse.json({ version: "v2", content: { messages: [], external_message_callback: listen(origin) } });
       }
+    }
+  }
+
+  // ---- a picture, a sticker, a voice note (owner 2026-12-19) ----
+  // ManyChat hands these over as a Facebook CDN link in the text field. The
+  // Like button's thumbs-up is the seller saying OK and is read as one. A
+  // photo is stored and shown to the AI; a voice note or video is named for
+  // what it is. All of them used to be answered "pictures don't open".
+  {
+    const who = psidOf(body.id) || psidOf(body.psid);
+    const field = body.text != null ? "text" : body.phone != null ? "phone" : "";
+    const media = field ? mediaIn(String(body[field] ?? "").trim().replace(/^\{([\s\S]*)\}$/, "$1")) : null;
+    if (media?.kind === "like") body[field] = media.rest || MEDIA_WORDS.like;
+    else if (media && who && !media.rest) {
+      return photoTurn(origin, who, media, step,
+        step === "lead" ? { step: "lead", spec: String(body.spec || ""), items: body.items ?? "", offer: body.offer ?? "" } : undefined, ctx);
+    }
+  }
+  // ---- a dealer's list (three or more IMEIs in one message) ----
+  {
+    const who = psidOf(body.id) || psidOf(body.psid);
+    const said = cleanTyped(body.text ?? body.phone);
+    if (who && imeiCount(said) >= 3) {
+      if (step === "dr" && !ctx.drChecked) {
+        await new Promise((r) => setTimeout(r, 1200));
+        if (sawTurn(who, said)) return SILENT();
+      }
+      markTurn(who, said);
+      return bigListTurn(origin, who, typedLines(body.text ?? body.phone));
     }
   }
 
@@ -1613,7 +1728,7 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
     // the quote on the table — instead of asking for the number again.
     const back = { step: "lead", spec, items: body.items ?? "", offer: body.offer ?? "" };
     // "Yes" / "ok" / "proceed": they want to go ahead, so ask for the number.
-    if (!hasPhone(phoneRaw) && /^\s*(yes|yeah|yep|yup|ok|okay|sure|proceed|lets do it|let's do it|lock it|lock it in|deal|si|sí|claro|dale|listo|de acuerdo)\b[\s.!]*$/i.test(phoneRaw)) {
+    if (!hasPhone(phoneRaw) && (/^\s*(yes|yeah|yep|yup|ok|okay|sure|proceed|lets do it|let's do it|lock it|lock it in|deal|si|sí|claro|dale|listo|de acuerdo)\b[\s.!]*$/i.test(phoneRaw) || THUMBS.test(phoneRaw))) {
       return blockAsk("Great. What's the best number to text you?", emc(origin, back, "phone", true));
     }
     // A counter-offer ("$200?") is talk about the offer too, not a bad number (2026-12-13).
@@ -1652,6 +1767,7 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
       items: typeof body.items === "string" ? body.items : "",
       // "Something else" sellers describe the device next to their number.
       note: [/[a-z]{3}/i.test(phoneRaw) ? phoneRaw : "", imei ? `IMEI ${imei}` : ""].filter(Boolean).join(" · "),
+      also: psid && !body.items ? (await otherQuotes(psid, spec.split("~")[0])).join("; ") : "",
       name: rawName.includes("{{") ? "" : rawName,   // guard un-interpolated merge fields
       psid: rawId.includes("{{") ? "" : rawId,
     });

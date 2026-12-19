@@ -955,6 +955,46 @@ async function main() {
     ok("Spanish: a carrier question naming one device", esText("Is the iPhone 13 locked to a carrier?") === "¿El iPhone 13 está bloqueado a una compañía?", esText("Is the iPhone 13 locked to a carrier?"));
   }
 
+  // ---- pictures, stickers, voice notes (owner 2026-12-19) ----
+  // ManyChat hands them over as a Facebook CDN link in the text field. The
+  // fetch-and-show path is checked with a faked AI and CDN in
+  // scripts/test-handoff-quiet/run.mts; here, what a link is taken for.
+  {
+    const ph = await import("../app/lib/manychat-photo");
+    const THUMB = "https://scontent.xx.fbcdn.net/v/t39.1997-6/39178562_1505197616293642_5411344281094848512_n.png?_nc_cat=1&oh=abc";
+    const PIC = "https://scontent-dfw5-1.xx.fbcdn.net/v/t1.15752-9/614503412_1178291470_n.jpg?stp=dst-jpg&oh=abc";
+    ok("media: a photo link is a photo", ph.mediaIn(PIC)?.kind === "photo" && ph.mediaIn(PIC)?.rest === "");
+    ok("media: the Like button's thumbs-up", ph.mediaIn(THUMB)?.kind === "like" && ph.mediaIn("https://scontent.xx.fbcdn.net/v/t39.1997-6/851557_369239266556155_759568595_n.png?oh=a")?.kind === "like");
+    ok("media: any other sticker is just a sticker", ph.mediaIn("https://scontent.xx.fbcdn.net/v/t39.1997-6/12345678_987654321098765_1234567890_n.png?oh=a")?.kind === "sticker" && ph.mediaWords("https://scontent.xx.fbcdn.net/v/t39.1997-6/12345678_987654321098765_1234567890_n.png").trim() === "(sent a sticker)");
+    ok("media: a voice note", ph.mediaIn("https://cdn.fbsbx.com/v/t59.3654-21/audioclip-1734600000000-4096.mp4?oh=abc")?.kind === "voice");
+    ok("media: a video", ph.mediaIn("https://video.xx.fbcdn.net/v/t42.3356-2/12345_n.mp4?oh=abc")?.kind === "video");
+    ok("media: words stay with a link", ph.mediaIn(`here it is ${PIC}`)?.rest === "here it is");
+    ok("media: plain text is not media", ph.mediaIn("iPhone 15 Pro 256") === null && ph.mediaIn("https://example.com/a.jpg") === null);
+    ok("media: links become the words for what they are", ph.mediaWords(`ok ${THUMB}`).replace(/\s+/g, " ").trim() === "ok 👍" && /\(sent a voice message\)/.test(ph.mediaWords("https://cdn.fbsbx.com/v/audioclip-1.mp4")));
+    ok("media: only https Facebook CDN hosts may be fetched", ph.fbUrlOk(PIC) && ph.fbUrlOk("https://cdn.fbsbx.com/x.jpg")
+      && !ph.fbUrlOk("http://scontent.xx.fbcdn.net/x.jpg") && !ph.fbUrlOk("https://fbcdn.net.evil.test/x.jpg") && !ph.fbUrlOk("https://evilfbcdn.net/x.jpg")
+      && !ph.fbUrlOk("https://user:pw@scontent.xx.fbcdn.net/x.jpg") && !ph.fbUrlOk("https://scontent.xx.fbcdn.net:8443/x.jpg") && !ph.fbUrlOk("file:///etc/passwd") && !ph.fbUrlOk("not a url"));
+    ok("media: an image is known by its first bytes", ph.sniffImage("image/jpeg", new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0, 0, 0, 0, 0]))
+      && !ph.sniffImage("image/jpeg", new Uint8Array([0x3c, 0x73, 0x63, 0x72, 0x69, 0x70, 0x74, 0x3e, 0, 0, 0, 0])) && !ph.sniffImage("image/gif", new Uint8Array(16)) && !ph.sniffImage("image/png", new Uint8Array(4)));
+
+    // A thumbs-up under an offer is a yes.
+    let r = await call({ step: "lead", spec: "ip15pm~256~good~att~~~~", offer: "180", phone: THUMB, id: "7772001" });
+    ok("thumbs-up sticker under an offer → asked for the number", r.text === "Great. What's the best number to text you?" && r.emc?.payload.step === "lead", r.text);
+    r = await call({ step: "lead", spec: "ip15pm~256~good~att~~~~", offer: "180", phone: "👍🏽", id: "7772002" });
+    ok("a typed 👍 (any skin tone) under an offer → asked for the number", r.text === "Great. What's the best number to text you?", r.text);
+    r = await call({ step: "lead", spec: "ip15pm~256~good~att~~~~", offer: "180", phone: "512-555-0142", id: "7772002", name: "A B" });
+    ok("…and the number after it still locks the offer", /^You did it!/.test(r.text), r.text.slice(0, 80));
+
+    // A dealer's list: three or more IMEIs in one message.
+    const LIST = "iPhone Duo 256\n356938035661066\n356938035661074\n17 Pro Max 512\n356938035661082";
+    r = await call({ step: "dr", text: LIST, id: "7772003" });
+    ok("dealer list → a real person will go through it", r.text === "That's a big list. A real person will go through it and get back to you here soon." && r.qrs.length === 0, r.text);
+    r = await call({ step: "dr", text: "tengo estos para vender\n356938035661066\n356938035661074\n356938035661082", id: "7772004" });
+    ok("dealer list, in Spanish", r.text === "Es una lista grande. Una persona de nuestro equipo la revisará y te responderá aquí pronto.", r.text);
+    r = await call({ step: "typed", text: "iPhone 15 Pro 256 good unlocked\niPhone 14 128 good unlocked\niPhone 13 128 good unlocked", id: "7772005" });
+    ok("a typed lot with no IMEIs is still priced by the bot", /^I can offer \$[\d,]+ for your 3 devices:/.test(r.text), r.text.slice(0, 80));
+  }
+
   console.log(`${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 }

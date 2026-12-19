@@ -290,7 +290,7 @@ const INSTANT_CATALOG = (() => {
   return ["iPhone", "Galaxy S", "Galaxy Z", "Galaxy Note", "Pixel"].filter((f) => fam[f]).map((f) => `${f}: ${fam[f].sort((a, b) => gen(b) - gen(a) || a.localeCompare(b)).join(", ")}`).join(" · ");
 })();
 
-type ChatPayload = { message?: unknown; history?: unknown; contact?: unknown; mode?: unknown; sessionId?: unknown; fbp?: unknown; fbc?: unknown; src?: unknown; landed?: unknown; turnId?: unknown; wizard?: unknown; lang?: unknown };
+type ChatPayload = { message?: unknown; history?: unknown; contact?: unknown; mode?: unknown; sessionId?: unknown; fbp?: unknown; fbc?: unknown; src?: unknown; landed?: unknown; turnId?: unknown; wizard?: unknown; asking?: unknown; lang?: unknown };
 
 // One reply per client turn. The /go client retries a dropped fetch once,
 // and on a phone a request that reached us but lost its response looks
@@ -363,6 +363,8 @@ async function handleTurn(req: NextRequest, payload: ChatPayload): Promise<NextR
   // in-process and proves it with the server's own token.
   const wizKey = process.env.MANYCHAT_TOKEN || "";
   const wizardCtx = wizKey && req.headers.get("x-wizard-key") === wizKey && typeof payload.wizard === "string" ? payload.wizard.slice(0, 600) : "";
+  // What the button menu already has when a picture arrives mid-menu.
+  const wizardAsk = wizKey && req.headers.get("x-wizard-key") === wizKey && typeof payload.asking === "string" ? payload.asking.slice(0, 300) : "";
   // The language the wizard has seen the seller write in (Messenger only).
   const wizardLang = wizKey && req.headers.get("x-wizard-key") === wizKey && (payload.lang === "en" || payload.lang === "es") ? payload.lang : "";
   const landedPath = (typeof payload.landed === "string" ? payload.landed : "").replace(/[^a-zA-Z0-9_\-/?=&.]/g, "").slice(0, 80);
@@ -930,7 +932,7 @@ async function handleTurn(req: NextRequest, payload: ChatPayload): Promise<NextR
         model: "anthropic/claude-haiku-4-5",
         messages: [
           { role: "system", content: sys },
-          { role: "user", content: `Channel: chat\nMessage: """${message.slice(0, 3500)}"""` },
+          { role: "user", content: `Channel: chat\nMessage: """${isImgMsg ? "(sent a photo)" : message.slice(0, 3500)}"""` },
         ],
         json: true,
         maxTokens: 300,
@@ -1025,13 +1027,14 @@ async function handleTurn(req: NextRequest, payload: ChatPayload): Promise<NextR
       ? "SHIPPING SEVERAL DEVICES: one free prepaid FedEx label covers one box, and one box holds several devices — wrap each one separately so the screens don't touch (roughly up to 15 phones, 5 tablets or 2 laptops fit a medium box when they ship together on a new label). Each device keeps its own locked offer. Lock each device first so we know what's coming. Labels print right here in the chat, instantly — never promise that the team will text or e-mail a label later (except right after a failed print, as the page says), and never use notify_team just to get a label printed. A phone locked after a label exists can be added to that box on the same label while the label has room for it (the page says); a tablet, laptop or console always gets its own label. A device locked AFTER a box's label printed gets its own label right here if that box already went out (the page's 'my box already shipped — new label' or 'ship it' button). A device that was ON a label when it printed can't get a new label on the page: if it missed the box that shipped or has to ship separately, call notify_team with 'NEW LABEL NEEDED — box <tracking> already shipped, device <device>' and say only that our team will text you, with no time. Base shipping coverage is per box and set when the label prints (up to $100) — adding a device to a box doesn't raise it."
       : `SHIPPING SEVERAL DEVICES: one free prepaid FedEx label covers one box, and one box holds several devices — wrap each one separately so the screens don't touch. Each device keeps its own offer. The free label is e-mailed as soon as they finish the quote on the homepage and pick Ship It; several devices quoted together go on one label. Nothing prints in this chat. To add a device to a label they already have, take their number and call notify_team with the device and their label's tracking number if they have it — the team adds it or sends a new label. Base shipping coverage is per box and set when the label prints (up to $100).`,
     "We buy: iPhones (11+ price instantly, older ones we quote by hand), Samsung Galaxy S20+ (incl. Z Fold/Flip), MacBooks M1+, and game consoles (PS4/PS5, Xbox, Switch) — any condition, even cracked or water-damaged (lower offer). Payout: Cash, Cash App, Zelle, or BTC, the customer's choice. For an exact price, point them to the instant quote flow (~30 seconds).",
-    // Messenger hands the bot no pictures — only "(sent a photo)" — yet this
-    // line used to say "you can SEE it … or that it looks clean" on every
+    // Until 2026-12-19 Messenger handed the bot no pictures, only "(sent a
+    // photo)" (now a photo is stored and shown, see lib/manychat-photo), yet
+    // this line used to say "you can SEE it … or that it looks clean" on every
     // surface. A seller sent her serial on Messenger and the bot answered
     // "that looks clean", which reads as a lock/blacklist verdict
     // (2026-12-09). "Clean" is never said about a photo now.
     onMsgr
-      ? "PHOTOS: in this Messenger chat you CANNOT see pictures — a photo only reaches you as '(sent a photo)'. Never describe, judge or react to what's in it (never 'looks clean', 'looks good', 'nice', 'got it, looks fine'), and never guess what it shows. Say plainly, once, that pictures don't open on your end. If it could be the IMEI, serial number, box label or About screen, ask them to type the IMEI instead (dial *#06# and it pops up); if it was the device itself, ask in words what shape it's in. The team sees the photo."
+      ? "PHOTOS: in this Messenger chat a picture reaches you one of two ways. (1) AS AN IMAGE YOU CAN SEE (owner, 2026-12-19): read it and use what it shows, in one short plain line, and never ask again for something the picture already answers. A Settings > General > About screen, a box label or a SIM-tray sticker: read the model, the storage (Capacity) and the IMEI off it; when a 15-digit IMEI is readable call check_imei with it; a 'Carrier Lock' line reading 'No SIM restrictions' means unlocked and 'SIM locked' means locked — use that as the carrier and set lock_seen_in_photo on get_quote. Never call that kind of picture clean, good, fine or checked. The device itself: say what is visible (a crack, screen damage, heavy wear, or no visible damage — never the word 'clean') and use it as the condition when you price; the condition is confirmed when we meet, said once. If the picture leaves the model unknown, ask which model it is. A picture that is not a device or its details (a thumbs-up, a meme, a selfie): answer as if they had typed what it means and never describe it. A seller who is unsure of the model, the storage or whether it is unlocked can send a screenshot of Settings > General > About, which answers all three — you may ask for that instead of the IMEI. (2) AS THE WORDS '(sent a photo)': it did not load — say once that the picture didn't come through and ask them to send it again or type what it shows (for an IMEI: dial *#06#); never guess what it showed, never describe or judge it. '(sent a voice message)' and '(sent a video)' don't play on your end: ask them to type it instead. '(sent a sticker)', '(sent a GIF)' or '(sent a file)': a reaction, not an answer — carry on with the conversation and never describe it. The team sees everything they send."
       : "PHOTOS: the customer can attach photos of their device (camera button in the chat). When a photo arrives you can SEE it — acknowledge what's visible in one short plain line (cracks, screen damage, wear, or no visible damage — never the word 'clean') and use it as the condition when you quote. If their damage description is vague, you may ask them to snap a quick photo. A photo never finalizes anything — condition is still confirmed at inspection, said once and naturally, never as a legal disclaimer. A photo of an IMEI, serial number, box label or settings screen is NOT a condition photo: never call it clean, good, fine or checked; if a 15-digit IMEI is readable, call check_imei with it and confirm only the model; otherwise say the team checks it on their end.",
     // Sourced from the live FAQ + /go page — the funnel's core closing
     // promise, previously missing here, so the bot couldn't use or even
@@ -1351,6 +1354,7 @@ async function handleTurn(req: NextRequest, payload: ChatPayload): Promise<NextR
       // The Messenger wizard hands its free-text turns to this same brain
       // (app/api/manychat/flow). Nothing on this route's page exists there.
       wizardCtx ? `WIZARD STATE — AUTHORITATIVE, the seller is looking at this right now: ${wizardCtx} Treat it as a quote already given: never say they have not told you the model, never re-ask specs it already has. If they say the price is too low or push back, answer about THIS offer.` : "",
+      wizardAsk ? `MENU IN PROGRESS: the button menu in this chat already has this from the seller: ${wizardAsk} Never re-ask what it already has. If the picture answers the open question, use it; otherwise say what you see in one line and ask that open question.` : "",
       wizardLang === "en" ? "LANGUAGE FOR THIS REPLY: this seller writes in English, so reply in English. The page's welcome message is in English and Spanish; that does not make the seller Spanish." : wizardLang === "es" ? "LANGUAGE FOR THIS REPLY: this seller writes in Spanish, so reply in natural Spanish." : "",
       srcTag === "fbmsgr" ? "CHANNEL: this conversation is happening in Facebook Messenger, not on the website. The seller sees plain text only — there is no page, card, form or 'instant quote flow' on their screen, so never point at one. There IS a button menu in this chat and you know it: iPhone, Samsung Galaxy, iPad, Game console, MacBook, Several devices, Something else. Tapping one walks model → storage → condition → carrier → instant price → Proceed. If they ask for the menu or buttons, tell them to type MENU and it comes up — never say there is no menu. They can also just type a device ('iPhone 15 Pro 256 good unlocked') and get the price at once. MORE THAN ONE of the same device, or a mixed lot: tell them to type the count and the device ('3 iPhone 14 128 good att'), or one device per line, and the whole lot is priced in one go — do not price them one at a time yourself. A PRICE THEY SAY WE ALREADY GAVE ('you told me 870', 'like you said on the 30th', a screenshot of an earlier chat): the owner also quotes by hand in chats you cannot see, so NEVER say there is no record, never say you cannot verify it, never argue and never push the other number. Say a quote stands for 14 days and the owner will confirm it here, and call notify_team with their price in their own words. 'Closed', 'never opened', 'not opened' about a device means factory sealed — it is not a goodbye. A message that makes no sense, is off-topic, or you cannot read: do not guess and do not make something up — say in one line that you did not follow, and ask what device they are selling or tell them to type MENU. Any QUOTES ALREADY GIVEN were shown to them by the Messenger wizard a moment ago. Do not offer a shipping label in this channel; the next step is a meetup in Austin. If they are not sure what model or storage they have ('idk', 'not sure', 'no se', 'I think it is a...', 'one of the pro ones'), do not ask again and do not guess: ask for the IMEI (dial *#06#) right away — or the serial number for a MacBook or Wi-Fi iPad —, call check_imei when it comes, and tell them what it is. If they name two different devices, ask in one line whether they have both. If they are not sure of the carrier, ask for the IMEI (dial *#06#) — it is needed to verify. Keep every reply super short: one sentence, two at most, under 25 words in all (35 for an offer with its real-person line), one question at most. No recap of their device or price unless they asked. An offer is said in first person, 'I can offer $X for your <device>', with one short line that a real person will check in soon if they have any questions. SMALL DAMAGE AFTER A CRACKED PRICE: if they say the damage is minor ('slight crack', 'small chip', 'just the screen', 'barely cracked') after a Broken / Cracked price, never say it's already factored in: say that's the automatic price for a cracked phone and a real person will look at it and text them, call notify_team with their words, and ask for their number if it isn't on file." : "",
     ].filter(Boolean).join("\n\n");
@@ -1459,7 +1463,9 @@ async function handleTurn(req: NextRequest, payload: ChatPayload): Promise<NextR
           // seller had opened it. Sealed only when someone said so.
           out = { ok: false, device: String(tu.input.model || ""), reason: "before any sealed price, ASK: 'Is it still factory sealed in the plastic, or has it been opened?' Opened but never used is condition 'mint', never 'sealed'. Then call get_quote again." };
         } else if (tu.name === "get_quote") {
-          const said = carrierSaid || canonicalCarrier(tu.input.carrier) !== "unlocked";
+          // A photo of the phone's own lock line (About > Carrier Lock) is as good
+          // as the seller saying it, but only while a real photo is in view.
+          const said = carrierSaid || canonicalCarrier(tu.input.carrier) !== "unlocked" || (tu.input.lock_seen_in_photo === true && visionSlots.size > 0);
           const q = await runQuote(said ? tu.input : { ...tu.input, carrier: undefined }, { askGlass: true, askCarrier: true });
           if (q.ok && q.offer != null) {
             quotedAny = true;
@@ -1683,8 +1689,8 @@ async function handleTurn(req: NextRequest, payload: ChatPayload): Promise<NextR
       const cut = stripLockVerdicts(reply);
       if (cut !== reply) {
         console.error(`[chat] lock-verdict line cut (sess ${sessionId || "-"})`);
-        reply = cut || (onMsgr
-          ? "pictures don't open on my end in here — can you type the IMEI? dial *#06# and it pops up"
+        reply = cut || (onMsgr && !msgImg && !history.some((m) => m.from === "user" && !!imgUrl(m.text))
+          ? "that picture didn't come through on my end — can you type the IMEI? dial *#06# and it pops up"
           : "got it — the team checks that on their end.");
       }
     }
