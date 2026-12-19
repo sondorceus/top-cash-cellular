@@ -313,8 +313,28 @@ check(/still factory sealed in the plastic/.test(tr), "sealed: 'isn\u2019t seale
   await store.appendChatMsg("fbm-181800031", "note", "quote shown: iPhone 16 128 mint verizon → $145", Date.now() - 5000);
   const out = await msgr("181800031", "356938035661066", "dr");
   const said = out.map((m: any) => m.text).join(" ");
-  check(/^Good news: that IMEI shows it's unlocked\./.test(said) && /Your offer: \$\d+/.test(said) && /Unlocked/.test(said) && !/\$145\b/.test(said), "save: the AI's Verizon quote + an IMEI that reads unlocked → the unlocked offer", said.slice(0, 160));
+  check(/^Good news: that IMEI shows it's unlocked\./.test(said) && /I can offer \$\d+/.test(said) && /Unlocked/.test(said) && !/\$145\b/.test(said), "save: the AI's Verizon quote + an IMEI that reads unlocked → the unlocked offer", said.slice(0, 160));
   delete G.__tccImeiLookup;
+}
+
+// One question per Messenger message (owner 2026-12-19: "stop asking a
+// million questions at once"): a reply that asks two keeps the first.
+{
+  aiScript = [{ content: [{ type: "text", text: "Got it. What storage is it? And is it locked to a carrier?" }], stop_reason: "end_turn" }];
+  let out = await chatTurn("181900001", "I have an iPhone 15 Pro");
+  check(out.reply === "Got it. What storage is it?", "one question: the second question is dropped", JSON.stringify(out.reply));
+  aiScript = [{ content: [{ type: "text", text: "I can offer $430 for your 13 Pro 256. What's the best number to text you? A real person will check in soon if you have any questions." }], stop_reason: "end_turn" }];
+  out = await chatTurn("181900002", "it's in good shape");
+  check(out.reply === "I can offer $430 for your 13 Pro 256. What's the best number to text you? A real person will check in soon if you have any questions.", "one question: an offer with one question is left whole", JSON.stringify(out.reply));
+  aiScript = [{ content: [{ type: "text", text: "¿Qué almacenamiento tiene? ¿Y está bloqueado?" }], stop_reason: "end_turn" }];
+  out = await chatTurn("181900003", "tengo un iphone 15 pro");
+  check(out.reply === "¿Qué almacenamiento tiene?", "one question: the same in Spanish", JSON.stringify(out.reply));
+  aiScript = [{ content: [{ type: "text", text: "the link is https://topcashcellular.com/go?x=1 — what storage is it?" }], stop_reason: "end_turn" }];
+  out = await chatTurn("181900004", "do you have a website");
+  check(/https:\/\/topcashcellular\.com\/go\?x=1/.test(String(out.reply)), "one question: a link's '?' is left alone", JSON.stringify(out.reply));
+  await chatTurn("181900005", "hi");
+  const p = sysOf();
+  check(/'I can offer \$430 for your 13 Pro 256/.test(p) && /SMALL DAMAGE AFTER A CRACKED PRICE/.test(p) && /a real person will check in soon/.test(p), "voice: the prompt has 'I can offer', the real-person line and the small-damage rule");
 }
 
 console.log(fails ? `\n${fails} FAILED` : "\nall passed");

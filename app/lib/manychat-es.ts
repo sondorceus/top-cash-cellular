@@ -83,9 +83,23 @@ const SENTENCES: [string, string][] = [
   ["What condition is it in?", "¿En qué condición está?"],
   ["Is it locked to a carrier?", "¿Está bloqueado a una compañía?"],
   ["Which carrier is it locked to?", "¿A qué compañía está bloqueado?"],
-  ["Good for 14 days. Tap Proceed to lock it in.", "Válido por 14 días. Toca Continuar para asegurarlo."],
-  ["Good for 14 days. Tap Proceed to lock them in.", "Válidos por 14 días. Toca Continuar para asegurarlos."],
-  ["Not sure of the carrier? Send the IMEI (dial *#06#).", "¿No sabes la compañía? Envía el IMEI (marca *#06#)."],
+  ["Tap Proceed to lock it in. A real person will check in soon if you have any questions.",
+   "Toca Continuar para asegurarlo. Una persona de nuestro equipo te escribe pronto si tienes preguntas."],
+  ["Tap Proceed to lock them in. A real person will check in soon if you have any questions.",
+   "Toca Continuar para asegurarlos. Una persona de nuestro equipo te escribe pronto si tienes preguntas."],
+  ["Tap Proceed and a real person will text you an offer.", "Toca Continuar y una persona de nuestro equipo te enviará una oferta."],
+  ["Send the IMEI (dial *#06#) so I can check the carrier.", "Envía el IMEI (marca *#06#) para revisar la compañía."],
+  ["Send the IMEI (dial *#06#) and I'll check.", "Envía el IMEI (marca *#06#) y lo reviso."],
+  ["A real person will text you your exact offer soon to set up a quick Austin meetup, with cash the same day.",
+   "Una persona de nuestro equipo te enviará pronto tu oferta exacta por mensaje de texto para coordinar un encuentro rápido en Austin, con pago en efectivo el mismo día."],
+  ["What storage are they?", "¿Qué almacenamiento tienen?"],
+  ["What storage is it?", "¿Qué almacenamiento tiene?"],
+  ["What condition are they in?", "¿En qué condición están?"],
+  ["Are they locked to a carrier?", "¿Están bloqueados a una compañía?"],
+  ["Are they Wi-Fi only, or Wi-Fi + Cellular?", "¿Son solo Wi-Fi, o Wi-Fi + Celular?"],
+  ["Is it Wi-Fi only, or Wi-Fi + Cellular?", "¿Es solo Wi-Fi, o Wi-Fi + Celular?"],
+  ["Are they the disc or digital edition?", "¿Son con lector de disco o edición digital?"],
+  ["Is it the disc or digital edition?", "¿Es con lector de disco o edición digital?"],
   ["Good news: that IMEI shows it's unlocked.", "Buenas noticias: ese IMEI muestra que está desbloqueado."],
   ["Thanks. I couldn't read the lock status from that IMEI.", "Gracias. No pude leer el estado de bloqueo de ese IMEI."],
   [" We mostly meet in the North Austin area.", " Normalmente nos vemos en el norte de Austin."],
@@ -95,14 +109,13 @@ const SENTENCES: [string, string][] = [
   ["How much memory (RAM)?", "¿Cuánta memoria (RAM)?"],
   ["Anything we should know about the battery or charger?", "¿Algo que debamos saber de la batería o el cargador?"],
   ["Please choose one:", "Elige una opción:"],
-  ["Your offer: ", "Tu oferta: "],
   ["This price is good for 14 days. Tap Proceed to lock it in, or type any question.",
    "Este precio es válido por 14 días. Toca Continuar para asegurarlo, o escribe cualquier pregunta."],
   ["These prices are good for 14 days. Tap Proceed to lock them in, or type any question.",
    "Estos precios son válidos por 14 días. Toca Continuar para asegurarlos, o escribe cualquier pregunta."],
   ["Sorry, we couldn't match that to a model. Try it like this: iPhone 15 Pro 256 good unlocked. Or use the buttons below.",
    "No pudimos identificar ese modelo. Intenta así: iPhone 15 Pro 256 bueno desbloqueado. O usa los botones de abajo."],
-  ["Thank you. We'll text you an offer shortly.", "Gracias. En breve te enviamos una oferta por mensaje de texto."],
+  ["Thanks. A real person will text you an offer soon.", "Gracias. Una persona de nuestro equipo te enviará una oferta pronto."],
   ["No problem. We buy more than what's on the list.\n\nReply with the best number to text you and what you have, and we'll send you an offer.",
    "Sin problema. Compramos más de lo que está en la lista.\n\nResponde con el mejor número para enviarte un mensaje de texto y qué tienes, y te mandamos una oferta."],
   ["Which model exactly?", "¿Qué modelo exactamente?"],
@@ -159,7 +172,22 @@ export function esText(text: string): string {
   let t = text;
   for (const [en, es] of SENTENCES) if (t.includes(en)) t = t.split(en).join(es);
 
-  t = t.replace(/Unlocked and paid off: (\$[\d,]+)\. Tap It's unlocked\./, (_m, amt) => `Desbloqueado y pagado: ${amt}. Toca Está desbloqueado.`);
+  t = t.replace(/, or (\$[\d,]+) if it's unlocked\./, (_m, amt) => `, o ${amt} si está desbloqueado.`);
+  // The offer, in the owner's voice (2026-12-19). The lot's head first.
+  t = t.replace(/I can offer (\$[\d,]+)( so far)? for your (\d+) devices?:/, (_m, amt, far, n) => `Te puedo ofrecer ${amt}${far ? " hasta ahora" : ""} por ${n === "1" ? "tu equipo" : `tus ${n} equipos`}:`);
+  t = t.replace(/^Got it, (\d+) devices?:/m, (_m, n) => `Listo, ${n} ${n === "1" ? "equipo" : "equipos"}:`);
+  t = t.replace(/I can offer (\$[\d,]+) for your (.+?)\.(?=\n|$)/, (_m, amt, what) => `Te puedo ofrecer ${amt} por tu ${what}.`);
+  t = t.replace(/Tap Both to sell it with the (.+)\./, (_m, d) => `Toca Ambos para venderlo junto con el ${d}.`);
+  t = t.replace(/A real person prices the (.+) by hand so you get the most for it\. What's the best number to text you\?/,
+    (_m, label) => `Una persona de nuestro equipo cotiza el ${label} a mano para que recibas lo máximo. ¿Cuál es el mejor número para enviarte un mensaje de texto?`);
+  // A lot's one question, naming the devices it is about.
+  const esSubj = (s: string) => s.replace(/\bthe (\d+) /g, "los $1 ").replace(/\bthe /g, "el ").replace(/ and /g, " y ");
+  const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+  t = t.replace(/^What storage (is|are) (the .+)\?$/m, (_m, v, s) => `¿Qué almacenamiento tiene${v === "are" ? "n" : ""} ${esSubj(s)}?`);
+  t = t.replace(/^What condition (is|are) (the .+) in\?$/m, (_m, v, s) => `¿En qué condición está${v === "are" ? "n" : ""} ${esSubj(s)}?`);
+  t = t.replace(/^(Is|Are) (the .+) locked to a carrier\?$/m, (_m, v, s) => `¿${cap(esSubj(s))} ${v === "Are" ? "están bloqueados" : "está bloqueado"} a una compañía?`);
+  t = t.replace(/^(Is|Are) (the .+) Wi-Fi only, or Wi-Fi \+ Cellular\?$/m, (_m, v, s) => `¿${cap(esSubj(s))} ${v === "Are" ? "son" : "es"} solo Wi-Fi, o Wi-Fi + Celular?`);
+  t = t.replace(/^(Is|Are) (the .+) the disc or digital edition\?$/m, (_m, v, s) => `¿${cap(esSubj(s))} ${v === "Are" ? "son" : "es"} con lector de disco o edición digital?`);
   t = t.replace(/^The (.+) comes in (.+)\. Which is yours\?/m, (_m, d, s) => `El ${d} viene en ${s.replace(/ or /, " o ")}. ¿Cuál es el tuyo?`);
   t = t.replace(/Selling the (.+) too\? Tap Both\./, (_m, d) => `¿Vendes también el ${d}? Toca Ambos.`);
   t = t.replace(/That IMEI shows it's still locked(?: to (.+?))?, so this is our best price on it\./, (_m, c) => `Ese IMEI muestra que sigue bloqueado${c ? ` con ${c}` : ""}, así que este es nuestro mejor precio.`);
@@ -183,6 +211,9 @@ export function esText(text: string): string {
   t = t.replace(/— need (.+)$/gm, (_m, list: string) => `— falta: ${list.split(" + ").map((w) => STEP_ES[w] || w).join(" + ")}`);
   t = t.replace(/…and (\d+) more/, (_m, n) => `…y ${n} más`);
   t = t.replace(/Which (.+) do you have\?/, (_m, noun: string) => `¿Qué ${noun === "console" ? "consola" : noun} tienes?`);
+  t = t.replace(/Your price is locked(?: until ([^.\n]+?))?\. /, (_m, until?: string) => `Tu precio quedó asegurado${until ? ` hasta el ${esDay(until)}` : ""}. `);
+  t = t.replace(/A real person will text you soon about your (\$[\d,]+) offer to set up a quick Austin meetup, with cash the same day\./,
+    (_m, amt) => `Una persona de nuestro equipo te escribirá pronto por mensaje de texto sobre tu oferta de ${amt} para coordinar un encuentro rápido en Austin, con pago en efectivo el mismo día.`);
   t = t.replace(
     /Your price is locked(?: until ([^.\n]+?))?\. We'll text(?: your (\$[\d,]+) offer| your exact offer) to set up a quick Austin meetup, with cash the same day\./,
     (_m, until?: string, offer?: string) =>

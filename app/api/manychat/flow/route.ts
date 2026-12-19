@@ -612,7 +612,14 @@ function specOf(i: { model?: string; storage?: string; condition?: string; carri
 // unlocked and its owner just named the carrier they use (2026-12-11).
 const UNLOCKED_CAPTION = "It's unlocked";
 const UNLOCKED_TAP = /^(it'?s unlocked|its unlocked|est[aá] desbloqueado)[.!]?$/i;
-const unlockedLine = (n: number) => `Unlocked and paid off: ${money(n)}. Tap ${UNLOCKED_CAPTION}.`;
+// The offer in the owner's voice (2026-12-19: "stop being generic with offers
+// … say things like I can offer 225 for your device and let them know a
+// human will check it soon … keep it short and stop asking a million
+// questions at once"). An offer carries no question: every extra line is a
+// statement with a button.
+const HUMAN_LINE = "A real person will check in soon if you have any questions.";
+const OFFER_TAIL = `Tap Proceed to lock it in. ${HUMAN_LINE}`;
+const OFFER_TAIL_LOT = `Tap Proceed to lock them in. ${HUMAN_LINE}`;
 async function unlockedOffer(s: State, offer: number): Promise<number | null> {
   if (!["att", "verizon", "unknown"].includes(String(s.carrier || ""))) return null;
   const res = resolveGoSpec({
@@ -700,27 +707,66 @@ async function priceBlock(origin: string, s: State, opts: { lead?: string; noUnl
   const who = psidOf(s.id);
   const prev = who && offer != null ? await shownBefore(who, encoded) : "";
   const prevLabel = prev ? BOARD_BY_ID.get(prev.split("~")[0])?.label || "" : "";
-  const bothLine = prevLabel ? `Selling the ${prevLabel} too? Tap Both.\n` : "";
+  const bothLine = prevLabel ? `Tap Both to sell it with the ${prevLabel}.` : "";
   const bothBtn = prevLabel ? [cb(origin, "Both", { step: "both", a: prev, b: encoded, id: who })] : [];
   if (who && offer != null) rememberShown(who, encoded);
 
   if (offer != null) {
+    const unsure = s.carrier === "unknown";
+    // The unlocked price rides on the offer line (its button says It's
+    // unlocked), so the offer stays under the length he asked for (2026-12-16).
+    const unlBit = unl != null ? `, or ${money(unl)} if it's unlocked` : "";
+    const extra = [
+      unsure ? (unl != null ? "Send the IMEI (dial *#06#) and I'll check." : "Send the IMEI (dial *#06#) so I can check the carrier.") : "",
+      bothLine,
+    ].filter(Boolean);
     return offerBlock(origin,
-      `${opts.lead || ""}Your offer: $${offer.toLocaleString("en-US")}\n${label}${chips ? ` · ${chips}` : ""}\n\n${unl != null ? unlockedLine(unl) + "\n" : ""}${s.carrier === "unknown" ? "Not sure of the carrier? Send the IMEI (dial *#06#).\n" : ""}${bothLine}${unl != null || s.carrier === "unknown" || bothLine ? "\n" : ""}Good for 14 days. Tap Proceed to lock it in.`,
+      `${opts.lead || ""}I can offer ${money(offer)} for your ${label}${chips ? ` (${chips})` : ""}${unlBit}.\n\n${extra.map((l) => `${l}\n`).join("")}${extra.length ? "\n" : ""}${OFFER_TAIL}`,
       { spec: encoded, offer },
       [...unlBtn, ...bothBtn],
     );
   }
   return blockAsk(
-    `We price the ${label} by hand so you get the most for it.\n\nReply with the best number to text you and we'll send your exact offer.`,
+    `A real person prices the ${label} by hand so you get the most for it. What's the best number to text you?`,
     ask,
   );
 }
 
 // ---- bulk lot: price every line the seller fully described ------------
+// One question at a time (owner 2026-12-19): a lot with gaps used to list
+// "need storage + condition + carrier" under every device (a seller with six
+// iPhones got all of it at once). Now the first gap is asked, once, for the
+// devices that have it, and the typed answer fills them all (lotFill).
+const LOT_ASK = ["storage", "condition", "carrier", "opt"] as const;
+function lotQuestion(field: string, subj: string, one: boolean, disc: boolean): string {
+  const is = one ? "is" : "are", Is = one ? "Is" : "Are";
+  if (field === "storage") return `What storage ${is} ${subj}?`;
+  if (field === "condition") return `What condition ${is} ${subj} in?`;
+  if (field === "carrier") return `${Is} ${subj} locked to a carrier?`;
+  return disc ? `${Is} ${subj} the disc or digital edition?` : `${Is} ${subj} Wi-Fi only, or Wi-Fi + Cellular?`;
+}
+function lotAsk(items: ParsedItem[], open: ParsedItem[]): string {
+  for (const field of LOT_ASK) {
+    const need = open.filter((it) => {
+      const entry = BOARD_BY_ID.get(it.model!)!;
+      return entry.steps.some((st) => fieldFor(st) === field) && !it[field];
+    });
+    if (!need.length) continue;
+    const units = need.reduce((n, it) => n + it.qty, 0);
+    const one = units === 1;
+    const subj = need.length === items.length
+      ? (one ? "it" : "they")
+      : need.map((it) => `the ${it.qty > 1 ? `${it.qty} ` : ""}${BOARD_BY_ID.get(it.model!)!.label}`)
+        .join(", ").replace(/, (?=[^,]*$)/, " and ");
+    const disc = need.some((it) => BOARD_BY_ID.get(it.model!)!.steps.includes("disc" as GoStep));
+    return lotQuestion(field, subj, one, disc);
+  }
+  return "";
+}
 async function bulkBlock(origin: string, items: ParsedItem[]): Promise<NextResponse> {
   const lines: string[] = [];
-  let total = 0, units = 0, unpriced = 0;
+  const open: ParsedItem[] = [];
+  let total = 0, units = 0, unpriced = 0, otherGaps = false;
   for (const it of items) {
     const entry = BOARD_BY_ID.get(it.model!)!;
     units += it.qty;
@@ -741,20 +787,26 @@ async function bulkBlock(origin: string, items: ParsedItem[]): Promise<NextRespo
       lines.push(`• ${name} — ${money(offer)}${it.qty > 1 ? ` each = ${money(offer * it.qty)}` : ""}`);
     } else {
       unpriced += it.qty;
-      lines.push(`• ${name} — ${missing.length ? `need ${missing.map(stepWord).join(" + ")}` : "priced by hand"}`);
+      const gaps = missing.map(fieldFor).filter((f) => !(LOT_ASK as readonly string[]).includes(f));
+      if (missing.length > gaps.length) open.push(it);
+      if (gaps.length) otherGaps = true;
+      // A gap the lot question will ask about isn't listed; one it can't
+      // (a MacBook's chip or RAM) still is.
+      lines.push(`• ${name}${gaps.length ? ` — need ${gaps.map((f) => stepWord(String(f))).join(" + ")}` : missing.length ? "" : " — priced by hand"}`);
     }
   }
   const shown = lines.slice(0, 15);
   if (lines.length > shown.length) shown.push(`…and ${lines.length - shown.length} more`);
   const encoded = items.map((it) => `${it.qty}*${specOf(it)}`).join("|");
+  const devices = `${units} device${units === 1 ? "" : "s"}`;
   const head = total > 0
-    ? `Your lot: ${units} devices, ${money(total)}${unpriced ? ` so far (${unpriced} still to price)` : " total"}`
-    : `Your lot: ${units} devices.${lines.every((l) => l.endsWith("priced by hand")) ? " We'll price these by hand." : ""}`;
-  const tail = total > 0
-    ? "Good for 14 days. Tap Proceed to lock them in."
-    : items.length === 1 && unpriced
-      ? "Type what's missing and we'll price it now, or tap Proceed and we'll text you."
-      : "Type each one on its own line with what's missing (like: iPhone 15 Pro Max 256 good unlocked) and we'll price them now. Or tap Proceed and we'll text you.";
+    ? `I can offer ${money(total)}${unpriced ? " so far" : ""} for your ${devices}:`
+    : `Got it, ${devices}:`;
+  const ask = open.length ? lotAsk(items, open) : "";
+  const tail = ask
+    || (otherGaps
+      ? "Type each one on its own line with what's missing (like: iPhone 15 Pro Max 256 good unlocked) and we'll price them now. Or tap Proceed and we'll text you."
+      : total > 0 ? OFFER_TAIL_LOT : "Tap Proceed and a real person will text you an offer.");
   return offerBlock(origin, `${head}\n\n${shown.join("\n")}\n\n${tail}`, { items: encoded });
 }
 
@@ -1432,7 +1484,7 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
           spec: "other~~~~~~~", phone: text, note: text,
           name: rawName.includes("{{") ? "" : rawName, psid: rawId.includes("{{") ? "" : rawId,
         });
-        return block("Thank you. We'll text you an offer shortly.", []);
+        return block("Thanks. A real person will text you an offer soon.", []);
       }
       const asker = psidOf(body.id);
       if (asker && /[a-z]{2,}/i.test(text)) return aiTurn(origin, asker, text);
@@ -1607,7 +1659,11 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
     if (psid) forgetShown(psid);
     if (psid && r.offer != null) noteOffer(psid, `LOCKED at $${r.offer} (the offer the wizard showed), number on file. They may still ask about it.`);
     const lockBit = r.lock_until ? ` until ${prettyDay(r.lock_until)}` : "";
-    const offerBit = r.offer != null ? ` your $${r.offer} offer` : " your exact offer";
+    // "When will yah send text" (2026-12-18): the seller is told a real
+    // person texts them, the owner's own follow-up.
+    const textLine = r.offer != null
+      ? `A real person will text you soon about your $${r.offer} offer to set up a quick Austin meetup, with cash the same day.`
+      : "A real person will text you your exact offer soon to set up a quick Austin meetup, with cash the same day.";
     // Carrier "Not sure" and no IMEI yet: it's needed to verify the carrier.
     const imeiBit = spec.split("~")[3] === "unknown" && !imei ? " Send your IMEI (dial *#06#) so we can verify the carrier." : "";
     // "Where are you located? <name> <number>" got the confirmation and no answer
@@ -1616,7 +1672,7 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
     // No price shown (priced by hand): nothing to call "locked" (2026-12-14).
     const lockLine = r.offer != null || (r.quotes?.length ?? 0) > 0 ? `Your price is locked${lockBit}. ` : "";
     return blockAsk(
-      `You did it! 🎉 ${lockLine}We'll text${offerBit} to set up a quick Austin meetup, with cash the same day.${whereBit}${imeiBit}`,
+      `You did it! 🎉 ${lockLine}${textLine}${whereBit}${imeiBit}`,
       listen(origin),
     );
   }
