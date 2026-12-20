@@ -306,11 +306,11 @@ const sealedCase = async (psid: string, said: string) => {
   return lastToolResult();
 };
 tr = await sealedCase("181800021", "I've got a iPhone 16. The 16 has never been used. It's locked to Verizon");
-check(/still factory sealed in the plastic/.test(tr) && !/offer\W{1,4}\d/.test(tr), "sealed: 'never been used' → asked sealed or opened, no number", tr.slice(0, 160));
+check(/ASK ONCE: 'Is it sealed in the box, opened but never used, or used\?'/.test(tr) && /new_open_box: true/.test(tr) && !/offer\W{1,4}\d/.test(tr), "sealed: 'never been used' → asked sealed, opened or used, no number", tr.slice(0, 160));
 tr = await sealedCase("181800022", "I've got a iPhone 16, still sealed in the plastic, locked to Verizon");
 check(/offer\W{1,4}\d/.test(tr), "sealed: 'still sealed in the plastic' → priced", tr.slice(0, 160));
 tr = await sealedCase("181800023", "The 16 isn\u2019t sealed, locked to Verizon");
-check(/still factory sealed in the plastic/.test(tr), "sealed: 'isn\u2019t sealed' never counts as sealed", tr.slice(0, 160));
+check(/ASK ONCE: 'Is it sealed in the box/.test(tr) && !/offer\W{1,4}\d/.test(tr), "sealed: 'isn\u2019t sealed' never counts as sealed", tr.slice(0, 160));
 
 // The IMEI a Messenger seller sends after the AI's locked quote re-prices it.
 {
@@ -523,6 +523,107 @@ check(/still factory sealed in the plastic/.test(tr), "sealed: 'isn\u2019t seale
   await full({ id: "182000302", step: "lead", spec: "ip16~128~mint~verizon~~~~", offer: "145", phone: "512-555-0143", name: "C D" });
   const leadBody2 = String((W.mc.slice(mcN2).find((m: any) => String(m.body || "").startsWith("[NEW BUYBACK LEAD]")) as any)?.body || "");
   check(leadBody2.length > 0 && !/Also quoted/.test(leadBody2), "lead: nothing extra when only one phone was quoted");
+}
+
+// 2026-12-20: a new phone still in its factory film, its box opened, was
+// priced as a used Like New one. New open box is its own case
+// (app/lib/open-box.ts): a real person prices it unless the owner's rule
+// gives a number, and it is never the used price.
+{
+  const G = globalThis as { __tccOpenBoxUnder?: number | null };
+  const ob = await import(at("app/lib/open-box.ts"));
+  const lastAi = () => String([...W.ai].reverse().find((b: any) => String(b).includes('"tools"')) || "");
+  const sysOf = () => { try { return JSON.stringify(JSON.parse(lastAi()).system ?? ""); } catch { return lastAi(); } };
+  const toolResult = () => { const b = lastAi(); const i = b.lastIndexOf("tool_result"); return i < 0 ? "" : b.slice(i, i + 1400); };
+  const notesOf = async (psid: string) => (await store.readChat(`fbm-${psid}`, 0, 50, 50)).msgs.filter((m: any) => m.role === "note").map((m: any) => m.text as string);
+  const full = async (body: Record<string, unknown>) => {
+    const res = await flow.POST(new NextRequest("https://topcashcellular.com/api/manychat/flow", { method: "POST", headers: { authorization: "Bearer test-mc-token", "content-type": "application/json", host: "topcashcellular.com" }, body: JSON.stringify(body) }));
+    await drain();
+    return res.json();
+  };
+  const obIn = { model: "iPhone 15", storage: "128", condition: "mint", carrier: "att", new_open_box: true };
+  const seed = async (psid: string, carrierAsked = true) => {
+    let t = Date.now() - 10_000;
+    await store.appendChatMsg(`fbm-${psid}`, "user", "Un iPhone 15 de 128GB, es nuevo", t += 1000);
+    if (carrierAsked) await store.appendChatMsg(`fbm-${psid}`, "bot", "¿Está bloqueado a una compañía?", t += 1000);
+  };
+  const done = { content: [{ type: "text", text: "listo" }], stop_reason: "end_turn" };
+  const price = await ob.openBoxQuote({ model: "ip15", storage: "128", carrier: "att" });
+  check(price.ok && price.sealed > 0 && price.offer === null && price.specLine === "iPhone 15 128 new open box att", "open box: as shipped the bot has no number for it", JSON.stringify(price));
+
+  // The AI: no number, and the sealed price left for the owner.
+  await seed("183000001");
+  aiScript = [quoteCall(obIn, "tob1"), done];
+  const sms0 = W.sms.length;
+  await chatTurn("183000001", "Está bloqueado con AT&T");
+  let res = toolResult();
+  check(JSON.stringify(W.sms.slice(sms0)).includes(`New open-box device needs your price: iPhone 15 128 new open box att (sealed price $${price.sealed}). The seller is waiting in Messenger.`), "open box, AI: you are texted that it needs your price", JSON.stringify(W.sms.slice(sms0)).slice(0, 220));
+  aiScript = [quoteCall(obIn, "tob1b"), done];
+  const sms1 = W.sms.length;
+  await chatTurn("183000001", "cuanto me dan?");
+  check(!JSON.stringify(W.sms.slice(sms1)).includes("New open-box device"), "…once per chat, not on every message");
+  check(/NEW, OPEN BOX: a real person prices/.test(res) && !/offer\W{1,4}\d/.test(res), "open box, AI: no number, a real person prices it", res.slice(0, 200));
+  let notes = await notesOf("183000001");
+  check(notes.includes(`new open box, price by hand: iPhone 15 128 new open box att (sealed price ${price.sealed})`) && !notes.some((n: string) => /^quote shown:/.test(n)), "…the sealed price is noted for the owner and no quote is recorded", notes.join(" | ").slice(0, 220));
+  check(/NEW, OPEN BOX \(owner, 2026-12-20/.test(sysOf()) && /NEVER ASK TWICE/.test(sysOf()) && /factory film or pull-tab wrap/.test(sysOf()), "…and the rules are in the prompt: new open box, never ask twice, film in a photo");
+
+  // The carrier was never said: asked first, and the flag is kept.
+  await seed("183000002", false);
+  aiScript = [quoteCall({ ...obIn, carrier: "unlocked" }, "tob2"), done];
+  await chatTurn("183000002", "128GB");
+  res = toolResult();
+  check(/Is it locked to a carrier/.test(res) && /keep new_open_box: true/.test(res) && !/offer\W{1,4}\d/.test(res), "open box, AI: the carrier is asked before anything", res.slice(0, 200));
+
+  // The owner's rule set to a number.
+  G.__tccOpenBoxUnder = 15;
+  await seed("183000003");
+  aiScript = [quoteCall(obIn, "tob3"), done];
+  await chatTurn("183000003", "Está bloqueado con AT&T");
+  res = toolResult();
+  check(new RegExp(`offer\\W{1,4}${price.sealed - 15}\\b`).test(res) && /new, open box/.test(res), "open box, AI, rule set: the sealed price less 15", res.slice(0, 200));
+  notes = await notesOf("183000003");
+  check(notes.includes(`quote shown: iPhone 15 128 new open box att → $${price.sealed - 15}`), "…recorded as a new open box quote", notes.join(" | ").slice(0, 200));
+  let mcN = W.mc.length;
+  await full({ id: "183000004", step: "lead", spec: "ip15~128~nob~att~~~~", offer: String(price.sealed - 15), phone: "512-555-0173", name: "A B" });
+  let body = String((W.mc.slice(mcN).find((m: any) => String(m.body || "").startsWith("[NEW BUYBACK LEAD]")) as any)?.body || "");
+  check(body.includes("Condition: New, open box (opened, never used)") && body.includes(`Quote: $${price.sealed - 15}`) && body.includes(`Sealed price for it: $${price.sealed}`) && !/price it by hand/.test(body), "…lead, rule set: the offer and the sealed price", (body.match(/Condition:[^]*?Quote:[^\n]*/) || [""])[0].replace(/\n/g, " | "));
+  delete G.__tccOpenBoxUnder;
+
+  // The lead as shipped: priced by hand, with the sealed price to work from.
+  mcN = W.mc.length;
+  const smsN = W.sms.length;
+  await full({ id: "183000005", step: "lead", spec: "ip15~128~nob~att~~~~", offer: "", phone: "512-555-0174", name: "C D" });
+  body = String((W.mc.slice(mcN).find((m: any) => String(m.body || "").startsWith("[NEW BUYBACK LEAD]")) as any)?.body || "");
+  check(body.includes("Storage: 128GB") && body.includes("Carrier: AT&T") && body.includes("Condition: New, open box (opened, never used)") && body.includes(`Sealed price for it: $${price.sealed} — new open box, price it by hand`) && body.includes("Quote: TBD"), "open box lead: marked new open box, sealed price shown, no quote", body.split("\n").slice(4, 10).join(" | "));
+  check(JSON.stringify(W.sms.slice(smsN)).includes(`needs manual quote (sealed price $${price.sealed})`), "…and your text says it needs your price", JSON.stringify(W.sms.slice(smsN)).slice(0, 200));
+
+  // The button menu: the same heads-up when it holds the price back.
+  const sms2 = W.sms.length;
+  const menu = await full({ id: "183000010", step: "typed", text: "iPhone 15 128 new never used att" });
+  check(/^It's new and never used, so a real person will price your iPhone 15/.test(String(menu.content?.messages?.[0]?.text || "")) && JSON.stringify(W.sms.slice(sms2)).includes(`New open-box device needs your price: iPhone 15 128 new open box att (sealed price $${price.sealed}). The seller is waiting in Messenger.`), "open box, menu: no number, and you are texted", JSON.stringify(W.sms.slice(sms2)).slice(0, 220));
+
+  // "Sealed or opened?" is asked once.
+  let t0 = Date.now() - 10_000;
+  await store.appendChatMsg("fbm-183000006", "user", "iPhone 15 128, es nuevo", t0 += 1000);
+  await store.appendChatMsg("fbm-183000006", "bot", "¿Está sellado de fábrica, sin abrir, o ya lo abriste?", t0 += 1000);
+  aiScript = [quoteCall({ model: "iPhone 15", storage: "128", condition: "sealed", carrier: "att" }, "tob6"), done];
+  await chatTurn("183000006", "Es nuevo, bloqueado con AT&T");
+  res = toolResult();
+  check(/do NOT ask again/.test(res) && /new_open_box: true/.test(res) && !/offer\W{1,4}\d/.test(res), "sealed already asked → not asked a second time", res.slice(0, 200));
+
+  // Disbelief at a locked offer is a push for more: the IMEI ask.
+  const push = async (psid: string, text: string) => {
+    let t = Date.now() - 10_000;
+    await store.appendChatMsg(`fbm-${psid}`, "user", "iPhone 15 128 bloqueado con AT&T", t += 1000);
+    await store.appendChatMsg(`fbm-${psid}`, "note", "quote shown: iPhone 15 128 mint att → $65", t += 1000);
+    await store.appendChatMsg(`fbm-${psid}`, "bot", "Te puedo ofrecer $65 por tu iPhone 15", t += 1000);
+    aiScript = [done];
+    await chatTurn(psid, text);
+    return sysOf();
+  };
+  check(/LAST-MINUTE SAVE — THIS REPLY/.test(await push("183000007", "De verdad 65😂😂")) , "save: 'De verdad 65😂😂' → the IMEI ask, not 'what did you expect?'");
+  check(/LAST-MINUTE SAVE — THIS REPLY/.test(await push("183000008", "that's it?")), "save: 'that's it?' → the IMEI ask");
+  check(!/LAST-MINUTE SAVE — THIS REPLY/.test(await push("183000009", "ok gracias, de verdad")), "save: not on a plain thank-you");
 }
 
 console.log(fails ? `\n${fails} FAILED` : "\nall passed");

@@ -11,6 +11,7 @@
 // seller's own words don't support.
 // =========================================================================
 import { BOARD_MODELS, storageKeysFor, type BoardModel, type GoStep } from "../go/board";
+import { OPEN_BOX } from "./open-box";
 
 export type ParsedItem = {
   qty: number;
@@ -137,6 +138,21 @@ const CONDITION_WORDS: [string, string[]][] = [
   ["mint", ["mint", "excellent", "perfect", "flawless", "pristine", "like new"]],
   ["sealed", ["sealed", "unopened", "brand new", "new in box", "bnib"]],
 ];
+// New, out of its box and never used: its own condition (open-box.ts), not
+// Like New and not sealed. "Never used" about a phone the seller also calls
+// sealed stays sealed; "open box" always means it was opened. A wear word
+// (good, fair, cracked) wins over both.
+const NEVER_USED = /\b(?:never\s+(?:been\s+)?used|unused|not\s+(?:been\s+)?used|have\s*n['’]?t\s+used|sin\s+usar|sin\s+uso|sin\s+estrenar|nunca\s+(?:lo\s+|la\s+|se\s+)?(?:he\s+|ha\s+)?usad[oa]|no\s+(?:lo\s+|la\s+|se\s+)?(?:he\s+|ha\s+)usad[oa])\b/;
+const BOX_OPEN = /\b(?:open(?:ed)?[\s-]+box|box\s+(?:is\s+|was\s+|has\s+been\s+|got\s+)?open(?:ed)?|caja\s+abierta|abri\s+la\s+caja)\b/;
+const SEALED_WORD = /\b(?:sealed|unopened|(?:never|not)\s+(?:been\s+)?opened|shrink\s*wrap\w*|in\s+(?:the\s+)?plastic|bnib|nib|sellad[oa]s?|sin\s+abrir)\b/;
+const NOT_SEALED_WORD = /\b(?:is\s*n['’]?t|isnt|is\s+not|not|no\s+longer|was\s*n['’]?t|wasnt|was\s+not|no\s+esta)\s+(?:sealed|sellad[oa])\b/g;
+// `condition`: what the same words read as on the normal ladder, if anything.
+export function openBoxSaid(text: string, condition?: string): boolean {
+  if (condition === "good" || condition === "fair" || condition === "broken") return false;
+  const t = String(text || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  if (NEVER_USED.test(t)) return !SEALED_WORD.test(t.replace(NOT_SEALED_WORD, " "));
+  return BOX_OPEN.test(t) && condition !== "mint";
+}
 // The same reading as the quote engine's canonicalCarrier: "t mobile",
 // "at&t" and "at t" used to fall through to "other" (the prepaid tier).
 const CARRIER_WORDS: [string, RegExp][] = [
@@ -192,6 +208,7 @@ export function parseLine(line: string): ParsedItem {
       if (key === "mint" && !allowMint) continue;
       if (words.some((w) => restText.includes(` ${w} `))) { item.condition = key; break; }
     }
+    if (openBoxSaid(raw, item.condition)) item.condition = OPEN_BOX;
   }
   if (steps.includes("carrier")) {
     for (const [key, re] of CARRIER_WORDS) {

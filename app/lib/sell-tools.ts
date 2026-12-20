@@ -193,6 +193,8 @@ export type QuoteToolInput = {
   broken_display?: string;
   // Other phones, condition 'broken': which glass is cracked (front | back | both | none).
   broken_glass?: string;
+  // New, out of its sealed box, never used (app/lib/open-box.ts).
+  new_open_box?: boolean;
 };
 
 export type QuoteToolResult = {
@@ -391,6 +393,7 @@ export const SELL_TOOLS = [
         },
         carrier: { type: "string", enum: ["unlocked", "att", "tmobile", "verizon", "other"], description: "The carrier the phone is LOCKED to. 'verizon' means locked to Verizon — if they say it's a Verizon phone but unlocked/paid off, use 'unlocked'. A seller who only names the carrier they use ('it's AT&T', 'Verizon') has not said it is locked: before quoting, ask whether it is paid off and unlocked or still locked to that carrier." },
         lock_seen_in_photo: { type: "boolean", description: "true ONLY when a photo in this chat shows the phone's own lock line (Settings > General > About > Carrier Lock: 'No SIM restrictions' = unlocked, 'SIM locked' = locked) and `carrier` is set from it. Never set it from the seller's words alone." },
+        new_open_box: { type: "boolean", description: "true when the device is NEW but out of its sealed box: opened and never used or activated (the seller says so, or a photo shows the factory film or wrap still on it). It is not 'sealed' and it is never 'mint'. Leave it out for a used device, however good its shape." },
         mdm_locked: { type: "boolean", description: "true ONLY if the customer said the phone has an MDM / company / school management lock. Never ask about it unprompted." },
         broken_glass: { type: "string", enum: ["front", "back", "both", "none"], description: "Phones that do not fold, and required for them when condition is 'broken': which glass is cracked. front = the screen only, back = the back glass only, both = screen and back, none = nothing is cracked (broken for another reason, such as the battery). Ask the seller if they have not said." },
         broken_display: { type: "string", enum: ["outer", "inner", "both", "none"], description: "Folding phones only (Galaxy Z Fold / Z Flip, Pixel Fold, iPhone Duo), and required for them when condition is 'broken': which display is cracked or not working. outer = the cover screen on the outside; inner = the big folding screen; none = both displays are fine and the damage is somewhere else. Ask the seller, never assume." },

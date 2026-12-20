@@ -17,6 +17,7 @@ import { LOCK_DAYS } from "./lock-confirmation";
 import { resolveGoSpec, goQuote } from "../go/spec";
 import { MANUAL_REVIEW_DEVICES } from "../data/prices";
 import { BOARD_BY_ID } from "../go/board";
+import { OPEN_BOX, OPEN_BOX_LABEL, openBoxQuote } from "./open-box";
 
 const MC_API = "https://missioncontrolsdjg-production.up.railway.app";
 const MC_KEY = process.env.MC_API_KEY || "";
@@ -49,6 +50,9 @@ export async function recordManychatLead(body: Record<string, unknown>): Promise
   // (null = hand quote); an unresolvable one still logs as a custom lead so a
   // real seller is never dropped.
   const res = resolveGoSpec(body);
+  // A new open-box device has no engine row (open-box.ts). Its sealed price
+  // is noted for the owner, who prices it unless his rule gives a number.
+  const openBox = !res.ok && str(body.condition) === OPEN_BOX ? await openBoxQuote(body) : null;
   let deviceLine: string;
   let specLine: string;
   let offer: number | null = null;
@@ -58,6 +62,11 @@ export async function recordManychatLead(body: Record<string, unknown>): Promise
     specLine = res.spec.specLine;
     offer = await goQuote(res.spec);
     deviceLine = `${res.spec.deviceType} — ${res.spec.entry.label}`;
+  } else if (openBox?.ok) {
+    modelId = str(body.model);
+    specLine = openBox.specLine;
+    offer = openBox.offer;
+    deviceLine = `${openBox.deviceType} — ${openBox.label}`;
   } else {
     const m = str(body.model);
     specLine = [m, str(body.storage), str(body.condition), str(body.carrier)].filter(Boolean).join(" ") || "(not specified)";
@@ -76,12 +85,14 @@ export async function recordManychatLead(body: Record<string, unknown>): Promise
       const star = part.indexOf("*");
       const qty = Math.max(1, parseInt(part.slice(0, star), 10) || 1);
       const [model, storage, condition, carrier, opt, processor, memory, extras] = part.slice(star + 1).split("~");
+      const ob = condition === OPEN_BOX ? await openBoxQuote({ model, storage, carrier, opt, processor, memory, extras }) : null;
       const r = resolveGoSpec({ model, storage, condition, carrier, opt, processor, memory, extras });
-      const o = r.ok ? await goQuote(r.spec) : null;
-      const label = r.ok ? r.spec.specLine : [BOARD_BY_ID.get(model)?.label || model, storage, condition, carrier, opt].filter(Boolean).join(" ");
+      const o = ob?.ok ? ob.offer : r.ok ? await goQuote(r.spec) : null;
+      const label = ob?.ok ? ob.specLine : r.ok ? r.spec.specLine : [BOARD_BY_ID.get(model)?.label || model, storage, condition, carrier, opt].filter(Boolean).join(" ");
       units += qty;
       if (MANUAL_REVIEW_DEVICES.has(model)) modelId = model;
       if (o != null && r.ok) quotes.push({ spec: r.spec.specLine, offer: o });
+      else if (o != null && ob?.ok) quotes.push({ spec: ob.specLine, offer: o });
       if (o != null) { total += o * qty; bulkLines.push(`Item: ${qty}× ${label} — $${o} each`); }
       else { unpriced += qty; bulkLines.push(`Item: ${qty}× ${label} — needs manual quote`); }
     }
@@ -91,6 +102,7 @@ export async function recordManychatLead(body: Record<string, unknown>): Promise
     if (unpriced && total) bulkLines.push(`Priced so far: $${total} (${unpriced} still to quote)`);
   }
   if (!itemsRaw && res.ok && offer != null) quotes.push({ spec: res.spec.specLine, offer });
+  else if (!itemsRaw && openBox?.ok && offer != null) quotes.push({ spec: openBox.specLine, offer });
   const note = str(body.note).replace(/[\[\]\r\n\u2028\u2029]/g, " ").replace(/\s+/g, " ").slice(0, 300);
   // Other devices quoted in the same chat that this lead does not cover.
   const also = str(body.also).replace(/[\[\]\r\n\u2028\u2029]/g, " ").replace(/\s+/g, " ").slice(0, 300);
@@ -103,9 +115,11 @@ export async function recordManychatLead(body: Record<string, unknown>): Promise
     `Phone: ${phone || ""}`,
     email ? `Email: ${email}` : null,
     `Device: ${deviceLine}`,
-    res.ok ? `Storage: ${res.spec.display.storage}` : null,
-    res.ok && res.spec.display.secondaryKey ? `${res.spec.display.secondaryKey}: ${res.spec.display.secondaryValue}` : null,
-    res.ok ? `Condition: ${res.spec.display.condition}` : `Spec: ${specLine}`,
+    res.ok ? `Storage: ${res.spec.display.storage}` : openBox?.ok ? `Storage: ${openBox.storage}` : null,
+    res.ok && res.spec.display.secondaryKey ? `${res.spec.display.secondaryKey}: ${res.spec.display.secondaryValue}`
+      : openBox?.ok && openBox.secondaryKey ? `${openBox.secondaryKey}: ${openBox.secondaryValue}` : null,
+    res.ok ? `Condition: ${res.spec.display.condition}` : openBox?.ok ? `Condition: ${OPEN_BOX_LABEL} (opened, never used)` : `Spec: ${specLine}`,
+    openBox?.ok && openBox.sealed != null ? `Sealed price for it: $${openBox.sealed}${offer == null ? " — new open box, price it by hand" : ""}` : null,
     ...bulkLines,
     note ? `Seller wrote: ${note}` : null,
     also ? `Also quoted in this chat: ${also}` : null,
@@ -154,7 +168,7 @@ export async function recordManychatLead(body: Record<string, unknown>): Promise
   // lead saved it finishes in the background.
   const contact = phone || email;
   const alertP = notifyOwnerSms(
-    `💬 Messenger lead: ${specLine}${offer != null ? ` — $${offer}` : " — needs manual quote"}\nReply to: ${contact}${name ? ` (${name})` : ""}${recorded ? "" : "\n⚠️ Mission Control did not accept this lead — this alert is the only record."}`,
+    `💬 Messenger lead: ${specLine}${offer != null ? ` — $${offer}` : ` — needs manual quote${openBox?.ok && openBox.sealed != null ? ` (sealed price $${openBox.sealed})` : ""}`}\nReply to: ${contact}${name ? ` (${name})` : ""}${recorded ? "" : "\n⚠️ Mission Control did not accept this lead — this alert is the only record."}`,
     leadId ? { leadId } : undefined,
   ).catch((e) => { console.error("[manychat/lead] owner alert threw:", e); return false; });
 

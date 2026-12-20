@@ -33,7 +33,8 @@ import { recordManychatLead } from "../../../lib/manychat-lead";
 import { notifyOwnerSms } from "../../../lib/owner-sms";
 import { lookupImei, type ImeiLookup } from "../../../lib/imei-lookup";
 import { luhnValid } from "../../../lib/sell-tools";
-import { parseTyped, parseLine, guessCategory, saysClean, type ParsedItem } from "../../../lib/manychat-parse";
+import { parseTyped, parseLine, guessCategory, saysClean, openBoxSaid, type ParsedItem } from "../../../lib/manychat-parse";
+import { OPEN_BOX, OPEN_BOX_LABEL, openBoxQuote } from "../../../lib/open-box";
 import { mediaIn, mediaWords, storeMessengerPhoto, MEDIA_WORDS, type Media } from "../../../lib/manychat-photo";
 import { appendChatMsg, readChat, takeoverStale } from "../../../lib/gochat-store";
 import { forwardSellerMessage, cleanSellerText } from "../../../lib/takeover-forward";
@@ -96,6 +97,7 @@ function inCat(m: BoardModel, cat: Cat): boolean {
 // ---- option labels ----------------------------------------------------
 const CONDITION_LABEL: Record<string, string> = {
   sealed: "Sealed / New", mint: "Like New", good: "Good", fair: "Fair", broken: "Broken / Cracked",
+  [OPEN_BOX]: OPEN_BOX_LABEL,
 };
 const CARRIER_LABEL: Record<string, string> = {
   unlocked: "Unlocked", att: "AT&T", tmobile: "T-Mobile", verizon: "Verizon", other: "Other carrier", unknown: "Not sure",
@@ -298,9 +300,11 @@ async function askFor(psid: string): Promise<Ask | null> {
 }
 // One question of the menu, with its buttons. `who` (when known) rides along
 // on the buttons so the next question is remembered too.
-function askBlock(origin: string, entry: BoardModel, st: Partial<State>, next: GoStep, who: string, lead = "", opt: { prompt?: string; omit?: string[] } = {}): NextResponse {
+function askBlock(origin: string, entry: BoardModel, st: Partial<State>, next: GoStep, who: string, lead = "", opt: { prompt?: string; omit?: string[]; add?: { after: string; key: string; label: string } } = {}): NextResponse {
   const field = fieldFor(next);
-  const qrs = stepOptions(entry, next).filter((o) => !opt.omit?.includes(o.key)).slice(0, 10).map((o) => {
+  const options = stepOptions(entry, next).filter((o) => !opt.omit?.includes(o.key));
+  if (opt.add) options.splice(options.findIndex((o) => o.key === opt.add!.after) + 1, 0, { key: opt.add.key, label: opt.add.label });
+  const qrs = options.slice(0, 10).map((o) => {
     const filled = { ...st, step: "", [field]: o.key } as State;
     return cb(origin, o.label, { ...carry(filled), step: firstMissing(entry, filled), ...(who ? { id: who } : {}) });
   });
@@ -335,7 +339,12 @@ function storageHelp(e: BoardModel, sentImei: boolean): string {
 const LOOK_IT_UP = /\b(look\s*(?:it|that|them)?\s*up|check\s+(?:it|that|the\s+imei)|run\s+(?:it|that|the\s+imei)|you\s+(?:tell\s+me|check|look)|b[uú]scal[oa]|rev[ií]sal[oa]|ch[eé]cal[oa])\b/i;
 
 const BARE_NEW = /^\s*(?:it'?s\s+|its\s+|it\s+is\s+|is\s+|est[aá]\s+|es\s+)?(?:brand\s+)?(?:new|nuev[oa])\s*[.!]*\s*$/i;
-const NEW_ASK = "Is it still sealed in the box, or opened? Sealed: tap Sealed / New. Opened with no wear: tap Like New.";
+// "New" needs one more answer, and a new phone out of its box that was never
+// used is its own case (open-box.ts): the old question sent it to Like New,
+// the price of a used phone (2026-12-20).
+const NEW_ASK = "Is it sealed in the box, opened but never used, or used?";
+const NEVER_USED_BTN = { after: "sealed", key: OPEN_BOX, label: "Opened, never used" };
+const USED_ONLY = /^\s*(?:it'?s\s+|its\s+|it\s+is\s+|es\s+|est[aá]\s+|ya\s+)?(?:used|usad[oa])\s*[.!]*\s*$/i;
 const COLOR_ONLY = /^\s*(?:bur|burg|burgundy|black|white|silver|gold|blue|deep\s+blue|orange|cosmic\s+orange|natural|desert|titanium|natural\s+titanium|desert\s+titanium|space\s+(?:gray|grey|black)|gr[ae]y|pink|green|purple|red|yellow|teal|ultramarine|lavender|sage|mist\s+blue|sky\s+blue|light\s+gold|cloud\s+white|midnight|starlight|graphite|sierra\s+blue|negro|blanco|plata|plateado|dorado|azul|rosa|verde|morado|rojo|gris)(?:\s+(?:color|colou?r|titanium))?\s*[.!]*\s*$/i;
 
 // What a typed message answers, if it answers the waiting question.
@@ -612,6 +621,17 @@ function specOf(i: { model?: string; storage?: string; condition?: string; carri
 // phone pays unlocked, with a button to switch: a paid-off phone is often
 // unlocked and its owner just named the carrier they use (2026-12-11).
 const UNLOCKED_CAPTION = "It's unlocked";
+// The offer for what the wizard holds. A new open-box device is not in the
+// price engine: its rule lives in open-box.ts.
+type Specish = { model?: string; storage?: string; condition?: string; carrier?: string; opt?: string; processor?: string; memory?: string; extras?: string };
+async function quoteState(s: Specish): Promise<number | null> {
+  if (s.condition === OPEN_BOX) return (await openBoxQuote(s)).offer;
+  const res = resolveGoSpec({
+    model: s.model, storage: s.storage, condition: s.condition, carrier: s.carrier,
+    opt: s.opt, processor: s.processor, memory: s.memory, extras: s.extras,
+  });
+  return res.ok ? await goQuote(res.spec) : null;
+}
 const UNLOCKED_TAP = /^(it'?s unlocked|its unlocked|est[aá] desbloqueado)[.!]?$/i;
 // The offer in the owner's voice (2026-12-19: "stop being generic with offers
 // … say things like I can offer 225 for your device and let them know a
@@ -623,11 +643,7 @@ const OFFER_TAIL = `Tap Proceed to lock it in. ${HUMAN_LINE}`;
 const OFFER_TAIL_LOT = `Tap Proceed to lock them in. ${HUMAN_LINE}`;
 async function unlockedOffer(s: State, offer: number): Promise<number | null> {
   if (!["att", "verizon", "unknown"].includes(String(s.carrier || ""))) return null;
-  const res = resolveGoSpec({
-    model: s.model, storage: s.storage, condition: s.condition, carrier: "unlocked",
-    opt: s.opt, processor: s.processor, memory: s.memory, extras: s.extras,
-  });
-  const u = res.ok ? await goQuote(res.spec) : null;
+  const u = await quoteState({ ...s, carrier: "unlocked" });
   return u != null && u > offer ? u : null;
 }
 
@@ -690,11 +706,7 @@ function forgetShown(psid: string) {
 
 async function priceBlock(origin: string, s: State, opts: { lead?: string; noUnlocked?: boolean } = {}): Promise<NextResponse> {
   const entry = BOARD_BY_ID.get(String(s.model || ""));
-  const res = resolveGoSpec({
-    model: s.model, storage: s.storage, condition: s.condition, carrier: s.carrier,
-    opt: s.opt, processor: s.processor, memory: s.memory, extras: s.extras,
-  });
-  const offer = res.ok ? await goQuote(res.spec) : null;
+  const offer = await quoteState(s);
   const encoded = specOf(s);
   const chips = [
     s.storage && (STORAGE_DISPLAY[s.storage] || s.storage),
@@ -726,6 +738,16 @@ async function priceBlock(origin: string, s: State, opts: { lead?: string; noUnl
       { spec: encoded, offer },
       [...unlBtn, ...bothBtn],
     );
+  }
+  if (s.condition === OPEN_BOX) {
+    // A question typed next goes to the AI, which must not put a used price on it.
+    if (who) noteOffer(who, `The seller's ${label} is NEW, OPEN BOX (opened, never used). A real person prices it by hand: give no number for it and never price it as Like New. We are waiting on their phone number.`);
+    // The owner hears now, once per chat, in case no number follows.
+    if (who && rateLimit(`openbox:fbm-${who}`, 1, 3600_000).ok) {
+      const ob = await openBoxQuote(s);
+      after(() => notifyOwnerSms(`📦 New open-box device needs your price: ${ob.specLine || label}${ob.sealed != null ? ` (sealed price $${ob.sealed})` : ""}. The seller is waiting in Messenger.`).catch(() => false));
+    }
+    return blockAsk(`It's new and never used, so a real person will price your ${label} to get you the most for it. What's the best number to text you?`, ask);
   }
   return blockAsk(
     `A real person prices the ${label} by hand so you get the most for it. What's the best number to text you?`,
@@ -780,8 +802,7 @@ async function bulkBlock(origin: string, items: ParsedItem[]): Promise<NextRespo
     const missing = entry.steps.filter((st) => { const v = it[fieldFor(st) as keyof ParsedItem]; return v == null || v === ""; });
     let offer: number | null = null;
     if (!missing.length) {
-      const res = resolveGoSpec({ model: it.model, storage: it.storage, condition: it.condition, carrier: it.carrier, opt: it.opt });
-      offer = res.ok ? await goQuote(res.spec) : null;
+      offer = await quoteState(it);
     }
     if (offer != null) {
       total += offer * it.qty;
@@ -1472,7 +1493,19 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
       // from a seller who had used it two months was priced sealed, and "new"
       // went to the AI (2026-12-10).
       if (ask.next === "condition" && BARE_NEW.test(text) && stepOptions(askEntry, "condition").some((o) => o.key === "sealed")) {
-        return askBlock(origin, askEntry, ask.st, ask.next, psid, `${NEW_ASK}\n\n`);
+        return askBlock(origin, askEntry, ask.st, ask.next, psid, "", { prompt: NEW_ASK, add: NEVER_USED_BTN });
+      }
+      // New but out of its box ("never used", "sin usar", "open box"): its
+      // own answer, never Like New (2026-12-20).
+      if (ask.next === "condition" && openBoxSaid(text, answerTo(askEntry, ask, text) || undefined)) {
+        const filled = { ...ask.st, step: "", condition: OPEN_BOX } as State;
+        const nx = firstMissing(askEntry, filled);
+        if (nx === "price") { clearAsk(psid); return priceBlock(origin, { ...filled, id: psid } as State); }
+        return askBlock(origin, askEntry, filled, nx, psid);
+      }
+      // "Used", after that question: now the normal condition buttons.
+      if (ask.next === "condition" && USED_ONLY.test(text)) {
+        return askBlock(origin, askEntry, ask.st, ask.next, psid, "Got it. ", { omit: ["sealed"] });
       }
       // A colour ("Bur" for Burgundy) answers no question: keep it for the
       // owner and ask again. It went to the AI, which answered an English
@@ -1734,6 +1767,14 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
     // A counter-offer ("$200?") is talk about the offer too, not a bad number (2026-12-13).
     if (psid && !hasPhone(phoneRaw) && (/[a-z]{2,}/i.test(phoneRaw) || /\$\s*\d/.test(phoneRaw) || /^\s*[?¿]+\s*$/.test(phoneRaw))) {
       const [model, storage, condition, carrier, opt, processor, memory, extras] = spec.split("~");
+      if (condition === OPEN_BOX) {
+        const ob = await openBoxQuote({ model, storage, carrier, opt, processor, memory, extras });
+        if (ob.offer != null) {
+          noteOffer(psid, `Offer $${ob.offer} for ${ob.specLine} (new, opened, never used), good for 14 days. Not locked yet: no phone number given.`);
+          await briefAi(psid, [{ spec: ob.specLine, offer: ob.offer }]);
+        } else noteOffer(psid, `The seller's ${ob.label || "device"} is NEW, OPEN BOX (opened, never used). A real person prices it by hand: give no number for it and never price it as Like New. We are waiting on their phone number.`);
+        return aiTurn(origin, psid, phoneRaw, true, back);
+      }
       const res = resolveGoSpec({ model, storage, condition, carrier, opt, processor, memory, extras });
       const offer = res.ok ? await goQuote(res.spec) : null;
       if (res.ok && offer != null) {

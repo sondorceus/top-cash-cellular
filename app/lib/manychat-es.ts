@@ -21,10 +21,14 @@ function score(text: string): { es: number; en: number } {
   const en = (text.match(EN_WORDS) || []).length;
   return { es, en };
 }
-// Plainly Spanish: two Spanish signs and not one English word.
+// One of these alone is enough: nobody writing English opens with "Hola" or
+// "Un iPhone 15". A seller who wrote both was asked the storage and the
+// condition in English (2026-12-20).
+const ES_SURE = /(?:^|[^a-záéíóúñ])(?:hola|buenas|buenos\s+d[ií]as|gracias|tengo|vendo|quiero|quisiera|cu[aá]nto|nuevo|nueva|usado|usada|sellado|sellada|bloqueado|desbloqueado|liberado|tel[eé]fono|celular|(?:un|una|mi|el|mis|unos)\s+(?:i\s?phone|ipad|samsung|galaxy|macbook|pixel|apple\s+watch|ps5|xbox|switch))(?![a-záéíóúñ])/i;
+// Plainly Spanish: two Spanish signs (or one sure one) and not one English word.
 export function looksSpanish(text: string): boolean {
   const s = score(text);
-  return s.es >= 2 && s.en === 0;
+  return s.en === 0 && (s.es >= 2 || ES_SURE.test(text || ""));
 }
 // English: at least one English word and more of them than Spanish ones.
 export function looksEnglish(text: string): boolean {
@@ -41,6 +45,7 @@ const CAPTIONS: Record<string, string> = {
   "Start over": "Empezar de nuevo",
   "Proceed": "Continuar", "Show the result": "Ver el resultado",
   "Sealed / New": "Sellado / Nuevo",
+  "Opened, never used": "Abierto, sin usar", "New, open box": "Nuevo, caja abierta",
   "Like New": "Como nuevo",
   "Good": "Bueno",
   "Fair": "Regular",
@@ -151,7 +156,7 @@ const SENTENCES: [string, string][] = [
   [" Or dial *#06# and send us the IMEI, and we'll look it up.", " O marca *#06# y envíanos el IMEI, y lo buscamos."],
   ["Our IMEI check didn't show the storage.", "La revisión del IMEI no mostró el almacenamiento."],
   ["Tap the closest one below.", "Toca la más cercana abajo."],
-  ["Is it still sealed in the box, or opened? Sealed: tap Sealed / New. Opened with no wear: tap Like New.", "¿Sigue sellado en su caja, o ya lo abriste? Sellado: toca Sellado / Nuevo. Abierto sin desgaste: toca Como nuevo."],
+  ["Is it sealed in the box, opened but never used, or used?", "¿Está sellado en su caja, abierto pero sin usar, o usado?"],
   ["No problem. ", "No hay problema. "],
   ["Type what's missing and we'll price it now, or tap Proceed and we'll text you.", "Escribe lo que falta y lo cotizamos ahora, o toca Continuar y te escribimos."],
 
@@ -167,7 +172,7 @@ const STEP_ES: Record<string, string> = {
 const MONTH_ES: Record<string, string> = { Jan: "ene", Feb: "feb", Mar: "mar", Apr: "abr", May: "may", Jun: "jun", Jul: "jul", Aug: "ago", Sep: "sep", Oct: "oct", Nov: "nov", Dec: "dic" };
 const esDay = (d: string) => d.replace(/^([A-Z][a-z]{2}) (\d{1,2})$/, (_m, mo, day) => `${day} ${MONTH_ES[mo] || mo}`);
 // Option labels as they appear inside a spec line: after " · " or "(".
-const LABELS = ["Sealed / New", "Like New", "Good", "Fair", "Broken / Cracked", "Unlocked", "Other carrier", "Not sure"];
+const LABELS = ["Sealed / New", "New, open box", "Like New", "Good", "Fair", "Broken / Cracked", "Unlocked", "Other carrier", "Not sure"];
 
 export function esText(text: string): string {
   let t = text;
@@ -179,6 +184,8 @@ export function esText(text: string): string {
   t = t.replace(/^Got it, (\d+) devices?:/m, (_m, n) => `Listo, ${n} ${n === "1" ? "equipo" : "equipos"}:`);
   t = t.replace(/I can offer (\$[\d,]+) for your (.+?)\.(?=\n|$)/, (_m, amt, what) => `Te puedo ofrecer ${amt} por tu ${what}.`);
   t = t.replace(/Tap Both to sell it with the (.+)\./, (_m, d) => `Toca Ambos para venderlo junto con el ${d}.`);
+  t = t.replace(/It's new and never used, so a real person will price your (.+) to get you the most for it\. What's the best number to text you\?/,
+    (_m, label) => `Es nuevo y sin usar, así que una persona de nuestro equipo cotiza tu ${label} para que recibas lo máximo. ¿Cuál es el mejor número para enviarte un mensaje de texto?`);
   t = t.replace(/A real person prices the (.+) by hand so you get the most for it\. What's the best number to text you\?/,
     (_m, label) => `Una persona de nuestro equipo cotiza el ${label} a mano para que recibas lo máximo. ¿Cuál es el mejor número para enviarte un mensaje de texto?`);
   // A lot's one question, naming the devices it is about.

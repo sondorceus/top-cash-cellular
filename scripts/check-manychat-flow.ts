@@ -6,6 +6,7 @@ delete process.env.MC_API_KEY;
 
 import { NextRequest } from "next/server";
 import { parseLine, parseTyped } from "../app/lib/manychat-parse";
+import { looksSpanish } from "../app/lib/manychat-es";
 import { createRequire } from "node:module";
 import path from "node:path";
 // Since efbe7de the route takes each reply's hook (external_message_callback)
@@ -759,11 +760,11 @@ async function main() {
   r = await call({ step: "dr", id: "7771702", text: "18 pro max" });
   r = await call({ step: "dr", id: "7771702", text: "256GB" });
   r = await call({ step: "dr", id: "7771702", text: "new" });
-  ok("'new' at the condition question → sealed or opened?", /^Is it still sealed in the box, or opened\?/.test(r.text) && r.qrs.some((q) => q.payload.condition === "sealed") && r.qrs.some((q) => q.payload.condition === "mint"), r.text);
+  ok("'new' at the condition question → sealed, opened but never used, or used?", r.text === "Is it sealed in the box, opened but never used, or used?" && r.qrs.some((q) => q.payload.condition === "sealed") && r.qrs.some((q) => q.payload.condition === "nob" && q.caption === "Opened, never used") && r.qrs.some((q) => q.payload.condition === "mint"), r.text);
   r = await call({ step: "dr", id: "7771703", text: "Tengo un 17 promax" });
   r = await call({ step: "dr", id: "7771703", text: "256GB" });
   r = await call({ step: "dr", id: "7771703", text: "Está nuevo" });
-  ok("'Está nuevo' → the same question in Spanish, not the carrier", /^¿Sigue sellado en su caja, o ya lo abriste\?/.test(r.text) && !/compañía/.test(r.text.split("\n")[0]), r.text);
+  ok("'Está nuevo' → the same question in Spanish, not the carrier", r.text === "¿Está sellado en su caja, abierto pero sin usar, o usado?" && r.qrs.some((q) => q.caption === "Abierto, sin usar"), r.text);
   r = await call({ step: "dr", id: "7771704", text: "18 pro max" });
   r = await call({ step: "dr", id: "7771704", text: "256" });
   r = await call({ step: "dr", id: "7771704", text: "Bur" });
@@ -993,6 +994,86 @@ async function main() {
     ok("dealer list, in Spanish", r.text === "Es una lista grande. Una persona de nuestro equipo la revisará y te responderá aquí pronto.", r.text);
     r = await call({ step: "typed", text: "iPhone 15 Pro 256 good unlocked\niPhone 14 128 good unlocked\niPhone 13 128 good unlocked", id: "7772005" });
     ok("a typed lot with no IMEIs is still priced by the bot", /^I can offer \$[\d,]+ for your 3 devices:/.test(r.text), r.text.slice(0, 80));
+  }
+
+  // ---- 2026-12-20: a new phone out of its box, never used ----
+  // A seller said "Es nuevo" twice and sent pictures of the phone in its
+  // factory film; it was priced as a used Like New phone. New open box is its
+  // own answer now (app/lib/open-box.ts), and a real person prices it unless
+  // the owner's rule gives a number.
+  {
+    const G = globalThis as { __tccOpenBoxUnder?: number | null };
+    const cond = (s: string) => parseLine(s).condition;
+    ok("parser: 'new never used' is new open box", cond("iPhone 15 128 new never used att") === "nob", String(cond("iPhone 15 128 new never used att")));
+    ok("parser: 'brand new never used' is new open box, not sealed", cond("iPhone 15 128 brand new never used att") === "nob");
+    ok("parser: 'sealed never used' stays sealed", cond("iPhone 15 128 sealed never used att") === "sealed");
+    ok("parser: 'never opened' stays sealed", cond("iPhone 15 128 never opened att") === "sealed");
+    ok("parser: 'never used but cracked' is cracked", cond("iPhone 15 128 never used but cracked att") === "broken");
+    ok("parser: 'open box' is new open box", cond("iPhone 15 128 open box att") === "nob");
+    ok("parser: 'open box like new' is Like New", cond("iPhone 15 128 open box like new att") === "mint");
+    ok("parser: 'never used, mint' is new open box", cond("iPhone 15 128 never used mint att") === "nob");
+    ok("parser: 'nuevo sin usar' is new open box", cond("iPhone 15 128 nuevo sin usar att") === "nob");
+    ok("parser: 'nuevo sellado sin usar' stays sealed", cond("iPhone 15 128 nuevo sellado sin usar") === "sealed");
+    ok("parser: a used phone is untouched", cond("iPhone 15 128 good att") === "good" && cond("iPhone 15 128 like new att") === "mint");
+    ok("Spanish: 'Hola' alone", looksSpanish("Hola"));
+    ok("Spanish: 'Un iPhone 15'", looksSpanish("Un iPhone 15"));
+    ok("Spanish: not a bare model or size", !looksSpanish("iPhone 15") && !looksSpanish("128GB"));
+    ok("Spanish: not 'Hola, I have an iPhone'", !looksSpanish("Hola, I have an iPhone"));
+
+    // His chat, on the buttons: Spanish from the first word, one question each.
+    let r = await call({ step: "dr", id: "7773001", text: "Un iPhone 15" });
+    ok("'Un iPhone 15' → the storage question in Spanish", r.text === "iPhone 15. ¿Cuánto almacenamiento tiene?", r.text);
+    r = await call({ step: "dr", id: "7773001", text: "128GB" });
+    ok("…'128GB' → the condition question in Spanish", r.text === "¿En qué condición está?", r.text);
+    r = await call({ step: "dr", id: "7773001", text: "Es nuevo" });
+    ok("…'Es nuevo' → sealed, opened but never used, or used?", r.text === "¿Está sellado en su caja, abierto pero sin usar, o usado?", r.text);
+    const nob = r.qrs.find((q) => q.payload.condition === "nob");
+    ok("…with an 'Abierto, sin usar' button", !!nob && nob.caption === "Abierto, sin usar", JSON.stringify(r.qrs.map((q) => q.caption)));
+    r = await call(nob!.payload);
+    ok("…tapped → the carrier question, the answer kept", r.text === "¿Está bloqueado a una compañía?" && r.qrs.every((q) => !q.payload.model || q.payload.condition === "nob"), r.text);
+    r = await call({ step: "dr", id: "7773001", text: "Está bloqueado" });
+    ok("…'Está bloqueado' → which carrier", r.text === "¿A qué compañía está bloqueado?", r.text);
+    const att = r.qrs.find((q) => q.payload.carrier === "att");
+    r = await call(att!.payload);
+    ok("…AT&T → no number: a real person prices a new one", /^Es nuevo y sin usar, así que una persona de nuestro equipo cotiza tu iPhone 15 para que recibas lo máximo\./.test(r.text) && !/\$\d/.test(r.text), r.text);
+    ok("…and the number ask carries 'new open box'", r.hook?.payload.step === "lead" && /^ip15~128~nob~att/.test(String(r.hook?.payload.spec)), JSON.stringify(r.hook?.payload));
+    r = await call({ step: "lead", spec: r.hook!.payload.spec, offer: "", phone: "512-555-0171", id: "7773001", name: "A B" });
+    ok("…their number → handed to a real person, no price called locked", /^¡Lo lograste!/.test(r.text) && !/\$\d/.test(r.text) && !/asegurado/.test(r.text), r.text.slice(0, 140));
+
+    // Typed, in English.
+    r = await call({ step: "dr", id: "7773002", text: "iPhone 15 128" });
+    r = await call({ step: "dr", id: "7773002", text: "never used" });
+    ok("'never used' at the condition question → new open box, on to the carrier", r.text === "Is it locked to a carrier?" && r.qrs.some((q) => q.payload.condition === "nob"), r.text);
+    r = await call({ step: "typed", id: "7773003", text: "iPhone 15 128 new never used att" });
+    ok("typed in one line → no number, a real person prices it", r.text === "It's new and never used, so a real person will price your iPhone 15 to get you the most for it. What's the best number to text you?", r.text);
+    r = await call({ step: "dr", id: "7773004", text: "iPhone 15 128" });
+    r = await call({ step: "dr", id: "7773004", text: "new" });
+    r = await call({ step: "dr", id: "7773004", text: "used" });
+    ok("'used' after that question → the condition buttons, without Sealed", r.text === "Got it. What condition is it in?" && !r.qrs.some((q) => q.payload.condition === "sealed") && r.qrs.some((q) => q.payload.condition === "good"), r.text);
+    r = await call({ step: "typed", id: "7773005", text: "iPhone 15 128 like new att" });
+    const usedAtt = Number((r.text.match(/I can offer \$([\d,]+)/) || [])[1]?.replace(/,/g, ""));
+    ok("a used Like New phone is still priced as before", usedAtt > 0 && /Like New · AT&T/.test(r.text), r.text.slice(0, 90));
+    r = await call({ step: "typed", id: "7773006", text: "2 iPhone 15 128 never used att\niPhone 14 128 good unlocked" });
+    ok("in a lot: the new ones are priced by hand, the rest now", /2× iPhone 15 \(128GB · New, open box · AT&T\) — priced by hand/.test(r.text) && /so far/.test(r.text), r.text.slice(0, 200));
+
+    // The owner's rule set to a number: the sealed price less that much.
+    G.__tccOpenBoxUnder = 15;
+    r = await call({ step: "typed", id: "7773007", text: "iPhone 15 128 sealed att" });
+    const sealedAtt = Number((r.text.match(/I can offer \$([\d,]+)/) || [])[1]?.replace(/,/g, ""));
+    const sealedUnl = Number((r.text.match(/or \$([\d,]+) if it's unlocked/) || [])[1]?.replace(/,/g, ""));
+    r = await call({ step: "typed", id: "7773008", text: "iPhone 15 128 new never used att" });
+    ok("rule set: offered the sealed price less 15, not the used price", r.text.startsWith(`I can offer $${sealedAtt - 15} for your iPhone 15 (128GB · New, open box · AT&T), or $${sealedUnl - 15} if it's unlocked.`) && sealedAtt - 15 > usedAtt, r.text.slice(0, 120));
+    const unl = r.qrs.find((q) => q.payload.carrier === "unlocked");
+    const lockPayload = r.hook?.payload;
+    r = await call(unl!.payload);
+    ok("rule set: It's unlocked → the unlocked sealed price less 15", r.text.startsWith(`I can offer $${sealedUnl - 15} for your iPhone 15 (128GB · New, open box · Unlocked).`), r.text.slice(0, 100));
+    r = await call({ step: "lead", spec: lockPayload!.spec, offer: lockPayload!.offer, phone: "512-555-0172", id: "7773008", name: "A B" });
+    ok("rule set: the number locks that offer", /^You did it! 🎉 Your price is locked/.test(r.text) && r.text.includes(`$${sealedAtt - 15} offer`), r.text.slice(0, 160));
+    r = await call({ step: "typed", id: "7773009", text: "ipad pro 13 m5 256 never used wifi" });
+    ok("rule set: an iPad is still priced by a real person", /^It's new and never used, so a real person will price your /.test(r.text) && !/\$\d/.test(r.text), r.text.slice(0, 120));
+    delete G.__tccOpenBoxUnder;
+    r = await call({ step: "typed", id: "7773010", text: "iPhone 15 128 new never used att" });
+    ok("rule off again → no number", !/\$\d/.test(r.text), r.text.slice(0, 80));
   }
 
   console.log(`${pass} passed, ${fail} failed`);
