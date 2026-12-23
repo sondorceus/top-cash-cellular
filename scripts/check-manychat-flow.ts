@@ -53,6 +53,15 @@ function ok(name: string, cond: boolean, detail = "") {
 
 async function main() {
   const { POST } = await import("../app/api/manychat/flow/route");
+  // The list's own price for a spec, so a check follows the price list and
+  // not a number typed here (the Atlas refresh moves used prices).
+  const { resolveGoSpec, goQuote } = await import("../app/go/spec");
+  const listOffer = async (model: string, storage: string, condition: string, carrier: string) => {
+    const s = resolveGoSpec({ model, storage, condition, carrier });
+    return s.ok ? await goQuote(s.spec) : null;
+  };
+  const n17 = await listOffer("ip17p", "256", "good", "unlocked");
+  const p17 = `$${(n17 ?? 0).toLocaleString("en-US")}`;
   async function call(body: unknown, raw?: string) {
     const req = new NextRequest("https://topcashcellular.com/api/manychat/flow", {
       method: "POST",
@@ -146,14 +155,14 @@ async function main() {
   ok("type waits for text", r.hook?.payload.step === "typed" && r.hook?.payload.text === "{{last_input_text}}");
 
   r = await call({ step: "typed", text: "iPhone 17 Pro 256 good unlocked", id: "1", name: "A B" });
-  ok("typed full → price", /\$575/.test(r.text) && r.hook?.payload.step === "lead" && r.hook?.payload.spec.startsWith("ip17p~256~good~unlocked"), r.text);
+  ok("typed full → price", (n17 ?? 0) > 0 && r.text.includes(`I can offer ${p17} for`) && r.hook?.payload.step === "lead" && r.hook?.payload.spec.startsWith("ip17p~256~good~unlocked"), r.text);
 
   r = await call({ step: "typed", text: "iphone 17 pro 256" });
   ok("typed partial → condition buttons", /condition/i.test(r.text) && r.qrs.some((q) => q.payload.condition === "good" && q.payload.step === "carrier" && q.payload.storage === "256"), r.text);
   r = await call({ step: "carrier", model: "ip17p", storage: "256", condition: "good" });
   ok("carrier → price", r.qrs.some((q) => q.payload.carrier === "unlocked" && q.payload.step === "price"));
   r = await call({ step: "price", model: "ip17p", storage: "256", condition: "good", carrier: "unlocked" });
-  ok("button price unchanged", /\$575/.test(r.text), r.text);
+  ok("button price unchanged", r.text.includes(`I can offer ${p17} for`), r.text);
 
   r = await call({ step: "typed", text: "3x iphone 15 pro 256 good unlocked\niphone 13 128 fair unlocked\niphone 15" });
   ok("bulk prices lines", /5 devices/.test(r.text) && /each =/.test(r.text) && /\n\nWhat storage is the iPhone 15\?$/.test(r.text) && !!r.hook?.payload.items, r.text);
@@ -270,7 +279,7 @@ async function main() {
   r = await call({ step: "condition", model: "ip17p", storage: "256", lang: "es" });
   ok("spanish condition buttons", /¿En qué condición está\?/.test(r.text) && r.qrs.some((q) => q.caption === "Bueno" && q.payload.condition === "good" && q.payload.lang === "es"), r.text + r.qrs.map((q) => q.caption).join("|"));
   r = await call({ step: "typed", text: "iphone 17 pro 256 bueno desbloqueado", lang: "es", id: "9990001" });
-  ok("spanish price", /^Te puedo ofrecer \$575 por tu iPhone 17 Pro \(256GB · Bueno · Desbloqueado\)\./.test(r.text) && /Toca Continuar para asegurarlo\. Una persona de nuestro equipo te escribe pronto si tienes preguntas\.$/.test(r.text) && r.hook?.payload.lang === "es", r.text);
+  ok("spanish price", r.text.startsWith(`Te puedo ofrecer ${p17} por tu iPhone 17 Pro (256GB · Bueno · Desbloqueado).`) && /Toca Continuar para asegurarlo\. Una persona de nuestro equipo te escribe pronto si tienes preguntas\.$/.test(r.text) && r.hook?.payload.lang === "es", r.text);
   console.log("--- spanish price ---\n" + r.text + "\n--------------------");
   r = await call({ step: "lead", spec: "ip17p~256~good~unlocked~~~~", phone: "512-555-0142", id: "9990001", name: "A B", lang: "es" });
   ok("spanish lock", /Tu precio quedó asegurado/.test(r.text) && !/Your price/.test(r.text), r.text);
@@ -771,7 +780,7 @@ async function main() {
   ok("a colour at the condition question → asks it again", /^Got it\. What condition is it in\?/.test(r.text) && r.qrs.some((q) => q.payload.model === "ip18pm"), r.text);
   r = await call({ step: "dr", id: "7771705", text: "IPhone 14 pro max 1TB factory unlocked" });
   r = await call({ step: "dr", id: "7771705", text: "Back glass is cracked and so is front glass still powers on but nothing shows on the lcd" });
-  ok("a long damage story at the condition question → Broken, priced", /I can offer \$/.test(r.text) && /Broken/.test(r.text), r.text);
+  ok("a long damage story at the condition question → Broken, handed to a real person", /^I'm not too sure on that one\. With damage it depends on what's wrong, so a real person will look at your iPhone 14 Pro Max/.test(r.text) && !/\$\d/.test(r.text) && /^ip14pm~1tb~broken~unlocked/.test(String(r.hook?.payload.spec)), r.text);
   r = await call({ step: "lead", spec: "ip18pm~256~mint~verizon~~~~", phone: "?", id: "7771706" });
   ok("a lone '?' at the number ask is not 'we didn't catch a phone number'", !/didn't catch a phone number/.test(r.text), r.text);
 
@@ -922,7 +931,7 @@ async function main() {
     r = await call({ step: "price", model: "ip16", storage: "128", condition: "good", carrier: "unknown", id: "7771902" });
     ok("voice: a not-sure offer says send the IMEI, asks nothing", /Send the IMEI \(dial \*#06#\) and I'll check\./.test(r.text) && qs(r.text) === 0, r.text);
     r = await call({ step: "price", model: "ip11", storage: "64", condition: "fair", carrier: "unlocked", id: "7771904" });
-    ok("voice: priced by hand → a real person, one question", /^A real person prices the iPhone 11 by hand so you get the most for it\. What's the best number to text you\?$/.test(r.text), r.text);
+    ok("voice: priced by hand → 'I'm not too sure on that one', one question", r.text === "I'm not too sure on that one, so a real person will price your iPhone 11 and get you the most for it. What's the best number to text you?" && qs(r.text) === 1, r.text);
     r = await call({ step: "lead", spec: "ip16~128~good~unlocked~~~~", phone: "5125550191", id: "7771905", name: "A B" });
     ok("voice: the lock-in says a real person texts them", /^You did it! 🎉 Your price is locked until [A-Z][a-z]{2} \d{1,2}\. A real person will text you soon about your \$[\d,]+ offer to set up a quick Austin meetup, with cash the same day\.$/.test(r.text), r.text);
     r = await call({ step: "lead", spec: "ip11~64~fair~unlocked~~~~", phone: "5125550192", id: "7771906" });
@@ -1074,6 +1083,57 @@ async function main() {
     delete G.__tccOpenBoxUnder;
     r = await call({ step: "typed", id: "7773010", text: "iPhone 15 128 new never used att" });
     ok("rule off again → no number", !/\$\d/.test(r.text), r.text.slice(0, 80));
+  }
+
+  // Owner, 2026-12-23: "if the bot is not sure, like on cracked phones, it
+  // makes it manual instead of spitting out quotes", in his voice ("I'm not
+  // too sure on that one"). A cracked or broken device gets no number in
+  // Messenger (app/lib/not-sure.ts); everything else prices as before.
+  {
+    const G = globalThis as { __tccNotSureOff?: boolean };
+    const NOT_SURE = (label: string) => `I'm not too sure on that one. With damage it depends on what's wrong, so a real person will look at your ${label} and get you a real number. What's the best number to text you?`;
+    const qs = (s: string) => (s.match(/\?/g) || []).length;
+    let r = await call({ step: "typed", id: "7774001", text: "iPhone 15 Pro 256 cracked tmobile" });
+    ok("not sure: a cracked phone typed in one line → no number, his voice", r.text === NOT_SURE("iPhone 15 Pro") && !/\$\d/.test(r.text), r.text);
+    ok("…one question, and it waits for their number", qs(r.text) === 1 && r.hook?.payload.step === "lead" && /^ip15p~256~broken~tmobile/.test(String(r.hook?.payload.spec)) && !r.hook?.payload.offer, JSON.stringify(r.hook?.payload));
+    ok("…no 'It's unlocked' or Proceed button under it", !r.qrs.some((q) => /unlocked|proceed/i.test(q.caption)), r.qrs.map((q) => q.caption).join("|"));
+    ok("…and short", r.text.length <= 200, String(r.text.length));
+    const spec = String(r.hook!.payload.spec);
+    r = await call({ step: "lead", spec, offer: "", phone: "512-555-0181", id: "7774001", name: "A B" });
+    ok("…their number → a real person texts the offer, nothing called locked", /^You did it! 🎉 A real person will text you your exact offer soon/.test(r.text) && !/\$\d/.test(r.text) && !/locked/.test(r.text), r.text.slice(0, 160));
+    r = await call({ step: "lead", spec, offer: "95", phone: "512-555-0182", id: "7774002", name: "A B" });
+    ok("…a cracked price on a button from before is not locked in", !/\$\d/.test(r.text) && !/locked/.test(r.text), r.text.slice(0, 160));
+
+    r = await call({ step: "price", model: "ip16pm", storage: "256", condition: "broken", carrier: "att", id: "7774003" });
+    ok("not sure: the Broken / Cracked button → no number either", r.text === NOT_SURE("iPhone 16 Pro Max"), r.text);
+    r = await call({ step: "price", model: "ip16pm", storage: "256", condition: "broken", carrier: "att", id: "7774004", lang: "es" });
+    ok("not sure: in Spanish", r.text === "No estoy muy seguro con ese. Con daño depende de lo que tenga, así que una persona de nuestro equipo revisa tu iPhone 16 Pro Max y te da un precio real. ¿Cuál es el mejor número para enviarte un mensaje de texto?", r.text);
+    r = await call({ step: "price", model: "gs24u", storage: "256", condition: "broken", carrier: "unlocked", id: "7774005" });
+    ok("not sure: a cracked Galaxy too", /^I'm not too sure on that one\. With damage it depends on what's wrong, so a real person will look at your Galaxy S24 Ultra/.test(r.text) && !/\$\d/.test(r.text), r.text);
+
+    // Words where the number was asked: the AI answers, with no number on the table.
+    r = await call({ step: "lead", spec: "ip16pm~256~broken~att~~~~", offer: "", phone: "how much is it though", id: "7774006", name: "A B" });
+    ok("not sure: 'how much is it though' at the number ask → still no number", !/\$\d/.test(r.text), r.text.slice(0, 160));
+
+    // Everything that is not damage prices as before.
+    r = await call({ step: "typed", id: "7774007", text: "iPhone 15 Pro 256 fair tmobile" });
+    ok("not sure: a Fair phone is still priced", /^I can offer \$[\d,]+ for your iPhone 15 Pro \(256GB · Fair · T-Mobile\)/.test(r.text), r.text.slice(0, 100));
+    r = await call({ step: "typed", id: "7774008", text: "iPhone 15 Pro 256 good tmobile" });
+    ok("not sure: a Good phone is still priced", /^I can offer \$[\d,]+ for your iPhone 15 Pro \(256GB · Good · T-Mobile\)/.test(r.text), r.text.slice(0, 100));
+
+    // In a lot: the cracked one goes to a real person, the rest are priced now.
+    r = await call({ step: "typed", id: "7774009", text: "iPhone 15 128 cracked att\niPhone 14 128 good unlocked" });
+    ok("not sure, in a lot: the cracked one is priced by hand, the rest now", /• iPhone 15 \(128GB · Broken \/ Cracked · AT&T\) — priced by hand/.test(r.text) && /• iPhone 14 \(128GB · Good · Unlocked\) — \$[\d,]+/.test(r.text) && /so far/.test(r.text), r.text.slice(0, 260));
+    r = await call({ step: "typed", id: "7774010", text: "2 iPhone 15 128 cracked att\niPhone 14 128 cracked unlocked" });
+    ok("not sure, a lot of cracked phones: no number at all", !/\$\d/.test(r.text) && /priced by hand/.test(r.text), r.text.slice(0, 260));
+
+    // The switch the tests use to show the rule is what holds the number back.
+    G.__tccNotSureOff = true;
+    r = await call({ step: "typed", id: "7774011", text: "iPhone 15 Pro 256 cracked tmobile" });
+    ok("rule off: the cracked price comes back", /^I can offer \$[\d,]+ for your iPhone 15 Pro \(256GB · Broken \/ Cracked · T-Mobile\)/.test(r.text), r.text.slice(0, 100));
+    delete G.__tccNotSureOff;
+    r = await call({ step: "typed", id: "7774012", text: "iPhone 15 Pro 256 cracked tmobile" });
+    ok("rule on again → no number", r.text === NOT_SURE("iPhone 15 Pro"), r.text.slice(0, 100));
   }
 
   console.log(`${pass} passed, ${fail} failed`);

@@ -35,6 +35,7 @@ import { lookupImei, type ImeiLookup } from "../../../lib/imei-lookup";
 import { luhnValid } from "../../../lib/sell-tools";
 import { parseTyped, parseLine, guessCategory, saysClean, openBoxSaid, type ParsedItem } from "../../../lib/manychat-parse";
 import { OPEN_BOX, OPEN_BOX_LABEL, openBoxQuote } from "../../../lib/open-box";
+import { pricedByHand, notSureLine, notSureNote, notSureOwnerText, listPrice } from "../../../lib/not-sure";
 import { mediaIn, mediaWords, storeMessengerPhoto, MEDIA_WORDS, type Media } from "../../../lib/manychat-photo";
 import { appendChatMsg, readChat, takeoverStale } from "../../../lib/gochat-store";
 import { forwardSellerMessage, cleanSellerText } from "../../../lib/takeover-forward";
@@ -626,6 +627,8 @@ const UNLOCKED_CAPTION = "It's unlocked";
 type Specish = { model?: string; storage?: string; condition?: string; carrier?: string; opt?: string; processor?: string; memory?: string; extras?: string };
 async function quoteState(s: Specish): Promise<number | null> {
   if (s.condition === OPEN_BOX) return (await openBoxQuote(s)).offer;
+  // Not sure (not-sure.ts): a cracked or broken device gets no number here.
+  if (pricedByHand(s.condition)) return null;
   const res = resolveGoSpec({
     model: s.model, storage: s.storage, condition: s.condition, carrier: s.carrier,
     opt: s.opt, processor: s.processor, memory: s.memory, extras: s.extras,
@@ -749,10 +752,19 @@ async function priceBlock(origin: string, s: State, opts: { lead?: string; noUnl
     }
     return blockAsk(`It's new and never used, so a real person will price your ${label} to get you the most for it. What's the best number to text you?`, ask);
   }
-  return blockAsk(
-    `A real person prices the ${label} by hand so you get the most for it. What's the best number to text you?`,
-    ask,
-  );
+  if (pricedByHand(s.condition)) {
+    // A question typed next goes to the AI, which must not put a number on it.
+    if (who) noteOffer(who, notSureNote(label));
+    // The owner hears now, once an hour for each device in a chat, in case no
+    // number follows. The list's price is his starting point.
+    if (who && rateLimit(`notsure:fbm-${who}:${s.model || ""}`, 1, 3600_000).ok) {
+      const lp = await listPrice(s);
+      after(() => notifyOwnerSms(notSureOwnerText(lp.specLine || label, lp.price)).catch(() => false));
+    }
+    return blockAsk(notSureLine(label, true), ask);
+  }
+  // Owner, 2026-12-23: a hand quote sounds like him ("I'm not too sure on that one").
+  return blockAsk(notSureLine(label), ask);
 }
 
 // ---- bulk lot: price every line the seller fully described ------------
@@ -1773,6 +1785,10 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
           noteOffer(psid, `Offer $${ob.offer} for ${ob.specLine} (new, opened, never used), good for 14 days. Not locked yet: no phone number given.`);
           await briefAi(psid, [{ spec: ob.specLine, offer: ob.offer }]);
         } else noteOffer(psid, `The seller's ${ob.label || "device"} is NEW, OPEN BOX (opened, never used). A real person prices it by hand: give no number for it and never price it as Like New. We are waiting on their phone number.`);
+        return aiTurn(origin, psid, phoneRaw, true, back);
+      }
+      if (pricedByHand(condition)) {
+        noteOffer(psid, notSureNote(BOARD_BY_ID.get(model)?.label || "device"));
         return aiTurn(origin, psid, phoneRaw, true, back);
       }
       const res = resolveGoSpec({ model, storage, condition, carrier, opt, processor, memory, extras });

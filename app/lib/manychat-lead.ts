@@ -18,6 +18,7 @@ import { resolveGoSpec, goQuote } from "../go/spec";
 import { MANUAL_REVIEW_DEVICES } from "../data/prices";
 import { BOARD_BY_ID } from "../go/board";
 import { OPEN_BOX, OPEN_BOX_LABEL, openBoxQuote } from "./open-box";
+import { pricedByHand } from "./not-sure";
 
 const MC_API = "https://missioncontrolsdjg-production.up.railway.app";
 const MC_KEY = process.env.MC_API_KEY || "";
@@ -57,10 +58,14 @@ export async function recordManychatLead(body: Record<string, unknown>): Promise
   let specLine: string;
   let offer: number | null = null;
   let modelId = "";
+  // Not sure (not-sure.ts): a cracked or broken device is priced by the owner. The
+  // list's price goes to him as a starting point and is never the seller's offer.
+  let listForOwner: number | null = null;
   if (res.ok) {
     modelId = res.spec.entry.id;
     specLine = res.spec.specLine;
     offer = await goQuote(res.spec);
+    if (pricedByHand(res.spec.condition)) { listForOwner = offer; offer = null; }
     deviceLine = `${res.spec.deviceType} — ${res.spec.entry.label}`;
   } else if (openBox?.ok) {
     modelId = str(body.model);
@@ -87,14 +92,16 @@ export async function recordManychatLead(body: Record<string, unknown>): Promise
       const [model, storage, condition, carrier, opt, processor, memory, extras] = part.slice(star + 1).split("~");
       const ob = condition === OPEN_BOX ? await openBoxQuote({ model, storage, carrier, opt, processor, memory, extras }) : null;
       const r = resolveGoSpec({ model, storage, condition, carrier, opt, processor, memory, extras });
-      const o = ob?.ok ? ob.offer : r.ok ? await goQuote(r.spec) : null;
+      const engine = ob?.ok ? ob.offer : r.ok ? await goQuote(r.spec) : null;
+      const hand = !ob?.ok && r.ok && pricedByHand(r.spec.condition);
+      const o = hand ? null : engine;
       const label = ob?.ok ? ob.specLine : r.ok ? r.spec.specLine : [BOARD_BY_ID.get(model)?.label || model, storage, condition, carrier, opt].filter(Boolean).join(" ");
       units += qty;
       if (MANUAL_REVIEW_DEVICES.has(model)) modelId = model;
       if (o != null && r.ok) quotes.push({ spec: r.spec.specLine, offer: o });
       else if (o != null && ob?.ok) quotes.push({ spec: ob.specLine, offer: o });
       if (o != null) { total += o * qty; bulkLines.push(`Item: ${qty}× ${label} — $${o} each`); }
-      else { unpriced += qty; bulkLines.push(`Item: ${qty}× ${label} — needs manual quote`); }
+      else { unpriced += qty; bulkLines.push(`Item: ${qty}× ${label} — needs manual quote${hand && engine != null ? ` (cracked / broken, list price $${engine})` : ""}`); }
     }
     deviceLine = `Bulk lot — ${units} devices`;
     specLine = `bulk lot, ${units} devices`;
@@ -120,6 +127,7 @@ export async function recordManychatLead(body: Record<string, unknown>): Promise
       : openBox?.ok && openBox.secondaryKey ? `${openBox.secondaryKey}: ${openBox.secondaryValue}` : null,
     res.ok ? `Condition: ${res.spec.display.condition}` : openBox?.ok ? `Condition: ${OPEN_BOX_LABEL} (opened, never used)` : `Spec: ${specLine}`,
     openBox?.ok && openBox.sealed != null ? `Sealed price for it: $${openBox.sealed}${offer == null ? " — new open box, price it by hand" : ""}` : null,
+    listForOwner != null ? `List price for it: $${listForOwner} — cracked / broken, price it by hand` : null,
     ...bulkLines,
     note ? `Seller wrote: ${note}` : null,
     also ? `Also quoted in this chat: ${also}` : null,
@@ -168,7 +176,7 @@ export async function recordManychatLead(body: Record<string, unknown>): Promise
   // lead saved it finishes in the background.
   const contact = phone || email;
   const alertP = notifyOwnerSms(
-    `💬 Messenger lead: ${specLine}${offer != null ? ` — $${offer}` : ` — needs manual quote${openBox?.ok && openBox.sealed != null ? ` (sealed price $${openBox.sealed})` : ""}`}\nReply to: ${contact}${name ? ` (${name})` : ""}${recorded ? "" : "\n⚠️ Mission Control did not accept this lead — this alert is the only record."}`,
+    `💬 Messenger lead: ${specLine}${offer != null ? ` — $${offer}` : ` — needs manual quote${openBox?.ok && openBox.sealed != null ? ` (sealed price $${openBox.sealed})` : listForOwner != null ? ` (cracked / broken, list price $${listForOwner})` : ""}`}\nReply to: ${contact}${name ? ` (${name})` : ""}${recorded ? "" : "\n⚠️ Mission Control did not accept this lead — this alert is the only record."}`,
     leadId ? { leadId } : undefined,
   ).catch((e) => { console.error("[manychat/lead] owner alert threw:", e); return false; });
 

@@ -186,6 +186,10 @@ export function esText(text: string): string {
   t = t.replace(/Tap Both to sell it with the (.+)\./, (_m, d) => `Toca Ambos para venderlo junto con el ${d}.`);
   t = t.replace(/It's new and never used, so a real person will price your (.+) to get you the most for it\. What's the best number to text you\?/,
     (_m, label) => `Es nuevo y sin usar, así que una persona de nuestro equipo cotiza tu ${label} para que recibas lo máximo. ¿Cuál es el mejor número para enviarte un mensaje de texto?`);
+  t = t.replace(/I'm not too sure on that one\. With damage it depends on what's wrong, so a real person will look at your (.+) and get you a real number\. What's the best number to text you\?/,
+    (_m, label) => `No estoy muy seguro con ese. Con daño depende de lo que tenga, así que una persona de nuestro equipo revisa tu ${label} y te da un precio real. ¿Cuál es el mejor número para enviarte un mensaje de texto?`);
+  t = t.replace(/I'm not too sure on that one, so a real person will price your (.+) and get you the most for it\. What's the best number to text you\?/,
+    (_m, label) => `No estoy muy seguro con ese, así que una persona de nuestro equipo cotiza tu ${label} para que recibas lo máximo. ¿Cuál es el mejor número para enviarte un mensaje de texto?`);
   t = t.replace(/A real person prices the (.+) by hand so you get the most for it\. What's the best number to text you\?/,
     (_m, label) => `Una persona de nuestro equipo cotiza el ${label} a mano para que recibas lo máximo. ¿Cuál es el mejor número para enviarte un mensaje de texto?`);
   // A lot's one question, naming the devices it is about.

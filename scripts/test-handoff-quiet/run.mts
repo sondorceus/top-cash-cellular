@@ -340,7 +340,7 @@ check(/ASK ONCE: 'Is it sealed in the box/.test(tr) && !/offer\W{1,4}\d/.test(tr
   check(/https:\/\/topcashcellular\.com\/go\?x=1/.test(String(out.reply)), "one question: a link's '?' is left alone", JSON.stringify(out.reply));
   await chatTurn("181900005", "hi");
   const p = sysOf();
-  check(/'I can offer \$430 for your 13 Pro 256/.test(p) && /SMALL DAMAGE AFTER A CRACKED PRICE/.test(p) && /a real person will check in soon/.test(p), "voice: the prompt has 'I can offer', the real-person line and the small-damage rule");
+  check(/'I can offer \$430 for your 13 Pro 256/.test(p) && /NOT SURE = NO NUMBER \(owner, 2026-12-23/.test(p) && !/SMALL DAMAGE AFTER A CRACKED PRICE/.test(p) && /a real person will check in soon/.test(p), "voice: the prompt has 'I can offer', the real-person line and the not-sure rule");
 }
 
 // ---- pictures on Messenger (owner 2026-12-19: "reading pictures") ----
@@ -624,6 +624,109 @@ check(/ASK ONCE: 'Is it sealed in the box/.test(tr) && !/offer\W{1,4}\d/.test(tr
   check(/LAST-MINUTE SAVE — THIS REPLY/.test(await push("183000007", "De verdad 65😂😂")) , "save: 'De verdad 65😂😂' → the IMEI ask, not 'what did you expect?'");
   check(/LAST-MINUTE SAVE — THIS REPLY/.test(await push("183000008", "that's it?")), "save: 'that's it?' → the IMEI ask");
   check(!/LAST-MINUTE SAVE — THIS REPLY/.test(await push("183000009", "ok gracias, de verdad")), "save: not on a plain thank-you");
+}
+
+// 2026-12-23, owner: "if the bot is not sure, like on cracked phones, it makes
+// it manual instead of spitting out quotes" and "make it sound more personal,
+// like I'm not too sure on that one". In Messenger a cracked or broken device
+// gets no number (app/lib/not-sure.ts): the owner is texted with the list's
+// price as his starting point. The website's chat prices as before.
+{
+  const G = globalThis as { __tccNotSureOff?: boolean };
+  const ns = await import(at("app/lib/not-sure.ts"));
+  const lastAi = () => String([...W.ai].reverse().find((b: any) => String(b).includes('"tools"')) || "");
+  const sysOf = () => { try { return JSON.stringify(JSON.parse(lastAi()).system ?? ""); } catch { return lastAi(); } };
+  const toolResult = () => { const b = lastAi(); const i = b.lastIndexOf("tool_result"); return i < 0 ? "" : b.slice(i, i + 1400); };
+  const notesOf = async (sid: string) => (await store.readChat(sid, 0, 50, 50)).msgs.filter((m: any) => m.role === "note").map((m: any) => m.text as string);
+  const full = async (body: Record<string, unknown>) => {
+    const res = await flow.POST(new NextRequest("https://topcashcellular.com/api/manychat/flow", { method: "POST", headers: { authorization: "Bearer test-mc-token", "content-type": "application/json", host: "topcashcellular.com" }, body: JSON.stringify(body) }));
+    await drain();
+    return res.json();
+  };
+  const leadBody = (from: number) => String((W.mc.slice(from).find((m: any) => String(m.body || "").startsWith("[NEW BUYBACK LEAD]")) as any)?.body || "");
+  const done = { content: [{ type: "text", text: "ok" }], stop_reason: "end_turn" };
+  const TEXT = "Cracked / broken device needs your price:";
+  const list = await ns.listPrice({ model: "ip15p", storage: "256", condition: "broken", carrier: "tmobile" });
+  check(list.ok && list.price > 0 && ns.pricedByHand("broken") && !ns.pricedByHand("fair") && !ns.pricedByHand("good") && !ns.pricedByHand("sealed"), "not sure: only cracked / broken is handed over, and the list still has its price", JSON.stringify(list));
+
+  // The button menu: no number, his voice, and he is texted with the list's price.
+  let sms0 = W.sms.length;
+  const menu = await full({ id: "184000001", step: "typed", text: "iPhone 15 Pro 256 cracked tmobile" });
+  const said = String(menu.content?.messages?.[0]?.text || "");
+  check(said === "I'm not too sure on that one. With damage it depends on what's wrong, so a real person will look at your iPhone 15 Pro and get you a real number. What's the best number to text you?", "not sure, menu: no number, in his voice", said);
+  check(JSON.stringify(W.sms.slice(sms0)).includes(`${TEXT} ${list.specLine} (list price $${list.price}). The seller is waiting in Messenger.`), "…and you are texted, with the list's price to start from", JSON.stringify(W.sms.slice(sms0)).slice(0, 220));
+  sms0 = W.sms.length;
+  await full({ id: "184000001", step: "price", model: "ip15p", storage: "256", condition: "broken", carrier: "tmobile" });
+  check(!JSON.stringify(W.sms.slice(sms0)).includes(TEXT), "…once an hour for a device, not on every tap");
+  sms0 = W.sms.length;
+  await full({ id: "184000001", step: "price", model: "ip14", storage: "128", condition: "broken", carrier: "att" });
+  check(JSON.stringify(W.sms.slice(sms0)).includes(TEXT), "…a second cracked phone in the same chat is texted too");
+
+  // Their number: the lead says price it by hand, with the list's price.
+  let mcN = W.mc.length, smsN = W.sms.length;
+  await full({ id: "184000001", step: "lead", spec: "ip15p~256~broken~tmobile~~~~", offer: "", phone: "512-555-0181", name: "A B" });
+  let body = leadBody(mcN);
+  check(body.includes(`List price for it: $${list.price} — cracked / broken, price it by hand`) && body.includes("Quote: TBD") && !/Quote: \$/.test(body), "not sure lead: no quote, the list's price shown to you", body.split("\n").slice(4, 12).join(" | "));
+  check(JSON.stringify(W.sms.slice(smsN)).includes(`needs manual quote (cracked / broken, list price $${list.price})`), "…and your lead text says it needs your price", JSON.stringify(W.sms.slice(smsN)).slice(0, 220));
+  mcN = W.mc.length;
+  await full({ id: "184000002", step: "lead", spec: "ip15p~256~broken~tmobile~~~~", offer: String(list.price), phone: "512-555-0182", name: "C D" });
+  body = leadBody(mcN);
+  check(body.includes("Quote: TBD") && !/Quote: \$/.test(body), "…a cracked price on an old button is not recorded as the quote", (body.match(/Quote:[^\n]*/) || [""])[0]);
+  mcN = W.mc.length;
+  await full({ id: "184000003", step: "lead", spec: "bulk", items: "1*ip15p~256~broken~tmobile~~~~|1*ip14~128~good~unlocked~~~~", offer: "", phone: "512-555-0183", name: "E F" });
+  body = leadBody(mcN);
+  check(/Item: 1× [^\n]*needs manual quote \(cracked \/ broken, list price \$\d+\)/.test(body) && /Item: 1× [^\n]*— \$\d+ each/.test(body) && body.includes("Quote: TBD"), "not sure lead, lot: the cracked one is yours to price, the rest are priced", body.split("\n").filter((l) => /^Item|^Quote|^Priced/.test(l)).join(" | "));
+
+  // The AI: no number for a cracked phone, the list's price left for the owner.
+  const crIn = { model: "iPhone 15 Pro", storage: "256", condition: "broken", carrier: "tmobile", broken_glass: "front" };
+  let t0 = Date.now() - 10_000;
+  await store.appendChatMsg("fbm-184000004", "user", "iPhone 15 Pro 256, the screen is cracked, T-Mobile", t0 += 1000);
+  aiScript = [quoteCall(crIn, "tns1"), done];
+  sms0 = W.sms.length;
+  await chatTurn("184000004", "how much can I get?");
+  let res = toolResult();
+  check(/CRACKED \/ BROKEN IN MESSENGER: a real person prices it/.test(res) && /not too sure on that one/.test(res) && !/offer\W{1,4}\d/.test(res), "not sure, AI: no number, a real person prices it", res.slice(0, 220));
+  check(/Cracked \/ broken device needs your price: iPhone 15 Pro 256 cracked \/ broken \(screen\) tmobile \(list price \$\d+\)\. The seller is waiting in Messenger\./.test(JSON.stringify(W.sms.slice(sms0))), "not sure, AI: you are texted that it needs your price", JSON.stringify(W.sms.slice(sms0)).slice(0, 220));
+  let notes = await notesOf("fbm-184000004");
+  check(notes.some((n: string) => /^cracked \/ broken, price by hand: iPhone 15 Pro 256 cracked \/ broken \(screen\) tmobile \(list price \d+\)$/.test(n)) && !notes.some((n: string) => /^quote shown:/.test(n)), "…the list's price is noted for you and no quote is recorded", notes.join(" | ").slice(0, 220));
+  aiScript = [quoteCall(crIn, "tns1b"), done];
+  sms0 = W.sms.length;
+  await chatTurn("184000004", "can you give me a ballpark?");
+  check(!JSON.stringify(W.sms.slice(sms0)).includes(TEXT) && !/offer\W{1,4}\d/.test(toolResult()), "…asked again: still no number, and no second text");
+  check(/NOT SURE = NO NUMBER \(owner, 2026-12-23/.test(sysOf()) && /I'm not too sure on that one/.test(sysOf()), "…and the rule is in the Messenger prompt, in his words");
+
+  // Which glass is cracked was never said: that one question comes first.
+  await store.appendChatMsg("fbm-184000005", "user", "iPhone 15 Pro 256 cracked, T-Mobile", Date.now() - 5000);
+  aiScript = [quoteCall({ ...crIn, broken_glass: undefined }, "tns2"), done];
+  sms0 = W.sms.length;
+  await chatTurn("184000005", "what's it worth?");
+  res = toolResult();
+  check(/ASK which glass is cracked/.test(res) && !/offer\W{1,4}\d/.test(res) && !JSON.stringify(W.sms.slice(sms0)).includes(TEXT), "not sure, AI: which glass is asked first, nothing sent yet", res.slice(0, 200));
+
+  // A phone that is not damaged still gets its number from the AI.
+  await store.appendChatMsg("fbm-184000006", "user", "iPhone 15 Pro 256 good, T-Mobile", Date.now() - 5000);
+  aiScript = [quoteCall({ model: "iPhone 15 Pro", storage: "256", condition: "good", carrier: "tmobile" }, "tns3"), done];
+  await chatTurn("184000006", "how much?");
+  check(/offer\W{1,4}\d/.test(toolResult()), "not sure, AI: a Good phone is still priced", toolResult().slice(0, 160));
+
+  // The website's chat is not Messenger: it prices a cracked phone as before.
+  const site = async (sid: string, text: string) => {
+    const r = await chat.POST(new NextRequest("https://topcashcellular.com/api/chat", { method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": sid }, body: JSON.stringify({ message: text, sessionId: sid, history: [], turnId: "t" + Date.now() + Math.random() }) }));
+    await drain();
+    return r.json();
+  };
+  aiScript = [quoteCall(crIn, "tns4"), done];
+  sms0 = W.sms.length;
+  await site("go-nsweb0000001", "iPhone 15 Pro 256, screen cracked, T-Mobile. how much?");
+  check(/offer\W{1,4}\d/.test(toolResult()) && !JSON.stringify(W.sms.slice(sms0)).includes(TEXT) && !/NOT SURE = NO NUMBER/.test(sysOf()), "website chat: a cracked phone is still priced there", toolResult().slice(0, 160));
+
+  // The switch: with the rule off the cracked price comes back.
+  G.__tccNotSureOff = true;
+  await store.appendChatMsg("fbm-184000007", "user", "iPhone 15 Pro 256, the screen is cracked, T-Mobile", Date.now() - 5000);
+  aiScript = [quoteCall(crIn, "tns5"), done];
+  await chatTurn("184000007", "how much can I get?");
+  check(/offer\W{1,4}\d/.test(toolResult()), "rule off: the AI prices a cracked phone again", toolResult().slice(0, 160));
+  delete G.__tccNotSureOff;
 }
 
 console.log(fails ? `\n${fails} FAILED` : "\nall passed");
