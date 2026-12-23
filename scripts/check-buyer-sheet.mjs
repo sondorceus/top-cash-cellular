@@ -54,6 +54,11 @@
 //      Cracked / Good LCD column, $60 / $70 under. Same order rules as the iPhones.
 //      Where Atlas is NOT BUYING (unlocked A and B) only the order is checked.
 //  16. (2026-12-06) No buyer price: Apple Trade In less the room (watches; iPads under their family's top value).
+//  17. (2026-12-23) OWNER_USED: used offers the owner set himself, on AT&T and a locked
+//      Verizon. They are exact. The Atlas room, the order checks around them and the
+//      prepaid step (rules 11, 14, 15) do not apply to them, and nothing next to them
+//      moved. Each still has to leave OWNER_USED_LEAST under Atlas's price for its grade:
+//      when Atlas falls that far the check fails and the price goes back to him.
 //  15. (2026-12-04) Other / Prepaid, every phone, new and used: $40 under what AT&T and a
 //      locked Verizon pay, a third under on most offers below $120 (prepaidOffer in
 //      sealed-offers.mjs), so rules 5, 11 and 14 hold it too. A few dollars more where
@@ -456,11 +461,31 @@ function mostUsed(id, st, i, carrier) {
 }
 let used = 0;
 const under = (what, o, limit, why) => { if (o != null && limit != null && o > limit) fail(limit < 0 ? `${what} $${o} must be a hand quote` : `${what} $${o} is over $${limit} (${why})`); else used++; };
+// Rule 17. Like New = mint. An odd step next to one of these (a bigger size or a newer model
+// paying less, Other / Prepaid further under) is left as it is: he sets these by hand.
+const OWNER_USED = {
+  ip17pm: { "256": { mint: 600, good: 600 } },
+  ip18pm: { "256": { mint: 630 } },
+  ip17p: { "256": { mint: 480 } },
+  gs26u: { "256": { mint: 345 } },
+};
+const OWNER_USED_CARRIERS = new Set(["att", "verizon"]), OWNER_USED_LEAST = 40;
+const ownerUsed = (id, st, c, carrier) => (OWNER_USED_CARRIERS.has(carrier) ? OWNER_USED[id]?.[st]?.[c] : undefined);
+let owned = 0;
+const ownerSet = (at, o, id, st, c, carrier, atlas) => {
+  const own = ownerUsed(id, st, c, carrier);
+  if (own == null) return false;
+  if (o !== own) fail(`${at} $${o} is not the owner's $${own} (OWNER_USED)`);
+  else if (atlas != null && own > atlas - OWNER_USED_LEAST) fail(`${at}: the owner's $${own} is within $${OWNER_USED_LEAST} of Atlas's $${atlas}, ask him`);
+  else owned++;
+  return true;
+};
 for (const id of ATLAS_USED) for (const carrier of CARRIERS) Object.keys(PRICE_TABLE[id]).forEach((st) => {
   const sizes = Object.keys(SHEET[id].un), bigger = sizes[sizes.indexOf(st) + 1];
   const offers = ["sealed", ...CONDS].map((c) => q16(id, st, c, carrier));
   CONDS.forEach((c, i) => {
     const o = offers[i + 1], at = `${id} ${st} ${c} ${carrier}`;
+    if (ownerSet(at, o, id, st, c, carrier, listed(id, st, i, carrier))) return;
     under(at, o, mostUsed(id, st, i, carrier), `Atlas lists $${listed(id, st, i, carrier)}`);
     const better = offers.slice(0, i + 1).filter((x) => x != null);
     if (better.length) under(at, o, Math.min(...better) - 5, "a better condition");
@@ -481,7 +506,7 @@ const BETTER = [ // [better, lesser, least gap]
 for (const [big, small, gap] of BETTER) if (ATLAS_USED.has(small) && (ATLAS_USED.has(big) || ATLAS_16[big])) {
   for (const st of Object.keys(PRICE_TABLE[small])) for (const carrier of CARRIERS) CONDS.forEach((c, i) => {
     const b = q16(big, st, c, carrier), theirs = listed(big, st, i, carrier);
-    if (b == null || (gap == null && theirs != null && theirs < listed(small, st, i, carrier))) return;
+    if (b == null || ownerUsed(small, st, c, carrier) != null || (gap == null && theirs != null && theirs < listed(small, st, i, carrier))) return;
     under(`${small} ${st} ${c} ${carrier}`, q16(small, st, c, carrier), b - (gap ?? 0), `${big} pays $${b}`);
   });
 }
@@ -496,6 +521,7 @@ for (const [id, sides] of Object.entries(ATLAS_GALAXY)) for (const carrier of CA
   const prices = sides[carrier === "unlocked" ? 0 : 1], [room, broken, share] = GALAXY_ROOM[carrier] ?? GALAXY_ROOM.att, offers = ["sealed", ...CONDS].map((x) => qGalaxy(id, st, x, carrier));
   CONDS.forEach((cond, i) => {
     const o = offers[i + 1], at = `${id} ${st} ${cond} ${carrier}`, p = i === 1 && prices[1] != null ? Math.min(prices[0], prices[1]) : prices[i];
+    if (ownerSet(at, o, id, st, cond, carrier, p)) return;
     if (p != null) {
       const pays = p - (carrier === "unlocked" ? 10 : 25);
       const most = Math.max(p - (i === 3 ? broken : room), Math.min(floor5(pays * share), pays - 40));
@@ -516,6 +542,7 @@ for (const [big, small, gap] of [["gs26u", "gs26p", 10], ["gs26p", "gs26", 5], [
   });
 }
 console.log(`used Galaxys off Atlas: ${used - phonesSoFar} checks ok`);
+console.log(`the owner's own used prices: ${owned} ok`);
 
 // Rule 15: Other / Prepaid against AT&T and locked Verizon, every phone that has a price.
 // Sealed ones the sheet pays less for on a small carrier keep what they paid before (and
@@ -529,7 +556,7 @@ for (const id of Object.keys(PRICE_TABLE)) if (CARRIER_DEDUCTIONS[id]) for (cons
   // Cells priced by one flat gap per model (CARRIER_DEDUCTIONS) take the full $40 on cheap ones too.
   const want = SHEET_LOCKED_OFFERS[id]?.[st]?.[cond] ? prepaidOffer(locked) : locked - 40;
   if (oth != null && oth > locked) fail(`${at}: Other / Prepaid $${oth} is over locked $${locked}`);
-  else if (want >= 26 + slack && (oth ?? 0) < want - slack && !PREPAID_LOW.has(at)) fail(`${at}: Other / Prepaid $${oth}, should be about $${want} (locked $${locked})`);
+  else if (want >= 26 + slack && (oth ?? 0) < want - slack && !PREPAID_LOW.has(at) && ownerUsed(id, st, cond, "att") == null) fail(`${at}: Other / Prepaid $${oth}, should be about $${want} (locked $${locked})`);
   else prepaid++;
 }
 console.log(`Other / Prepaid: ${prepaid} offers checked against AT&T and Verizon`);

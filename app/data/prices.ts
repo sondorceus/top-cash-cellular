@@ -300,7 +300,9 @@ export const SHEET_LOCKED_OFFERS: Record<string, Record<string, Record<string, {
     "2tb": { sealed: { tmobile: 1490, att: 1310, other: 1270 }, mint: { tmobile: 1005, att: 805, other: 765 }, good: { tmobile: 980, att: 780, other: 740 }, fair: { tmobile: 710, att: 540, other: 500 }, broken: { tmobile: 0, att: 0, other: 0 } },
   },
   ip18pm: {
-    "256": { sealed: { tmobile: 820, att: 700, other: 660 }, mint: { tmobile: 705, att: 585, other: 545 }, good: { tmobile: 675, att: 555, other: 515 }, fair: { tmobile: 465, att: 345, other: 305 }, broken: { tmobile: 270, att: 265, other: 225 } },
+    // Owner, 2026-12-23: 256GB Like New on AT&T / a locked Verizon is his own price, not the Atlas room (OWNER_USED in check-buyer-sheet.mjs).
+    // The Atlas refresh leaves it; it only changes on his word.
+    "256": { sealed: { tmobile: 820, att: 700, other: 660 }, mint: { tmobile: 705, att: 630, other: 545 }, good: { tmobile: 675, att: 555, other: 515 }, fair: { tmobile: 465, att: 345, other: 305 }, broken: { tmobile: 270, att: 265, other: 225 } },
     "512": { sealed: { tmobile: 905, att: 785, other: 745 }, mint: { tmobile: 755, att: 635, other: 595 }, good: { tmobile: 735, att: 615, other: 575 }, fair: { tmobile: 495, att: 375, other: 335 }, broken: { tmobile: 270, att: 265, other: 225 } },
     "1tb": { sealed: { tmobile: 990, att: 870, other: 830 }, mint: { tmobile: 810, att: 690, other: 650 }, good: { tmobile: 790, att: 670, other: 630 }, fair: { tmobile: 515, att: 395, other: 355 }, broken: { tmobile: 270, att: 265, other: 225 } },
     "2tb": { sealed: { tmobile: 1070, att: 950, other: 910 }, mint: { tmobile: 810, att: 690, other: 650 }, good: { tmobile: 790, att: 670, other: 630 }, fair: { tmobile: 545, att: 425, other: 385 }, broken: { tmobile: 270, att: 265, other: 225 } },
@@ -312,13 +314,17 @@ export const SHEET_LOCKED_OFFERS: Record<string, Record<string, Record<string, {
     "2tb": { sealed: { tmobile: 890, att: 870, other: 830 }, mint: { tmobile: 800, att: 680, other: 640 }, good: { tmobile: 765, att: 645, other: 605 }, fair: { tmobile: 530, att: 410, other: 370 }, broken: { tmobile: 260, att: 255, other: 215 } },
   },
   ip17pm: {
-    "256": { sealed: { tmobile: 730, att: 710, other: 670 }, mint: { tmobile: 625, att: 555, other: 515 }, good: { tmobile: 605, att: 515, other: 475 }, fair: { tmobile: 420, att: 385, other: 345 }, broken: { tmobile: 270, att: 265, other: 225 } },
+    // Owner, 2026-12-23: 256GB Like New and Good on AT&T / a locked Verizon are his own price, not the Atlas room (OWNER_USED in check-buyer-sheet.mjs).
+    // The Atlas refresh leaves it; it only changes on his word.
+    "256": { sealed: { tmobile: 730, att: 710, other: 670 }, mint: { tmobile: 625, att: 600, other: 515 }, good: { tmobile: 605, att: 600, other: 475 }, fair: { tmobile: 420, att: 385, other: 345 }, broken: { tmobile: 270, att: 265, other: 225 } },
     "512": { sealed: { tmobile: 940, att: 920, other: 880 }, mint: { tmobile: 680, att: 610, other: 570 }, good: { tmobile: 645, att: 550, other: 510 }, fair: { tmobile: 445, att: 415, other: 375 }, broken: { tmobile: 270, att: 265, other: 225 } },
     "1tb": { sealed: { tmobile: 995, att: 975, other: 935 }, mint: { tmobile: 745, att: 675, other: 635 }, good: { tmobile: 685, att: 605, other: 565 }, fair: { tmobile: 475, att: 465, other: 425 }, broken: { tmobile: 270, att: 265, other: 225 } },
     "2tb": { sealed: { tmobile: 1095, att: 1075, other: 1035 }, mint: { tmobile: 765, att: 730, other: 690 }, good: { tmobile: 730, att: 660, other: 620 }, fair: { tmobile: 525, att: 525, other: 485 }, broken: { tmobile: 430, att: 425, other: 385 } },
   },
   ip17p: {
-    "256": { sealed: { tmobile: 645, att: 630, other: 590 }, mint: { tmobile: 525, att: 435, other: 395 }, good: { tmobile: 505, att: 430, other: 390 }, fair: { tmobile: 340, att: 270, other: 230 }, broken: { tmobile: 250, att: 245, other: 205 } },
+    // Owner, 2026-12-23: 256GB Like New on AT&T / a locked Verizon is his own price, not the Atlas room (OWNER_USED in check-buyer-sheet.mjs).
+    // The Atlas refresh leaves it; it only changes on his word.
+    "256": { sealed: { tmobile: 645, att: 630, other: 590 }, mint: { tmobile: 525, att: 480, other: 395 }, good: { tmobile: 505, att: 430, other: 390 }, fair: { tmobile: 340, att: 270, other: 230 }, broken: { tmobile: 250, att: 245, other: 205 } },
     "512": { sealed: { tmobile: 770, att: 770, other: 730 }, mint: { tmobile: 565, att: 495, other: 455 }, good: { tmobile: 545, att: 470, other: 430 }, fair: { tmobile: 360, att: 290, other: 250 }, broken: { tmobile: 260, att: 255, other: 215 } },
     "1tb": { sealed: { tmobile: 870, att: 870, other: 830 }, mint: { tmobile: 625, att: 555, other: 515 }, good: { tmobile: 580, att: 495, other: 455 }, fair: { tmobile: 395, att: 330, other: 290 }, broken: { tmobile: 260, att: 255, other: 215 } },
   },
@@ -506,7 +512,10 @@ export const SHEET_LOCKED_OFFERS: Record<string, Record<string, Record<string, {
   },
   gs26u: {
     "128": { sealed: { tmobile: 565, att: 565, verizon: 565, other: 525 }, mint: { tmobile: 390, att: 390, other: 350 }, good: { tmobile: 350, att: 350, other: 235 }, fair: { tmobile: 225, att: 225, other: 185 }, broken: { tmobile: 224, att: 224, other: 184 } },
-    "256": { sealed: { tmobile: 565, att: 565, verizon: 565, other: 525 }, mint: { tmobile: 390, att: 390, other: 350 }, good: { tmobile: 350, att: 350, other: 235 }, fair: { tmobile: 225, att: 225, other: 185 }, broken: { tmobile: 224, att: 224, other: 184 } },
+    // Owner, 2026-12-23: 256GB Like New on AT&T / a locked Verizon is his own price: 420 here,
+    // less the Galaxy $75, is the $345 he set, not the Atlas room (OWNER_USED in check-buyer-sheet.mjs).
+    // The Atlas refresh leaves it; it only changes on his word.
+    "256": { sealed: { tmobile: 565, att: 565, verizon: 565, other: 525 }, mint: { tmobile: 390, att: 420, other: 350 }, good: { tmobile: 350, att: 350, other: 235 }, fair: { tmobile: 225, att: 225, other: 185 }, broken: { tmobile: 224, att: 224, other: 184 } },
     "512": { sealed: { tmobile: 665, att: 665, verizon: 665, other: 625 }, mint: { tmobile: 390, att: 390, other: 350 }, good: { tmobile: 350, att: 350, other: 235 }, fair: { tmobile: 225, att: 225, other: 185 }, broken: { tmobile: 224, att: 224, other: 184 } },
     "1tb": { sealed: { tmobile: 665, att: 665, verizon: 665, other: 625 }, mint: { tmobile: 390, att: 390, other: 350 }, good: { tmobile: 350, att: 350, other: 235 }, fair: { tmobile: 225, att: 225, other: 185 }, broken: { tmobile: 224, att: 224, other: 184 } },
   },
