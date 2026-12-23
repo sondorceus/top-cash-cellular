@@ -317,7 +317,8 @@ export const SHEET_LOCKED_OFFERS: Record<string, Record<string, Record<string, {
     // Owner, 2026-12-23: 256GB Like New and Good on AT&T / a locked Verizon are his own price, not the Atlas room (OWNER_USED in check-buyer-sheet.mjs).
     // The Atlas refresh leaves it; it only changes on his word.
     "256": { sealed: { tmobile: 730, att: 710, other: 670 }, mint: { tmobile: 625, att: 600, other: 515 }, good: { tmobile: 605, att: 600, other: 475 }, fair: { tmobile: 420, att: 385, other: 345 }, broken: { tmobile: 270, att: 265, other: 225 } },
-    "512": { sealed: { tmobile: 940, att: 920, other: 880 }, mint: { tmobile: 680, att: 610, other: 570 }, good: { tmobile: 645, att: 550, other: 510 }, fair: { tmobile: 445, att: 415, other: 375 }, broken: { tmobile: 270, att: 265, other: 225 } },
+    // Lifted to the 256GB's price (owner, 2026-12-23) so a bigger size never pays less (price-invariants.ts): Good on AT&T / a locked Verizon.
+    "512": { sealed: { tmobile: 940, att: 920, other: 880 }, mint: { tmobile: 680, att: 610, other: 570 }, good: { tmobile: 645, att: 600, other: 510 }, fair: { tmobile: 445, att: 415, other: 375 }, broken: { tmobile: 270, att: 265, other: 225 } },
     "1tb": { sealed: { tmobile: 995, att: 975, other: 935 }, mint: { tmobile: 745, att: 675, other: 635 }, good: { tmobile: 685, att: 605, other: 565 }, fair: { tmobile: 475, att: 465, other: 425 }, broken: { tmobile: 270, att: 265, other: 225 } },
     "2tb": { sealed: { tmobile: 1095, att: 1075, other: 1035 }, mint: { tmobile: 765, att: 730, other: 690 }, good: { tmobile: 730, att: 660, other: 620 }, fair: { tmobile: 525, att: 525, other: 485 }, broken: { tmobile: 430, att: 425, other: 385 } },
   },
@@ -516,8 +517,10 @@ export const SHEET_LOCKED_OFFERS: Record<string, Record<string, Record<string, {
     // less the Galaxy $75, is the $345 he set, not the Atlas room (OWNER_USED in check-buyer-sheet.mjs).
     // The Atlas refresh leaves it; it only changes on his word.
     "256": { sealed: { tmobile: 565, att: 565, verizon: 565, other: 525 }, mint: { tmobile: 390, att: 420, other: 350 }, good: { tmobile: 350, att: 350, other: 235 }, fair: { tmobile: 225, att: 225, other: 185 }, broken: { tmobile: 224, att: 224, other: 184 } },
-    "512": { sealed: { tmobile: 665, att: 665, verizon: 665, other: 625 }, mint: { tmobile: 390, att: 390, other: 350 }, good: { tmobile: 350, att: 350, other: 235 }, fair: { tmobile: 225, att: 225, other: 185 }, broken: { tmobile: 224, att: 224, other: 184 } },
-    "1tb": { sealed: { tmobile: 665, att: 665, verizon: 665, other: 625 }, mint: { tmobile: 390, att: 390, other: 350 }, good: { tmobile: 350, att: 350, other: 235 }, fair: { tmobile: 225, att: 225, other: 185 }, broken: { tmobile: 224, att: 224, other: 184 } },
+    // Lifted to the 256GB's price (owner, 2026-12-23) so a bigger size never pays less (price-invariants.ts): Like New on AT&T / a locked Verizon.
+    "512": { sealed: { tmobile: 665, att: 665, verizon: 665, other: 625 }, mint: { tmobile: 390, att: 420, other: 350 }, good: { tmobile: 350, att: 350, other: 235 }, fair: { tmobile: 225, att: 225, other: 185 }, broken: { tmobile: 224, att: 224, other: 184 } },
+    // Lifted to the 256GB's price (owner, 2026-12-23) so a bigger size never pays less (price-invariants.ts): Like New on AT&T / a locked Verizon.
+    "1tb": { sealed: { tmobile: 665, att: 665, verizon: 665, other: 625 }, mint: { tmobile: 390, att: 420, other: 350 }, good: { tmobile: 350, att: 350, other: 235 }, fair: { tmobile: 225, att: 225, other: 185 }, broken: { tmobile: 224, att: 224, other: 184 } },
   },
   gs26: {
     "128": { sealed: { tmobile: 345, att: 345, verizon: 345, other: 230 }, mint: { tmobile: 120, att: 120, other: 80 }, good: { tmobile: 90, att: 90, other: 60 }, fair: { tmobile: 75, att: 75, other: 50 }, broken: { tmobile: 65, att: 65, other: 40 } },

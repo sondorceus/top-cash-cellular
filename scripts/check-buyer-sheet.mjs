@@ -463,11 +463,13 @@ let used = 0;
 const under = (what, o, limit, why) => { if (o != null && limit != null && o > limit) fail(limit < 0 ? `${what} $${o} must be a hand quote` : `${what} $${o} is over $${limit} (${why})`); else used++; };
 // Rule 17. Like New = mint. An odd step next to one of these (a bigger size or a newer model
 // paying less, Other / Prepaid further under) is left as it is: he sets these by hand.
+// The bigger sizes named here are lifted to the 256GB's price, so the build's own rule
+// (a bigger size never pays less, price-invariants.ts) holds next to his prices.
 const OWNER_USED = {
-  ip17pm: { "256": { mint: 600, good: 600 } },
+  ip17pm: { "256": { mint: 600, good: 600 }, "512": { good: 600 } },
   ip18pm: { "256": { mint: 630 } },
   ip17p: { "256": { mint: 480 } },
-  gs26u: { "256": { mint: 345 } },
+  gs26u: { "256": { mint: 345 }, "512": { mint: 345 }, "1tb": { mint: 345 } },
 };
 const OWNER_USED_CARRIERS = new Set(["att", "verizon"]), OWNER_USED_LEAST = 40;
 const ownerUsed = (id, st, c, carrier) => (OWNER_USED_CARRIERS.has(carrier) ? OWNER_USED[id]?.[st]?.[c] : undefined);
