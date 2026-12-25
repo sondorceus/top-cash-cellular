@@ -36,6 +36,7 @@ import { luhnValid } from "../../../lib/sell-tools";
 import { parseTyped, parseLine, guessCategory, saysClean, openBoxSaid, type ParsedItem } from "../../../lib/manychat-parse";
 import { OPEN_BOX, OPEN_BOX_LABEL, openBoxQuote } from "../../../lib/open-box";
 import { pricedByHand, notSureLine, notSureNote, notSureOwnerText, listPrice } from "../../../lib/not-sure";
+import { ESTIMATE_LINE, ESTIMATE_CTL, estimateOff } from "../../../lib/estimate-line";
 import { mediaIn, mediaWords, storeMessengerPhoto, MEDIA_WORDS, type Media } from "../../../lib/manychat-photo";
 import { appendChatMsg, readChat, takeoverStale } from "../../../lib/gochat-store";
 import { forwardSellerMessage, cleanSellerText } from "../../../lib/takeover-forward";
@@ -80,6 +81,9 @@ type State = {
   step: string;
   cat?: Cat; line?: string; model?: string;
   id?: string;
+  // "1" on a re-price button (It's unlocked): the estimate line was
+  // already said on the offer it came from, so it is not said again.
+  est?: string;
 } & Answers;
 
 // Which saved fields we carry forward on every tap.
@@ -641,9 +645,26 @@ const UNLOCKED_TAP = /^(it'?s unlocked|its unlocked|est[aá] desbloqueado)[.!]?$
 // human will check it soon … keep it short and stop asking a million
 // questions at once"). An offer carries no question: every extra line is a
 // statement with a button.
-const HUMAN_LINE = "A real person will check in soon if you have any questions.";
-const OFFER_TAIL = `Tap Proceed to lock it in. ${HUMAN_LINE}`;
-const OFFER_TAIL_LOT = `Tap Proceed to lock them in. ${HUMAN_LINE}`;
+// Owner, 2026-12-24: the first number in a chat says it is an automated
+// estimate a real person reviews, higher or lower (estimate-line.ts), once.
+// Nothing calls it locked any more, so the button line is plain.
+const OFFER_TAIL = "Tap Proceed to move forward.";
+const OFFER_TAIL_LOT = OFFER_TAIL;
+// Said once a chat: this instance's memory, then the chat record's flag,
+// which the AI reads too (whichever gives the first number says it).
+// Kept on globalThis so the offline checks can start a chat afresh.
+const estimateTold: Map<string, number> = ((globalThis as { __tccEstimateTold?: Map<string, number> }).__tccEstimateTold ??= new Map());
+async function estimateLine(psid: string): Promise<string> {
+  if (estimateOff()) return "";
+  if (psid) {
+    if (estimateTold.has(psid)) return "";
+    try { if ((await readChat(sidOf(psid), 0, 1, 0)).estimated) { estimateTold.set(psid, Date.now()); return ""; } } catch { /* say it */ }
+    if (estimateTold.size > 5000) estimateTold.clear();
+    estimateTold.set(psid, Date.now());
+    void appendChatMsg(sidOf(psid), "ctl", ESTIMATE_CTL).catch(() => {});
+  }
+  return ESTIMATE_LINE;
+}
 async function unlockedOffer(s: State, offer: number): Promise<number | null> {
   if (!["att", "verizon", "unknown"].includes(String(s.carrier || ""))) return null;
   const u = await quoteState({ ...s, carrier: "unlocked" });
@@ -719,8 +740,8 @@ async function priceBlock(origin: string, s: State, opts: { lead?: string; noUnl
   const label = entry?.label || "device";
   const ask = emc(origin, { step: "lead", spec: encoded, offer: offer ?? "" });
   const unl = offer != null && !opts.noUnlocked ? await unlockedOffer(s, offer) : null;
-  const unlBtn = unl != null ? [cb(origin, UNLOCKED_CAPTION, { ...carry({ ...s, step: "" }), carrier: "unlocked", step: "price" })] : [];
   const who = psidOf(s.id);
+  const unlBtn = unl != null ? [cb(origin, UNLOCKED_CAPTION, { ...carry({ ...s, step: "" }), carrier: "unlocked", step: "price", est: "1", ...(who ? { id: who } : {}) })] : [];
   const prev = who && offer != null ? await shownBefore(who, encoded) : "";
   const prevLabel = prev ? BOARD_BY_ID.get(prev.split("~")[0])?.label || "" : "";
   const bothLine = prevLabel ? `Tap Both to sell it with the ${prevLabel}.` : "";
@@ -733,6 +754,7 @@ async function priceBlock(origin: string, s: State, opts: { lead?: string; noUnl
     // unlocked), so the offer stays under the length he asked for (2026-12-16).
     const unlBit = unl != null ? `, or ${money(unl)} if it's unlocked` : "";
     const extra = [
+      s.est === "1" ? "" : await estimateLine(who),
       unsure ? (unl != null ? "Send the IMEI (dial *#06#) and I'll check." : "Send the IMEI (dial *#06#) so I can check the carrier.") : "",
       bothLine,
     ].filter(Boolean);
@@ -798,7 +820,7 @@ function lotAsk(items: ParsedItem[], open: ParsedItem[]): string {
   }
   return "";
 }
-async function bulkBlock(origin: string, items: ParsedItem[]): Promise<NextResponse> {
+async function bulkBlock(origin: string, items: ParsedItem[], who = ""): Promise<NextResponse> {
   const lines: string[] = [];
   const open: ParsedItem[] = [];
   let total = 0, units = 0, unpriced = 0, otherGaps = false;
@@ -841,7 +863,9 @@ async function bulkBlock(origin: string, items: ParsedItem[]): Promise<NextRespo
     || (otherGaps
       ? "Type each one on its own line with what's missing (like: iPhone 15 Pro Max 256 good unlocked) and we'll price them now. Or tap Proceed and we'll text you."
       : total > 0 ? OFFER_TAIL_LOT : "Tap Proceed and a real person will text you an offer.");
-  return offerBlock(origin, `${head}\n\n${shown.join("\n")}\n\n${tail}`, { items: encoded });
+  // Only on the lot's real offer: a lot still asking a question waits.
+  const est = total > 0 && !ask && !otherGaps ? await estimateLine(who) : "";
+  return offerBlock(origin, `${head}\n\n${shown.join("\n")}\n\n${est ? `${est}\n\n` : ""}${tail}`, { items: encoded });
 }
 
 // =========================================================================
@@ -912,11 +936,6 @@ function phoneOf(t: unknown): string {
 // "storage" -> "storage size", for the "need …" line of a bulk quote.
 function stepWord(st: string): string {
   return ({ storage: "storage size", condition: "condition", carrier: "carrier", opt: "which version", processor: "chip", memory: "RAM", extras: "extras" } as Record<string, string>)[st] || st;
-}
-// "2026-12-28" -> "Dec 28": the lock date the way a seller reads it.
-function prettyDay(iso: string): string {
-  const d = new Date(`${iso}T12:00:00-06:00`);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/Chicago" });
 }
 function hasPhone(t: unknown): boolean {
   return !!phoneOf(t) || /(?:^|\D)\d{15}(?!\d)/.test(String(t ?? "")) || !!imeiIn(String(t ?? ""));
@@ -1431,7 +1450,7 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
     } else if (tap === "unlocked") step = "lead";
     else if (tap) { markTurn(psidOf(body.id), t); step = tap; if (tap === "menu") body.text = t; if (/^(start over|empezar de nuevo)$/i.test(t)) startOverTap = true; }
     else if (wantsMenu(t)) step = "cat";
-    else if (filled) { markTurn(psidOf(body.id), t); return bulkBlock(origin, filled); }
+    else if (filled) { markTurn(psidOf(body.id), t); return bulkBlock(origin, filled, psidOf(body.id)); }
     else if (/[a-z]{2,}/i.test(t) && startsQuote(typedLines(body.phone))) {
       // "I did the 18 pro max" — naming the device already quoted, with nothing
       // new, is talk about this offer, not a fresh quote.
@@ -1471,7 +1490,7 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
       const pair = [itemOfSpec(ask.both.a), itemOfSpec(ask.both.b)].filter((i) => i.model && BOARD_BY_ID.has(i.model));
       if (pick && pair.length === 2) {
         clearAsk(psid);
-        if (pick === "both") return bulkBlock(origin, pair);
+        if (pick === "both") return bulkBlock(origin, pair, psid);
         const it = pick === "a" ? pair[0] : pair[1];
         const e = BOARD_BY_ID.get(it.model!)!;
         const st = { step: "", id: psid, model: it.model, storage: it.storage, condition: it.condition, carrier: it.carrier, opt: it.opt } as State;
@@ -1667,7 +1686,7 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
       return priceBlock(origin, s);
     }
 
-    return bulkBlock(origin, items);
+    return bulkBlock(origin, items, psidOf(body.id));
   }
 
   // ---- "something else" → grab the number, price by hand ----
@@ -1729,7 +1748,7 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
   if (step === "both") {
     clearAsk(psidOf(body.id));
     const items = [String(body.a || ""), String(body.b || "")].map(itemOfSpec).filter((i) => i.model && BOARD_BY_ID.has(i.model));
-    if (items.length === 2) return bulkBlock(origin, items);
+    if (items.length === 2) return bulkBlock(origin, items, psidOf(body.id));
     return blockAsk(TYPE_HINT, emc(origin, { step: "typed" }, "text"));
   }
 
@@ -1782,7 +1801,7 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
       if (condition === OPEN_BOX) {
         const ob = await openBoxQuote({ model, storage, carrier, opt, processor, memory, extras });
         if (ob.offer != null) {
-          noteOffer(psid, `Offer $${ob.offer} for ${ob.specLine} (new, opened, never used), good for 14 days. Not locked yet: no phone number given.`);
+          noteOffer(psid, `Offer $${ob.offer} for ${ob.specLine} (new, opened, never used), an automated estimate a real person reviews. No phone number given yet.`);
           await briefAi(psid, [{ spec: ob.specLine, offer: ob.offer }]);
         } else noteOffer(psid, `The seller's ${ob.label || "device"} is NEW, OPEN BOX (opened, never used). A real person prices it by hand: give no number for it and never price it as Like New. We are waiting on their phone number.`);
         return aiTurn(origin, psid, phoneRaw, true, back);
@@ -1794,7 +1813,7 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
       const res = resolveGoSpec({ model, storage, condition, carrier, opt, processor, memory, extras });
       const offer = res.ok ? await goQuote(res.spec) : null;
       if (res.ok && offer != null) {
-        noteOffer(psid, `Offer $${offer} for ${res.spec.specLine}, good for 14 days. Not locked yet: no phone number given.`);
+        noteOffer(psid, `Offer $${offer} for ${res.spec.specLine}, an automated estimate a real person reviews. No phone number given yet.`);
         await briefAi(psid, [{ spec: res.spec.specLine, offer }]);
       } else if (body.offer) noteOffer(psid, `Offer $${body.offer} shown by the wizard a moment ago. Not locked yet.`);
       return aiTurn(origin, psid, phoneRaw, true, back);
@@ -1830,22 +1849,20 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
     });
     if (psid) await briefAi(psid, r.quotes || [], r.contact, true);
     if (psid) forgetShown(psid);
-    if (psid && r.offer != null) noteOffer(psid, `LOCKED at $${r.offer} (the offer the wizard showed), number on file. They may still ask about it.`);
-    const lockBit = r.lock_until ? ` until ${prettyDay(r.lock_until)}` : "";
+    if (psid && r.offer != null) noteOffer(psid, `ACCEPTED: $${r.offer}, the wizard's automated estimate, number on file. A real person reviews it and texts them; they may still ask about it.`);
     // "When will yah send text" (2026-12-18): the seller is told a real
-    // person texts them, the owner's own follow-up.
+    // person texts them, the owner's own follow-up. The number is an
+    // automated estimate he reviews (2026-12-24), so it is not called locked.
     const textLine = r.offer != null
-      ? `A real person will text you soon about your $${r.offer} offer to set up a quick Austin meetup, with cash the same day.`
+      ? `A real person will text you soon to review your $${r.offer} estimate and set up a quick Austin meetup, with cash the same day.`
       : "A real person will text you your exact offer soon to set up a quick Austin meetup, with cash the same day.";
     // Carrier "Not sure" and no IMEI yet: it's needed to verify the carrier.
     const imeiBit = spec.split("~")[3] === "unknown" && !imei ? " Send your IMEI (dial *#06#) so we can verify the carrier." : "";
     // "Where are you located? <name> <number>" got the confirmation and no answer
     // (2026-12-18). The owner's own words: "Mostly meet north Austin area".
     const whereBit = /\b(where|located|location)\b|d[oó]nde|ubicad/i.test(phoneRaw) ? " We mostly meet in the North Austin area." : "";
-    // No price shown (priced by hand): nothing to call "locked" (2026-12-14).
-    const lockLine = r.offer != null || (r.quotes?.length ?? 0) > 0 ? `Your price is locked${lockBit}. ` : "";
     return blockAsk(
-      `You did it! 🎉 ${lockLine}${textLine}${whereBit}${imeiBit}`,
+      `You did it! 🎉 ${textLine}${whereBit}${imeiBit}`,
       listen(origin),
     );
   }

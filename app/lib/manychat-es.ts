@@ -88,10 +88,9 @@ const SENTENCES: [string, string][] = [
   ["What condition is it in?", "¿En qué condición está?"],
   ["Is it locked to a carrier?", "¿Está bloqueado a una compañía?"],
   ["Which carrier is it locked to?", "¿A qué compañía está bloqueado?"],
-  ["Tap Proceed to lock it in. A real person will check in soon if you have any questions.",
-   "Toca Continuar para asegurarlo. Una persona de nuestro equipo te escribe pronto si tienes preguntas."],
-  ["Tap Proceed to lock them in. A real person will check in soon if you have any questions.",
-   "Toca Continuar para asegurarlos. Una persona de nuestro equipo te escribe pronto si tienes preguntas."],
+  ["This is an automated estimate. A real person will review it, and the final price may be higher or lower.",
+   "Este es un estimado automático. Una persona de nuestro equipo lo revisará y el precio final puede ser mayor o menor."],
+  ["Tap Proceed to move forward.", "Toca Continuar para seguir."],
   ["Tap Proceed and a real person will text you an offer.", "Toca Continuar y una persona de nuestro equipo te enviará una oferta."],
   ["That's a big list. A real person will go through it and get back to you here soon.", "Es una lista grande. Una persona de nuestro equipo la revisará y te responderá aquí pronto."],
   ["Send the IMEI (dial *#06#) so I can check the carrier.", "Envía el IMEI (marca *#06#) para revisar la compañía."],
@@ -224,6 +223,8 @@ export function esText(text: string): string {
   t = t.replace(/…and (\d+) more/, (_m, n) => `…y ${n} más`);
   t = t.replace(/Which (.+) do you have\?/, (_m, noun: string) => `¿Qué ${noun === "console" ? "consola" : noun} tienes?`);
   t = t.replace(/Your price is locked(?: until ([^.\n]+?))?\. /, (_m, until?: string) => `Tu precio quedó asegurado${until ? ` hasta el ${esDay(until)}` : ""}. `);
+  t = t.replace(/A real person will text you soon to review your (\$[\d,]+) estimate and set up a quick Austin meetup, with cash the same day\./,
+    (_m, amt) => `Una persona de nuestro equipo te escribirá pronto para revisar tu estimado de ${amt} y coordinar un encuentro rápido en Austin, con pago en efectivo el mismo día.`);
   t = t.replace(/A real person will text you soon about your (\$[\d,]+) offer to set up a quick Austin meetup, with cash the same day\./,
     (_m, amt) => `Una persona de nuestro equipo te escribirá pronto por mensaje de texto sobre tu oferta de ${amt} para coordinar un encuentro rápido en Austin, con pago en efectivo el mismo día.`);
   t = t.replace(

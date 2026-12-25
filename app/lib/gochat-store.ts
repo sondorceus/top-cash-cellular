@@ -14,7 +14,7 @@
 //   bot   — AI replies
 //   owner — Sonny, sent from /admin/chats (rendered distinctly client-side)
 //   note  — milestone breadcrumbs from the guided funnel (quote shown, lock)
-//   ctl   — control records; cmd lives in the path: tkon | tkoff | tkhd | ntf | bnd
+//   ctl   — control records; cmd lives in the path: tkon | tkoff | tkhd | ntf | bnd | est
 //           (tkhd = the deal went to the owner, so the bot stands down; see
 //           HANDOFF_QUIET_MS)
 import { put, list, del } from "@vercel/blob";
@@ -39,6 +39,9 @@ export type ChatState = {
   // The takeover was set by a handoff (ctl `tkhd`), not by the owner's
   // button — it lasts HANDOFF_QUIET_MS instead of TAKEOVER_STALE_MS.
   handedOff: boolean;
+  // The seller has been told the price is an automated estimate a real
+  // person reviews (ctl `est`, app/lib/estimate-line.ts): said once a chat.
+  estimated: boolean;
   // A Messenger chat (fbm-<contact id>): the owner answers those from
   // Facebook's own app, where this store never sees him, so a takeover there
   // also lasts HANDOFF_QUIET_MS.
@@ -88,7 +91,7 @@ async function fetchMsg(url: string, role: StoredMsg["role"], ts: number): Promi
 }
 
 // `bound` (2026-09-26): the legacy grace was used on this session once.
-const CTL_CMD: Record<string, string> = { "takeover:on": "tkon", "takeover:off": "tkoff", "takeover:handoff": "tkhd", notified: "ntf", bound: "bnd" };
+const CTL_CMD: Record<string, string> = { "takeover:on": "tkon", "takeover:off": "tkoff", "takeover:handoff": "tkhd", notified: "ntf", bound: "bnd", estimate: "est" };
 
 // `ts` may be supplied (2026-09-26): the chat route fixes its reply's ts
 // before it answers and returns it, so the client can match its own echo
@@ -129,7 +132,7 @@ function parsePath(pathname: string): Parsed | null {
 // long chat the cap used to drop the early CONTACT/LOCKED/GEO/quote notes,
 // which re-fired the lead and hid the lock and the quoted numbers.
 export async function readChat(sid: string, after = 0, cap = Infinity, noteCap = 0): Promise<ChatState> {
-  const empty: ChatState = { msgs: [], takeover: false, notified: false, lastTs: 0, takeoverTs: 0, lastOwnerTs: 0, firstTs: 0, bound: false, handedOff: false, msgr: String(sid).startsWith("fbm-") };
+  const empty: ChatState = { msgs: [], takeover: false, notified: false, lastTs: 0, takeoverTs: 0, lastOwnerTs: 0, firstTs: 0, bound: false, handedOff: false, estimated: false, msgr: String(sid).startsWith("fbm-") };
   if (!validSession(sid)) return empty;
   try {
     // Paginate like listChatSessions does — a single list() silently truncates
@@ -153,6 +156,7 @@ export async function readChat(sid: string, after = 0, cap = Infinity, noteCap =
     let lastTs = 0;
     let firstTs = 0;
     let bound = false;
+    let estimated = false;
     let takeoverTs = 0;
     let lastOwnerTs = 0;
     let handedOff = false;
@@ -166,6 +170,7 @@ export async function readChat(sid: string, after = 0, cap = Infinity, noteCap =
       else if (b.p.cmd === "tkoff") { takeover = false; takeoverTs = b.p.ts; handedOff = false; }
       if (b.p.cmd === "ntf") notified = true;
       if (b.p.cmd === "bnd") bound = true;
+      if (b.p.cmd === "est") estimated = true;
     }
     const records = parsed.filter((b) => b.p.role !== "ctl" && b.p.ts > after);
     const keep = new Set([
@@ -174,7 +179,7 @@ export async function readChat(sid: string, after = 0, cap = Infinity, noteCap =
     ]);
     const wanted = records.filter((b) => keep.has(b));
     const fetched = await Promise.all(wanted.map((b) => fetchMsg(b.url, b.p.role as StoredMsg["role"], b.p.ts)));
-    return { msgs: fetched.filter((m): m is StoredMsg => m !== null), takeover, notified, lastTs, takeoverTs, lastOwnerTs, firstTs, bound, handedOff, msgr: sid.startsWith("fbm-") };
+    return { msgs: fetched.filter((m): m is StoredMsg => m !== null), takeover, notified, lastTs, takeoverTs, lastOwnerTs, firstTs, bound, handedOff, estimated, msgr: sid.startsWith("fbm-") };
   } catch {
     return empty;
   }

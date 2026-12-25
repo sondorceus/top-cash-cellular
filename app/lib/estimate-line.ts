@@ -1,0 +1,52 @@
+// =========================================================================
+// The automated-estimate line (Messenger).
+// =========================================================================
+// Owner, 2026-12-24: "let them know that a human will review it, that this is
+// an automated estimate and it may be higher or lower depending on the
+// review, and let's keep it short … let's not overmessage them". He had been
+// typing it himself ("esta es una oferta automática basada en la condición
+// que nos indicaste", "This is an automated chat").
+//
+// So the first number a Messenger chat gets carries one short line saying so,
+// and no later one does. The wizard and the AI share one flag on the chat
+// record (ctl "estimate", gochat-store.ts), so whichever speaks first says it.
+// =========================================================================
+
+export const ESTIMATE_LINE = "This is an automated estimate. A real person will review it, and the final price may be higher or lower.";
+export const ESTIMATE_LINE_ES = "Este es un estimado automático. Una persona de nuestro equipo lo revisará y el precio final puede ser mayor o menor.";
+// The chat-record flag (a ctl record, so reading it costs no fetch).
+export const ESTIMATE_CTL = "estimate";
+
+// Tests set globalThis.__tccEstimateOff to leave the line out.
+export function estimateOff(): boolean {
+  return !!(globalThis as { __tccEstimateOff?: boolean }).__tccEstimateOff;
+}
+
+// The AI wrote its own version of the line.
+export const ESTIMATE_SAID = /automated estimate|estimado autom[aá]tico/i;
+// Any sentence of it, to take out of a reply when it was already said.
+const ESTIMATE_BITS = /automated estimate|real person will review it|final price (?:may|might|could|can) be higher or lower|estimado autom[aá]tico|lo revisar[aá]|precio final puede ser mayor o menor/i;
+
+// The line goes after the offer and before the seller's one question, so the
+// question stays the last thing they read.
+export function withEstimate(reply: string, es = false): string {
+  const line = es ? ESTIMATE_LINE_ES : ESTIMATE_LINE;
+  const t = reply.trim();
+  if (!t) return line;
+  const m = t.match(/^([\s\S]*?\S)\s*(?:[.!]|\s—|\s–|\s-)\s+(¿?[^.!?¿—–\n]*\?)$/);
+  if (m) {
+    const head = m[1].replace(/[\s,;:—–-]+$/, "");
+    const q = m[2].trim();
+    return `${head}${/[.!?]$/.test(head) ? "" : "."}\n\n${line}\n\n${q.charAt(0).toUpperCase()}${q.slice(1)}`;
+  }
+  return `${t}\n\n${line}`;
+}
+
+// A reply that says it again after it was already said: those sentences go.
+export function stripEstimate(reply: string): string {
+  if (!ESTIMATE_BITS.test(reply)) return reply;
+  const out = reply.split("\n").map((ln) =>
+    ln.split(/(?<=[.!?])\s+/).filter((s) => !ESTIMATE_BITS.test(s)).join(" "),
+  ).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  return out || reply;
+}

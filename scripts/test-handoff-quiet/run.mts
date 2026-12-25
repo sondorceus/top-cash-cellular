@@ -340,7 +340,7 @@ check(/ASK ONCE: 'Is it sealed in the box/.test(tr) && !/offer\W{1,4}\d/.test(tr
   check(/https:\/\/topcashcellular\.com\/go\?x=1/.test(String(out.reply)), "one question: a link's '?' is left alone", JSON.stringify(out.reply));
   await chatTurn("181900005", "hi");
   const p = sysOf();
-  check(/'I can offer \$430 for your 13 Pro 256/.test(p) && /NOT SURE = NO NUMBER \(owner, 2026-12-23/.test(p) && !/SMALL DAMAGE AFTER A CRACKED PRICE/.test(p) && /a real person will check in soon/.test(p), "voice: the prompt has 'I can offer', the real-person line and the not-sure rule");
+  check(/'I can offer \$430 for your 13 Pro 256/.test(p) && /NOT SURE = NO NUMBER \(owner, 2026-12-23/.test(p) && !/SMALL DAMAGE AFTER A CRACKED PRICE/.test(p) && /AUTOMATED ESTIMATE \(owner, 2026-12-24\)/.test(p) && !/a real person will check in soon if/.test(p), "voice: the prompt has 'I can offer', the real-person line and the not-sure rule");
 }
 
 // ---- pictures on Messenger (owner 2026-12-19: "reading pictures") ----
@@ -727,6 +727,60 @@ check(/ASK ONCE: 'Is it sealed in the box/.test(tr) && !/offer\W{1,4}\d/.test(tr
   await chatTurn("184000007", "how much can I get?");
   check(/offer\W{1,4}\d/.test(toolResult()), "rule off: the AI prices a cracked phone again", toolResult().slice(0, 160));
   delete G.__tccNotSureOff;
+}
+
+// The automated-estimate line (owner, 2026-12-24: "let them know that a human
+// will review it, that this is a automated estimate and it may be higher or
+// lower … let's not overmessage them"). The AI's first number in a Messenger
+// chat gets the line, once; the wizard and the AI share the chat's flag.
+{
+  const LINE = "This is an automated estimate. A real person will review it, and the final price may be higher or lower.";
+  const LINE_ES = "Este es un estimado automático. Una persona de nuestro equipo lo revisará y el precio final puede ser mayor o menor.";
+  const CHAT: [string, string][] = [["user", "iPhone 15 Pro Max 256 unlocked"], ["bot", "what shape is it in, any cracks or clean?"]];
+  const IN = { model: "iPhone 15 Pro Max", storage: "256", condition: "good", carrier: "unlocked" };
+  const { resolveGoSpec, goQuote } = await import(at("app/go/spec.ts"));
+  const price = async (condition: string) => { const s = resolveGoSpec({ model: "ip15pm", storage: "256", condition, carrier: "unlocked" }); return s.ok ? await goQuote(s.spec) : null; };
+  const P = await price("good"), PF = await price("fair");
+  check(P != null && PF != null, "estimate: the list prices the 15 Pro Max", `${P} ${PF}`);
+  const seed = async (psid: string, lines: [string, string][]) => { let t = Date.now() - 10_000; for (const [role, text] of lines) await store.appendChatMsg(`fbm-${psid}`, role, text, t += 1000); };
+  const count = (s: string) => (s.match(/automated estimate|estimado automático/g) || []).length;
+
+  await seed("182400001", CHAT);
+  aiScript = [quoteCall(IN, "te1"), { content: [{ type: "text", text: `I can offer $${P} for your 15 Pro Max — what's the best number to text you?` }], stop_reason: "end_turn" }];
+  let out = await chatTurn("182400001", "it's clean");
+  check(out.reply === `I can offer $${P} for your 15 Pro Max.\n\n${LINE}\n\nWhat's the best number to text you?`, "estimate: the AI's first number gets the line, before the question", JSON.stringify(out.reply));
+  check((await store.readChat("fbm-182400001")).estimated === true, "estimate: …and the chat is marked");
+  aiScript = [quoteCall({ ...IN, condition: "fair" }, "te2"), { content: [{ type: "text", text: `For fair it's $${PF}. This is an automated estimate, and a real person will review it. What's the best number to text you?` }], stop_reason: "end_turn" }];
+  out = await chatTurn("182400001", "actually it has some scratches");
+  check(count(String(out.reply)) === 0 && String(out.reply).includes(`$${PF}`), "estimate: said again by the AI → taken out", JSON.stringify(out.reply));
+
+  // The wizard said it first: the AI's number doesn't repeat it.
+  await seed("182400002", CHAT);
+  await store.appendChatMsg("fbm-182400002", "ctl", "estimate");
+  aiScript = [quoteCall(IN, "te3"), { content: [{ type: "text", text: `I can offer $${P} for your 15 Pro Max — what's the best number to text you?` }], stop_reason: "end_turn" }];
+  out = await chatTurn("182400002", "it's clean");
+  check(out.reply === `I can offer $${P} for your 15 Pro Max — what's the best number to text you?`, "estimate: the wizard already said it → the AI doesn't", JSON.stringify(out.reply));
+
+  // Spanish seller, Spanish line.
+  await seed("182400003", [["user", "Hola, tengo un iPhone 15 Pro Max 256 desbloqueado"], ["bot", "¿Cómo está, tiene grietas o está limpio?"]]);
+  aiScript = [quoteCall(IN, "te4"), { content: [{ type: "text", text: `Te puedo ofrecer $${P} por tu 15 Pro Max. ¿Me pasas tu número?` }], stop_reason: "end_turn" }];
+  out = await chatTurn("182400003", "está limpio, sin rayones");
+  check(out.reply === `Te puedo ofrecer $${P} por tu 15 Pro Max.\n\n${LINE_ES}\n\n¿Me pasas tu número?`, "estimate: in Spanish for a Spanish seller", JSON.stringify(out.reply));
+
+  // No number this turn: nothing added.
+  await seed("182400004", CHAT);
+  aiScript = [{ content: [{ type: "text", text: "Is it locked to a carrier?" }], stop_reason: "end_turn" }];
+  out = await chatTurn("182400004", "it's clean");
+  check(out.reply === "Is it locked to a carrier?", "estimate: no number → no line", JSON.stringify(out.reply));
+
+  // Switched off (the mutation run): no line.
+  const G = globalThis as { __tccEstimateOff?: boolean };
+  G.__tccEstimateOff = true;
+  await seed("182400005", CHAT);
+  aiScript = [quoteCall(IN, "te5"), { content: [{ type: "text", text: `I can offer $${P} for your 15 Pro Max — what's the best number to text you?` }], stop_reason: "end_turn" }];
+  out = await chatTurn("182400005", "it's clean");
+  check(count(String(out.reply)) === 0, "estimate rule off: no line", JSON.stringify(out.reply));
+  delete G.__tccEstimateOff;
 }
 
 console.log(fails ? `\n${fails} FAILED` : "\nall passed");
