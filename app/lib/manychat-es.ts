@@ -130,8 +130,13 @@ const SENTENCES: [string, string][] = [
   ["Thanks for your patience. We'll get back to you shortly.", "Gracias por tu paciencia. Te respondemos en breve."],
   ["One moment while we check on that for you.", "Un momento mientras lo revisamos."],
   ["Still checking. One more moment.", "Seguimos revisando. Un momento más."],
-  ["We didn't catch a phone number there. Please reply with your 10-digit number and we'll lock it in.",
-   "No vimos un número de teléfono. Responde con tu número de 10 dígitos y lo aseguramos."],
+  // The welcome carries both languages; a Spanish seller ("Empezar") gets
+  // it in Spanish only (2026-12-21).
+  ["Top Cash Cellular: type or select your device to see its value. iPhone 13 and up, locked or unlocked.\n\nEscribe o selecciona tu equipo para ver su valor.",
+   "Top Cash Cellular. Escribe o selecciona tu equipo para ver su valor. iPhone 13 en adelante, bloqueado o desbloqueado."],
+  ["No problem. A real person will message you right here on Messenger soon.", "Sin problema. Una persona de nuestro equipo te escribirá aquí por Messenger pronto."],
+  ["We didn't catch a phone number there. Please reply with your 10-digit number and a real person will text you.",
+   "No vimos un número de teléfono. Responde con tu número de 10 dígitos y una persona de nuestro equipo te escribirá."],
   ["Let's start again.", "Empecemos de nuevo."],
   ["You did it! 🎉", "¡Lo lograste! 🎉"],
   ["Great. What's the best number to text you?", "Perfecto. ¿Cuál es el mejor número para enviarte un mensaje de texto?"],

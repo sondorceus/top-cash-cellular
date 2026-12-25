@@ -1199,6 +1199,101 @@ async function main() {
     delete G.__tccEstimateOff;
   }
 
+  // ---- ManyChat chats read 2026-12-24 (each replays a real chat) ----
+  {
+    const items = (x: string) => parseTyped(x).map((i) => `${i.qty}x ${i.model}`).join(" | ");
+    ok("chats 12-24: '16 17 and 12' is three iPhones", items("16 17 and 12") === "1x ip16 | 1x ip17 | 1x ip12", items("16 17 and 12"));
+    ok("chats 12-24: 'iphone 15 16 17' is three iPhones", items("iphone 15 16 17") === "1x ip15 | 1x ip16 | 1x ip17", items("iphone 15 16 17"));
+    ok("chats 12-24: '12 17 pro max' is two devices", items("12 17 pro max") === "1x ip12 | 1x ip17pm", items("12 17 pro max"));
+    ok("chats 12-24: a count still counts ('I have 3 18 pro maxes')", items("I have 3 18 pro maxes") === "3x ip18pm", items("I have 3 18 pro maxes"));
+    ok("chats 12-24: '13 64 good' stays one iPhone 13", items("13 64 good") === "1x ip13", items("13 64 good"));
+    ok("chats 12-24: 'Iphone17 pro max' with no space", parseLine("Iphone17 pro max it's lock to a carrier").model === "ip17pm", JSON.stringify(parseLine("Iphone17 pro max")));
+    const mp = parseLine("iPhone 15 pro 128GB iCloud unlocked sim locked");
+    ok("chats 12-24: 'iCloud unlocked sim locked' is not unlocked", mp.model === "ip15p" && mp.storage === "128" && !mp.carrier, JSON.stringify(mp));
+    ok("chats 12-24: 'icloud unlocked' alone says nothing of the carrier", !parseLine("iphone 15 pro 128 good icloud unlocked").carrier, "");
+    ok("chats 12-24: 'unlocked' still unlocked", parseLine("iphone 15 pro 128 good unlocked").carrier === "unlocked", "");
+
+    // two phones, "one is locked and one is unlocked".
+    r = await call({ step: "dr", id: "7772501", text: "I have 2 iPhone 13 Pro Max 256 GB" });
+    r = await call({ step: "dr", id: "7772501", text: "Very good condition" });
+    ok("chats 12-24: then the carrier", /Are they locked to a carrier\?/.test(r.text), r.text);
+    r = await call({ step: "dr", id: "7772501", text: "One is locked and one is unlocked" });
+    const unl13 = await listOffer("ip13pm", "256", "good", "unlocked");
+    const unk13 = await listOffer("ip13pm", "256", "good", "unknown");
+    ok("chats 12-24: one priced unlocked, one locked", r.text.includes("(256GB · Good · Unlocked)") && r.text.includes("(256GB · Good · Not sure)") && r.text.includes(`$${(unl13 ?? 0) + (unk13 ?? 0)}`), r.text);
+    ok("chats 12-24: the locked one is asked its IMEI", /Send the IMEI \(dial \*#06#\) so I can check the carrier\./.test(r.text), r.text);
+    const total = `$${(unl13 ?? 0) + (unk13 ?? 0)}`;
+    r = await call({ step: "lead", items: r.hook?.payload.items ?? "", offer: "", phone: `I'll take the ${total}.`, id: "7772501" });
+    ok("chats 12-24: 'I'll take the $X' at the lot's total asks the number", /^Great\. What's the best number to text you\?$/.test(r.text) && !!r.emc, r.text);
+    r = await call({ step: "dr", id: "7772502", text: "I have 3 iPhone 13 Pro Max 256 good" });
+    r = await call({ step: "dr", id: "7772502", text: "one unlocked the other two locked" });
+    ok("chats 12-24: 'one unlocked, the other two locked' splits 1 + 2", /• iPhone 13 Pro Max \(256GB · Good · Unlocked\) —/.test(r.text) && /• 2× iPhone 13 Pro Max \(256GB · Good · Not sure\) —/.test(r.text), r.text);
+
+    // "16 17 and 12", then "Yes" to the storage question.
+    r = await call({ step: "dr", id: "7772503", text: "16 17 and 12" });
+    ok("chats 12-24: three iPhones, then one question", /Got it, 3 devices:\n\n• iPhone 16\n• iPhone 17\n• iPhone 12\n\nWhat storage are they\?/.test(r.text), r.text);
+    r = await call({ step: "lead", items: r.hook?.payload.items ?? "", offer: "", phone: "Yes", id: "7772503" });
+    ok("chats 12-24: 'Yes' to the lot's question asks it again, no number ask", /What storage are they\?/.test(r.text) && !/best number/.test(r.text), r.text);
+
+    // "I'll take the $165." under the offer.
+    r = await call({ step: "dr", id: "7772504", text: "iPhone 15 128 good unlocked" });
+    const o15 = (r.text.match(/I can offer \$([\d,]+)/) || [])[1] || "";
+    r = await call({ step: "lead", spec: "ip15~128~good~unlocked~~~~", offer: o15.replace(/,/g, ""), phone: `I'll take the $${o15}.`, id: "7772504" });
+    ok("chats 12-24: 'I'll take the $X' at the offer asks the number", /^Great\. What's the best number to text you\?$/.test(r.text) && !!r.emc, r.text);
+    r = await call({ step: "lead", spec: "ip15~128~good~unlocked~~~~", offer: "", phone: `I'll take the $${o15}`, id: "7772504" });
+    ok("chats 12-24: …also when the hook didn't carry the offer", /^Great\. What's the best number to text you\?$/.test(r.text), r.text);
+    for (const yes of ["I'll take it", "Sounds good", "deal", "Let's do it", "Acepto", "I accept"]) {
+      r = await call({ step: "lead", spec: "ip15~128~good~unlocked~~~~", offer: o15.replace(/,/g, ""), phone: yes, id: "7772504" });
+      ok(`chats 12-24: '${yes}' at an offer asks the number`, /^Great\. What's the best number to text you\?$/.test(r.text), r.text);
+    }
+    r = await call({ step: "lead", spec: "ip15~128~good~unlocked~~~~", offer: o15.replace(/,/g, ""), phone: "I'll take $900", id: "7772504" });
+    ok("chats 12-24: 'I'll take $900' is a counter, not a yes", !/^Great\. What's the best number/.test(r.text), r.text);
+    r = await call({ step: "lead", spec: "ip15~128~good~unlocked~~~~", offer: o15.replace(/,/g, ""), phone: "ok thanks", id: "7772504" });
+    ok("chats 12-24: 'ok thanks' isn't taken as a yes", !/^Great\. What's the best number/.test(r.text), r.text);
+
+    // no phone line.
+    for (const none of ["Through here", "I don't have a phone line on", "on messenger", "Por aquí"]) {
+      r = await call({ step: "lead", spec: "ip15~128~good~unlocked~~~~", offer: o15.replace(/,/g, ""), phone: none, id: "7772505" });
+      ok(`chats 12-24: '${none}' at the number ask hands it over on Messenger`, /A real person will message you right here on Messenger soon\.|te escribirá aquí por Messenger/.test(r.text) && !r.emc, r.text);
+    }
+    r = await call({ step: "lead", spec: "ip15~128~good~unlocked~~~~", offer: o15.replace(/,/g, ""), phone: "12", id: "7772506" });
+    ok("chats 12-24: the number retry no longer says 'lock it in'", /^We didn't catch a phone number there\./.test(r.text) && !/lock/i.test(r.text), r.text);
+
+    // locked said with the device → "which carrier", no Unlocked button.
+    r = await call({ step: "dr", id: "7772507", text: "Iphone17 pro max it's lock to a carrier" });
+    ok("chats 12-24: 'Iphone17 pro max' starts the quote", /^iPhone 17 Pro Max\. How much storage/.test(r.text), r.text);
+    r = await call({ step: "dr", id: "7772507", text: "256" });
+    r = await call({ step: "dr", id: "7772507", text: "Good" });
+    ok("chats 12-24: the carrier question asks which one", /^Which carrier is it locked to\?/.test(r.text) && !r.qrs.some((q) => q.caption === "Unlocked"), r.text);
+
+    // "Locked" at the storage question, "256" again at the carrier one.
+    r = await call({ step: "dr", id: "7772508", text: "17 pro max" });
+    r = await call({ step: "dr", id: "7772508", text: "Locked" });
+    ok("chats 12-24: 'Locked' at the storage question asks it again", /^Got it\. How much storage does it have\?/.test(r.text), r.text);
+    r = await call({ step: "dr", id: "7772508", text: "256" });
+    r = await call({ step: "dr", id: "7772508", text: "Very good condition" });
+    ok("chats 12-24: then which carrier, no Unlocked button", /^Which carrier is it locked to\?/.test(r.text) && !r.qrs.some((q) => q.caption === "Unlocked"), r.text);
+    r = await call({ step: "dr", id: "7772508", text: "256" });
+    ok("chats 12-24: '256' again at the carrier question asks it again", /^Got it\. Which carrier is it locked to\?/.test(r.text), r.text);
+    r = await call({ step: "dr", id: "7772508", text: "Spectrum" });
+    ok("chats 12-24: then the price", /^I can offer \$/.test(r.text), r.text);
+
+    // "512GB" again at the condition question.
+    r = await call({ step: "dr", id: "7772509", text: "iPhone 13" });
+    r = await call({ step: "dr", id: "7772509", text: "512" });
+    r = await call({ step: "dr", id: "7772509", text: "512GB" });
+    ok("chats 12-24: the storage again asks the condition again", /^Got it\. What condition is it in\?/.test(r.text), r.text);
+
+    // "iCloud unlocked sim locked".
+    r = await call({ step: "dr", id: "7772510", text: "iPhone 15 pro 128GB iCloud unlocked sim locked" });
+    r = await call({ step: "dr", id: "7772510", text: "Good" });
+    ok("chats 12-24: 'sim locked' asks which carrier", /^Which carrier is it locked to\?/.test(r.text), r.text);
+
+    // "Empezar".
+    r = await call({ step: "dr", id: "7772511", text: "Empezar" });
+    ok("chats 12-24: 'Empezar' gets the welcome in Spanish", /^Top Cash Cellular\. Escribe o selecciona tu equipo/.test(r.text) && !/type or select/.test(r.text), r.text);
+  }
+
   console.log(`${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 }

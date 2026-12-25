@@ -81,6 +81,8 @@ function norm(text: string): string {
     .replace(/\b(pro|max|ultra|mini|air|iphone|ipad|macbook|phone|fold|flip|watch)s\b/g, "$1")
     // "I phone 11", and "phone 18 pro max" with the i left off.
     .replace(/\bi\s+phone\b/g, "iphone")
+    // "Iphone17 pro max" with no space went to the AI (2026-12-21).
+    .replace(/\b(iphone|ipad|pixel|galaxy)(\d{1,2})/g, "$1 $2")
     // Apple calls it the "iPhone Air"; the board says "iPhone 17 Air".
     // "iPhone Air 256gb" was not read, went to the AI, and was priced with
     // no carrier question (2026-12-18).
@@ -163,6 +165,16 @@ const CARRIER_WORDS: [string, RegExp][] = [
   ["other", /\b(boost|sprint|xfinity|spectrum|tracfone|straight talk|mint mobile|google fi)\b/],
 ];
 
+const ICLOUD_WORDS = /\b(?:not\s+)?(?:icloud|i\s+cloud|apple\s+id|activation)\s+(?:is\s+)?(?:un)?lock(?:ed)?\b/g;
+const SIM_LOCKED = /\b(?:sim|carrier|network)\s+lock(?:ed)?\b|\block(?:ed)?\s+(?:to|by|with)\s+(?:a\s+|the\s+)?carrier\b/;
+// Locked to a carrier, which one not said: "it's lock to a carrier",
+// "sim locked", "carrier locked". The wizard then asks which carrier.
+export function saysCarrierLocked(text: string): boolean {
+  const t = ` ${norm(text).replace(ICLOUD_WORDS, " ")} `;
+  if (/ unlock/.test(t)) return false;
+  return SIM_LOCKED.test(t) || / (?:it s|its|it is|phone is|is) lock(?:ed)? / .test(t) || / bloquead[oa] /.test(t);
+}
+
 const COUNT_WORDS: Record<string, number> = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6 };
 
 export function parseLine(line: string): ParsedItem {
@@ -182,7 +194,11 @@ export function parseLine(line: string): ParsedItem {
       const n = COUNT_WORDS[c[1].toLowerCase()] ?? parseInt(c[1], 10);
       const t2 = new Set(norm(raw.replace(c[0], " ")).split(" ").filter(Boolean));
       const h2 = matchModel(t2);
-      if (n >= 1 && h2) { qty = n; tokens = t2; hit = h2; }
+      // "16 17" answering "what model?" is two iPhones, not sixteen
+      // iPhone 17s (2026-12-21): an iPhone number with no word before it,
+      // right before another bare number, is a model, not a count.
+      const modelNumber = /^\d+$/.test(c[1]) && n >= 11 && n <= 18 && /^\s*\d/.test(c[0]) && /^\s*\d{1,2}\s+\d{2}\b/.test(raw);
+      if (n >= 1 && h2 && !modelNumber) { qty = n; tokens = t2; hit = h2; }
     }
   }
   const item: ParsedItem = { qty, raw: line.trim() };
@@ -211,8 +227,14 @@ export function parseLine(line: string): ParsedItem {
     if (openBoxSaid(raw, item.condition)) item.condition = OPEN_BOX;
   }
   if (steps.includes("carrier")) {
+    // "iCloud unlocked sim locked" was priced as unlocked (2026-12-16):
+    // the iCloud words say nothing about the carrier, and "sim locked"
+    // means locked to one (which, the wizard asks).
+    const carrierText = restText.replace(ICLOUD_WORDS, " ");
+    const simLocked = SIM_LOCKED.test(carrierText);
     for (const [key, re] of CARRIER_WORDS) {
-      if (re.test(restText)) { item.carrier = key; break; }
+      if (key === "unlocked" && simLocked) continue;
+      if (re.test(carrierText)) { item.carrier = key; break; }
     }
   }
   if (steps.includes("connectivity")) {
@@ -264,6 +286,7 @@ function shareBoth(line: string, parts: ParsedItem[]): ParsedItem[] {
   return parts;
 }
 
+const MODEL_NUMBER_LIST = /^\s*(?:i\s?phones?\s+)?((?:1[1-8])(?:\s*(?:,|\/|&|\band\b|\by\b)?\s*(?:i\s?phone\s+)?1[1-8])+)\s*[.!]*\s*$/i;
 // Split a typed message into device lines. Newlines and semicolons always
 // split; commas / "and" split only when every piece names a model (so
 // "iPhone 15, 256, good" stays one device).
@@ -271,6 +294,14 @@ export function parseTyped(text: string): ParsedItem[] {
   const hard = text.split(/[\r\n;]+|\\n/).map((s) => s.trim()).filter(Boolean);
   const out: ParsedItem[] = [];
   for (const line of hard) {
+    // "16 17 and 12" answering "what model?": three iPhones (2026-12-21,
+    // it was read as sixteen iPhone 17s and an iPhone 12).
+    const bare = line.match(MODEL_NUMBER_LIST);
+    if (bare) {
+      const nums = bare[1].match(/\d{2}/g) || [];
+      const parts = nums.map((n) => parseLine(`iphone ${n}`));
+      if (nums.length > 1 && parts.every((p) => p.model)) { out.push(...parts); continue; }
+    }
     const soft = line.split(/,|\s+and\s+|\s+&\s+/i).map((s) => s.trim()).filter(Boolean);
     if (soft.length > 1) {
       const parts = soft.map(parseLine);

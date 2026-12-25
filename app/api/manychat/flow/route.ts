@@ -33,7 +33,7 @@ import { recordManychatLead } from "../../../lib/manychat-lead";
 import { notifyOwnerSms } from "../../../lib/owner-sms";
 import { lookupImei, type ImeiLookup } from "../../../lib/imei-lookup";
 import { luhnValid } from "../../../lib/sell-tools";
-import { parseTyped, parseLine, guessCategory, saysClean, openBoxSaid, type ParsedItem } from "../../../lib/manychat-parse";
+import { parseTyped, parseLine, saysCarrierLocked, guessCategory, saysClean, openBoxSaid, type ParsedItem } from "../../../lib/manychat-parse";
 import { OPEN_BOX, OPEN_BOX_LABEL, openBoxQuote } from "../../../lib/open-box";
 import { pricedByHand, notSureLine, notSureNote, notSureOwnerText, listPrice } from "../../../lib/not-sure";
 import { ESTIMATE_LINE, ESTIMATE_CTL, estimateOff } from "../../../lib/estimate-line";
@@ -305,7 +305,20 @@ async function askFor(psid: string): Promise<Ask | null> {
 }
 // One question of the menu, with its buttons. `who` (when known) rides along
 // on the buttons so the next question is remembered too.
+// The seller already said it's locked to a carrier ("it's lock to a carrier",
+// "Locked" typed when asked the storage): the carrier question asks which
+// one, with no Unlocked button (2026-12-21, two chats). Kept until a price
+// is shown, so the question asked again still asks which carrier.
+const lockedSaid = new Map<string, number>();
+function markLocked(psid: string) {
+  if (!psid) return;
+  if (lockedSaid.size > 2000) lockedSaid.clear();
+  lockedSaid.set(psid, Date.now());
+}
 function askBlock(origin: string, entry: BoardModel, st: Partial<State>, next: GoStep, who: string, lead = "", opt: { prompt?: string; omit?: string[]; add?: { after: string; key: string; label: string } } = {}): NextResponse {
+  if (next === "carrier" && who && !opt.prompt && Date.now() - (lockedSaid.get(who) || 0) < 3600_000 && stepOptions(entry, "carrier").some((o) => o.key === "att")) {
+    opt = { ...opt, prompt: "Which carrier is it locked to?", omit: [...(opt.omit || []), "unlocked"] };
+  }
   const field = fieldFor(next);
   const options = stepOptions(entry, next).filter((o) => !opt.omit?.includes(o.key));
   if (opt.add) options.splice(options.findIndex((o) => o.key === opt.add!.after) + 1, 0, { key: opt.add.key, label: opt.add.label });
@@ -368,6 +381,19 @@ function answerTo(entry: BoardModel, ask: Ask, text: string): string {
   return "";
 }
 
+function repeatsAnswer(entry: BoardModel, ask: Ask, text: string): boolean {
+  const parsed = parseLine(`${entry.label} ${text}`) as Record<string, unknown>;
+  if (parsed.model !== entry.id) return false;
+  const st = ask.st as Record<string, unknown>;
+  let same = 0;
+  for (const s of entry.steps as GoStep[]) {
+    const f = fieldFor(s), v = parsed[f];
+    if (typeof v !== "string" || !v) continue;
+    if (s === ask.next || st[f] !== v) return false;
+    same++;
+  }
+  return same > 0;
+}
 function otherAnswers(entry: BoardModel, ask: Ask, text: string): State | null {
   const parsed = parseLine(`${entry.label} ${text}`) as Record<string, unknown>;
   if (parsed.model !== entry.id) return null;
@@ -741,6 +767,7 @@ async function priceBlock(origin: string, s: State, opts: { lead?: string; noUnl
   const ask = emc(origin, { step: "lead", spec: encoded, offer: offer ?? "" });
   const unl = offer != null && !opts.noUnlocked ? await unlockedOffer(s, offer) : null;
   const who = psidOf(s.id);
+  if (who) lockedSaid.delete(who);
   const unlBtn = unl != null ? [cb(origin, UNLOCKED_CAPTION, { ...carry({ ...s, step: "" }), carrier: "unlocked", step: "price", est: "1", ...(who ? { id: who } : {}) })] : [];
   const prev = who && offer != null ? await shownBefore(who, encoded) : "";
   const prevLabel = prev ? BOARD_BY_ID.get(prev.split("~")[0])?.label || "" : "";
@@ -864,8 +891,13 @@ async function bulkBlock(origin: string, items: ParsedItem[], who = ""): Promise
       ? "Type each one on its own line with what's missing (like: iPhone 15 Pro Max 256 good unlocked) and we'll price them now. Or tap Proceed and we'll text you."
       : total > 0 ? OFFER_TAIL_LOT : "Tap Proceed and a real person will text you an offer.");
   // Only on the lot's real offer: a lot still asking a question waits.
-  const est = total > 0 && !ask && !otherGaps ? await estimateLine(who) : "";
-  return offerBlock(origin, `${head}\n\n${shown.join("\n")}\n\n${est ? `${est}\n\n` : ""}${tail}`, { items: encoded });
+  const real = total > 0 && !ask && !otherGaps;
+  const est = real ? await estimateLine(who) : "";
+  // "I'll take the $440" got "I don't have a record of a $440 quote" from
+  // the AI (2026-12-22): it is told about the lot's offer now.
+  if (real && who) noteOffer(who, `Offer ${money(total)} for ${devices}: ${lines.map((l) => l.replace(/^• /, "")).join("; ")}. An automated estimate a real person reviews. No phone number given yet.`);
+  const imeiAsk = real && items.some((it) => it.carrier === "unknown") ? "Send the IMEI (dial *#06#) so I can check the carrier.\n\n" : "";
+  return offerBlock(origin, `${head}\n\n${shown.join("\n")}\n\n${est ? `${est}\n\n` : ""}${imeiAsk}${tail}`, { items: encoded });
 }
 
 // =========================================================================
@@ -976,6 +1008,14 @@ const PRIOR_QUOTE_REPLY = (amount: string) => `Got it. If we quoted you $${amoun
 // device still missing them. Typing one device's line used to price that one
 // alone and drop the rest of the lot (2026-12-13).
 const LOT_FIELDS = ["storage", "condition", "carrier", "opt"] as const;
+// Which of a lot is locked: "one is locked and one is unlocked" → one-locked;
+// "one unlocked, the other locked" → one-unlocked. Null when not mixed.
+function mixedLock(typed: string): "one-locked" | "one-unlocked" | null {
+  const t = typed.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  if (!/\bunlock|\bdesbloque/.test(t) || !/(?<!un)lock(?:ed)?\b|(?<!des)bloquead/.test(t)) return null;
+  const m = t.match(/\b(?:one|1|uno|una)\b\s+(?:of\s+them\s+)?(?:is\s+|esta\s+|es\s+)?(un|des)?(?:lock|bloque)/);
+  return m ? (m[1] ? "one-unlocked" : "one-locked") : null;
+}
 function lotFill(itemsRaw: unknown, typed: string): ParsedItem[] | null {
   const lot: ParsedItem[] = [];
   for (const x of String(itemsRaw || "").split("|").filter(Boolean)) {
@@ -986,6 +1026,19 @@ function lotFill(itemsRaw: unknown, typed: string): ParsedItem[] | null {
     lot.push(it);
   }
   if (!lot.length) return null;
+  // "One is locked and one is unlocked" (2026-12-22): both were priced
+  // unlocked. The locked one is priced as Not sure (the locked rate, and
+  // its IMEI can show it's paid off), the other as unlocked.
+  const mixed = mixedLock(typed);
+  if (mixed) {
+    const need = lot.filter((it) => !it.carrier && stepOptions(BOARD_BY_ID.get(it.model!)!, "carrier").some((o) => o.key === "unknown"));
+    if (need.length === 1 && need[0].qty >= 2) {
+      const it = need[0];
+      const lockedN = mixed === "one-locked" ? 1 : it.qty - 1;
+      lot.splice(lot.indexOf(it), 1, { ...it, qty: it.qty - lockedN, carrier: "unlocked" }, { ...it, qty: lockedN, carrier: "unknown" });
+      return lot;
+    }
+  }
   const words = typed.split(/\s+/).filter(Boolean).length;
   const fill = (it: ParsedItem, add: ParsedItem, got: Set<string>) => {
     for (const k of LOT_FIELDS) if (!it[k] && add[k]) { it[k] = add[k]; got.add(k); }
@@ -1121,6 +1174,44 @@ async function bigListTurn(origin: string, psid: string, text: string): Promise<
   return sayAndListen(origin, BIG_LIST_REPLY);
 }
 
+function lotItems(itemsRaw: string): ParsedItem[] | null {
+  const lot: ParsedItem[] = [];
+  for (const x of itemsRaw.split("|").filter(Boolean)) {
+    const m = x.match(/^(\d+)\*(.+)$/);
+    if (!m) return null;
+    const it = { ...itemOfSpec(m[2]), qty: Number(m[1]) || 1, raw: "" };
+    if (!it.model || !BOARD_BY_ID.has(it.model)) return null;
+    lot.push(it);
+  }
+  return lot.length ? lot : null;
+}
+function lotMissing(it: ParsedItem): string[] {
+  const entry = BOARD_BY_ID.get(it.model!)!;
+  return entry.steps.map(fieldFor).filter((f) => (LOT_ASK as readonly string[]).includes(f) && !it[f as keyof ParsedItem]);
+}
+async function lotTotal(items: ParsedItem[]): Promise<number | null> {
+  let total = 0;
+  for (const it of items) { const o = await quoteState(it); if (o == null) return null; total += o * it.qty; }
+  return total;
+}
+const NO_PHONE_REPLY = "No problem. A real person will message you right here on Messenger soon.";
+async function noPhoneTurn(origin: string, psid: string, spec: string, items: string, offer: unknown): Promise<NextResponse> {
+  const sid = sidOf(psid);
+  const what = items ? `a lot (${items.split("|").length} lines)` : (spec.split("~")[0] ? (BOARD_BY_ID.get(spec.split("~")[0])?.label || "a device") : "a device");
+  await appendChatMsg(sid, "note", `HANDOFF: the seller has no phone line and wants to stay on Messenger (${what}${offer ? `, offer $${offer}` : ""}).`).catch(() => {});
+  await appendChatMsg(sid, "ctl", "takeover:handoff").catch(() => {});
+  const key = `${psid}|nophone`;
+  if (Date.now() - (claimAlerted.get(key) || 0) > 3600_000) {
+    if (claimAlerted.size > 2000) claimAlerted.clear();
+    claimAlerted.set(key, Date.now());
+    const p = notifyOwnerSms(
+      `💬 Messenger: a seller wants to sell ${what}${offer ? ` at the $${offer} estimate` : ""} but has no phone line. The bot said you'll message them there and stopped answering.\nReply in the chat: https://app.manychat.com/fb1156424260895883/chat/${psid}`,
+    ).catch((e) => { console.error("[manychat/flow] no-phone alert threw:", e); return false; });
+    try { after(() => p); } catch { void p; }
+  }
+  return sayAndListen(origin, NO_PHONE_REPLY);
+}
+
 // Other devices priced in this chat that the lead being recorded leaves out.
 // A seller with two phones was quoted both by the AI, then the wizard locked
 // one and the lead said nothing of the other (2026-12-18). They go on the
@@ -1141,6 +1232,10 @@ async function otherQuotes(psid: string, model: string): Promise<string[]> {
   } catch { /* no store: nothing to add */ }
   return [...byModel.values()].slice(-4);
 }
+// Typed under an offer, a yes: "ok", "deal", "I'll take it", "I'll take the $440".
+const ACCEPT = /^(?!\s*(?:ok|okay|k)[\s,!.]+(?:thanks|thank you|thx|ty|gracias)\s*[.!]*$)\s*(?:(?:yes|yeah|yep|yup|ok|okay|sure|deal|bet|proceed|si|sí|claro|dale|listo|va|de acuerdo)(?:[\s,!.]+(?:please|thanks|thank you|deal|sounds good|let'?s do it|i'?ll take it|gracias))?|i'?ll take (?:it|that|the (?:offer|deal|money|cash)|(?:the\s+)?\$?\s*[\d,]+)|i will take (?:it|that|(?:the\s+)?\$?\s*[\d,]+)|i accept|accept(?:ed)?|sounds good|that works|works for me|let'?s do it|lets do it|let'?s go|lock it(?: in)?|acepto|lo acepto|trato hecho|me sirve)(?:[\s,]+(?:thanks|thank you|gracias))?[\s.!]*$/i;
+// No phone line to text: they want to stay on Messenger.
+const NO_PHONE = /^(?=.{0,70}$)\s*(?:(?:through|thru|on|right|just|in)\s+here|here|(?:on\s+|through\s+|by\s+)?(?:messenger|fb|facebook)(?:\s+messenger)?|(?:i\s+)?(?:don'?t|do\s+not|dont)\s+have\s+(?:a\s+)?(?:phone|number|cell|line|service)(?:\s+(?:line|number|service|on))?\b.*|no\s+(?:phone|number|cell|line|service)(?:\s+(?:line|number|service))?\b.*|(?:por\s+)?aqu[ií]|por\s+messenger|no\s+tengo\s+(?:tel[eé]fono|n[uú]mero|l[ií]nea|servicio)\b.*)[\s.!]*$/i;
 // A thumbs-up (typed, or the sticker) under an offer is a yes.
 const THUMBS = /^\s*(?:👍|👌|✅|🤝)[\u{1F3FB}-\u{1F3FF}\uFE0F]*\s*$/u;
 
@@ -1353,7 +1448,7 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
     const said = cleanTyped(body.text ?? body.phone);
     const who = psidOf(body.id) || psidOf(body.psid);
     if (body.lang === "en") ctx.lang = "en";
-    else if (looksSpanish(said)) ctx.lang = "es";
+    else if (looksSpanish(said) || /^\s*(?:empezar|comenzar|iniciar|inicio)\s*[.!]*\s*$/i.test(said)) ctx.lang = "es";
     else if (looksEnglish(said)) ctx.lang = "en";
     else if (body.lang === "es" || (who && langOf.get(who) === "es")) ctx.lang = "es";
     if (who) {
@@ -1563,6 +1658,16 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
       // which answered an English seller in Spanish (2026-12-13).
       const more = otherAnswers(askEntry, ask, text);
       if (more) { const nx = firstMissing(askEntry, more); if (nx !== "price") return askBlock(origin, askEntry, more, nx, psid, "Got it. "); }
+      // "Locked" typed when asked the storage (2026-12-21): kept for the
+      // carrier question, and this question asked again. It went to the AI.
+      if (ask.next !== "carrier" && (LOCKED_YES.test(text) && /lock|bloque/i.test(text)) && stepOptions(askEntry, "carrier").some((o) => o.key === "att")) {
+        markLocked(psid);
+        return askBlock(origin, askEntry, ask.st, ask.next, psid, "Got it. ");
+      }
+      // The answer to a question already answered ("512GB" when asked the
+      // condition, "256" when asked the carrier): ask this one again. The
+      // AI answered "I guessed AT&T" to one of them (2026-12-21).
+      if (nWords <= 4 && repeatsAnswer(askEntry, ask, text)) return askBlock(origin, askEntry, ask.st, ask.next, psid, "Got it. ");
       // Not sure of the storage, or "please look it up": the IMEI they sent
       // already has it (2026-12-15, a Galaxy S23 whose lookup said 256 GB).
       if (ask.next === "storage" && (UNSURE.test(text) || LOOK_IT_UP.test(text) || /\bimei\b/i.test(text)) && !WHICH_DEVICE.test(text)) {
@@ -1680,6 +1785,7 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
       const entry = BOARD_BY_ID.get(it.model!)!;
       const st: State = { step: "", model: it.model, storage: it.storage, condition: it.condition, carrier: it.carrier, opt: it.opt };
       const next = firstMissing(entry, st);
+      if (!it.carrier && saysCarrierLocked(text)) markLocked(psidOf(body.id));
       if (next !== "price") return askBlock(origin, entry, st, next, psidOf(body.id), `${entry.label}. `);
       clearAsk(psidOf(body.id));
       Object.assign(s, st, psidOf(body.id) ? { id: psidOf(body.id) } : {});
@@ -1791,10 +1897,22 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
     // that's a question about the offer, so the AI closer answers it — with
     // the quote on the table — instead of asking for the number again.
     const back = { step: "lead", spec, items: body.items ?? "", offer: body.offer ?? "" };
-    // "Yes" / "ok" / "proceed": they want to go ahead, so ask for the number.
-    if (!hasPhone(phoneRaw) && (/^\s*(yes|yeah|yep|yup|ok|okay|sure|proceed|lets do it|let's do it|lock it|lock it in|deal|si|sí|claro|dale|listo|de acuerdo)\b[\s.!]*$/i.test(phoneRaw) || THUMBS.test(phoneRaw))) {
-      return blockAsk("Great. What's the best number to text you?", emc(origin, back, "phone", true));
+    // "Yes" / "ok" / "I'll take the $440": they want to go ahead, so ask
+    // for the number. "I'll take the $440." went to the AI, which said it
+    // had no record of a $440 quote (2026-12-22). A lot still asking a
+    // question asks it again instead: "Yes" to "What storage are they?"
+    // skipped the price (2026-12-21).
+    if (!hasPhone(phoneRaw) && (ACCEPT.test(phoneRaw) || THUMBS.test(phoneRaw))) {
+      const lot = typeof body.items === "string" && body.items ? lotItems(body.items) : null;
+      if (lot && lot.some((it) => lotMissing(it).length)) return bulkBlock(origin, lot, psid);
+      const said = phoneRaw.match(/\$\s*([\d,]+)|\b(\d{2,5})\b/);
+      const amount = said ? Number((said[1] || said[2]).replace(/,/g, "")) : null;
+      const offered = lot ? await lotTotal(lot) : Number(body.offer) || (amount != null && spec ? await quoteState(itemOfSpec(spec)) : null);
+      if (amount == null || amount === offered) return blockAsk("Great. What's the best number to text you?", emc(origin, back, "phone", true));
     }
+    // No phone line ("Through here", "I don't have a phone line on",
+    // 2026-12-21): the owner answers in Messenger instead of by text.
+    if (psid && !hasPhone(phoneRaw) && NO_PHONE.test(phoneRaw)) return noPhoneTurn(origin, psid, spec, String(body.items || ""), body.offer);
     // A counter-offer ("$200?") is talk about the offer too, not a bad number (2026-12-13).
     if (psid && !hasPhone(phoneRaw) && (/[a-z]{2,}/i.test(phoneRaw) || /\$\s*\d/.test(phoneRaw) || /^\s*[?¿]+\s*$/.test(phoneRaw))) {
       const [model, storage, condition, carrier, opt, processor, memory, extras] = spec.split("~");
@@ -1821,7 +1939,7 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
     if (!hasPhone(phoneRaw)) {
       // That wasn't a number — ask once more, keeping the spec/offer.
       return blockAsk(
-        "We didn't catch a phone number there. Please reply with your 10-digit number and we'll lock it in.",
+        "We didn't catch a phone number there. Please reply with your 10-digit number and a real person will text you.",
         emc(origin, { step: "lead", spec, items: body.items ?? "", offer: body.offer ?? "" }, "phone", true),
       );
     }
