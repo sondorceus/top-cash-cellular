@@ -25,6 +25,8 @@ globalThis.fetch = (async (input: any, init: any = {}) => {
   if (url.includes("anthropic.com")) {
     W.ai.push(body);
     const next = (String(body).includes('"tools"') ? aiScript.shift() : null) ?? { content: [{ type: "text", text: "ok" }], stop_reason: "end_turn" };
+    // An API error, like 2026-12-26's "credit balance is too low".
+    if (next.__status) return json(next.__body, next.__status);
     return json({ id: "msg_" + W.ai.length, type: "message", role: "assistant", model: "x", stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 }, ...next });
   }
   return json({ ok: true });
@@ -781,6 +783,49 @@ check(/ASK ONCE: 'Is it sealed in the box/.test(tr) && !/offer\W{1,4}\d/.test(tr
   out = await chatTurn("182400005", "it's clean");
   check(count(String(out.reply)) === 0, "estimate rule off: no line", JSON.stringify(out.reply));
   delete G.__tccEstimateOff;
+}
+
+// ---- 2026-12-26: the credit ran out mid-chat, and the seller was far from Austin ----
+// "The only thing is I'm in the Victoria Texas area" got "welcome to top cash.
+// what have you got to sell?", then the same ask twice more. The owner: send
+// a far seller to the website's free shipping label.
+{
+  const lastAi = () => String([...W.ai].reverse().find((b: any) => String(b).includes('"tools"')) || "");
+  const sysOf = () => { try { return JSON.stringify(JSON.parse(lastAi()).system ?? ""); } catch { return lastAi(); } };
+  const seed = async (psid: string, lines: [string, string][]) => { let t = Date.now() - 20_000; for (const [role, text] of lines) await store.appendChatMsg(`fbm-${psid}`, role, text, t += 1000); };
+  const CHAT: [string, string][] = [
+    ["user", "Pixel8a"], ["bot", "Got it — is the 8a cracked, or clean with no damage?"],
+    ["user", "No"], ["bot", "No cracks, so I'd call that good shape — do you know the storage, 128 or 256?"],
+    ["user", "128"], ["bot", "Got it. Is it unlocked, or still locked to a carrier like AT&T, T-Mobile, or Verizon?"],
+    ["user", "Unlock"], ["bot", "I'm not too sure on that one, so a real person will take a look and get you a real number — what's the best number to text you?"],
+  ];
+  await seed("182600001", CHAT);
+  aiScript = [{ content: [{ type: "text", text: "No problem, we buy by mail too." }], stop_reason: "end_turn" }];
+  await chatTurn("182600001", "The only thing is I'm in the Victoria Texas area");
+  check(/FREE LABEL ON MESSENGER/.test(sysOf()) && /topcashcellular\.com\/go/.test(sysOf()) && /outside the Austin area — in Texas but outside the Austin area/.test(sysOf()), "far seller: the AI is told to send them to the site's free label", sysOf().slice(0, 0));
+  aiScript = [{ content: [{ type: "text", text: "ok" }], stop_reason: "end_turn" }];
+  await chatTurn("182600001", "what's next");
+  check(/FREE LABEL ON MESSENGER/.test(sysOf()), "…and still knows it on the next turn");
+  await seed("182600002", CHAT);
+  aiScript = [{ content: [{ type: "text", text: "ok" }], stop_reason: "end_turn" }];
+  await chatTurn("182600002", "what's next");
+  check(!/FREE LABEL ON MESSENGER/.test(sysOf()), "a seller who said nothing of where they are: no label line");
+
+  // The AI's credit runs out mid-chat.
+  const credit = { __status: 400, __body: { type: "error", error: { type: "invalid_request_error", message: "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits." } } };
+  await seed("182600003", [...CHAT, ["user", "5125550190"], ["bot", "our team has your details and will text you."]]);
+  const sms0 = W.sms.length;
+  aiScript = [credit, credit, credit];
+  let out = await chatTurn("182600003", "I just told you I have a Google pixel 8a 128 Gb good condition and unlock");
+  check(/a real person on our team will read this/.test(String(out.reply)) && !/what you've got|what have you got|welcome/.test(String(out.reply)), "AI down mid-chat: no ask for what they have", JSON.stringify(out.reply));
+  aiScript = [credit, credit, credit];
+  out = await chatTurn("182600003", "Why do y'all keep acting me the same thing over and over again");
+  check(!/welcome to top cash/.test(String(out.reply)), "AI down: 'thing' is not read as 'hi'", JSON.stringify(out.reply));
+  check(/chat AI is failing/.test(JSON.stringify(W.sms.slice(sms0))) && /credit balance/.test(JSON.stringify(W.sms.slice(sms0))), "AI down: the owner is texted why", JSON.stringify(W.sms.slice(sms0)).slice(0, 200));
+  aiScript = [credit, credit, credit];
+  out = await chatTurn("182600001", "how do I send it");
+  check(/free prepaid FedEx label/.test(String(out.reply)), "AI down, far seller: the free label", JSON.stringify(out.reply));
+  aiScript = [];
 }
 
 console.log(fails ? `\n${fails} FAILED` : "\nall passed");

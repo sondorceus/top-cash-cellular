@@ -1294,6 +1294,32 @@ async function main() {
     ok("chats 12-24: 'Empezar' gets the welcome in Spanish", /^Top Cash Cellular\. Escribe o selecciona tu equipo/.test(r.text) && !/type or select/.test(r.text), r.text);
   }
 
+  // ---- AI unavailable (2026-12-26: the credit ran out) and a seller far from Austin ----
+  {
+    const { fallbackReply } = await import("../app/lib/chat-fallback");
+    const { saysFarFromAustin } = await import("../app/lib/far-area");
+    const ctx = (o: Partial<{ contactOnFile: boolean; numberCooldown: boolean; quotes: string[] }> = {}) => ({ contactOnFile: false, numberCooldown: false, quotes: [], lot: false, area: "unknown", ...o });
+    for (const s of ["The only thing is I'm in the Victoria Texas area", "I'm in Houston", "i live in san antonio", "I'm too far", "estoy en Houston", "we're near the Dallas area", "I'm not in Austin"]) ok(`far: '${s}'`, saysFarFromAustin(s), "");
+    for (const s of ["I'm in the area", "I'm in Austin", "im in round rock", "I'm in a hurry", "I'm in need of cash", "I'm in Texas", "I'm in your area", "it's in good condition"]) ok(`not far: '${s}'`, !saysFarFromAustin(s), "");
+    let f = fallbackReply("The only thing is I'm in the Victoria Texas area", false, 14, ctx());
+    ok("AI down: a far seller gets the free label and the site", /free prepaid FedEx label/.test(f) && /topcashcellular\.com\/go/.test(f) && !/welcome to top cash/.test(f), f);
+    f = fallbackReply("I just told you I have a Google pixel 8a 128 Gb good condition and unlock", false, 18, ctx({ contactOnFile: true }));
+    ok("AI down: mid-chat, never asks again what they have", /a real person on our team will read this/.test(f) && !/what you've got|what have you got|welcome/.test(f), f);
+    f = fallbackReply("Why do y'all keep acting me the same thing over and over again", false, 20, ctx({ contactOnFile: true }));
+    ok("AI down: 'thing' is not 'hi'", !/welcome to top cash/.test(f) && /a real person/.test(f), f);
+    f = fallbackReply("something", false, 0, ctx());
+    ok("AI down: 'something' is not a greeting", !/welcome to top cash/.test(f), f);
+    f = fallbackReply("hey", false, 0, ctx());
+    ok("AI down: a real greeting at the start still gets the welcome", /^welcome to top cash\./.test(f), f);
+    f = fallbackReply("my email is on file", false, 0, ctx());
+    ok("AI down: 'email' is not 'mail'", !/FedEx label/.test(f), f);
+    f = fallbackReply("ok what now", false, 8, ctx());
+    ok("AI down: mid-chat asks for the number once, if not on file", /drop your number if you'd rather get a text\./.test(f), f);
+    // Through the Messenger bot, with no AI (this harness has no key).
+    r = await call({ step: "dr", id: "7772601", text: "The only thing is I'm in the Victoria Texas area" });
+    ok("AI down (Messenger): a far seller gets the free label and the site", /free prepaid FedEx label/.test(r.text) && /topcashcellular\.com\/go/.test(r.text), r.text);
+  }
+
   console.log(`${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 }
