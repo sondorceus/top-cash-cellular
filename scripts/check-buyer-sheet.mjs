@@ -55,7 +55,7 @@
 //      Where Atlas is NOT BUYING (unlocked A and B) only the order is checked.
 //  16. (2026-12-06) No buyer price: Apple Trade In less the room (watches; iPads under their family's top value).
 //  17. (2026-12-23) OWNER_USED: used offers the owner set himself, on AT&T and a locked
-//      Verizon. They are exact. The Atlas room, the order checks around them and the
+//      Verizon. They are exact. The Atlas room (the 16 series' own room too), the order checks around them and the
 //      prepaid step (rules 11, 14, 15) do not apply to them, and nothing next to them
 //      moved. Each still has to leave OWNER_USED_LEAST under Atlas's price for its grade:
 //      when Atlas falls that far the check fails and the price goes back to him.
@@ -422,12 +422,26 @@ for (const [big, small, gap] of [["ip16pm", "ip16p", 10], ["ip16pm", "ip16plus",
     else under16++;
   }
 }
+// Rule 17. Like New = mint. An odd step next to one of these (a bigger size or a newer model
+// paying less, Other / Prepaid further under) is left as it is: he sets these by hand.
+// The bigger sizes named here are lifted to the 256GB's price, so the build's own rule
+// (a bigger size never pays less, price-invariants.ts) holds next to his prices.
+const OWNER_USED = {
+  ip17pm: { "256": { mint: 600, good: 600 }, "512": { good: 600 } },
+  ip18pm: { "256": { mint: 630 } },
+  ip17p: { "256": { mint: 480 } },
+  ip16pm: { "256": { mint: 345, good: 325, fair: 225 }, "512": { mint: 345, good: 325, fair: 225 }, "1tb": { good: 325, fair: 225 } },
+  gs26u: { "256": { mint: 345 }, "512": { mint: 345 }, "1tb": { mint: 345 } },
+};
+const OWNER_USED_CARRIERS = new Set(["att", "verizon"]), OWNER_USED_LEAST = 40;
+const ownerUsed = (id, st, c, carrier) => (OWNER_USED_CARRIERS.has(carrier) ? OWNER_USED[id]?.[st]?.[c] : undefined);
 const ROOM_16 = { unlocked: [110, 60], tmobile: [125, 70], att: [145, 75], verizon: [145, 75], other: [145, 75] }; // [used, broken]
 for (const [id, sides] of Object.entries(ATLAS_16)) for (const [side, sizes] of Object.entries(sides)) for (const [st, [, , , a, b, , c, d]] of Object.entries(sizes)) {
   for (const carrier of side === "unlocked" ? ["unlocked"] : ["tmobile", "att", "verizon", "other"]) {
     for (const [i, [condition, price]] of [["mint", a], ["good", b], ["fair", c], ["broken", d]].entries()) {
       const o = q16(id, st, condition, carrier);
       if (o == null || price == null) continue;
+      if (ownerUsed(id, st, condition, carrier) != null) continue; // his price: rule 17 checks it
       if (carrier === "tmobile" && i < 3) {
         const most = tmoMost(id, st, i, Math.max(price - ROOM_16.tmobile[0], Math.min(60, price - 90)));
         if (o > most) fail(`${id} ${st} ${condition} ${carrier}: $${o} is over $${most} (Atlas $${price})`);
@@ -461,18 +475,6 @@ function mostUsed(id, st, i, carrier) {
 }
 let used = 0;
 const under = (what, o, limit, why) => { if (o != null && limit != null && o > limit) fail(limit < 0 ? `${what} $${o} must be a hand quote` : `${what} $${o} is over $${limit} (${why})`); else used++; };
-// Rule 17. Like New = mint. An odd step next to one of these (a bigger size or a newer model
-// paying less, Other / Prepaid further under) is left as it is: he sets these by hand.
-// The bigger sizes named here are lifted to the 256GB's price, so the build's own rule
-// (a bigger size never pays less, price-invariants.ts) holds next to his prices.
-const OWNER_USED = {
-  ip17pm: { "256": { mint: 600, good: 600 }, "512": { good: 600 } },
-  ip18pm: { "256": { mint: 630 } },
-  ip17p: { "256": { mint: 480 } },
-  gs26u: { "256": { mint: 345 }, "512": { mint: 345 }, "1tb": { mint: 345 } },
-};
-const OWNER_USED_CARRIERS = new Set(["att", "verizon"]), OWNER_USED_LEAST = 40;
-const ownerUsed = (id, st, c, carrier) => (OWNER_USED_CARRIERS.has(carrier) ? OWNER_USED[id]?.[st]?.[c] : undefined);
 let owned = 0;
 const ownerSet = (at, o, id, st, c, carrier, atlas) => {
   const own = ownerUsed(id, st, c, carrier);

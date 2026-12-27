@@ -357,9 +357,12 @@ export const SHEET_LOCKED_OFFERS: Record<string, Record<string, Record<string, {
   // Prices and checks: scripts/buyer-sheet-data.mjs (ATLAS_16),
   // scripts/check-buyer-sheet.mjs rules 9 and 10.
   ip16pm: {
-    "256": { sealed: { tmobile: 585, att: 565, other: 525 }, mint: { tmobile: 370, att: 300, other: 265 }, good: { tmobile: 350, att: 280, other: 250 }, fair: { tmobile: 250, att: 180, other: 140 }, broken: { tmobile: 130, att: 95, other: 63 } },
-    "512": { sealed: { tmobile: 655, att: 635, other: 595 }, mint: { tmobile: 385, att: 315, other: 275 }, good: { tmobile: 350, att: 290, other: 255 }, fair: { tmobile: 260, att: 190, other: 150 }, broken: { tmobile: 160, att: 125, other: 85 } },
-    "1tb": { sealed: { tmobile: 735, att: 715, other: 675 }, mint: { tmobile: 425, att: 355, other: 315 }, good: { tmobile: 353, att: 315, other: 275 }, fair: { tmobile: 275, att: 205, other: 165 }, broken: { tmobile: 170, att: 165, other: 125 } },
+    // Owner's prices (2026-12-27): Like New, Good and Fair on AT&T / a locked Verizon. Named in OWNER_USED (check-buyer-sheet.mjs rule 17).
+    "256": { sealed: { tmobile: 585, att: 565, other: 525 }, mint: { tmobile: 370, att: 345, other: 265 }, good: { tmobile: 350, att: 325, other: 250 }, fair: { tmobile: 250, att: 225, other: 140 }, broken: { tmobile: 130, att: 95, other: 63 } },
+    // Lifted to the 256GB's price (owner, 2026-12-27) so a bigger size never pays less (price-invariants.ts): Like New, Good and Fair on AT&T / a locked Verizon.
+    "512": { sealed: { tmobile: 655, att: 635, other: 595 }, mint: { tmobile: 385, att: 345, other: 275 }, good: { tmobile: 350, att: 325, other: 255 }, fair: { tmobile: 260, att: 225, other: 150 }, broken: { tmobile: 160, att: 125, other: 85 } },
+    // Lifted to the 256GB's price (owner, 2026-12-27) so a bigger size never pays less (price-invariants.ts): Good and Fair on AT&T / a locked Verizon.
+    "1tb": { sealed: { tmobile: 735, att: 715, other: 675 }, mint: { tmobile: 425, att: 355, other: 315 }, good: { tmobile: 353, att: 325, other: 275 }, fair: { tmobile: 275, att: 225, other: 165 }, broken: { tmobile: 170, att: 165, other: 125 } },
   },
   ip16p: {
     "128": { sealed: { tmobile: 415, att: 395, other: 355 }, mint: { tmobile: 265, att: 195, other: 155 }, good: { tmobile: 245, att: 175, other: 135 }, fair: { tmobile: 175, att: 105, other: 70 }, broken: { tmobile: 105, att: 85, other: 53 } },
