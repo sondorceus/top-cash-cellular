@@ -1320,6 +1320,40 @@ async function main() {
     ok("AI down (Messenger): a far seller gets the free label and the site", /free prepaid FedEx label/.test(r.text) && /topcashcellular\.com\/go/.test(r.text), r.text);
   }
 
+  // ---- chats read 2026-12-27 (the week the AI credit ran out) ----
+  {
+    const mp = parseLine("14 pro max256");
+    ok("chats 12-27: '14 pro max256' is a 14 Pro Max with 256GB", mp.model === "ip14pm" && mp.storage === "256", JSON.stringify(mp));
+    ok("chats 12-27: 'iPhone 15 128mb' is 128GB", parseLine("iPhone 15 128mb").storage === "128", JSON.stringify(parseLine("iPhone 15 128mb")));
+    r = await call({ step: "dr", id: "7772701", text: "iPhone 15 Locked" });
+    r = await call({ step: "dr", id: "7772701", text: "128mb" });
+    ok("chats 12-27: '128mb' answers the storage question", /What condition is it in\?/.test(r.text), r.text);
+    // "I have a 17 pro max new silver how much ?" went to the AI, which was down.
+    r = await call({ step: "dr", id: "7772702", text: "I have a 17 pro max new silver how much ?" });
+    ok("chats 12-27: a price question naming one phone starts the menu", /iPhone 17 Pro Max\. How much storage does it have\?/.test(r.text), r.text);
+    r = await call({ step: "dr", id: "7772703", text: "is the 17 pro max worth more than the 16?" });
+    ok("chats 12-27: a comparison question still goes to the AI", !/How much storage does it have\?/.test(r.text), r.text);
+    // "I don't remember" at the storage question, then a broken screen.
+    r = await call({ step: "dr", id: "7772704", text: "iPhone 17 pro max" });
+    r = await call({ step: "dr", id: "7772704", text: "I don't remember" });
+    ok("chats 12-27: 'I don't remember' gets the storage help", /Open Settings > General > About/.test(r.text), r.text);
+    r = await call({ step: "dr", id: "7772704", text: "I can't look it up cause my screen is broken" });
+    ok("chats 12-27: a broken screen mid-menu goes to a real person", /I'm not too sure on that one\. With damage/.test(r.text) && /iPhone 17 Pro Max/.test(r.text), r.text);
+    // Nobody followed up.
+    r = await call({ step: "dr", id: "7772705", text: "Nobody ever texted me about the phones and 2 ipads" });
+    ok("chats 12-27: 'nobody ever texted me' is flagged, not promised again", /I just flagged this to a real person/.test(r.text), r.text);
+    ok("chats 12-27: that reply leaves no hook open (the quiet rule itself is checked in test-handoff-quiet)", !r.emc, JSON.stringify(r.emc || null));
+    r = await call({ step: "dr", id: "7772706", text: "Hola, me kede esperando" });
+    ok("chats 12-27: the Spanish seller hears it in Spanish", /acabo de avisarle a una persona/.test(r.text), r.text);
+    // AI down: a Spanish question gets Spanish backup words (an English reply went out 2026-12-26).
+    r = await call({ step: "dr", id: "7772707", text: "Hola tú puedes desbloquear un celular que esté con una compañía iPhone ?" });
+    ok("chats 12-27: AI down, a Spanish question gets a Spanish backup reply", !/we buy iPhones|drop your number/.test(r.text) && /compramos|deja tu número/.test(r.text), r.text);
+    // "It's unlocked" typed under an unlocked offer shows the offer again, not "no quote on the table".
+    const o15u = await listOffer("ip15", "128", "good", "unlocked");
+    r = await call({ step: "lead", spec: "ip15~128~good~unlocked~~~~", offer: String(o15u ?? ""), phone: "It's unlocked", id: "7772708" });
+    ok("chats 12-27: 'It's unlocked' under an unlocked offer shows the offer again", /I can offer \$/.test(r.text) && /Unlocked/.test(r.text), r.text);
+  }
+
   console.log(`${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 }

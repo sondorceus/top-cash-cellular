@@ -334,8 +334,12 @@ function askBlock(origin: string, entry: BoardModel, st: Partial<State>, next: G
 // the AI, which asked again whether it was unlocked (2026-12-15).
 const LOCKED_YES = /^\s*(?:yes|yeah|yea|yep|yup|ya|si|sí|correct|it\s+is|it['’]?s\s+locked|yes,?\s+(?:it['’]?s\s+|it\s+is\s+)?(?:carrier\s+)?locked|(?:carrier\s+)?locked|locked\s+(?:by|to)\s+(?:the\s+|a\s+)?carrier|bloqueado|s[ií],?\s+(?:est[aá]\s+)?bloqueado|est[aá]\s+bloqueado)\s*[.!]*\s*$/i;
 const ICLOUD_LOCK = /(?:i\s?cloud\s*(?:lock|bloque)|(?:lock\w*|bloquead\w*)\s+(?:to|by|on|en|a|por|con)\s+(?:the\s+|my\s+|an?\s+|su\s+|mi\s+|la\s+)?(?:i\s?cloud|apple\s*id|cuenta)|activation\s*lock|forg[oe]t\w*\s+(?:the\s+|my\s+|his\s+|her\s+)?(?:apple\s*(?:id\s+)?|i\s?cloud\s+)?pas+\w*|(?:apple|i\s?cloud)\s*(?:id\s+)?pas+word|olvid\w*\s+(?:la\s+|mi\s+)?contrase[ñn]a|contrase[ñn]a\s+de\s+(?:apple|icloud))/i;
+// "I can't look it up cause my screen is broken", said when asked the storage
+// (2026-12-26): the phone is damaged, and a damaged phone gets no number here
+// (not-sure.ts), so the storage no longer matters. The question was asked again.
+const DAMAGE_SAID = /\b(?:screen|display|pantalla|glass|back\s+glass|vidrio)\s+(?:is\s+|está\s+|esta\s+|all\s+|totally\s+|completely\s+)?(?:broken|cracked|shattered|busted|smashed|black|dead|rot[oa]|quebrad[oa]|estrellad[oa]|partid[oa])|\b(?:broken|cracked|shattered|busted|smashed)\s+(?:screen|display|glass|back|pantalla)|\bwon['’]?t\s+(?:turn|power|come)\s+on|\b(?:doesn['’]?t|does\s+not|dont|don['’]?t)\s+(?:turn|power)\s+on|\bno\s+(?:prende|enciende)|\bwater\s+damage/i;
 const LOCKED_NO = /^\s*(?:no|nope|nah|no,?\s+it['’]?s\s+not|it['’]?s\s+not|no\s+est[aá]\s+bloqueado|no\s+lo\s+est[aá])\s*[.!]*\s*$/i;
-const UNSURE = /(?:^|[^a-záéíóúñ])(no\s*s[eé]|no\s+lo\s+s[eé]|no\s+estoy\s+segur[oa]|ni\s+idea|no\s+tengo\s+idea|not\s+(too\s+|really\s+|100%\s+)?sure|unsure|no\s+idea|no\s+clue|idk|dunno|i\s*(do\s*not|don['’]?t|dont)\s+(really\s+)?know|can['’]?t\s+tell)(?![a-záéíóúñ])/i;
+const UNSURE = /(?:^|[^a-záéíóúñ])(no\s*s[eé]|no\s+lo\s+s[eé]|no\s+estoy\s+segur[oa]|ni\s+idea|no\s+tengo\s+idea|not\s+(too\s+|really\s+|100%\s+)?sure|unsure|no\s+idea|no\s+clue|idk|dunno|i\s*(do\s*not|don['’]?t|dont)\s+(really\s+)?know|can['’]?t\s+tell|(?:do\s*not|don['’]?t|dont|can['’]?t|cant)\s+remember|no\s+(?:me\s+)?acuerdo|no\s+recuerdo)(?![a-záéíóúñ])/i;
 // Unsure about WHICH device it is (not about selling, the price, or one spec).
 const WHICH_DEVICE = /\b(model|modelo|device|equipo|which\s+(one|iphone|phone|ipad|samsung|galaxy)|what\s+(i\s+have|it\s+is|phone|device|iphone|ipad|model|kind|type|one)|cu[aá]l(\s+es)?|qu[eé]\s+(modelo|iphone|tel[eé]fono|celular|equipo|tengo|es))\b/i;
 const ASK_HELP: Partial<Record<GoStep, string>> = {
@@ -947,9 +951,20 @@ function chipsFor(origin: string, text: string): QR[] {
 // device don't count toward a short line. "How much you offer for iphone 15
 // pro 250gb Very good condition no flaws" went to the AI (2026-12-11).
 const LEAD_IN = /^\s*(?:(?:hey|hi|hello|yo|ok|okay|so)[\s,!.]+)?(?:how\s+much\s+(?:(?:do|would|will|can|could)\s+)?(?:you|u|y'?all|ya)?\s*(?:guys\s+)?(?:offer|pay|give)?\s*(?:me\s+)?(?:for\s+)?|what\s+(?:do|would|will|can)\s+(?:you|u|y'?all)\s+(?:guys\s+)?(?:offer|pay|give)\s+(?:me\s+)?for\s+)(?:an?\s+|my\s+|the\s+)?/i;
+// A price question: "how much", "what do you pay", "do you buy", "cuánto pagan".
+const PRICE_Q = /\b(?:how\s+much|price|worth|quote|pay(?:ing)?|offer(?:ing)?|buy(?:ing)?|cu[aá]nto|precio|pagan|ofrecen|compran|cotizan?)\b/i;
 function startsQuote(text: string): boolean {
-  if (text.includes("?") || priorQuoteClaim(text)) return false;
+  if (priorQuoteClaim(text)) return false;
   const named = parseTyped(text).filter((i) => i.model);
+  if (text.includes("?")) {
+    // "I have a 17 pro max new silver how much ?" went to the AI, which was
+    // down (2026-12-26). A price question that names one device is the seller
+    // starting a quote, and the menu's questions are the answer. Any other
+    // question ("is the 17 pro max worth more than the 16?") still goes to the AI.
+    // A comparison ("worth more than the 16?") is a question about two phones, not a quote.
+    const compares = /\b(more|less|better|worse|than|vs\.?|versus|compared?|difference|instead|or\s+the)\b/i.test(text);
+    return named.length === 1 && named[0].qty === 1 && PRICE_Q.test(text) && !compares && (text.match(/\?/g) || []).length === 1 && text.split(/\s+/).length <= 14;
+  }
   // One device in a short line, or a list (several lines that name models).
   // The count is of the line that names it: a greeting on the line above
   // ("hey boss, couldn't find our chat") doesn't make it a question.
@@ -998,6 +1013,30 @@ function alertPriorQuote(psid: string, amount: string, words: string) {
   void appendChatMsg(sidOf(psid), "note", `HANDOFF: seller says we already quoted $${amount} — owner to confirm. Never deny it.`).catch(() => {});
 }
 const PRIOR_QUOTE_REPLY = (amount: string) => `Got it. If we quoted you $${amount} in the last 14 days, it stands. The owner will confirm it here shortly.`;
+
+// A seller who says nobody followed up ("Nobody ever texted me about the
+// phones and 2 ipads", "Me kede esperando", 2026-12-24). The AI answered
+// "one moment while we check", and in Spanish promised the team's text "mañana
+// en la mañana" again and again for two weeks. Now the owner is texted at once
+// (its own limit, apart from the forwarder's 30 minutes), the words go to the
+// team rail, the seller hears it once in his voice, and the chat is handed off
+// so the bot stays quiet and forwards what follows.
+const NOBODY_FOLLOWED_UP = /\b(?:nobody|no\s*one|noone|no\s*body|nadie)\s+(?:ever\s+|has\s+|had\s+|me\s+)?(?:texted|text|called|messaged|contacted|reached\s+out|got\s+back|wrote|answered|escribi[oó]|llam[oó]|contact[oó]|respondi[oó])|\b(?:still|sigo|segu[ií]|me\s+(?:qued[eé]|kede))\s+(?:waiting|esperando)|\bhaven['’]?t\s+(?:heard|gotten|received)\s+(?:back|anything|a\s+(?:text|call|message))|\bnever\s+(?:got|received|heard)\s+(?:a\s+|the\s+|any\s+)?(?:text|call|message|back)|\bno\s+me\s+(?:han\s+)?(?:escrito|llamado|contactado|respondido)\b/i;
+const WAITING_REPLY = "Sorry about that — I just flagged this to a real person on our team, and they'll text you shortly.";
+async function waitingTurn(origin: string, psid: string, text: string): Promise<NextResponse> {
+  const sid = sidOf(psid);
+  const link = `https://topcashcellular.com/admin/chats?session=${sid}`;
+  await appendChatMsg(sid, "user", text).catch(() => {});
+  await appendChatMsg(sid, "note", "HANDOFF: the seller says nobody followed up. The owner was texted. Never promise a text or a call again; a real person answers here.").catch(() => {});
+  await appendChatMsg(sid, "ctl", "takeover:handoff").catch(() => {});
+  const jobs: Promise<unknown>[] = [forwardSellerMessage(sid, text, "handoff")];
+  if (rateLimit(`waiting:${sid}`, 1, 6 * 3600_000).ok) {
+    jobs.push(notifyOwnerSms(`⏰ Messenger: a seller says nobody followed up: "${cleanSellerText(text).slice(0, 200)}"\nOpen chat: ${link}`).catch(() => false));
+  }
+  const p = Promise.all(jobs);
+  try { after(() => p); } catch { void p; }
+  return block(WAITING_REPLY, []);
+}
 
 // A lot of one model that is still missing something ("2 iPhone 18 Pro Max —
 // need storage + carrier"), and the seller types the missing part ("256
@@ -1605,6 +1644,11 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
       noteOffer(psid, `The seller says the ${askEntry.label} is locked to an Apple ID / iCloud (password forgotten). Do not quote it and do not ask the menu's questions: say in one short line that our team prices iCloud-locked phones by hand, ask for their number, and call notify_team.`);
       return aiTurn(origin, psid, text);
     }
+    // Damage named while another question waits: a real person prices it.
+    if (ask && askEntry && ask.next !== "condition" && DAMAGE_SAID.test(text) && !parseLine(text).model) {
+      clearAsk(psid);
+      return priceBlock(origin, { ...ask.st, condition: "broken", id: psid } as State);
+    }
     if (ask && askEntry && (nWords <= 10 || longCondition) && !parseLine(text).model && !priorQuoteClaim(text)) {
       if (ask.next === "carrier" && LOCKED_YES.test(text) && stepOptions(askEntry, "carrier").some((o) => o.key === "att")) {
         return askBlock(origin, askEntry, ask.st, "carrier", psid, "", { prompt: "Which carrier is it locked to?", omit: ["unlocked"] });
@@ -1703,6 +1747,7 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
       // told what is on the table so it never asks what the device is.
       noteOffer(psid, `No price shown yet. The seller is pricing a ${askEntry.label}; the menu's buttons just asked them: "${stepPrompt(ask.next)}". Never ask what device it is. Answer what they said in one short line and ask that same question again.`);
     }
+    if (psid && !tap && NOBODY_FOLLOWED_UP.test(text) && text.split(/\s+/).length <= 40) return waitingTurn(origin, psid, text);
     if (tap) { step = tap; if (tap === "menu") body.text = text; }
     else if (startsQuote(typedLines(body.text))) { step = "typed"; body.text = typedLines(body.text); }
     else if (!psid) return block("Thanks for the message. We'll get back to you shortly.", []);

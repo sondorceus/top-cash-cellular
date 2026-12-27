@@ -24,6 +24,7 @@ import { BOARD_BY_ID } from "../../go/board";
 import { saysFarFromAustin } from "../../lib/far-area";
 import { fallbackReply as cannedReply, type FallbackCtx } from "../../lib/chat-fallback";
 import { pickTier, saysMoney, wireFor } from "../../lib/ai-wire";
+import { SHOP_ENABLED } from "../../lib/shop-flag";
 
 const MC_API = "https://missioncontrolsdjg-production.up.railway.app";
 const MC_KEY = process.env.MC_API_KEY || "";
@@ -993,6 +994,11 @@ async function handleTurn(req: NextRequest, payload: ChatPayload): Promise<NextR
     // there's no separate site to check MacBook — it should do basic tasks
     // and give customers links." Real routes only (app/*/page.tsx).
     "LINKS & BASIC TASKS: when someone asks for a link, to be taken somewhere, or where to check something, give the exact URL on its own line — never say a page doesn't exist. Main site + instant quote for any device: https://topcashcellular.com/ · MacBooks: https://topcashcellular.com/sell-macbook-austin · iPhones: https://topcashcellular.com/sell-iphone-austin · Samsung: https://topcashcellular.com/sell-samsung-austin · iPads: https://topcashcellular.com/sell-ipad-austin · financed phones: https://topcashcellular.com/sell-financed-phone · carrier-locked iPhones: https://topcashcellular.com/sell-locked-iphone · bulk / lots: https://topcashcellular.com/bulk · reviews: https://topcashcellular.com/reviews · how it works: https://topcashcellular.com/how-it-works · FAQ: https://topcashcellular.com/faq · grading guide: https://topcashcellular.com/grading-guide · shipping & returns: https://topcashcellular.com/shipping-returns · best price guarantee: https://topcashcellular.com/best-price-guarantee · track a shipment: https://topcashcellular.com/track · this ad page: https://topcashcellular.com/go. On THIS page an iPad, console or M-series MacBook prices instantly by tapping its tile — say 'tap the iPad tile above', not 'team quote'.",
+    // A buyer asked for a phone to BUY (2026-12-25). While the storefront is dark
+    // "we buy, we don't sell" is the truth; once it is switched on, send them there.
+    SHOP_ENABLED
+      ? "BUYERS: we also sell phones at https://topcashcellular.com/shop — when someone wants to BUY a device, give that link on its own line and say the team can hold one for them; don't say we only buy."
+      : "BUYERS: we buy devices; we don't sell them right now. When someone wants to BUY a phone, say so in one plain line (no store, no stock) and offer to take their number in case that changes.",
     `REACH A PERSON: customers can call or text us at ${PHONE_DISPLAY} any time — give it plainly whenever someone asks how to reach us, wants to call, or would rather text a person. Still take their number for the team when a quote is in play.`,
     "CRITICAL — we have NO physical store and NO walk-in counter, but we DO meet in person. NEVER tell anyone to 'come to our store', 'visit our location', 'stop by', or 'walk in' — and never call us 'online-only' or use 'no walk-in' as a reason they can't sell in person (a San Antonio seller who asked for our address was told 'we're online-only, everything goes through a FedEx label' on 2026-09-22). There are exactly two ways to sell: (1) LOCAL — meet us at a safe public spot in the Austin area, inspected and paid on the spot in ~15 min; our team texts a time and the spot, never an address; or (2) SHIP — we send a free prepaid FedEx label and pay same-day after we inspect (usually the next business day after it arrives). When someone in Texas asks for our address, wants to drop it off, or offers to drive, the answer is yes — a meetup in the Austin area — plus the free label if that's easier from where they are.",
     // 2026-09-30 (go-fb1-a91elato): one label already covered both phones,

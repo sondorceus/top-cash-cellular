@@ -93,6 +93,11 @@ function norm(text: string): string {
     // Pro Max as it gets mistyped: "15 Prax" was read as a plain iPhone 15 (2026-12-13).
     .replace(/\b(\d{2})\s*(?:prax|promx|promac|promaz|promas|pormax|por\s+max|pro\s+(?:mx|maz|mas|mac))\b/g, "$1 pro max")
     .replace(/\b(\d{2})\s*pm\b/g, "$1 pro max")
+    // "14 pro max256" was read as a 14 Pro with no storage (2026-12-26): a
+    // size glued to the model word is split off it.
+    .replace(/\b(max|pro|plus|mini|air|ultra|fe|xl|fold|flip)(\d{2,4})\b/g, "$1 $2")
+    // "128mb" is 128GB mistyped: no phone comes in megabytes (2026-12-26).
+    .replace(/\b(64|128|256|512)\s*mb\b/g, "$1gb")
     .replace(/\b(s\d{2})\s*u\b/g, "$1 ultra")
     .replace(/\b(s\d{2})\s*\+/g, "$1 plus")
     .replace(/\+/g, " plus ")

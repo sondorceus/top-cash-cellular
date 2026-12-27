@@ -905,5 +905,26 @@ check(/ASK ONCE: 'Is it sealed in the box/.test(tr) && !/offer\W{1,4}\d/.test(tr
   check(!saysMoney("its 256 unlocked") && !saysMoney("iphone 15 pro 128") && !saysMoney("call me at 737 555 1234") && !saysMoney("2020 model"), "money: sizes, models and numbers alone are not");
 }
 
+// 8. A seller who says nobody followed up (2026-12-24, 2026-12-26): the owner is
+// texted, the words reach the rail, the chat is handed off and the bot stays quiet.
+{
+  const Wt = "909808707";
+  const smsBefore = W.sms.length, railBefore = sellerWrote();
+  let m = await msgr(Wt, "Nobody ever texted me about the phones and 2 ipads", "dr");
+  check(m.length === 1 && /I just flagged this to a real person/.test(m[0].text), "waiting: the seller hears it once, in his voice", JSON.stringify(m));
+  check(W.sms.slice(smsBefore).some((s: string) => /nobody followed up/.test(s)), "waiting: the owner is texted at once", JSON.stringify(W.sms.slice(smsBefore)));
+  check(sellerWrote() === railBefore + 1, "waiting: the words reach the team rail");
+  const stw = await store.readChat(`fbm-${Wt}`);
+  check(stw.takeover && stw.handedOff, "waiting: the chat is handed off");
+  m = await msgr(Wt, "hello? anyone there", "dr");
+  check(m.length === 0, "waiting: after that the bot stays quiet", JSON.stringify(m));
+  check(sellerWrote() === railBefore + 2, "waiting: and forwards what follows");
+  // The same seller again within six hours: no second text to the owner.
+  const smsMid = W.sms.length;
+  await store.appendChatMsg(`fbm-${Wt}`, "ctl", "takeover:off");
+  m = await msgr(Wt, "still waiting on that text", "dr");
+  check(m.length === 1 && !W.sms.slice(smsMid).some((s: string) => /nobody followed up/.test(s)), "waiting: no second owner text within six hours", JSON.stringify(W.sms.slice(smsMid)));
+}
+
 console.log(fails ? `\n${fails} FAILED` : "\nall passed");
 process.exit(fails ? 1 : 0);
