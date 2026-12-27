@@ -6,12 +6,15 @@
 // that Haiku-class models handle fine. Costs roll up at
 // vercel.com → top-cash-cellular → AI.
 
+import { wireFor } from "./ai-wire";
+
 const GATEWAY = "https://ai-gateway.vercel.sh/v1/chat/completions";
 
 export type AIModel =
-  | "anthropic/claude-haiku-4-5"      // cheap + fast — triage, classification, summaries
-  | "anthropic/claude-sonnet-4-6"     // workhorse — vision, drafts, fraud narrative
+  | "anthropic/claude-haiku-4-5"      // cheap + fast — triage, classification, summaries (Haiku 5.5 direct)
+  | "anthropic/claude-sonnet-4-6"     // workhorse — text drafts, fraud narrative (Sonnet 5 direct)
   | "anthropic/claude-opus-4-8"       // expensive — reserve for hard reasoning
+  | "anthropic/claude-opus-5-6"       // photos — reading a seller's pictures (owner 2026-12-27)
   | "openai/gpt-5-nano"               // alternative cheap fallback
   | "openai/gpt-5";                   // alternative workhorse
 
@@ -50,10 +53,15 @@ export type AIResult = {
 // chat runs on it), so an anthropic/* request goes straight to the Anthropic
 // API on the same model family the chat uses; the gateway remains the path
 // for non-Anthropic models and the fallback when the direct call fails.
+// Tiers (owner 2026-12-27, "cheap one for messages … opus for photo"): the
+// cheap jobs run on Haiku 5.5, pictures on the same smart model as the chat
+// (CHAT_AI_MODEL_SMART), text drafts for the owner stay on Sonnet 5
+// (ADMIN_AI_MODEL to move them). Wire shape per model: ai-wire.ts.
 const DIRECT_MODEL: Record<string, string> = {
-  "anthropic/claude-haiku-4-5": "claude-haiku-4-5-20251001",
-  "anthropic/claude-sonnet-4-6": process.env.CHAT_AI_MODEL || "claude-sonnet-5",
+  "anthropic/claude-haiku-4-5": "claude-haiku-5-5",
+  "anthropic/claude-sonnet-4-6": process.env.ADMIN_AI_MODEL || "claude-sonnet-5",
   "anthropic/claude-opus-4-8": "claude-opus-5-5",
+  "anthropic/claude-opus-5-6": process.env.CHAT_AI_MODEL_SMART || "claude-opus-5-6",
 };
 
 async function callAnthropicDirect(req: AIRequest, model: string): Promise<AIResult> {
@@ -79,9 +87,9 @@ async function callAnthropicDirect(req: AIRequest, model: string): Promise<AIRes
   // deprecated for this model", 400) — the chat route sends none either.
   const res = await client.messages.create({
     model,
-    max_tokens: req.maxTokens ?? 1024,
     ...(system || jsonHint ? { system: `${system}${jsonHint}`.trim() } : {}),
     messages,
+    ...wireFor(model, req.maxTokens ?? 1024),
   });
   const text = res.content.map((b) => (b.type === "text" ? b.text : "")).join("").trim();
   let parsed: unknown;

@@ -1639,7 +1639,7 @@ async function handleLead(req: NextRequest, held: { dedupKey: string | null }) {
         const sysPrompt = `You are a device-inspection assistant for Top Cash Cellular, a phone-buyback service. The customer claimed a specific device + condition. Inspect the attached photos and return STRICT JSON: {"match": true|false, "observed_model": "<best guess or 'unclear'>", "observed_condition": "Excellent|Good|Fair|Broken|unclear", "issues": [<short strings>], "confidence": "high|medium|low", "recommendation": "approve|manual-review|reject"}. Flag two-tier condition discrepancies (Excellent vs Broken). Flag screenshots (visible OS UI). Skip minor cosmetic noise.`;
         const userPrompt = `Customer claim:\n- Model: ${model}\n- Condition: ${condition || "(n/a)"}\n\nInspect the ${safePhotos.length} photo(s).`;
         const result = await callAI({
-          model: "anthropic/claude-sonnet-4-6",
+          model: "anthropic/claude-opus-5-6",
           messages: [
             { role: "system", content: sysPrompt },
             { role: "user", content: [{ type: "text", text: userPrompt }, ...imageItems] },

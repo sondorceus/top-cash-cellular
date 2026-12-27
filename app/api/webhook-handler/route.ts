@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { safeEqual } from "../../lib/admin-auth";
+import { wireFor } from "../../lib/ai-wire";
 
 const MC_API = "https://missioncontrolsdjg-production.up.railway.app";
 const MC_KEY = process.env.MC_API_KEY || "";
@@ -48,12 +49,13 @@ export async function POST(req: NextRequest) {
     const Anthropic = (await import("@anthropic-ai/sdk")).default;
     const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
     const result = await client.messages.create({
-      model: "claude-haiku-4-5-20251001",
-      max_tokens: 300,
+      model: "claude-haiku-5-5",
       system: systemPrompt,
       messages: [{ role: "user", content: `Event: ${String(event)}\nHook: ${String(hook)}\n\nMessage:\n${eventBody}` }],
+      ...wireFor("claude-haiku-5-5", 300),
     });
-    response = result.content[0].type === "text" ? result.content[0].text : "Could not process event.";
+    // By block type: a reply can start with a thinking block.
+    response = result.content.map((b) => (b.type === "text" ? b.text : "")).join("").trim() || "Could not process event.";
   } catch (e) {
     response = `[Auto-process failed: ${(e as Error).message}]`;
   }

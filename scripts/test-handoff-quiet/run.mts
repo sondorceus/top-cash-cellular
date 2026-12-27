@@ -370,6 +370,7 @@ check(/ASK ONCE: 'Is it sealed in the box/.test(tr) && !/offer\W{1,4}\d/.test(tr
   check(said === "that shows an iPhone 15 Pro, 256GB. what condition is it in?", "photo: the AI's answer is what the seller gets", said.slice(0, 120));
   check(stored.length === 1 && stored[0] === FB, "photo: the Facebook link is what gets stored", JSON.stringify(stored).slice(0, 120));
   check(lastAi().includes('"type":"image"') && lastAi().includes(OURS("182000001")), "photo: the AI is sent the picture from our own store");
+  { const b = JSON.parse(lastAi()); check(b.model === "claude-opus-5-6" && !("thinking" in b) && b.output_config?.effort === "low" && b.max_tokens === 2000, "tiers: a photo runs on the smart model, low effort, room to think", `${b.model} ${JSON.stringify(b.thinking)} ${JSON.stringify(b.output_config)} ${b.max_tokens}`); }
   check(!W.ai.slice(calls).some((b: any) => String(b).includes("fbcdn.net")), "photo: Facebook's link never goes to the AI");
   check(!W.ai.slice(calls).some((b: any) => !String(b).includes('"tools"') && String(b).includes("IMG::")), "photo: the background classifier is not handed the picture's address");
   check(/AS AN IMAGE YOU CAN SEE/.test(sysOf()) && !/you CANNOT see pictures/.test(sysOf()), "photo: the prompt says pictures can be read");
@@ -826,6 +827,82 @@ check(/ASK ONCE: 'Is it sealed in the box/.test(tr) && !/offer\W{1,4}\d/.test(tr
   out = await chatTurn("182600001", "how do I send it");
   check(/free prepaid FedEx label/.test(String(out.reply)), "AI down, far seller: the free label", JSON.stringify(out.reply));
   aiScript = [];
+}
+
+// ---- model tiers (owner 2026-12-27: "use opus for photo or things that need and cheap one for messages") ----
+{
+  const parse = (b: unknown) => { try { return JSON.parse(String(b)); } catch { return {}; } };
+  const turns = (from: number) => W.ai.slice(from).map(parse).filter((b: any) => b.tools);
+  const background = (from: number) => W.ai.slice(from).map(parse).filter((b: any) => !b.tools && b.model);
+  const OUR_IMG = "https://teststore.public.blob.vercel-storage.com/gochat-img/fbm-tier3/1700000000003-abc123.jpg";
+  const cheap = (b: any) => b.model === "claude-haiku-5-5" && b.thinking?.type === "disabled" && b.max_tokens === 400 && !("output_config" in b) && !("temperature" in b);
+  const smart = (b: any) => b.model === "claude-opus-5-6" && !("thinking" in b) && b.output_config?.effort === "low" && b.max_tokens === 2000 && !("temperature" in b);
+  const show = (bs: any[]) => bs.map((b) => `${b.model}/${b.thinking?.type ?? "-"}/${b.output_config?.effort ?? "-"}/${b.max_tokens}`).join(",");
+
+  // 1. An ordinary message: the cheap model, thinking off, the short cap.
+  let n = W.ai.length;
+  await chatTurn("tier1", "is it ok if the screen has a small scratch");
+  let tb = turns(n);
+  check(tb.length >= 1 && tb.every(cheap), "tiers: a plain message runs on the cheap model with thinking off", show(tb));
+  const bg = background(n);
+  check(bg.every((b: any) => b.model === "claude-haiku-5-5" && b.thinking?.type === "disabled"), "tiers: the background classifier runs on the cheap model", show(bg));
+
+  // 2. An IMEI: the smart model.
+  n = W.ai.length;
+  await chatTurn("tier2", "my imei is 356938035643809");
+  tb = turns(n);
+  check(tb.length >= 1 && tb.every(smart), "tiers: an IMEI runs on the smart model", show(tb));
+
+  // 3. The message right after a photo: still the smart model.
+  await store.appendChatMsg("fbm-tier3", "user", `IMG::${OUR_IMG}`, Date.now() - 5000);
+  await store.appendChatMsg("fbm-tier3", "bot", "that shows an iPhone 15 Pro. what condition is it in?", Date.now() - 4000);
+  n = W.ai.length;
+  await chatTurn("tier3", "good, no cracks");
+  tb = turns(n);
+  check(tb.length >= 1 && tb.every(smart), "tiers: the reply to a photo runs on the smart model", show(tb));
+
+  // 4. A counter-offer once a price is on the table: the smart model. The
+  //    same words with no price given yet: the cheap one.
+  await store.appendChatMsg("fbm-tier4", "user", "iphone 15 pro max 256 good att", Date.now() - 5000);
+  await store.appendChatMsg("fbm-tier4", "bot", "I can offer $180 for your iPhone 15 Pro Max (256GB · Good · AT&T), or $305 if it's unlocked.", Date.now() - 4000);
+  n = W.ai.length;
+  await chatTurn("tier4", "can you do 250?");
+  tb = turns(n);
+  check(tb.length >= 1 && tb.every(smart), "tiers: a counter-offer after a price runs on the smart model", show(tb));
+  n = W.ai.length;
+  await chatTurn("tier4", "its 256 unlocked");
+  tb = turns(n);
+  check(tb.length >= 1 && tb.every(cheap), "tiers: a storage size after a price is not a counter-offer", show(tb));
+  n = W.ai.length;
+  await chatTurn("tier5", "can you do 250?");
+  tb = turns(n);
+  check(tb.length >= 1 && tb.every(cheap), "tiers: money with no price given yet stays on the cheap model", show(tb));
+
+  // 5. A long or multi-line message (a lot, a damage story): the smart model.
+  n = W.ai.length;
+  await chatTurn("tier6", "iPhone 13 pro 128\niPhone 12 64\nGalaxy S22 128");
+  tb = turns(n);
+  check(tb.length >= 1 && tb.every(smart), "tiers: a three-line lot runs on the smart model", show(tb));
+  n = W.ai.length;
+  await chatTurn("tier7", "so the phone fell off the counter last week and the back glass has a spider crack in the corner but the screen itself is fine, face id works, battery health says 87 percent, and it has always been in a case with a screen protector");
+  tb = turns(n);
+  check(tb.length >= 1 && tb.every(smart), "tiers: a long damage story runs on the smart model", show(tb));
+
+  // 6. CHAT_AI_TIER pins every turn to one tier.
+  process.env.CHAT_AI_TIER = "cheap";
+  n = W.ai.length;
+  await chatTurn("tier8", "my imei is 356938035643809");
+  tb = turns(n);
+  check(tb.length >= 1 && tb.every(cheap), "tiers: CHAT_AI_TIER=cheap pins an IMEI turn to the cheap model", show(tb));
+  delete process.env.CHAT_AI_TIER;
+
+  // 7. The wire rules themselves.
+  const { wireFor, saysMoney } = await import(at("app/lib/ai-wire.ts"));
+  check(JSON.stringify(wireFor("claude-sonnet-5", 400)) === JSON.stringify({ thinking: { type: "disabled" }, max_tokens: 400 }), "wire: Sonnet 5 keeps thinking off");
+  check(JSON.stringify(wireFor("claude-sonnet-5-6", 400)) === JSON.stringify({ output_config: { effort: "low" }, max_tokens: 2000 }), "wire: Sonnet 5.6 is never sent a thinking switch");
+  check(JSON.stringify(wireFor("claude-haiku-4-5", 300)) === JSON.stringify({ max_tokens: 300 }), "wire: Haiku 4.5 is sent neither");
+  check(saysMoney("can you do 250?") && saysMoney("$200?") && saysMoney("they offered me 300 at the mall") && saysMoney("me dan 400?"), "money: counters are heard");
+  check(!saysMoney("its 256 unlocked") && !saysMoney("iphone 15 pro 128") && !saysMoney("call me at 737 555 1234") && !saysMoney("2020 model"), "money: sizes, models and numbers alone are not");
 }
 
 console.log(fails ? `\n${fails} FAILED` : "\nall passed");

@@ -83,7 +83,7 @@ Inspect the ${photos.length} attached photo(s) and return your JSON verdict.`;
 
   try {
     const result = await callAI({
-      model: "anthropic/claude-sonnet-4-6",
+      model: "anthropic/claude-opus-5-6",
       messages: [
         { role: "system", content: systemPrompt },
         {

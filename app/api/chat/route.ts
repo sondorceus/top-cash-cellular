@@ -23,6 +23,7 @@ import { looksSpanish } from "../../lib/manychat-es";
 import { BOARD_BY_ID } from "../../go/board";
 import { saysFarFromAustin } from "../../lib/far-area";
 import { fallbackReply as cannedReply, type FallbackCtx } from "../../lib/chat-fallback";
+import { pickTier, saysMoney, wireFor } from "../../lib/ai-wire";
 
 const MC_API = "https://missioncontrolsdjg-production.up.railway.app";
 const MC_KEY = process.env.MC_API_KEY || "";
@@ -39,16 +40,13 @@ const WALK_AWAY = /^\s*(?:ok(?:ay)?[,.]?\s*)?(?:no|nah|nope|no thanks?|no thank 
 // one stuck network call holding a function open for five minutes.
 export const maxDuration = 120;
 
-// Conversation model. Sonnet-tier because the live rule-following failures
-// (re-asking an answered spec, narrating tool use, parroting example lines)
-// are ones Haiku keeps making despite HARD-RULE prompts — and this surface
-// names real prices, so those failures cost
-// money. Env-overridable for instant rollback.
-const CHAT_MODEL = process.env.CHAT_AI_MODEL || "claude-sonnet-5";
-// Sonnet 5 runs ADAPTIVE THINKING when `thinking` is omitted and would burn
-// the whole token budget thinking. Disable explicitly; not sent for haiku,
-// where omitting the param IS the off state.
-const THINKING_OFF = /sonnet-5|opus-4-[678]/.test(CHAT_MODEL) ? { thinking: { type: "disabled" as const } } : {};
+// Conversation model: two tiers, picked per turn in app/lib/ai-wire.ts
+// (owner 2026-12-27: "use opus for photo or things that need and cheap one
+// for messages … we have to save on cost"). Ordinary text turns run on the
+// cheap model; a photo, an IMEI, a counter-offer or a long message runs on
+// the smart one. Every $ figure the model says is still checked against the
+// engine below, and a reply that fails goes out as the canned form,
+// whichever tier wrote it. Each turn logs `[chat] tier=… model=… why=…`.
 // Tool round-trips per turn. get_quote on several devices in one message is
 // the realistic ceiling; 4 leaves room without letting a loop run away.
 const MAX_TOOL_ROUNDS = 4;
@@ -305,6 +303,8 @@ export async function POST(req: NextRequest) {
 
 async function handleTurn(req: NextRequest, payload: ChatPayload): Promise<NextResponse> {
   const turnDeadline = Date.now() + TURN_BUDGET_MS;
+  // Which model tier answered, for the log lines below (set once picked).
+  let tierTag = "";
   const rawMessage = typeof payload.message === "string" ? payload.message : "";
   if (!rawMessage.trim()) {
     return NextResponse.json({ error: "message required" }, { status: 400 });
@@ -1383,6 +1383,19 @@ async function handleTurn(req: NextRequest, payload: ChatPayload): Promise<NextR
       .some((t) => /\b(?:sealed|sellad[oa]s?)\b[^?]*\?/i.test(String(t || "")));
     const sealedSaid = [...history.filter((m) => m.from === "user").map((m) => m.text), msgText, wizardCtx, ...tapFlow.filter((t) => !/^quote shown:/.test(t))]
       .some((t) => SEALED_SAID.test(String(t || "").replace(NOT_SEALED, " ")));
+    // Which tier answers (ai-wire.ts): a photo this turn or last turn, an
+    // IMEI, a counter-offer once a price is on the table, or a long or
+    // multi-line message (a lot, a damage story) goes to the smart model.
+    const lastSeller = [...history].reverse().find((m) => m.from === "user");
+    const priceGiven = quotesOnTable.length > 0 || !!wizardCtx || history.some((m) => m.from === "bot" && /\$\s?\d/.test(m.text));
+    const pick = pickTier({
+      photo: !!msgImg || !!(lastSeller && imgUrl(lastSeller.text)),
+      imei: !!droppedImei,
+      counter: priceGiven && saysMoney(msgText),
+      long: msgText.length > 200 || msgText.split(/\r?\n/).filter((l) => l.trim()).length >= 3,
+    });
+    tierTag = ` tier=${pick.tier} model=${pick.model} why=${pick.why}`;
+    let aiRounds = 0;
     for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
       // TURN DEADLINE: a follow-up round that can't finish in time is
       // skipped (the seller gets the reply we already have, or the canned
@@ -1395,23 +1408,25 @@ async function handleTurn(req: NextRequest, payload: ChatPayload): Promise<NextR
       let response;
       try {
         response = await client.messages.create({
-          model: CHAT_MODEL,
-          max_tokens: 400,
+          model: pick.model,
           system,
           tools: SELL_TOOLS as never,
           messages: messages as never,
-          ...THINKING_OFF,
+          ...wireFor(pick.model, 400),
         }, { signal: AbortSignal.timeout(Math.max(left, 10_000)) });
       } catch (e) {
         // A later round failing (timeout, overload) must not throw away a
         // reply the seller can already use — tool results are persisted.
         if (round > 0 && reply) {
-          console.error(`[chat] model call failed on round ${round}; keeping the earlier reply:`, e instanceof Error ? e.message : String(e));
+          console.error(`[chat] model call failed on round ${round}; keeping the earlier reply${tierTag}:`, e instanceof Error ? e.message : String(e));
           break;
         }
         throw e;
       }
 
+      aiRounds++;
+      // A safety classifier declining (HTTP 200, no text): the canned form answers.
+      if (String(response.stop_reason) === "refusal") console.error(`[chat] model declined (refusal)${tierTag}`);
       const textParts = response.content.filter((b) => b.type === "text");
       if (textParts.length) reply = textParts.map((b) => (b as { text: string }).text).join(" ").trim();
       // CADENCE BACKSTOP. The prompt says "never two asks in a row", the
@@ -1658,6 +1673,9 @@ async function handleTurn(req: NextRequest, payload: ChatPayload): Promise<NextR
       }
       messages.push({ role: "user", content: results });
     }
+    // One line per turn, so the owner can read which tier answers what and
+    // what it costs from the Vercel logs (`--query tier`).
+    console.log(`[chat]${tierTag} rounds=${aiRounds} ms=${Date.now() - (turnDeadline - TURN_BUDGET_MS)} src=${srcTag || "site"}`);
     // IMEI GUARANTEE (owner's rule) — AFTER the tool loop, so it only fires when
     // the model never called check_imei (inside the loop it ran on the tool
     // round too and doubled every paid lookup, 2026-09-12): if the seller dropped a 15-digit IMEI
@@ -1717,7 +1735,7 @@ async function handleTurn(req: NextRequest, payload: ChatPayload): Promise<NextR
       for (const o of turnOffers) { run += o; allowed.add(run); }
       const bad = [...new Set(replyDollars(reply))].filter((v) => !allowed.has(v));
       if (bad.length) {
-        console.error(`[chat] reply dollar mismatch (sess ${sessionId || "-"}): ${bad.map((v) => `$${v}`).join(", ")} — engine this turn: ${turnOffers.map((v) => `$${v}`).join(", ") || "none"}`);
+        console.error(`[chat] reply dollar mismatch (sess ${sessionId || "-"})${tierTag}: ${bad.map((v) => `$${v}`).join(", ")} — engine this turn: ${turnOffers.map((v) => `$${v}`).join(", ") || "none"}`);
         reply = fallbackReply(message, isHumanHandoff, history.length, withTurnQuotes());
       }
     }
@@ -1729,7 +1747,7 @@ async function handleTurn(req: NextRequest, payload: ChatPayload): Promise<NextR
     if (reply) {
       const cut = stripLockVerdicts(reply);
       if (cut !== reply) {
-        console.error(`[chat] lock-verdict line cut (sess ${sessionId || "-"})`);
+        console.error(`[chat] lock-verdict line cut (sess ${sessionId || "-"})${tierTag}`);
         reply = cut || (onMsgr && !msgImg && !history.some((m) => m.from === "user" && !!imgUrl(m.text))
           ? "that picture didn't come through on my end — can you type the IMEI? dial *#06# and it pops up"
           : "got it — the team checks that on their end.");
@@ -1890,7 +1908,7 @@ async function handleTurn(req: NextRequest, payload: ChatPayload): Promise<NextR
     // and tell the owner (once an hour per instance, inside the global SMS
     // backstop) so a dead key is noticed the same day.
     const why = (e instanceof Error ? e.message : String(e)).replace(/\s+/g, " ").slice(0, 160);
-    console.error("[chat] model call failed — canned fallback:", why);
+    console.error(`[chat] model call failed — canned fallback${tierTag}:`, why);
     if (rateLimit("chat-ai-down", 1, 60 * 60_000).ok && rateLimit("chat-sms:global", 20, 10 * 60_000).ok) {
       after(() => notifyOwnerSms(`⚠️ TopCash chat AI is failing (${why}) — sellers are getting canned replies. Check the Anthropic key / credits.`));
     }
