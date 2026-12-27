@@ -39,12 +39,15 @@ Set-Location $repo
 function Fail($msg) { Write-Host "STOP: $msg" -ForegroundColor Red; exit 1 }
 
 # 1. The key, from the clipboard. Never echo it.
-$key = if ($TestValue) { $TestValue } else { (Get-Clipboard -Raw) }
-$key = ($key ?? '').Trim()
-if (-not $key) { Fail 'the clipboard is empty. Copy the new key first, then run this again.' }
-if ($key -notmatch '^sk-ant-[A-Za-z0-9_-]{20,}$') {
-  Fail ("the clipboard does not hold an Anthropic key (it should start with sk-ant- and have no spaces). Length seen: {0}." -f $key.Length)
+$raw = if ($TestValue) { $TestValue } else { (Get-Clipboard -Raw) }
+$raw = ($raw ?? '').Trim()
+if (-not $raw) { Fail 'the clipboard is empty. Copy the new key first, then run this again.' }
+# The key may sit inside a longer copied text (a whole chat message): take the first key-shaped token.
+$m = [regex]::Match($raw, 'sk-ant-[A-Za-z0-9_-]{20,}')
+if (-not $m.Success) {
+  Fail ("the clipboard does not hold an Anthropic key (it should contain a token starting with sk-ant-). Length seen: {0}." -f $raw.Length)
 }
+$key = $m.Value
 Write-Host ("key read from clipboard: sk-ant-...{0} ({1} chars)" -f $key.Substring($key.Length - 4), $key.Length)
 
 # 2. Does it work? GET /v1/models is free; the message confirms there is credit.
