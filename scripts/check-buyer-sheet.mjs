@@ -435,13 +435,22 @@ const OWNER_USED = {
 };
 const OWNER_USED_CARRIERS = new Set(["att", "verizon"]), OWNER_USED_LEAST = 40;
 const ownerUsed = (id, st, c, carrier) => (OWNER_USED_CARRIERS.has(carrier) ? OWNER_USED[id]?.[st]?.[c] : undefined);
+let owned = 0;
+const ownerSet = (at, o, id, st, c, carrier, atlas) => {
+  const own = ownerUsed(id, st, c, carrier);
+  if (own == null) return false;
+  if (o !== own) fail(`${at} $${o} is not the owner's $${own} (OWNER_USED)`);
+  else if (atlas != null && own > atlas - OWNER_USED_LEAST) fail(`${at}: the owner's $${own} is within $${OWNER_USED_LEAST} of Atlas's $${atlas}, ask him`);
+  else owned++;
+  return true;
+};
 const ROOM_16 = { unlocked: [110, 60], tmobile: [125, 70], att: [145, 75], verizon: [145, 75], other: [145, 75] }; // [used, broken]
 for (const [id, sides] of Object.entries(ATLAS_16)) for (const [side, sizes] of Object.entries(sides)) for (const [st, [, , , a, b, , c, d]] of Object.entries(sizes)) {
   for (const carrier of side === "unlocked" ? ["unlocked"] : ["tmobile", "att", "verizon", "other"]) {
     for (const [i, [condition, price]] of [["mint", a], ["good", b], ["fair", c], ["broken", d]].entries()) {
       const o = q16(id, st, condition, carrier);
       if (o == null || price == null) continue;
-      if (ownerUsed(id, st, condition, carrier) != null) continue; // his price: rule 17 checks it
+      if (ownerSet(`${id} ${st} ${condition} ${carrier}`, o, id, st, condition, carrier, price)) continue; // his price (rule 17): exact, and under Atlas by OWNER_USED_LEAST
       if (carrier === "tmobile" && i < 3) {
         const most = tmoMost(id, st, i, Math.max(price - ROOM_16.tmobile[0], Math.min(60, price - 90)));
         if (o > most) fail(`${id} ${st} ${condition} ${carrier}: $${o} is over $${most} (Atlas $${price})`);
@@ -475,15 +484,6 @@ function mostUsed(id, st, i, carrier) {
 }
 let used = 0;
 const under = (what, o, limit, why) => { if (o != null && limit != null && o > limit) fail(limit < 0 ? `${what} $${o} must be a hand quote` : `${what} $${o} is over $${limit} (${why})`); else used++; };
-let owned = 0;
-const ownerSet = (at, o, id, st, c, carrier, atlas) => {
-  const own = ownerUsed(id, st, c, carrier);
-  if (own == null) return false;
-  if (o !== own) fail(`${at} $${o} is not the owner's $${own} (OWNER_USED)`);
-  else if (atlas != null && own > atlas - OWNER_USED_LEAST) fail(`${at}: the owner's $${own} is within $${OWNER_USED_LEAST} of Atlas's $${atlas}, ask him`);
-  else owned++;
-  return true;
-};
 for (const id of ATLAS_USED) for (const carrier of CARRIERS) Object.keys(PRICE_TABLE[id]).forEach((st) => {
   const sizes = Object.keys(SHEET[id].un), bigger = sizes[sizes.indexOf(st) + 1];
   const offers = ["sealed", ...CONDS].map((c) => q16(id, st, c, carrier));
