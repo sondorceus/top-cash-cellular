@@ -333,7 +333,7 @@ function askBlock(origin: string, entry: BoardModel, st: Partial<State>, next: G
 // "Is it locked to a carrier?" answered with a plain yes or no. "Yes" went to
 // the AI, which asked again whether it was unlocked (2026-12-15).
 const LOCKED_YES = /^\s*(?:yes|yeah|yea|yep|yup|ya|si|sí|correct|it\s+is|it['’]?s\s+locked|yes,?\s+(?:it['’]?s\s+|it\s+is\s+)?(?:carrier\s+)?locked|(?:carrier\s+)?locked|locked\s+(?:by|to)\s+(?:the\s+|a\s+)?carrier|bloqueado|s[ií],?\s+(?:est[aá]\s+)?bloqueado|est[aá]\s+bloqueado)\s*[.!]*\s*$/i;
-const ICLOUD_LOCK = /(?:i\s?cloud\s*(?:lock|bloque)|(?:lock\w*|bloquead\w*)\s+(?:to|by|on|en|a|por|con)\s+(?:the\s+|my\s+|an?\s+|su\s+|mi\s+|la\s+)?(?:i\s?cloud|apple\s*id|cuenta)|activation\s*lock|forg[oe]t\w*\s+(?:the\s+|my\s+|his\s+|her\s+)?(?:apple\s*(?:id\s+)?|i\s?cloud\s+)?pas+\w*|(?:apple|i\s?cloud)\s*(?:id\s+)?pas+word|olvid\w*\s+(?:la\s+|mi\s+)?contrase[ñn]a|contrase[ñn]a\s+de\s+(?:apple|icloud))/i;
+const ICLOUD_LOCK = /(?:i\s?cloud\s*(?:lock|bloque)|passcode\s*lock\w*|locked\s+out\s+of\b|can['’]?t\s+(?:seem\s+to\s+)?get\s+(?:in|into)\s+(?:it|the\s+phone|my\s+phone)\b|(?:lock\w*|bloquead\w*)\s+(?:to|by|on|en|a|por|con)\s+(?:the\s+|my\s+|an?\s+|su\s+|mi\s+|la\s+)?(?:i\s?cloud|apple\s*id|cuenta)|activation\s*lock|forg[oe]t\w*\s+(?:the\s+|my\s+|his\s+|her\s+)?(?:apple\s*(?:id\s+)?|i\s?cloud\s+)?pas+\w*|(?:apple|i\s?cloud)\s*(?:id\s+)?pas+word|olvid\w*\s+(?:la\s+|mi\s+)?contrase[ñn]a|contrase[ñn]a\s+de\s+(?:apple|icloud))/i;
 // "I can't look it up cause my screen is broken", said when asked the storage
 // (2026-12-26): the phone is damaged, and a damaged phone gets no number here
 // (not-sure.ts), so the storage no longer matters. The question was asked again.
@@ -1109,6 +1109,9 @@ function lotFill(itemsRaw: unknown, typed: string): ParsedItem[] | null {
 // The last offer each contact was shown, so the AI can be told about it on
 // any later turn (per server instance, best effort; the chat store has it too).
 const lastOffer = new Map<string, { line: string; at: number }>();
+// A phone locked to an Apple ID, or behind a passcode nobody knows: the team
+// prices it by hand. The AI says so in one line and takes the number.
+const icloudNote = (label: string) => `The seller says the ${label} is locked to an Apple ID / iCloud (password forgotten) or behind a passcode they can't open. Do not quote it and do not ask the menu's questions: say in one short line that our team prices locked phones like this by hand, ask for their number, and call notify_team.`;
 function noteOffer(psid: string, line: string) {
   if (!psid || !line) return;
   if (lastOffer.size > 2000) lastOffer.clear();
@@ -1641,7 +1644,7 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
     // 2026-12-15): not a carrier answer. The team prices these by hand.
     if (ask && askEntry && ICLOUD_LOCK.test(text)) {
       clearAsk(psid);
-      noteOffer(psid, `The seller says the ${askEntry.label} is locked to an Apple ID / iCloud (password forgotten). Do not quote it and do not ask the menu's questions: say in one short line that our team prices iCloud-locked phones by hand, ask for their number, and call notify_team.`);
+      noteOffer(psid, icloudNote(askEntry.label));
       return aiTurn(origin, psid, text);
     }
     // Damage named while another question waits: a real person prices it.
@@ -1824,6 +1827,15 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
       return block("Sorry, we couldn't match that to a model. Try it like this: iPhone 15 Pro 256 good unlocked. Or use the buttons below.", qrs);
     }
 
+    // "15 and I cloud locked" started the menu and asked the storage (2026-12-17);
+    // "iPhone 15 great condition passcode lock" the same (2026-12-16). As
+    // mid-menu: no quote, the team prices it by hand.
+    if (items.length === 1 && ICLOUD_LOCK.test(text) && psidOf(body.id)) {
+      const psid = psidOf(body.id);
+      clearAsk(psid);
+      noteOffer(psid, icloudNote(BOARD_BY_ID.get(items[0].model!)?.label || "phone"));
+      return aiTurn(origin, psid, text);
+    }
     if (items.length === 1 && items[0].qty === 1) {
       // One device: jump to the price, or to the first thing they left out.
       const it = items[0];

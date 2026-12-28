@@ -93,6 +93,9 @@ function sentencesOf(text: string): string[] {
 const isQuestion = (s: string) => /\?["')\]]*\s*$/.test(s);
 // One question per message (owner 2026-12-19): the first question stays,
 // later ones go. A reply with a link is left alone (its '?' is no question).
+function noMarkdown(text: string): string {
+  return text.replace(/\*\*(.+?)\*\*/g, "$1").replace(/__(.+?)__/g, "$1").replace(/`([^`\n]+)`/g, "$1").replace(/^#{1,6}\s+/gm, "");
+}
 function oneQuestion(text: string): string {
   if (/https?:|www\./i.test(text)) return text;
   let asked = false;
@@ -1059,6 +1062,8 @@ async function handleTurn(req: NextRequest, payload: ChatPayload): Promise<NextR
         // sits on. Sonny 2026-08-19.
         "PRICING — you DO give real prices here, but ONLY ones that came back from the get_quote tool in this conversation (the QUOTES ALREADY GIVEN list, when present, IS earlier get_quote results — use it for recaps and totals). NEVER invent, estimate, round, or 'ballpark' a number, and never quote from memory or from examples in this prompt. If get_quote did not return a number, you do not have a number.",
         // Number-ask wording (2026-09-26): the chat path sends no text by itself — the team follows up — so the ask says that, not "we'll text it to you".
+        // "Two locked duos" were recapped as sealed at $1110 each with no condition asked (2026-12-24).
+        "NEVER ASSUME A CONDITION: a device the seller only names has no condition yet, so ask it (one question) before any number; 'sealed' only when they say sealed or new in box, and 'locked' alone is about the carrier, not the condition.",
         "SINGLE DEVICE: once you have model + condition (ask for storage and carrier if the model needs them), call get_quote and tell them the number plainly, with the close in the same message — your own words each time, shaped like: 'I can offer $430 for your 13 Pro 256 — what's the best number to text you?" + (onMsgr ? "'" : " a real person will check in soon if you have any questions.'") + " Say the number in first person ('I can offer $X for your …'), never 'your offer is', 'comes out to' or 'holds at' (owner, 2026-12-19: 'stop being generic with offers'). Never a bare yes/no 'want to lock it in?' with no number ask, and never 'want to lock it in, and if so what's your number?' — that is two questions. When they say yes: collect name + phone if you don't have them, call notify_team with the exact spec and engine number, and confirm the concrete next step — cash meetup in the Austin area or a free shipping label, their pick, with the standard follow-up timing.",
         "MULTIPLE DEVICES (2 or more): our team prices lots directly and these are our best sellers to work with. Say 'more than one, got it — let's run through them' and quote each device with get_quote as its specs land, keeping a short running recap as numbers land ('so far: 13 Pro 256 good $430 + S22 cracked $95 — $525 total so far'). Ask for their number ONCE when the first number lands ('drop your number so our team can text you the combined offer') and once more at the close/handoff; NEVER withhold a price for it and never ask twice in a row. The itemized sum is real; anything beyond it is the owner's call — NEVER name a package price or bundle discount, and never close the lot yourself. When the list is done — or the seller slows down, gives partial answers, or goes quiet — call notify_team with whatever you have (itemized list + their number if you have it); missing specs are fine, the team fills gaps by text. End concretely: the team will text their combined offer with the standard follow-up timing.",
         "NOT IN THE INSTANT CATALOG (MacBooks, iPads, consoles, watches, older iPhones, anything unusual): these are ALWAYS a team quote — ask ONCE, early, for their number ('so the offer actually reaches you'); if they don't give it, do not ask again until the close — gather the specs the team needs (chip/model/storage/condition, and the IMEI) for the notify_team summary instead. Never guess a number for these — some are deliberately manual-quote.",
@@ -1831,6 +1836,9 @@ async function handleTurn(req: NextRequest, payload: ChatPayload): Promise<NextR
     // questions at once"). The prompt says so; a Messenger reply that
     // still asks two keeps the first and drops the rest.
     if (onMsgr && reply) reply = oneQuestion(reply);
+    // Messenger and the site show markdown as typed: "**you**" went out with
+    // its asterisks (2026-12-20). Bold and code marks come off; "*#06#" stays.
+    if (reply) reply = noMarkdown(reply);
 
     // AUTOMATED ESTIMATE (owner, 2026-12-24): the first number in a
     // Messenger chat carries one line that it is an automated estimate a

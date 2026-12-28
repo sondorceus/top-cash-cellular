@@ -83,6 +83,9 @@ export const BOARD_MODELS: BoardModel[] = [
   phone("ip17p", "iPhone 17 Pro", "/devices/iphone-17-pro.webp"),
   phone("ip17air", "iPhone 17 Air", "/devices/iphone-17-air.webp"),
   phone("ip17", "iPhone 17", "/devices/iphone-17.webp"),
+  // Priced since the 11/25 sheet and on the main site, but never put here, so
+  // "brand new 17e how much" got no answer on Messenger (2026-12-23).
+  phone("ip17e", "iPhone 17e", "/devices/iphone-17e-white.webp"),
   // 16 line
   phone("ip16pm", "iPhone 16 Pro Max", "/devices/iphone-16-pro-max.webp"),
   phone("ip16p", "iPhone 16 Pro", "/devices/iphone-16-pro.webp"),

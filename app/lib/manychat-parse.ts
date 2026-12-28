@@ -59,6 +59,10 @@ function norm(text: string): string {
     .replace(/\b(never|not)\s+(been\s+)?activated\b/g, "sealed")
     .replace(/\b(closed|bnib|nib|unactivated|factory\s+sealed|shrink\s*wrapped|in\s+(the\s+)?plastic)\b/g, "sealed")
     .replace(/like\s+news?\b/g, "mint")
+    // "brand new condition has no defects good as new" was read as Good, the
+    // lowest word winning (2026-12-16). Said of a used phone, both mean Like New.
+    .replace(/\bgood\s+as\s+new\b/g, "mint")
+    .replace(/\b(?<!sealed[\s,]+)(?:brand\s+)?new\s+condition\b/g, "mint")
     // Spanish, in the seller's own words.
     .replace(/como\s+nuev[oa]s?/g, "mint")
     // "Nuevo" alone is not "sealed": "Está nuevo" came from a seller who had used
@@ -83,6 +87,8 @@ function norm(text: string): string {
     .replace(/\bi\s+phone\b/g, "iphone")
     // "Iphone17 pro max" with no space went to the AI (2026-12-21).
     .replace(/\b(iphone|ipad|pixel|galaxy)(\d{1,2})/g, "$1 $2")
+    // "two iPhone 16 e still in the box" was read as two iPhone 16s (2026-12-23).
+    .replace(/\b(1[5-9])\s+e\b/g, "$1e")
     // Apple calls it the "iPhone Air"; the board says "iPhone 17 Air".
     // "iPhone Air 256gb" was not read, went to the AI, and was priced with
     // no carrier question (2026-12-18).

@@ -1354,6 +1354,30 @@ async function main() {
     ok("chats 12-27: 'It's unlocked' under an unlocked offer shows the offer again", /I can offer \$/.test(r.text) && /Unlocked/.test(r.text), r.text);
   }
 
+  // ---- older chats read 2026-12-27 (Dec 15-24) ----
+  {
+    let mp = parseLine("two iPhone 16 e still in the box");
+    ok("chats 12-27b: '16 e' is the 16e", mp.model === "ip16e" && mp.qty === 2, JSON.stringify(mp));
+    mp = parseLine("Iphone 16 is brand new condition has no defects good as new with the battery over 95 percent");
+    ok("chats 12-27b: 'brand new condition … good as new' is Like New, not Good", mp.model === "ip16" && mp.condition === "mint", JSON.stringify(mp));
+    mp = parseLine("sealed, brand new condition iphone 16 128");
+    ok("chats 12-27b: 'sealed, brand new condition' stays sealed", mp.condition === "sealed", JSON.stringify(mp));
+    mp = parseLine("iPhone 17e 256");
+    ok("chats 12-27b: the 17e is on the board", mp.model === "ip17e" && mp.storage === "256", JSON.stringify(mp));
+    r = await call({ step: "dr", id: "7772801", text: "And a brand new 17e how much would you give me" });
+    ok("chats 12-27b: 'brand new 17e how much' starts the menu", /iPhone 17e\./.test(r.text), r.text);
+    // A lock the seller can't open: no menu, the team prices it by hand (the AI says so; here it is down).
+    r = await call({ step: "dr", id: "7772802", text: "15 and I cloud locked" });
+    ok("chats 12-27b: '15 and I cloud locked' does not start the menu", !!r.text && !/How much storage/.test(r.text), r.text);
+    r = await call({ step: "dr", id: "7772803", text: "iPhone 15 great condition passcode lock" });
+    ok("chats 12-27b: 'passcode lock' does not start the menu", !!r.text && !/How much storage|What condition/.test(r.text), r.text);
+    r = await call({ step: "dr", id: "7772804", text: "iPhone 15 great condition unlocked" });
+    ok("chats 12-27b: a plain 'unlocked' still starts the menu", /How much storage does it have\?/.test(r.text), r.text);
+    // Where are you located, with the AI down.
+    r = await call({ step: "dr", id: "7772805", text: "Where are you located" });
+    ok("chats 12-27b: AI down, 'where are you located' still gets an answer", /austin|meet/i.test(r.text), r.text);
+  }
+
   console.log(`${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 }

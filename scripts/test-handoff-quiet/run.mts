@@ -926,5 +926,19 @@ check(/ASK ONCE: 'Is it sealed in the box/.test(tr) && !/offer\W{1,4}\d/.test(tr
   check(m.length === 1 && !W.sms.slice(smsMid).some((s: string) => /nobody followed up/.test(s)), "waiting: no second owner text within six hours", JSON.stringify(W.sms.slice(smsMid)));
 }
 
+// 9. Older chats read 2026-12-27: an iCloud lock typed first, and markdown in a reply.
+{
+  const Ic = "606505404";
+  aiScript = [{ content: [{ type: "text", text: "that one our team prices by hand — what's the best number to text you?" }], stop_reason: "end_turn" }];
+  let n0 = W.ai.length;
+  let m = await msgr(Ic, "15 and I cloud locked", "dr");
+  const sent = W.ai.slice(n0).map(String).join("\n");
+  check(/locked to an Apple ID/.test(sent) && /iPhone 15/.test(sent), "icloud first line: the AI is told the phone is locked and which it is", sent.slice(0, 200));
+  check(m.length === 1 && /by hand/.test(m[0].text), "icloud first line: the seller hears the by-hand line, not the storage question", JSON.stringify(m));
+  aiScript = [{ content: [{ type: "text", text: "Right, we'd pay **you** for it — we don't have phones for sale. Dial *#06# for the IMEI." }], stop_reason: "end_turn" }];
+  const r9 = await chatTurn("606505405", "do you sell phones?");
+  check(typeof r9.reply === "string" && !/\*\*/.test(r9.reply) && /pay you for it/.test(r9.reply) && /\*#06#/.test(r9.reply), "markdown: bold marks come off a Messenger reply, *#06# stays", JSON.stringify(r9.reply));
+}
+
 console.log(fails ? `\n${fails} FAILED` : "\nall passed");
 process.exit(fails ? 1 : 0);
