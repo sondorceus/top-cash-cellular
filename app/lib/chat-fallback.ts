@@ -19,6 +19,8 @@ export function smartReply(message: string, area = "unknown"): Canned {
   // times (2026-12-26).
   if (saysFarFromAustin(message)) return { a: "no problem, we buy by mail too: we send a free prepaid FedEx label and pay you the day it lands. you can get your quote and the label at topcashcellular.com/go.", s: "", n: "drop your number and we'll text you the label." };
   if (m.match(/\b(?:\d+|few|couple|several|multiple|bunch)\s+(?:iphones?|phones?|devices?|galaxys?|samsungs?|pixels?)\b/)) return { a: "nice.", s: "list what you've got (model, storage, condition for each).", n: "drop your number and we'll text you a real offer for the lot." };
+  // "Can't erase the content." with the AI down (2026-12-27): they don't have to.
+  if (m.match(/\b(?:erase|wipe|reset|factory reset|borrar|restablecer|formatear)\b/) && !m.match(/\balready\b|\bya\s+(?:lo|la)\b/)) return { a: "you don't have to erase it first — we wipe it together when we meet, or when it lands if you ship it. just have the password of the Apple ID or Google account on it handy so the lock can come off.", s: "", n: "" };
   if (m.match(/financ|payment plan|still owe|owe money|carrier lock|locked to|need cash/)) return { a: "we buy financed and carrier-locked phones all the time — the offer just prices that in, and you get paid the same day.", s: "list what you've got (model, storage, condition).", n: ASK };
   if (m.match(/price|worth|how much|value|quote|sell.*for/)) return { a: "", s: "tell us the model, storage and condition.", n: "drop your number and we'll text you the real offer." };
   if (m.match(/\b(?:iphone|apple)/)) return { a: "we buy iPhones — 11 and newer price instantly, older ones we quote by hand.", s: "which one have you got?", n: ASK_TOO };

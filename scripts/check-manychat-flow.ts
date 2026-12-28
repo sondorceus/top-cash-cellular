@@ -1378,6 +1378,44 @@ async function main() {
     ok("chats 12-27b: AI down, 'where are you located' still gets an answer", /austin|meet/i.test(r.text), r.text);
   }
 
+  // ---- Bodie's chat, 2026-12-27: "Can't erase the content." at the condition question ----
+  // The AI was down and the generic backup reply left him stuck. He doesn't
+  // have to erase it: say so and ask the same question again.
+  {
+    r = await call({ step: "dr", id: "7772901", text: "iPhone 15 Locked" });
+    r = await call({ step: "dr", id: "7772901", text: "128GB" });
+    ok("erase: the condition question is waiting", /^What condition is it in\?$/.test(r.text), r.text);
+    r = await call({ step: "dr", id: "7772901", text: "Can’t erase the content." });
+    ok("erase: 'can't erase the content' → no need to, Apple ID password, the same question again", /^No need to erase it yourself — we wipe it together when we meet\. Just have your Apple ID password handy so Find My can come off\. What condition is it in\?$/.test(r.text) && r.qrs.some((q) => q.payload.condition === "good"), r.text);
+    r = await call({ step: "dr", id: "7772901", text: "Good" });
+    ok("erase: then the answer carries on to the carrier", /Which carrier is it locked to\?|locked to a carrier/.test(r.text), r.text);
+    r = await call({ step: "dr", id: "7772902", text: "Galaxy S24" });
+    r = await call({ step: "dr", id: "7772902", text: "128" });
+    r = await call({ step: "dr", id: "7772902", text: "I can't factory reset it" });
+    ok("erase: a Samsung hears Google account, not Apple ID", /Google account password/.test(r.text) && /What condition is it in\?$/.test(r.text), r.text);
+    r = await call({ step: "dr", id: "7772903", text: "iPhone 15 pro" });
+    r = await call({ step: "dr", id: "7772903", text: "256" });
+    r = await call({ step: "dr", id: "7772903", text: "I already wiped it" });
+    ok("erase: 'I already wiped it' is not the erase help", !/No need to erase/.test(r.text), r.text);
+    r = await call({ step: "dr", id: "7772904", text: "Empezar" });
+    r = await call({ step: "dr", id: "7772904", text: "iPhone 15" });
+    r = await call({ step: "dr", id: "7772904", text: "128" });
+    r = await call({ step: "dr", id: "7772904", text: "No puedo borrar el contenido" });
+    ok("erase: in Spanish", /^No hace falta que lo borres tú/.test(r.text) && /¿En qué condición está\?$/.test(r.text), r.text);
+    r = await call({ step: "dr", id: "7772905", text: "iPhone 15" });
+    r = await call({ step: "dr", id: "7772905", text: "128" });
+    r = await call({ step: "dr", id: "7772905", text: "I can't erase it, I forgot my Apple ID password" });
+    ok("erase: 'forgot my Apple ID password' is still the lock handoff, not the erase help", !/No need to erase/.test(r.text) && !/What condition/.test(r.text), r.text);
+    r = await call({ step: "dr", id: "7772906", text: "IPhone 14 pro max 1TB factory unlocked" });
+    ok("erase: 'factory unlocked' is not an erase question", /What condition is it in\?$/.test(r.text) && !/No need to erase/.test(r.text), r.text);
+    // AI down and no question waiting: the backup reply still says they don't have to.
+    r = await call({ step: "ai", id: "7772907", text: "Can't erase the content" });
+    ok("erase: AI down, the backup reply says they don't have to", /don't have to erase it first/.test(r.text), r.text);
+    r = await call({ step: "dr", id: "7772908", text: "Empezar" });
+    r = await call({ step: "dr", id: "7772908", text: "No puedo borrar el contenido" });
+    ok("erase: AI down, the Spanish backup reply too", /no tienes que borrarlo antes/.test(r.text), r.text);
+  }
+
   console.log(`${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 }

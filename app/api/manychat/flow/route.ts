@@ -334,6 +334,19 @@ function askBlock(origin: string, entry: BoardModel, st: Partial<State>, next: G
 // the AI, which asked again whether it was unlocked (2026-12-15).
 const LOCKED_YES = /^\s*(?:yes|yeah|yea|yep|yup|ya|si|sí|correct|it\s+is|it['’]?s\s+locked|yes,?\s+(?:it['’]?s\s+|it\s+is\s+)?(?:carrier\s+)?locked|(?:carrier\s+)?locked|locked\s+(?:by|to)\s+(?:the\s+|a\s+)?carrier|bloqueado|s[ií],?\s+(?:est[aá]\s+)?bloqueado|est[aá]\s+bloqueado)\s*[.!]*\s*$/i;
 const ICLOUD_LOCK = /(?:i\s?cloud\s*(?:lock|bloque)|passcode\s*lock\w*|locked\s+out\s+of\b|can['’]?t\s+(?:seem\s+to\s+)?get\s+(?:in|into)\s+(?:it|the\s+phone|my\s+phone)\b|(?:lock\w*|bloquead\w*)\s+(?:to|by|on|en|a|por|con)\s+(?:the\s+|my\s+|an?\s+|su\s+|mi\s+|la\s+)?(?:i\s?cloud|apple\s*id|cuenta)|activation\s*lock|forg[oe]t\w*\s+(?:the\s+|my\s+|his\s+|her\s+)?(?:apple\s*(?:id\s+)?|i\s?cloud\s+)?pas+\w*|(?:apple|i\s?cloud)\s*(?:id\s+)?pas+word|olvid\w*\s+(?:la\s+|mi\s+)?contrase[ñn]a|contrase[ñn]a\s+de\s+(?:apple|icloud))/i;
+// "Can't erase the content." at the condition question (2026-12-27): the seller
+// thought they had to wipe the phone first, the AI was down (no credit) and the
+// generic backup reply left them stuck. They don't have to: we wipe it together
+// at the meetup, and all they need is the password of the account on it.
+const ERASE_SAID = /\b(?:can['’]?t|cannot|cant|couldn['’]?t|unable\s+to|won['’]?t\s+let\s+me|how\s+(?:do|can|to)\s+(?:i\s+)?|do\s+i\s+(?:need|have)\s+to\s+|should\s+i\s+|need\s+to\s+|have\s+to\s+|no\s+puedo\s+|c[oó]mo\s+(?:lo\s+|la\s+)?|tengo\s+que\s+|debo\s+)\s*(?:factory\s+)?(?:erase|wipe|reset|restore|format|delete\s+(?:all|everything|my\s+(?:stuff|data|content|info|pictures|photos))|borrar|restablecer|resetear|formatear|restaurar)|\bfactory\s+reset|\b(?:erase|wipe|reset|borrar|restablecer)\s+(?:all\s+)?(?:content|contents|data|everything|the\s+phone|my\s+phone|it|todo|el\s+contenido|los\s+datos)\b/i;
+const ERASE_DONE = /\balready\b|\bya\s+(?:lo|la)\b/i;
+function eraseHelp(e: BoardModel): string {
+  const name = `${e.line} ${e.label}`;
+  const tail = /galaxy|samsung|pixel/i.test(name) ? "Just have your Google account password handy so the account lock can come off."
+    : e.cat === "console" ? "Just have your account password handy to sign out."
+    : "Just have your Apple ID password handy so Find My can come off.";
+  return `No need to erase it yourself — we wipe it together when we meet. ${tail}`;
+}
 // "I can't look it up cause my screen is broken", said when asked the storage
 // (2026-12-26): the phone is damaged, and a damaged phone gets no number here
 // (not-sure.ts), so the storage no longer matters. The question was asked again.
@@ -1646,6 +1659,11 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
       clearAsk(psid);
       noteOffer(psid, icloudNote(askEntry.label));
       return aiTurn(origin, psid, text);
+    }
+    // "Can't erase the content." while a question waits: they don't have to.
+    // Say so and ask the same question again (2026-12-27).
+    if (ask && askEntry && ERASE_SAID.test(text) && !ERASE_DONE.test(text)) {
+      return askBlock(origin, askEntry, ask.st, ask.next, psid, eraseHelp(askEntry) + " ");
     }
     // Damage named while another question waits: a real person prices it.
     if (ask && askEntry && ask.next !== "condition" && DAMAGE_SAID.test(text) && !parseLine(text).model) {
