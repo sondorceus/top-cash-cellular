@@ -173,7 +173,7 @@ const CARRIER_WORDS: [string, RegExp][] = [
   ["tmobile", /\bt[\s_-]?mobile\b|\btmo\b|\bmetro\b/],
   ["att", /\bat\s*&\s*t\b|\bat\s+t\b|\batt\b|\bcricket\b/],
   ["verizon", /\bverizon\b|\bvzw\b|\bvisible\b/],
-  ["other", /\b(boost|sprint|xfinity|spectrum|tracfone|straight talk|mint mobile|google fi)\b/],
+  ["other", /\b(boost|sprint|xfinity|spectrum|tracfone|straight ?talk|mint(?: mobile)?|google fi|total (?:wireless|by verizon)|consumer cellular|us cellular|simple mobile|ultra mobile|lyca(?:mobile)?|red pocket|tello|us mobile|h2o|page plus|assurance|safelink|q ?link)\b/],
 ];
 
 const ICLOUD_WORDS = /\b(?:not\s+)?(?:icloud|i\s+cloud|apple\s+id|activation)\s+(?:is\s+)?(?:un)?lock(?:ed)?\b/g;

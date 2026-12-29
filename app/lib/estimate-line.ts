@@ -23,9 +23,9 @@ export function estimateOff(): boolean {
 }
 
 // The AI wrote its own version of the line.
-export const ESTIMATE_SAID = /automated estimate|estimado autom[aá]tico/i;
+export const ESTIMATE_SAID = /automated (?:estimate|quote|number)|estimado autom[aá]tico|estimaci[oó]n autom[aá]tica/i;
 // Any sentence of it, to take out of a reply when it was already said.
-const ESTIMATE_BITS = /automated estimate|real person will review it|final price (?:may|might|could|can) be higher or lower|estimado autom[aá]tico|lo revisar[aá]|precio final puede ser mayor o menor/i;
+const ESTIMATE_BITS = /automated (?:estimate|quote|number)|real person (?:will|is going to|who will) review|final (?:price|offer|number) (?:may|might|could|can) (?:be|go|end up|come out) (?:a (?:bit|little) |slightly )?(?:higher or lower|lower or higher|different)|estimado autom[aá]tico|estimaci[oó]n autom[aá]tica|l[oa] revisar[aá]|(?:precio|oferta|n[uú]mero) final puede (?:ser|variar|cambiar)|puede ser (?:mayor o menor|menor o mayor)/i;
 
 // The line goes after the offer and before the seller's one question, so the
 // question stays the last thing they read.

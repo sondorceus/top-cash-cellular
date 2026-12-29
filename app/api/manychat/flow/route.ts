@@ -1035,7 +1035,19 @@ const PRIOR_QUOTE_REPLY = (amount: string) => `Got it. If we quoted you $${amoun
 // team rail, the seller hears it once in his voice, and the chat is handed off
 // so the bot stays quiet and forwards what follows.
 const NOBODY_FOLLOWED_UP = /\b(?:nobody|no\s*one|noone|no\s*body|nadie)\s+(?:ever\s+|has\s+|had\s+|me\s+)?(?:texted|text|called|messaged|contacted|reached\s+out|got\s+back|wrote|answered|escribi[oó]|llam[oó]|contact[oó]|respondi[oó])|\b(?:still|sigo|segu[ií]|me\s+(?:qued[eé]|kede))\s+(?:waiting|esperando)|\bhaven['’]?t\s+(?:heard|gotten|received)\s+(?:back|anything|a\s+(?:text|call|message))|\bnever\s+(?:got|received|heard)\s+(?:a\s+|the\s+|any\s+)?(?:text|call|message|back)|\bno\s+me\s+(?:han\s+)?(?:escrito|llamado|contactado|respondido)\b/i;
-const WAITING_REPLY = "Sorry about that — I just flagged this to a real person on our team, and they'll text you shortly.";
+const WAITING_REPLY = "Sorry about that — I just flagged this to a real person on our team, and they'll get back to you shortly.";
+// What a seller asks when a deal already handed to him has gone quiet ("did
+// your team ever get together and give me a price?", "any update?"). Read
+// ONLY while the bot is quiet after a handoff: mid-quote, "did you find
+// anything out?" is about the IMEI check, not a complaint (2026-12-28).
+const QUIET_FOLLOW_UP = new RegExp(
+  NOBODY_FOLLOWED_UP.source +
+    "|\\b(?:any|got|have|is there)\\s+(?:an?\\s+)?(?:update|updates|news|word|answer|price|offer|quote)\\b" +
+    "|\\bdid\\s+(?:your\\s+team|y'?all|you\\s+guys|anyone|anybody|someone|they|you)\\s+(?:ever\\s+)?(?:get\\s+(?:back|together|a\\s+chance|around)|figure|find\\s+(?:anything\\s+)?out|come\\s+up|look|decide|have\\s+(?:a|an|the)\\s+(?:price|number|offer|quote)|give\\s+me|price)\\b" +
+    "|\\bheard?\\s+(?:back|anything)\\b|\\bwhat\\s+happened\\s+(?:with|to)\\b|\\b(?:price|offer|quote|number|answer)\\s+yet\\b|\\bhow\\s+long\\b.*\\b(?:wait|take|hear|until|before)" +
+    "|\\balguna\\s+(?:noticia|respuesta|novedad)\\b|\\bya\\s+(?:tienen|saben|revisaron|vieron)\\b|\\bsigo\\s+esperando\\b|\\bqu[eé]\\s+pas[oó]\\s+con\\b",
+  "i",
+);
 async function waitingTurn(origin: string, psid: string, text: string): Promise<NextResponse> {
   const sid = sidOf(psid);
   const link = `https://topcashcellular.com/admin/chats?session=${sid}`;
@@ -1161,7 +1173,7 @@ async function aiTurn(origin: string, psid: string, text: string, keepListening 
     headers: { "content-type": "application/json", "x-forwarded-for": sidOf(psid), "x-wizard-key": token() },
     body: JSON.stringify({ message: text.slice(0, 1500), sessionId: sidOf(psid), src: "fbmsgr", history: [], turnId: `fbm${psid}${since}`, wizard: offerFor(psid), asking: opt.asking || "", lang: langOf.get(psid) || "" }),
   });
-  const run: Promise<{ reply?: string | null; takeover?: boolean } | null> = chatTurn(req)
+  const run: Promise<{ reply?: string | null; takeover?: boolean; silent?: boolean } | null> = chatTurn(req)
     .then((r) => r.json())
     .catch((e) => { console.error("[manychat/flow] ai turn threw:", e); return null; });
   const late = Symbol("late");
@@ -1170,8 +1182,9 @@ async function aiTurn(origin: string, psid: string, text: string, keepListening 
     after(() => run); // let the turn finish; its reply is written to the chat store
     return block("One moment while we check on that for you.", [cb(origin, "Show the reply", { step: "ai_wait", psid, since: String(since) })]);
   }
-  // Owner has taken this chat over in the console: say nothing, keep listening.
-  if (got?.takeover) return NextResponse.json({ version: "v2", content: { messages: [], ...(keepListening ? { external_message_callback: listen(origin) } : {}) } });
+  // Owner has taken this chat over in the console, or the route chose to say
+  // nothing (a repeat of its last line after a bare "ok"): keep listening.
+  if (got?.takeover || got?.silent) return NextResponse.json({ version: "v2", content: { messages: [], ...(keepListening ? { external_message_callback: listen(origin) } : {}) } });
   const reply = (got?.reply || "").trim();
   return say(reply || "Thanks for the message. We'll get back to you shortly.");
 }
@@ -1493,6 +1506,10 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
   const origin = `https://${req.headers.get("host") || "topcashcellular.com"}`;
   let step = String(s.step || "cat");
 
+  // The chat record's flags (takeover, handoff, language), read once a turn.
+  const liveWho = psidOf(body.id) || psidOf(body.psid);
+  const liveState = liveWho ? await readChat(sidOf(liveWho), Date.now(), 1).catch(() => null) : null;
+
   // Which language this turn is in.
   {
     // English unless the seller chose Spanish (the "Español" button, which
@@ -1502,16 +1519,23 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
     // word, or the "English" button, puts them back.
     const said = cleanTyped(body.text ?? body.phone);
     const who = psidOf(body.id) || psidOf(body.psid);
+    // The memory below lives in one server, and Vercel runs several: a
+    // Spanish seller's bare "256" could land where their Spanish was never
+    // seen and get an English question (2026-12-27). The chat record keeps
+    // the language too (ctl lang:es / lang:en), read with the takeover flags.
+    const remembered = (who && langOf.get(who)) || liveState?.lang || "";
     if (body.lang === "en") ctx.lang = "en";
     else if (looksSpanish(said) || /^\s*(?:empezar|comenzar|iniciar|inicio)\s*[.!]*\s*$/i.test(said)) ctx.lang = "es";
     else if (looksEnglish(said)) ctx.lang = "en";
-    else if (body.lang === "es" || (who && langOf.get(who) === "es")) ctx.lang = "es";
+    else if (body.lang === "es" || remembered === "es") ctx.lang = "es";
     if (who) {
       if (langOf.size > 5000) langOf.clear();
       if (ctx.lang === "es") langOf.set(who, "es");
       // English is remembered too, so the AI is told to answer in English: the
       // welcome is in both languages and English sellers got Spanish (2026-12-10, -12).
-      else if (looksEnglish(said) || body.lang === "en") langOf.set(who, "en");
+      else if (looksEnglish(said) || body.lang === "en" || remembered === "en") langOf.set(who, "en");
+      const now = langOf.get(who) || "";
+      if (now && now !== (liveState?.lang || "")) after(() => appendChatMsg(sidOf(who), "ctl", `lang:${now}`).catch(() => {}));
     }
   }
 
@@ -1532,7 +1556,7 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
   // sell another device, and the number for a NEW lock in that menu.
   {
     const who = psidOf(body.id) || psidOf(body.psid);
-    const live = who ? await readChat(sidOf(who), Date.now(), 1).catch(() => null) : null;
+    const live = liveState;
     if (live?.takeover && !takeoverStale(live)) {
       const said = cleanTyped(body.text ?? body.phone);
       // Only a typed phone number (a new lead) or "menu" wakes the bot while
@@ -1543,6 +1567,18 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
         if (said) {
           await appendChatMsg(sidOf(who), "user", said).catch(() => {});
           after(() => forwardSellerMessage(sidOf(who), said, live.handedOff ? "handoff" : "takeover"));
+          // A seller asking what became of a deal already handed to him
+          // ("did your team ever get together and give me a price?") heard
+          // nothing at all here (a three-device lot, 2026-12-27). Once in
+          // six hours they hear it was flagged, and he gets a ⏰ text on top
+          // of the forwarded words. Only after a handoff: while he is in the
+          // chat himself, a bot line would talk over him.
+          if (live.handedOff && QUIET_FOLLOW_UP.test(said) && said.split(/\s+/).length <= 40 && rateLimit(`waiting:${sidOf(who)}`, 1, 6 * 3600_000).ok) {
+            const link = `https://topcashcellular.com/admin/chats?session=${sidOf(who)}`;
+            after(() => notifyOwnerSms(`⏰ Messenger: a seller is still waiting on a deal handed to you: "${cleanSellerText(said).slice(0, 200)}"\nOpen chat: ${link}`).catch(() => false));
+            await appendChatMsg(sidOf(who), "bot", WAITING_REPLY).catch(() => {});
+            return sayAndListen(origin, WAITING_REPLY);
+          }
         }
         return NextResponse.json({ version: "v2", content: { messages: [], external_message_callback: listen(origin) } });
       }

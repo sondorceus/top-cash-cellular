@@ -940,5 +940,66 @@ check(/ASK ONCE: 'Is it sealed in the box/.test(tr) && !/offer\W{1,4}\d/.test(tr
   check(typeof r9.reply === "string" && !/\*\*/.test(r9.reply) && /pay you for it/.test(r9.reply) && /\*#06#/.test(r9.reply), "markdown: bold marks come off a Messenger reply, *#06# stays", JSON.stringify(r9.reply));
 }
 
+// 10. Chats read 2026-12-28: a quiet chat's follow-up, the language on the record, a repeated line.
+{
+  // A deal handed to him has gone quiet; the seller asks what became of it.
+  const Q = "606505406";
+  await store.appendChatMsg(`fbm-${Q}`, "user", "how much for a chromebook", Date.now() - 5000);
+  await store.appendChatMsg(`fbm-${Q}`, "ctl", "takeover:handoff", Date.now() - 4000);
+  const s0 = W.sms.length, w0 = sellerWrote(), a0 = W.ai.length;
+  let m = await msgr(Q, "Did your team ever get together and give me a price on that laptop and the two phones please", "dr");
+  const smsNow = JSON.stringify(W.sms.slice(s0));
+  check(m.length === 1 && /I just flagged this to a real person/.test(m[0].text) && !/text you/.test(m[0].text), "quiet follow-up: the seller hears it was flagged, without a promised text", JSON.stringify(m));
+  check(/still waiting on a deal handed to you/.test(smsNow) && sellerWrote() === w0 + 1 && W.ai.length === a0, "quiet follow-up: you get the ⏰ text and the forwarded words, the AI is not asked", smsNow.slice(0, 200));
+  m = await msgr(Q, "any update?", "dr");
+  check(m.length === 0 && sellerWrote() === w0 + 2, "quiet follow-up: a second ask within six hours is forwarded in silence", JSON.stringify(m));
+  m = await msgr(Q, "what time do you close", "dr");
+  check(m.length === 0 && sellerWrote() === w0 + 3, "quiet: any other message is still forwarded in silence", JSON.stringify(m));
+  // While he is in the chat himself, the bot stays out even for a follow-up.
+  const T = "606505407";
+  await store.appendChatMsg(`fbm-${T}`, "user", "hello", Date.now() - 5000);
+  await store.appendChatMsg(`fbm-${T}`, "ctl", "takeover:on", Date.now() - 4000);
+  await store.appendChatMsg(`fbm-${T}`, "owner", "one sec", Date.now() - 3000);
+  m = await msgr(T, "any update on the price?", "dr");
+  check(m.length === 0, "his own takeover: a follow-up gets no bot line on top of him", JSON.stringify(m));
+
+  // The language lives on the chat record, not only in this server's memory.
+  const L = "606505408";
+  aiScript = [{ content: [{ type: "text", text: "¿Está bloqueado a una compañía?" }], stop_reason: "end_turn" }];
+  await msgr(L, "Está en buen estado", "dr");
+  check((await store.readChat(`fbm-${L}`)).lang === "es", "language: a Spanish message is written to the chat record");
+  const L2 = "606505409";
+  await store.appendChatMsg(`fbm-${L2}`, "ctl", "lang:es", Date.now() - 3000);
+  aiScript = [{ content: [{ type: "text", text: "¿Qué capacidad tiene?" }], stop_reason: "end_turn" }];
+  await msgr(L2, "256", "dr");
+  check(/reply in natural Spanish/.test(sysOf()), "language: a bare '256' from a seller the record knows as Spanish gets the AI told to answer in Spanish", sysOf().slice(0, 120));
+  const L3 = "606505410";
+  await store.appendChatMsg(`fbm-${L3}`, "ctl", "lang:es", Date.now() - 3000);
+  aiScript = [{ content: [{ type: "text", text: "Which carrier is it on?" }], stop_reason: "end_turn" }];
+  await msgr(L3, "English please", "dr");
+  check((await store.readChat(`fbm-${L3}`)).lang === "en" && /reply in English/.test(sysOf()), "language: an English message switches the record back", sysOf().slice(0, 120));
+
+  // A bare "ok" that would get the same line again gets nothing.
+  const D = "606505411";
+  await store.appendChatMsg(`fbm-${D}`, "user", "Ok will do just give me a few minutes", Date.now() - 5000);
+  await store.appendChatMsg(`fbm-${D}`, "bot", "Take your time. Send the Chromebook photo whenever you're ready.", Date.now() - 4000);
+  aiScript = [{ content: [{ type: "text", text: "Take your time. Send the Chromebook photo whenever you're ready." }], stop_reason: "end_turn" }];
+  m = await msgr(D, "Ok", "dr");
+  check(m.length === 0, "repeat: the same line again after a bare 'ok' is not sent", JSON.stringify(m));
+  aiScript = [{ content: [{ type: "text", text: "Sounds good." }], stop_reason: "end_turn" }];
+  m = await msgr(D, "Ok", "dr");
+  check(m.length === 1 && /Sounds good/.test(m[0].text), "repeat: a different line still goes out", JSON.stringify(m));
+  aiScript = [{ content: [{ type: "text", text: "Sounds good." }], stop_reason: "end_turn" }];
+  m = await msgr(D, "is it still 180?", "dr");
+  check(m.length === 1, "repeat: a real question is answered even with the same words", JSON.stringify(m));
+
+  // The AI's own wording of the estimate line comes off once it was said.
+  const el = await import(at("app/lib/estimate-line.ts"));
+  const es = el.stripEstimate("Si lo envías, te pagamos ese día. Por ahora la oferta de $435 es una estimación automática y el precio final puede variar. ¿Me compartes tu número?");
+  check(es === "Si lo envías, te pagamos ese día. ¿Me compartes tu número?", "estimate: the Spanish paraphrase is stripped once it was said", es);
+  const en = el.stripEstimate("We pay on the spot. The final offer may end up a bit higher or lower after a real person reviews it. What's your number?");
+  check(en === "We pay on the spot. What's your number?", "estimate: the English paraphrase too", en);
+}
+
 console.log(fails ? `\n${fails} FAILED` : "\nall passed");
 process.exit(fails ? 1 : 0);

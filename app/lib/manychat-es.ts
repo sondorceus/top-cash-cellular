@@ -204,7 +204,7 @@ const SENTENCES: [string, string][] = [
   ["shipped devices get paid the day we inspect them.", "lo que llega por correo se paga el día que lo revisamos."],
   ["no problem, we buy by mail too: we send a free prepaid FedEx label and pay you the day it lands. you can get your quote and the label at topcashcellular.com/go.", "sin problema, también compramos por correo: te mandamos una guía prepagada de FedEx gratis y te pagamos el día que llega. tu cotización y la guía están en topcashcellular.com/go."],
   // A seller who says nobody followed up (2026-12-24, 2026-12-26).
-  ["Sorry about that — I just flagged this to a real person on our team, and they'll text you shortly.", "Perdón por eso — acabo de avisarle a una persona de nuestro equipo y te escribe en breve."],
+  ["Sorry about that — I just flagged this to a real person on our team, and they'll get back to you shortly.", "Perdón por eso — acabo de avisarle a una persona de nuestro equipo y te responde en breve."],
 
 ];
 

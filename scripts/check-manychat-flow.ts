@@ -1416,6 +1416,22 @@ async function main() {
     ok("erase: AI down, the Spanish backup reply too", /no tienes que borrarlo antes/.test(r.text), r.text);
   }
 
+  // ---- chats read 2026-12-28: smaller carriers typed at the carrier question ----
+  {
+    let r = await call({ step: "dr", id: "7772909", text: "iPhone 15" });
+    r = await call({ step: "dr", id: "7772909", text: "128" });
+    r = await call({ step: "dr", id: "7772909", text: "Good" });
+    r = await call({ step: "dr", id: "7772909", text: "Consumer Cellular" });
+    ok("chats 12-28: 'Consumer Cellular' at the carrier question is priced at the other-carrier tier", /^I can offer \$/.test(r.text) && /Other carrier/.test(r.text), r.text);
+    r = await call({ step: "dr", id: "7772910", text: "iPhone 15" });
+    r = await call({ step: "dr", id: "7772910", text: "128" });
+    r = await call({ step: "dr", id: "7772910", text: "Good" });
+    r = await call({ step: "dr", id: "7772910", text: "Total wireless" });
+    ok("chats 12-28: 'Total wireless' too", /^I can offer \$/.test(r.text) && /Other carrier/.test(r.text), r.text);
+    r = await call({ step: "dr", id: "7772911", text: "iPhone 15 128 good straight talk" });
+    ok("chats 12-28: a one-line quote with 'straight talk' is priced at the other-carrier tier", /^I can offer \$/.test(r.text) && /Other carrier/.test(r.text), r.text);
+  }
+
   console.log(`${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 }
