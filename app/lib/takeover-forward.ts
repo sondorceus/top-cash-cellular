@@ -24,11 +24,13 @@ export function cleanSellerText(s: string): string {
     .slice(0, 400);
 }
 
-export async function forwardSellerMessage(sid: string, text: string, why: "handoff" | "takeover"): Promise<void> {
+export async function forwardSellerMessage(sid: string, text: string, why: "handoff" | "takeover" | "back"): Promise<void> {
   const said = cleanSellerText(text);
   if (!said || !sid.startsWith("fbm-")) return;
   const link = `https://topcashcellular.com/admin/chats?session=${sid}`;
-  const lead = why === "handoff" ? "deal already handed to you, bot is quiet" : "you have this chat, bot is quiet";
+  // "back": a seller he was talking to hours ago came back with a greeting or
+  // meetup talk; the bot held the chat for him (flow route, continuationTurn).
+  const lead = why === "handoff" ? "deal already handed to you, bot is quiet" : why === "back" ? "a seller you were talking to is back, the bot is holding the chat for you" : "you have this chat, bot is quiet";
   const jobs: Promise<unknown>[] = [];
   if (MC_KEY) {
     jobs.push(fetch(`${MC_API}/api/comms`, {
@@ -46,7 +48,7 @@ export async function forwardSellerMessage(sid: string, text: string, why: "hand
     }).catch(() => {}));
   }
   if (rateLimit(`takeover-fwd:${sid}`, 1, 30 * 60_000).ok && rateLimit("takeover-fwd:global", 20, 10 * 60_000).ok) {
-    jobs.push(notifyOwnerSms(`💬 Messenger seller wrote (${lead}): "${said.slice(0, 200)}"\nOpen chat: ${link}`).catch(() => false));
+    jobs.push(notifyOwnerSms(`${why === "back" ? "↩️" : "💬"} Messenger seller wrote (${lead}): "${said.slice(0, 200)}"\nOpen chat: ${link}`).catch(() => false));
   }
   await Promise.all(jobs);
 }

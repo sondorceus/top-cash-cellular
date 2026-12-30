@@ -190,7 +190,7 @@ c11 = await raw({ id: H, name: "Ana Lopez", phone: "can i come at 5", step: "lea
 check(/5 works/.test(said(c11)) && !c11.external_message_callback && waits(H).length === 1, "a question instead of the number: answered, hook kept on our side");
 const mcH = W.mc.length;
 c11 = await dr(H, "512 555 0123");
-check(/You did it/i.test(said(c11)) && !c11.external_message_callback, "the number then sent through Default Reply still records the lead (hand-priced: no price to lock)");
+check(/Got it\. I'll text you shortly/.test(said(c11)) && !c11.external_message_callback, "the number then sent through Default Reply still records the lead (hand-priced: no price to lock)");
 check(W.mc.length > mcH && JSON.stringify(W.mc.slice(mcH)).includes("555"), "…and the lead reaches Mission Control");
 st = await store.readChat(`fbm-${H}`);
 check(st.takeover && st.handedOff, "…and the chat is handed to you");
@@ -198,7 +198,7 @@ check(st.takeover && st.handedOff, "…and the chat is handed to you");
 const I = "707070707";
 await raw({ id: I, step: "proceed", spec: "other~~~~~~~", items: "", offer: "" });
 c11 = await raw({ id: I, name: "Sam", phone: "5125550124", step: "lead", spec: "other~~~~~~~", items: "", offer: "" });
-check(/You did it/i.test(said(c11)), "a number through the open number-ask hook records the lead");
+check(/Got it\. I'll text you shortly/.test(said(c11)), "a number through the open number-ask hook records the lead");
 const mcI = W.mc.length;
 c11 = await dr(I, "5125550124");
 check(!(c11.messages || []).length && W.mc.length === mcI, "…and Default Reply's copy of that number is not answered twice");
@@ -656,7 +656,7 @@ check(/ASK ONCE: 'Is it sealed in the box/.test(tr) && !/offer\W{1,4}\d/.test(tr
   let sms0 = W.sms.length;
   const menu = await full({ id: "184000001", step: "typed", text: "iPhone 15 Pro 256 cracked tmobile" });
   const said = String(menu.content?.messages?.[0]?.text || "");
-  check(said === "I'm not too sure on that one. With damage it depends on what's wrong, so a real person will look at your iPhone 15 Pro and get you a real number. What's the best number to text you?", "not sure, menu: no number, in his voice", said);
+  check(said === "I'm not too sure on that one. Is it the front or the back that's cracked on the iPhone 15 Pro? The back is an easy fix, so I can pay more for that.", "not sure, menu: no number, in his voice", said);
   check(JSON.stringify(W.sms.slice(sms0)).includes(`${TEXT} ${list.specLine} (list price $${list.price}). The seller is waiting in Messenger.`), "…and you are texted, with the list's price to start from", JSON.stringify(W.sms.slice(sms0)).slice(0, 220));
   sms0 = W.sms.length;
   await full({ id: "184000001", step: "price", model: "ip15p", storage: "256", condition: "broken", carrier: "tmobile" });
@@ -737,8 +737,8 @@ check(/ASK ONCE: 'Is it sealed in the box/.test(tr) && !/offer\W{1,4}\d/.test(tr
 // lower … let's not overmessage them"). The AI's first number in a Messenger
 // chat gets the line, once; the wizard and the AI share the chat's flag.
 {
-  const LINE = "This is an automated estimate. A real person will review it, and the final price may be higher or lower.";
-  const LINE_ES = "Este es un estimado automático. Una persona de nuestro equipo lo revisará y el precio final puede ser mayor o menor.";
+  const LINE = "That's an automated estimate. I'll double check it myself and it can go up or down a little.";
+  const LINE_ES = "Ese es un estimado automático. Yo mismo lo reviso y puede subir o bajar un poco.";
   const CHAT: [string, string][] = [["user", "iPhone 15 Pro Max 256 unlocked"], ["bot", "what shape is it in, any cracks or clean?"]];
   const IN = { model: "iPhone 15 Pro Max", storage: "256", condition: "good", carrier: "unlocked" };
   const { resolveGoSpec, goQuote } = await import(at("app/go/spec.ts"));
@@ -999,6 +999,54 @@ check(/ASK ONCE: 'Is it sealed in the box/.test(tr) && !/offer\W{1,4}\d/.test(tr
   check(es === "Si lo envías, te pagamos ese día. ¿Me compartes tu número?", "estimate: the Spanish paraphrase is stripped once it was said", es);
   const en = el.stripEstimate("We pay on the spot. The final offer may end up a bit higher or lower after a real person reviews it. What's your number?");
   check(en === "We pay on the spot. What's your number?", "estimate: the English paraphrase too", en);
+}
+
+
+// ---- a seller he was talking to comes back after a quiet night (owner, 2026-12-29: a seller with a
+// meetup set by hand said "hola amigo" the next morning; the bot asked for her phones again, then
+// invented a place; she waited at a bank). His Inbox replies never reach us, so after a 6h gap a
+// greeting or meetup talk is held for him instead of answered.
+{
+  const H7 = 7 * 3600_000;
+  const HOLD = "Hey, one sec. I'm letting the person who was helping you know, and they'll answer you right here. If you want a price on something else, type MENU.";
+  const C1 = "606505500";
+  await store.appendChatMsg(`fbm-${C1}`, "user", "Can you meet today for the 18 pro", Date.now() - H7 - 2000);
+  await store.appendChatMsg(`fbm-${C1}`, "bot", "I can offer $515 for your iPhone 18 Pro (256GB · Like New · Verizon).", Date.now() - H7 - 1000);
+  const mcC = W.mc.length, smsC = W.sms.length, aiC = W.ai.length;
+  aiScript = [{ content: [{ type: "text", text: "Hey! What phone do you have?" }], stop_reason: "end_turn" }];
+  let c = await dr(C1, "Hey");
+  check(said(c).includes(HOLD), "a seller he talked to yesterday says hey → the bot holds the chat for him", said(c).slice(0, 200));
+  check(W.ai.length === aiC, "…without asking the AI (no 'what phone do you have' again)");
+  let stC = await store.readChat(`fbm-${C1}`);
+  check(!!stC.takeover && !!stC.handedOff, "…and the chat is handed to him");
+  check(W.mc.length > mcC && JSON.stringify(W.mc.slice(mcC)).includes("Hey"), "…his words reach the team rail");
+  check(W.sms.length === smsC + 1 && /↩️/.test(String(W.sms[W.sms.length - 1])), "…and you get one text that they're back", String(W.sms[W.sms.length - 1] ?? "").slice(0, 140));
+  c = await dr(C1, "are we still meeting today?");
+  check(!said(c).includes(HOLD) && !/what phone|best number|storage|carrier/i.test(said(c)), "…a follow-up question gets no second hold line and no bot questions", said(c).slice(0, 200));
+
+  const C2 = "606505501"; // Spanish seller, language on the record
+  await store.appendChatMsg(`fbm-${C2}`, "ctl", "lang:es", Date.now() - H7 - 3000);
+  await store.appendChatMsg(`fbm-${C2}`, "user", "Podemos vernos mañana?", Date.now() - H7 - 2000);
+  await store.appendChatMsg(`fbm-${C2}`, "bot", "Te puedo ofrecer $400 por tu iPhone 17 (256GB · Como nuevo · Desbloqueado).", Date.now() - H7 - 1000);
+  c = await dr(C2, "Hola amigo");
+  check(/Hola, un momento\. Le aviso a la persona que te estaba atendiendo/.test(said(c)), "…in Spanish for a Spanish seller", said(c).slice(0, 200));
+  c = await dr(C2, "Estoy aquí en el banco");
+  check(!/Le aviso a la persona|teléfonos|modelo/.test(said(c)), "…'I'm here at the bank' gets no bot questions", said(c).slice(0, 200));
+
+  const C3 = "606505502"; // the same seller an hour later is a normal conversation
+  await store.appendChatMsg(`fbm-${C3}`, "user", "iPhone 15", Date.now() - 3600_000);
+  aiScript = [{ content: [{ type: "text", text: "Hey! Which iPhone 15 is it?" }], stop_reason: "end_turn" }];
+  c = await dr(C3, "hey");
+  check(!said(c).includes(HOLD), "an hour's gap is a normal conversation, not a return", said(c).slice(0, 160));
+
+  aiScript = [{ content: [{ type: "text", text: "Hey! What do you have?" }], stop_reason: "end_turn" }];
+  c = await dr("606505503", "Hey");
+  check(!said(c).includes(HOLD), "a brand-new contact saying hey is not held", said(c).slice(0, 160));
+
+  const C5 = "606505504"; // back after a night, but with a phone to price: the quote wins
+  await store.appendChatMsg(`fbm-${C5}`, "user", "hola", Date.now() - H7);
+  c = await dr(C5, "iPhone 15 128 unlocked good");
+  check(/\$\d/.test(said(c)) && !said(c).includes(HOLD), "a device line after a quiet night is priced, not held", said(c).slice(0, 160));
 }
 
 console.log(fails ? `\n${fails} FAILED` : "\nall passed");

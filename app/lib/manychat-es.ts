@@ -94,8 +94,8 @@ const SENTENCES: [string, string][] = [
     "No hace falta que lo borres tú — lo borramos juntos cuando nos veamos. Solo ten a la mano la contraseña de tu cuenta de Google para quitar el bloqueo de la cuenta."],
   ["No need to erase it yourself — we wipe it together when we meet. Just have your account password handy to sign out.",
     "No hace falta que lo borres tú — lo borramos juntos cuando nos veamos. Solo ten a la mano la contraseña de tu cuenta para cerrar sesión."],
-  ["This is an automated estimate. A real person will review it, and the final price may be higher or lower.",
-   "Este es un estimado automático. Una persona de nuestro equipo lo revisará y el precio final puede ser mayor o menor."],
+  ["That's an automated estimate. I'll double check it myself and it can go up or down a little.",
+   "Ese es un estimado automático. Yo mismo lo reviso y puede subir o bajar un poco."],
   ["Tap Proceed to move forward.", "Toca Continuar para seguir."],
   ["Tap Proceed and a real person will text you an offer.", "Toca Continuar y una persona de nuestro equipo te enviará una oferta."],
   ["That's a big list. A real person will go through it and get back to you here soon.", "Es una lista grande. Una persona de nuestro equipo la revisará y te responderá aquí pronto."],
@@ -114,6 +114,12 @@ const SENTENCES: [string, string][] = [
   ["Good news: that IMEI shows it's unlocked.", "Buenas noticias: ese IMEI muestra que está desbloqueado."],
   ["Thanks. I couldn't read the lock status from that IMEI.", "Gracias. No pude leer el estado de bloqueo de ese IMEI."],
   [" We mostly meet in the North Austin area.", " Normalmente nos vemos en el norte de Austin."],
+  [" I'm mobile, mostly north Austin, and we meet at a public spot.", " Ando en movimiento, casi siempre por el norte de Austin, y nos vemos en un lugar público."],
+  ["Hey, one sec. I'm letting the person who was helping you know, and they'll answer you right here. If you want a price on something else, type MENU.", "Hola, un momento. Le aviso a la persona que te estaba atendiendo y te responde por aquí. Si quieres precio de otro equipo, escribe MENU."],
+  ["I'll text you shortly with your exact offer and set up a quick meetup, cash on the spot.", "Te escribo en un rato con tu oferta exacta y coordinamos un encuentro rápido, pago en efectivo en el momento."],
+  ["Got it, the front. Let me get you a real number on that. What's the best number to text you?", "Listo, el frente. Déjame conseguirte un precio real. ¿Cuál es el mejor número para enviarte un mensaje de texto?"],
+  ["Got it, the back. Let me get you a real number on that. What's the best number to text you?", "Listo, la parte de atrás. Déjame conseguirte un precio real. ¿Cuál es el mejor número para enviarte un mensaje de texto?"],
+  ["Got it, the front and back. Let me get you a real number on that. What's the best number to text you?", "Listo, el frente y la parte de atrás. Déjame conseguirte un precio real. ¿Cuál es el mejor número para enviarte un mensaje de texto?"],
   ["Wi-Fi only, or Wi-Fi + Cellular?", "¿Solo Wi-Fi, o Wi-Fi + Celular?"],
   ["Disc drive or digital edition?", "¿Con lector de disco o edición digital?"],
   ["Which chip does it have?", "¿Qué chip tiene?"],
@@ -145,6 +151,7 @@ const SENTENCES: [string, string][] = [
    "No vimos un número de teléfono. Responde con tu número de 10 dígitos y una persona de nuestro equipo te escribirá."],
   ["Let's start again.", "Empecemos de nuevo."],
   ["You did it! 🎉", "¡Lo lograste! 🎉"],
+  ["Got it.", "Listo."],
   ["Great. What's the best number to text you?", "Perfecto. ¿Cuál es el mejor número para enviarte un mensaje de texto?"],
   ["Got the IMEI. What's the best number to text you?", "Recibimos el IMEI. ¿Cuál es el mejor número para enviarte un mensaje de texto?"],
   ["Carrier not sure? We'll need the IMEI to verify it (dial *#06#).", "¿No sabes la compañía? Necesitamos el IMEI para verificarla (marca *#06#)."],
@@ -270,6 +277,10 @@ export function esText(text: string): string {
   t = t.replace(/…and (\d+) more/, (_m, n) => `…y ${n} más`);
   t = t.replace(/Which (.+) do you have\?/, (_m, noun: string) => `¿Qué ${noun === "console" ? "consola" : noun} tienes?`);
   t = t.replace(/Your price is locked(?: until ([^.\n]+?))?\. /, (_m, until?: string) => `Tu precio quedó asegurado${until ? ` hasta el ${esDay(until)}` : ""}. `);
+  t = t.replace(/I'll text you shortly to go over the (\$[\d,]+) and set up a quick meetup, cash on the spot\./,
+    (_m, amt) => `Te escribo en un rato para revisar los ${amt} y coordinar un encuentro rápido, pago en efectivo en el momento.`);
+  t = t.replace(/I'm not too sure on that one\. Is it the front or the back that's cracked on the (.+?)\? The back is an easy fix, so I can pay more for that\./,
+    (_m, label) => `No estoy muy seguro con ese. ¿Lo quebrado del ${label} es el frente o la parte de atrás? La parte de atrás es fácil de arreglar, así que puedo pagar más por eso.`);
   t = t.replace(/A real person will text you soon to review your (\$[\d,]+) estimate and set up a quick Austin meetup, with cash the same day\./,
     (_m, amt) => `Una persona de nuestro equipo te escribirá pronto para revisar tu estimado de ${amt} y coordinar un encuentro rápido en Austin, con pago en efectivo el mismo día.`);
   t = t.replace(/A real person will text you soon about your (\$[\d,]+) offer to set up a quick Austin meetup, with cash the same day\./,

@@ -38,7 +38,7 @@ import { OPEN_BOX, OPEN_BOX_LABEL, openBoxQuote } from "../../../lib/open-box";
 import { pricedByHand, notSureLine, notSureNote, notSureOwnerText, listPrice } from "../../../lib/not-sure";
 import { ESTIMATE_LINE, ESTIMATE_CTL, estimateOff } from "../../../lib/estimate-line";
 import { mediaIn, mediaWords, storeMessengerPhoto, MEDIA_WORDS, type Media } from "../../../lib/manychat-photo";
-import { appendChatMsg, readChat, takeoverStale } from "../../../lib/gochat-store";
+import { appendChatMsg, readChat, takeoverStale, type ChatState } from "../../../lib/gochat-store";
 import { forwardSellerMessage, cleanSellerText } from "../../../lib/takeover-forward";
 import { parkWait, readWait, clearWait } from "../../../lib/manychat-wait";
 import { looksSpanish, looksEnglish, esText, esCaption } from "../../../lib/manychat-es";
@@ -827,6 +827,15 @@ async function priceBlock(origin: string, s: State, opts: { lead?: string; noUnl
       const lp = await listPrice(s);
       after(() => notifyOwnerSms(notSureOwnerText(lp.specLine || label, lp.price)).catch(() => false));
     }
+    if (who && entry && (inCat(entry, "iphone") || inCat(entry, "galaxy") || inCat(entry, "ipad"))) {
+      if (crackAsk.size > 2000) crackAsk.clear();
+      crackAsk.set(who, { spec: encoded, label, at: Date.now() });
+      return block(crackAskLine(label), [
+        cb(origin, "Front", { step: "crack", spec: encoded, where: "front", id: who }),
+        cb(origin, "Back", { step: "crack", spec: encoded, where: "back", id: who }),
+        cb(origin, "Both", { step: "crack", spec: encoded, where: "both", id: who }),
+      ]);
+    }
     return blockAsk(notSureLine(label, true), ask);
   }
   // Owner, 2026-12-23: a hand quote sounds like him ("I'm not too sure on that one").
@@ -1035,6 +1044,74 @@ const PRIOR_QUOTE_REPLY = (amount: string) => `Got it. If we quoted you $${amoun
 // team rail, the seller hears it once in his voice, and the chat is handed off
 // so the bot stays quiet and forwards what follows.
 const NOBODY_FOLLOWED_UP = /\b(?:nobody|no\s*one|noone|no\s*body|nadie)\s+(?:ever\s+|has\s+|had\s+|me\s+)?(?:texted|text|called|messaged|contacted|reached\s+out|got\s+back|wrote|answered|escribi[oó]|llam[oó]|contact[oó]|respondi[oó])|\b(?:still|sigo|segu[ií]|me\s+(?:qued[eé]|kede))\s+(?:waiting|esperando)|\bhaven['’]?t\s+(?:heard|gotten|received)\s+(?:back|anything|a\s+(?:text|call|message))|\bnever\s+(?:got|received|heard)\s+(?:a\s+|the\s+|any\s+)?(?:text|call|message|back)|\bno\s+me\s+(?:han\s+)?(?:escrito|llamado|contactado|respondido)\b/i;
+// Owner, 2026-12-29 (a Spanish seller's chat): he set a meetup by hand in
+// ManyChat's Inbox, which nothing here can see. A day later she wrote "Hola
+// amigo" and the bot, with no memory of him, asked for her phones again, then
+// told her no meeting was set and made up a meeting place. A returning seller
+// whose words are a greeting or meetup talk, hours after the record's last
+// message, is in a deal with him: the words are forwarded, he is texted once,
+// the chat is held for him (the quiet rule), and the seller hears so once.
+const GREETING_WORDS = new Set(["hi", "hii", "hiii", "hey", "heyy", "heyyy", "hello", "helo", "hellooo", "yo", "sup", "hola", "holaa", "buenas", "buenos", "dias", "días", "tardes", "noches", "good", "morning", "afternoon", "evening", "amigo", "amiga", "bro", "brother", "friend", "there", "again", "you", "u", "anyone", "oye", "estas", "estás", "ahi", "ahí", "ah", "q", "que", "qué", "tal", "how", "are", "doing", "hows", "it", "going", "como", "cómo", "esta", "está", "man", "sir", "boss", "jefe", "hermano", "disculpa", "disculpe", "perdon", "perdón", "sorry", "still"]);
+function greetingOnly(t: string): boolean {
+  const w = t.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ").split(/\s+/).filter(Boolean);
+  return w.length >= 1 && w.length <= 4 && w.every((x) => GREETING_WORDS.has(x));
+}
+const MEETUP_TALK = /\b(?:meet(?:ing|up|s)?|where (?:do|are|can|should|will) (?:we|you|i|u)|what time|on my way|omw|(?:i'?m|im|i am) (?:here|outside|there|pulling up|coming|running late|on the way|on my way|close|near|leaving|headed)|here now|are (?:you|u) (?:here|there|coming|close|near|on your way|still coming|on the way)|still (?:coming|on)|be there|pull(?:ing)? up|address|location|parking|see (?:you|u)|what car|which (?:store|entrance)|(?:we|you|u) said|yesterday|earlier|last time|the other day|running late|eta)\b|\b(?:nos vemos|d[oó]nde (?:nos vemos|est[aá]s|estas|te veo|quedamos|es)|a qu[eé] hora|ya (?:estoy|llegu[eé]|voy|sal[ií])|estoy (?:aqu[ií]|afuera|esperando|en camino|llegando|cerca)|voy (?:para|en camino|llegando|saliendo)|av[ií]same|vienes|llegas|te espero|ubicaci[oó]n|direcci[oó]n|qu[eé] carro|ayer|la cita|quedamos|nos vimos|todav[ií]a (?:vienes|nos vemos))\b/i;
+const CONTINUATION_GAP_MS = 6 * 3600_000;
+const CONTINUATION_REPLY = "Hey, one sec. I'm letting the person who was helping you know, and they'll answer you right here. If you want a price on something else, type MENU.";
+async function continuationTurn(origin: string, psid: string, text: string): Promise<NextResponse | null> {
+  if (!psid || !text || text.startsWith("IMG::") || /^What is IMEI /.test(text)) return null;
+  if (parseTyped(typedLines(text)).some((i) => i.model)) return null;
+  const meet = MEETUP_TALK.test(text);
+  if (!meet && !greetingOnly(text)) return null;
+  const sid = sidOf(psid);
+  const live: ChatState | null = await readChat(sid, 0, 3).catch(() => null);
+  // A brand-new contact gets the menu; a chat the bot answered an hour ago is
+  // still the bot's. The gap is measured to the newest seller or bot record,
+  // not to the record's flags: the language flag this very request may have
+  // just written would make every returning seller look like a live chat.
+  const now = Date.now();
+  const prior = live ? [...live.msgs].reverse().find((m) => now - m.ts > 15_000) : undefined;
+  const lastOld = prior ? prior.ts : live && live.firstTs && now - live.firstTs >= CONTINUATION_GAP_MS ? live.firstTs : 0;
+  if (!live || !live.firstTs || !lastOld || now - lastOld < CONTINUATION_GAP_MS) return null;
+  await appendChatMsg(sid, "user", text).catch(() => {});
+  await appendChatMsg(sid, "ctl", "takeover:handoff").catch(() => {});
+  after(() => forwardSellerMessage(sid, text, "back"));
+  if (!rateLimit(`cont-say:${sid}`, 1, 6 * 3600_000).ok) return NextResponse.json({ version: "v2", content: { messages: [], external_message_callback: listen(origin) } });
+  await appendChatMsg(sid, "bot", CONTINUATION_REPLY).catch(() => {});
+  return sayAndListen(origin, CONTINUATION_REPLY);
+}
+
+// Owner, 2026-12-29: his first question on a cracked phone is "which is
+// cracked, the front or the back? I can pay more, the back is easy to fix"
+// (a 17 Pro Max 512, 2026-12-28). Phones and tablets get that question with
+// buttons; the answer rides on his text and on the note the AI reads.
+const crackAsk = new Map<string, { spec: string; label: string; at: number }>();
+function crackAskLine(label: string): string {
+  return `I'm not too sure on that one. Is it the front or the back that's cracked on the ${label}? The back is an easy fix, so I can pay more for that.`;
+}
+const CRACK_WHERE: Record<string, string> = { front: "front", back: "back", both: "front and back" };
+function crackWhereSaid(t: string): string {
+  const s = t.toLowerCase();
+  const front = /\b(front|screen|display|lcd|pantalla|frente|delantera|enfrente|adelante)\b/.test(s);
+  const back = /\b(back|rear|backglass|back glass|atr[aá]s|trasera|detr[aá]s)\b/.test(s);
+  if (/\b(both|ambos|los dos|las dos|everything|todo)\b/.test(s) || (front && back)) return "both";
+  if (front) return "front";
+  if (back) return "back";
+  return "";
+}
+async function crackTurn(origin: string, psid: string, spec: string, where: string): Promise<NextResponse> {
+  const it = itemOfSpec(spec);
+  const label = BOARD_BY_ID.get(String(it.model || ""))?.label || crackAsk.get(psid)?.label || "device";
+  crackAsk.delete(psid);
+  const w = CRACK_WHERE[where] || where;
+  noteOffer(psid, `${notSureNote(label)} The seller said the crack is on the ${w}.`);
+  if (rateLimit(`crackwhere:fbm-${psid}:${it.model || ""}`, 1, 3600_000).ok) {
+    after(() => notifyOwnerSms(`🔧 Update on the cracked ${label}: the crack is on the ${w}.`).catch(() => false));
+  }
+  return blockAsk(`Got it, the ${w}. Let me get you a real number on that. What's the best number to text you?`, emc(origin, { step: "lead", spec, offer: "" }, "phone", true));
+}
+
 const WAITING_REPLY = "Sorry about that — I just flagged this to a real person on our team, and they'll get back to you shortly.";
 // What a seller asks when a deal already handed to him has gone quiet ("did
 // your team ever get together and give me a price?", "any update?"). Read
@@ -1148,6 +1225,7 @@ function offerFor(psid: string): string {
 }
 async function aiTurn(origin: string, psid: string, text: string, keepListening = true, backTo?: Record<string, unknown>, opt: { budgetMs?: number; asking?: string } = {}): Promise<NextResponse> {
   const isPhoto = text.startsWith("IMG::");
+  if (!isPhoto) { const held = await continuationTurn(origin, psid, text); if (held) return held; }
   const chips = backTo || isPhoto ? [] : chipsFor(origin, text);
   // With buttons attached there is no typed-reply callback on the block: a
   // typed answer goes to the page's Default Reply, which is this same AI.
@@ -1671,6 +1749,15 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
     const tap = tapStep(text, false);
     const ask = psid && !tap && !wantsMenu(text) ? await askFor(psid) : null;
     const askEntry = ask ? BOARD_BY_ID.get(String(ask.st.model || "")) : undefined;
+    // A typed answer to "the front or the back?" on a cracked phone: the same
+    // path as a tapped button.
+    if (psid && !tap && !ask) {
+      const pending = crackAsk.get(psid);
+      if (pending && Date.now() - pending.at < 6 * 3600_000 && !parseLine(text).model) {
+        const w = crackWhereSaid(text);
+        if (w) return crackTurn(origin, psid, pending.spec, w);
+      }
+    }
     if (ask?.both && !tap && !priorQuoteClaim(text)) {
       const pick = bothPick(text, ask.both);
       const pair = [itemOfSpec(ask.both.a), itemOfSpec(ask.both.b)].filter((i) => i.model && BOARD_BY_ID.has(i.model));
@@ -1962,6 +2049,12 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
     if (tries < 4 && imei && psid) return imeiWaitBlock(origin, psid, imei, tries);
     return sayAndListen(origin, "That lookup is taking too long. Tell us the model and storage and we'll price it, or our team will confirm it from the IMEI.");
   }
+  if (step === "crack") {
+    const psid = psidOf(body.id);
+    const where = String(body.where || "");
+    if (!psid || !CRACK_WHERE[where]) return blockAsk(TYPE_HINT, emc(origin, { step: "typed" }, "text"));
+    return crackTurn(origin, psid, String(body.spec || ""), where);
+  }
   if (step === "both") {
     clearAsk(psidOf(body.id));
     const items = [String(body.a || ""), String(body.b || "")].map(itemOfSpec).filter((i) => i.model && BOARD_BY_ID.has(i.model));
@@ -2082,16 +2175,18 @@ async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
     // "When will yah send text" (2026-12-18): the seller is told a real
     // person texts them, the owner's own follow-up. The number is an
     // automated estimate he reviews (2026-12-24), so it is not called locked.
+    // Owner, 2026-12-29: his own words after a deal ("I'll text you", "cash
+    // or Zelle", "I'm mobile mostly north"), not a cheer.
     const textLine = r.offer != null
-      ? `A real person will text you soon to review your $${r.offer} estimate and set up a quick Austin meetup, with cash the same day.`
-      : "A real person will text you your exact offer soon to set up a quick Austin meetup, with cash the same day.";
+      ? `I'll text you shortly to go over the $${r.offer} and set up a quick meetup, cash on the spot.`
+      : "I'll text you shortly with your exact offer and set up a quick meetup, cash on the spot.";
     // Carrier "Not sure" and no IMEI yet: it's needed to verify the carrier.
     const imeiBit = spec.split("~")[3] === "unknown" && !imei ? " Send your IMEI (dial *#06#) so we can verify the carrier." : "";
     // "Where are you located? <name> <number>" got the confirmation and no answer
     // (2026-12-18). The owner's own words: "Mostly meet north Austin area".
-    const whereBit = /\b(where|located|location)\b|d[oó]nde|ubicad/i.test(phoneRaw) ? " We mostly meet in the North Austin area." : "";
+    const whereBit = /\b(where|located|location)\b|d[oó]nde|ubicad/i.test(phoneRaw) ? " I'm mobile, mostly north Austin, and we meet at a public spot." : "";
     return blockAsk(
-      `You did it! 🎉 ${textLine}${whereBit}${imeiBit}`,
+      `Got it. ${textLine}${whereBit}${imeiBit}`,
       listen(origin),
     );
   }
